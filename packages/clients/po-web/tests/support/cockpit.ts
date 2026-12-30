@@ -565,7 +565,13 @@ export const test = base.extend<CockpitOptions & { cockpit: CockpitFixture }>({
     // Load the backend of every composed package, so browser tests exercise it and not only its UI bundle.
     const { entries, trustedStorageSources } = await serverPackageEntries(packageRoots);
     const trustedParticipantSources = trustedParticipantSourcesOf(entries, workspaceRoot);
-    const loadOptions = { entries, preset: E2E_PRESET, activeLayers: [], trustedStorageSources, trustedParticipantSources };
+    const loadOptions = {
+      entries,
+      preset: E2E_PRESET,
+      activeLayers: [],
+      trustedStorageSources,
+      trustedParticipantSources,
+    };
     const [globalBundle, workspaceBundle, sessionBundle] = await Promise.all([
       loadServerPackages('host', loadOptions),
       loadServerPackages('workspace', loadOptions),
