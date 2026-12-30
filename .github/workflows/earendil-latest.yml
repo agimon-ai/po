@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   latest:
-    runs-on: [self-hosted, generic, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out main

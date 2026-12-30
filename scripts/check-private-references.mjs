@@ -4,8 +4,8 @@ import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 // Keep diagnostic output to locations, never the matching source text.
 const privateNames =
   /po[-]internal|agi[r]epo|will[U]nsendbox|@agimon[-]internal\/|po\.agimon\.win|vuong@agimon\.ai|vuongngo\.pd|vuong(?:ngo)?s?[-]MacBook|Vuong at Agi[f]low|\/Users\/vuong(?:ngo)?\b/i;
-const staleAppPath = /(?<!internal\/)\bapps\/(cloud|desktop)(?:\/|\b)/i;
-const privatePackage = /\bpo-(?:cloud-app|desktop-app|native-app|cloud-(?:auth|billing|notification|web))\b/;
+const staleAppPath = /(?<!internal\/)\bapps\/cloud(?:\/|\b)/i;
+const privatePackage = /\bpo-(?:cloud-app|native-app|cloud-(?:auth|billing|notification|web))\b/;
 
 // These tests validate workspace boundaries or compare optional host implementations.
 const workspaceChecks = new Map([

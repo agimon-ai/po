@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   runtime-proof:
-    runs-on: [self-hosted, generic, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Check out the workspace

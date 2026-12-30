@@ -1,12 +1,12 @@
 # Every pull request requests a review from the maintainer.
 #
 # The ruleset on `main` does not require an approval, so this auto-requests
-# rather than blocks. Paths that can execute code on the self-hosted runner or
+# rather than blocks. Paths that can execute code in CI or
 # publish to npm are listed explicitly so they stay visible in the review queue.
 
 * @vuongngo
 
-# CI, release automation, and anything that touches the self-hosted runner.
+# CI, release automation, and anything that runs in CI.
 /.github/                        @vuongngo
 /.github/workflows/              @vuongngo
 /scripts/                        @vuongngo

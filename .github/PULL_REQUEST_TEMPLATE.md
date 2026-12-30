@@ -26,7 +26,7 @@ Run the applicable checks locally before asking for review. State which ones ran
 
 <!--
 Anything a reviewer should look at twice: a new dependency, a change to the
-release workflows, anything that runs on the self-hosted runner, a change to
+release workflows, anything that runs in CI, a change to
 what Po executes on a user's machine, or a change to the trust boundary
 documented in docs/security.md. Write "none" if there is none.
 -->

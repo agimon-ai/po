@@ -11,7 +11,7 @@ runs:
   using: composite
   steps:
     # External JavaScript actions are downloaded through codeload.github.com.
-    # Install the pinned toolchain directly so self-hosted runners keep working
+    # Install the pinned toolchain directly so CI keeps working
     # when that service throttles their shared public IP.
     - name: Install Node and pnpm
       id: toolchain
