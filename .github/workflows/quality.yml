@@ -27,7 +27,11 @@ jobs:
         uses: ./.github/actions/setup-monorepo
 
       - name: Install Playwright Chromium
-        run: pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
+          pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
+          pnpm --filter @agimon-ai/po-browse-tool exec playwright install chromium
 
       - name: Verify Runner native payloads
         run: pnpm runner:check

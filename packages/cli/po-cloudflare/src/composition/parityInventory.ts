@@ -20,6 +20,7 @@ const groups = {
   ],
   client: ['web', 'native', 'web-dashboard', 'web-components', 'native-dashboard', 'native-components', 'theme'],
   library: [
+    'registry-client',
     'web-security',
     'transport',
     'session',
@@ -45,7 +46,7 @@ const supplemental = [
   ...Object.entries(groups).flatMap(([role, names]) =>
     names.map((name) => ({ packageName: '@agimon-ai/po-' + name, role })),
   ),
-  ...['po', 'po-cli'].map((name) => ({ packageName: '@agimon-ai/' + name, role: 'host' })),
+  ...['po', 'po-cli', 'po-registry'].map((name) => ({ packageName: '@agimon-ai/' + name, role: 'host' })),
   ...['web', 'extension', 'core', 'cli'].map((name) => ({
     packageName: '@agimon-ai/vibe-lint-plugin-po-' + name,
     role: 'tooling',
