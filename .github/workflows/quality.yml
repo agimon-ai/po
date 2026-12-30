@@ -133,13 +133,13 @@ jobs:
           - name: System tests
             command: pnpm exec node scripts/run-clean-tests.mjs nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t test-system --parallel=1 --exclude=tag:private-app
           - name: Browser 1/4 tests
-            command: pnpm --filter @agimon-ai/po-web test:e2e --shard=1/4
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(session|sessionMessaging)\.spec\.ts$'
           - name: Browser 2/4 tests
-            command: pnpm --filter @agimon-ai/po-web test:e2e --shard=2/4
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(workflows|subagents)\.spec\.ts$'
           - name: Browser 3/4 tests
-            command: pnpm --filter @agimon-ai/po-web test:e2e --shard=3/4
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(askUserQuestion|connection|home)\.spec\.ts$'
           - name: Browser 4/4 tests
-            command: pnpm --filter @agimon-ai/po-web test:e2e --shard=4/4
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(remoteAccess|artifacts|crashRecovery|sessionIsolation|files|tasks)\.spec\.ts$'
     steps:
       - name: Check out the workspace
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
