@@ -45,14 +45,14 @@
     "fixcode": "oxlint . --fix && oxfmt ."
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
-    "expo": "58.0.22",
-    "tsdown": "0.23.10",
+    "@types/node": "25.9.13",
+    "expo": "58.1.5",
+    "tsdown": "0.23.13",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },
   "peerDependencies": {
-    "expo": "58.0.22"
+    "expo": "58.1.5"
   },
   "engines": {
     "node": ">=24"

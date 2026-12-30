@@ -79,16 +79,16 @@
     "@agimon-ai/po-session": "workspace:*",
     "@agimon-ai/po-ui": "workspace:*",
     "@agimon-ai/po-web-components": "workspace:*",
-    "effect": "4.2.1",
-    "minimatch": "11.0.25",
-    "react": "19.3.0"
+    "effect": "4.2.2",
+    "minimatch": "11.0.28",
+    "react": "19.3.1"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",
     "@agimon-ai/po-codemode": "workspace:*",
     "@agimon-ai/po-host-node": "workspace:*",
     "@earendil-works/pi-coding-agent": "1.10.0",
-    "@types/node": "26.6.12",
+    "@types/node": "25.9.13",
     "@types/react": "19.3.4",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "7.0.2",

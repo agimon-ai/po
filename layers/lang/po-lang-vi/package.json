@@ -76,14 +76,14 @@
   },
   "dependencies": {
     "@agimon-ai/po-core": "workspace:*",
-    "effect": "4.2.1"
+    "effect": "4.2.2"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",
     "@earendil-works/pi-coding-agent": "1.10.0",
-    "@types/node": "26.6.12",
+    "@types/node": "25.9.13",
     "@vitest/coverage-v8": "5.1.2",
-    "tsdown": "0.23.10",
+    "tsdown": "0.23.13",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },
