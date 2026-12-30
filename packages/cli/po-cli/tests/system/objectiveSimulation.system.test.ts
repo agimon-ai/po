@@ -111,7 +111,7 @@ const [
 ] = await Promise.all([
   loadModule<{ createBlockerDesk: Factory<Promise<Desk>> }>(`${FEEDBACK}src/services/blockerDesk/index.ts`),
   loadModule<{ createBlockerStore: Factory<unknown> }>(`${FEEDBACK}src/services/blockerStore/index.ts`),
-  loadModule<{ database: () => unknown }>(`${FEEDBACK}tests/services/feedbackDatabase.ts`),
+  loadModule<{ database: () => Promise<unknown> }>(`${FEEDBACK}tests/services/feedbackDatabase.ts`),
   loadModule<{ createPositionService: Factory<Promise<Chart>> }>(`${NETWORK}src/services/positionService/index.ts`),
   loadModule<{ positionDatabase: () => Promise<TestDatabase> }>(`${NETWORK}tests/positionDatabase.ts`),
   loadModule<{ createObjectiveBook: Factory<Book> }>(`${INTELLIGENCE}src/services/objectiveBook/index.ts`),
@@ -194,7 +194,7 @@ it('keeps 100 positions in five layers right through a burst, cross-team denials
   const onError = vi.fn();
   const chartDb = await positionDatabase();
   const bookDb = await objectiveBookDatabase();
-  const feedbackDb = feedbackDatabase();
+  const feedbackDb = await feedbackDatabase();
   cleanup.push(
     () => chartDb.close(),
     () => bookDb.close(),

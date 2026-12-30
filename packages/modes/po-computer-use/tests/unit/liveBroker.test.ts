@@ -685,13 +685,13 @@ it('stops without dispatching an action when the clear acknowledgment is stale',
   broker.close();
 });
 
+// Load the built server entry without adding a runtime dependency from the mode to the CLI.
+const {
+  createComputerUseBinding,
+}: {
+  createComputerUseBinding(peer: EventEmitter): Promise<PoHubChannelHost['computerUse']>;
+} = await import(new URL('../../../../cli/po-cli/dist/server.mjs', import.meta.url).href);
 it.each([10, 11, 'lost reply'])('carries the Desktop handshake through broker, channel and Stop: %s', async (mode) => {
-  // Load the built server entry without adding a runtime dependency from the mode to the CLI.
-  const {
-    createComputerUseBinding,
-  }: {
-    createComputerUseBinding(peer: EventEmitter): Promise<PoHubChannelHost['computerUse']>;
-  } = await import(new URL('../../../../cli/po-cli/dist/server.mjs', import.meta.url).href);
   const peer = new EventEmitter();
   const operations: string[] = [];
   const binding = await createComputerUseBinding(

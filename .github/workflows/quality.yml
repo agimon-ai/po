@@ -102,7 +102,7 @@ jobs:
           set -euo pipefail
           db=$(docker run -d --rm -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=po_test -e POSTGRES_DB=po_test postgres:16)
           trap 'docker rm -f "$db"' EXIT
-          for attempt in {1..30}; do
+          for _ in {1..30}; do
             docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d po_test && break
             sleep 2
           done
@@ -132,14 +132,16 @@ jobs:
             command: pnpm exec nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t typecheck --exclude=tag:private-app
           - name: System tests
             command: pnpm exec node scripts/run-clean-tests.mjs nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t test-system --parallel=1 --exclude=tag:private-app
-          - name: Browser 1/4 tests
+          - name: Browser 1/5 tests
             command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(session|sessionMessaging)\.spec\.ts$'
-          - name: Browser 2/4 tests
-            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(workflows|subagents)\.spec\.ts$'
-          - name: Browser 3/4 tests
+          - name: Browser 2/5 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)workflows\.spec\.ts$'
+          - name: Browser 3/5 tests
             command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(askUserQuestion|connection|home)\.spec\.ts$'
-          - name: Browser 4/4 tests
+          - name: Browser 4/5 tests
             command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(remoteAccess|artifacts|crashRecovery|sessionIsolation|files|tasks)\.spec\.ts$'
+          - name: Browser 5/5 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)subagents\.spec\.ts$'
     steps:
       - name: Check out the workspace
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -153,11 +155,18 @@ jobs:
           chromium: ${{ endsWith(matrix.name, 'tests') }}
 
       - name: Install ripgrep and build packages
+        env:
+          JOB_NAME: ${{ matrix.name }}
         if: endsWith(matrix.name, 'tests')
         run: |
           sudo apt-get update
           sudo apt-get install -y ripgrep
-          pnpm build
+          # Browser fixtures need cockpit plugins, not the native app bundle.
+          if [[ "$JOB_NAME" == Browser* ]]; then
+            pnpm exec nx run-many -t build --parallel=3 --exclude=tag:private-app,@agimon-ai/po-native
+          else
+            pnpm build
+          fi
       # The matrix spans packages outside the CLI's affected dependency graph.
       - name: Check Po package manifests and exports
         if: matrix.name == 'System tests'
@@ -172,7 +181,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [cli, cloudflare, 0, 1, 2, 3]
+        # 11 package jobs + 8 quality jobs + checks fit in 20 runner slots.
+        shard: [cli, web, cloudflare-1, cloudflare-2, cloudflare-3, 0, 1, 2, 3, 4, 5]
     steps:
       - name: Check out the workspace
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -194,23 +204,26 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          # Isolate the two longest suites. Distribute all remaining test targets by sorted name.
+          suite=${SHARD%-*}
           args=()
           if [[ $GITHUB_EVENT_NAME == pull_request ]]; then args+=(--affected); fi
           projects=$(pnpm exec nx show projects "${args[@]}" --with-target=test --exclude=tag:private-app --json |
-            jq -er --arg shard "$SHARD" '
-              if $shard == "cli" or $shard == "cloudflare" then
+            jq -er --arg shard "$suite" '
+              ["@agimon-ai/po-cli", "@agimon-ai/po-web", "@agimon-ai/po-cloudflare"] as $dedicated |
+              if $dedicated | index("@agimon-ai/po-" + $shard) then
                 map(select(. == ("@agimon-ai/po-" + $shard)))
               else
-                sort - ["@agimon-ai/po-cli", "@agimon-ai/po-cloudflare"] |
-                  to_entries | map(select(.key % 4 == ($shard | tonumber)).value)
+                sort - $dedicated |
+                  to_entries | map(select(.key % 6 == ($shard | tonumber)).value)
               end | join(",")')
           if [[ -z "$projects" ]]; then echo "No affected tests in this shard"; exit 0; fi
-          # Integration fixtures resolve installed plugins outside the static dependency graph.
-          if [[ "$projects" == *'@agimon-ai/po-lint'* || "$projects" == *'@agimon-ai/po-pi-extension'* ]]; then
-            pnpm exec nx run-many -t build --projects='@agimon-ai/vibe-lint-plugin-*,@agimon-ai/po-antigravity-bridge,@agimon-ai/po-claude-bridge'
+          # Integration tests discover installed plugins outside Nx's static dependency graph.
+          pnpm exec nx run-many -t build --parallel=3 --exclude=tag:private-app,@agimon-ai/po-native
+          if [[ $suite == cloudflare ]]; then
+            pnpm exec node scripts/run-clean-tests.mjs pnpm --filter "$projects" test --shard="${SHARD##*-}/3"
+            exit 0
           fi
-          pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=1 --projects="$projects"
+          pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=2 --projects="$projects"
 
   quality:
     needs: [checks, quality_checks, package-tests]

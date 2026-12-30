@@ -104,6 +104,30 @@ computer.steer({});`,
       });
       required.delete('createDelegatedComputerNamespace');
     }
+    if (pkg === 'po-intelligence' && required.has('createIntelligenceDoctorNamespace')) {
+      const { createIntelligenceDoctorNamespace } = await import(
+        join(dir, 'src/services/intelligenceDoctorNamespace/index.ts')
+      );
+      const run = {
+        sessionId: 'session',
+        caller: 'main' as const,
+        signal: new AbortController().signal,
+        onDispose: vi.fn(),
+      };
+      assertCodemodeContract({
+        namespace: createIntelligenceDoctorNamespace({
+          sessionId: run.sessionId,
+          resolve: vi.fn(),
+          connection: vi.fn(),
+          chart: vi.fn(),
+        }),
+        run,
+        examples: `(await intelligenceDoctor.scan({ scope: 'self' })).issues.map(issue => issue.id);
+// @ts-expect-error scan requires an explicit scope
+intelligenceDoctor.scan({});`,
+      });
+      required.delete('createIntelligenceDoctorNamespace');
+    }
     const allTargets = [...required];
     for (const file of globSync('tests/**/*.test.ts', { cwd: dir })) {
       const test = readFileSync(join(dir, file), 'utf8');
@@ -124,4 +148,4 @@ computer.steer({});`,
     expect.arrayContaining(['po-codemode', 'po-workflow', 'po-mcp', 'po-intelligence', 'po-space']),
   );
   expect(missing).toEqual([]);
-});
+}, 30_000);

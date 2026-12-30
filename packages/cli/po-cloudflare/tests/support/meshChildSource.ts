@@ -6,9 +6,7 @@ import { join } from 'node:path';
 import { fromSqliteDatabase } from '@agimon-ai/po-contract/db';
 import { BACKGROUND_CONTEXT } from '@agimon-ai/po-core/platform';
 import { createDirectHarnessRuntime, createHeadlessChildSessionService } from '@agimon-ai/po-core/server';
-import { createPoDb, scopedNamespace } from '@agimon-ai/po-db';
-import { FEDERATION_DB_PREFIX, type HubFederationPlatform, type HubTrustState } from '@agimon-ai/po-federation';
-import federationModels from '@agimon-ai/po-federation/extensions/models.sqlite';
+import { federationNamespace, type HubFederationPlatform, type HubTrustState } from '@agimon-ai/po-federation';
 import { createHistoryOwnership, createNodePlatform, nodeWebSecurityCrypto } from '@agimon-ai/po-host-node';
 import type { RelayApplicationRequest } from '@agimon-ai/po-mesh';
 import { createExecutionSource } from '@agimon-ai/po-network';
@@ -165,9 +163,9 @@ export async function assertMeshChild({
     model: model.model,
     models: model.models,
   });
-  const open = async () => fromSqliteDatabase(await platform.sqlite.open(databaseFile, BACKGROUND_CONTEXT));
-  let database = await open();
-  let placement = await placementDatabase(database);
+  const open = async () => platform.sqlite.open(databaseFile, BACKGROUND_CONTEXT);
+  let authority = await open();
+  let placement = await placementDatabase(fromSqliteDatabase(authority));
   const submit = vi.fn(async () => ({ id: crypto.randomUUID() }));
   const approvals = {
     submit,
@@ -184,11 +182,9 @@ export async function assertMeshChild({
     prompt: 'mesh-private-child-canary',
   };
   const mount = async () => {
-    const db = createPoDb({ connection: database });
-    // A server admits these when it mounts the package. This helper opens the database without mounting it.
-    db.admitModels('@agimon-ai/po-federation', federationModels);
+    // Read the same standalone authority tables that the hub writes via saveGrant.
     const policy = await nodeExecutionSource(parent, {
-      database: scopedNamespace(db.namespace(FEDERATION_DB_PREFIX, { ownerPackage: '@agimon-ai/po-federation' }), db),
+      database: await federationNamespace(authority),
       placement,
       networkId,
       coordinator: () => false,
@@ -246,10 +242,10 @@ export async function assertMeshChild({
     expect(statuses).toContain(503);
     await vi.waitFor(async () => expect(await node.childSettled()).toBe(true), { timeout: 5000 });
     await service.close();
-    await database.close();
+    await authority.close();
     await node.restart();
-    database = await open();
-    placement = await placementDatabase(database);
+    authority = await open();
+    placement = await placementDatabase(fromSqliteDatabase(authority));
     service = await mount();
     expect(await service.remote!.read(attemptId)).toEqual(lost);
     expect(await service.remote!.start(input)).toEqual(lost);
@@ -270,7 +266,7 @@ export async function assertMeshChild({
   } finally {
     await service?.close();
     await runtime.dispose();
-    await database.close();
+    await authority.close();
     await hub.close();
     await rm(home, { recursive: true, force: true });
   }

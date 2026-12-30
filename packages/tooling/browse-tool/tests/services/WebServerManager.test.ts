@@ -473,7 +473,9 @@ describe('WebServerManager', () => {
         path,
       );
       try {
-        await fastStopService.startServer({ command: `node ${script}`, url, timeout: 5000 }, dir);
+        // Keep the stubborn server as the managed process so sh cannot exit on SIGTERM first.
+        const command = process.platform === 'win32' ? `node "${script}"` : `exec node "${script}"`;
+        await fastStopService.startServer({ command, url, timeout: 5000 }, dir);
         const pid = Number(readFileSync(pidFile, 'utf8').trim());
         expect(isPidAlive(pid)).toBe(true);
 

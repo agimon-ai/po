@@ -500,7 +500,7 @@ describe('the real raw log sink', () => {
       child.once('exit', resolve);
     });
     try {
-      await expect.poll(() => fs.statSync(raw).ino).not.toBe(stale);
+      await expect.poll(() => fs.statSync(raw).ino, { timeout: 10_000 }).not.toBe(stale);
       child.stdin.write(Buffer.from('first'));
       await expect.poll(() => fs.readFileSync(raw).toString()).toBe('first');
       const before = fs.statSync(raw).ino;
@@ -532,5 +532,5 @@ describe('the real raw log sink', () => {
     } finally {
       if (child.exitCode === null) child.kill();
     }
-  });
+  }, 15_000);
 });

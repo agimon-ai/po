@@ -280,9 +280,11 @@ it('runs a session-owned Calendar workflow directly in its owner session, never 
     'name: Hierarchy\nsessionConfig:\n  preset: dev\njobs:\n  check:\n    steps:\n      - run: "true"\n',
   );
   const events = new EventTarget();
+  const publishedRuns = vi.fn();
   const directEvents: NonNullable<PoApiContext['directEvents']> = {
     close() {},
     publish(type, sessionId, payload) {
+      if (type === 'workflow_runs' && sessionId === 'session') publishedRuns(payload);
       events.dispatchEvent(new CustomEvent(JSON.stringify([type, sessionId]), { detail: payload }));
     },
     subscribe(type, sessionId, listener) {
@@ -354,6 +356,11 @@ it('runs a session-owned Calendar workflow directly in its owner session, never 
         _tag: 'Ended',
         exit: { _tag: 'Success' },
       }),
+    { timeout: 5000 },
+  );
+  // The launcher still flushes its log after the engine span ends. Wait for the terminal run update.
+  await vi.waitFor(
+    () => expect(publishedRuns).toHaveBeenCalledWith({ runs: [expect.objectContaining({ outcome: 'success' })] }),
     { timeout: 5000 },
   );
   expect(f.spans.filter((span) => span.name === 'workflow.step.attempt')).toHaveLength(1);

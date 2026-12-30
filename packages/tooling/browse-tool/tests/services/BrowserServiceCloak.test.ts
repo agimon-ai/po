@@ -92,6 +92,7 @@ describe('BrowserService cloak engine', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     delete process.env.BROWSE_TOOL_ENGINE;
     delete process.env.PO_HOME;
     fs.rmSync(poHome, { recursive: true, force: true });
@@ -99,6 +100,7 @@ describe('BrowserService cloak engine', () => {
   });
 
   it('launches a headed persistent context in the profile user-data folder', async () => {
+    vi.stubEnv('DISPLAY', ':99');
     const { context, page } = createContext();
     launchPersistentContextMock.mockResolvedValue(context);
     vi.mocked(profileService.get).mockResolvedValue({

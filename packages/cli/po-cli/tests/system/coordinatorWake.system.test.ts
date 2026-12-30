@@ -78,7 +78,9 @@ it('arms a coordinator through the role API, preserves its deadline across host 
     const db = new DatabaseSync(join(root, '.po', ...PO_DB_FILE), { readOnly: true });
     try {
       return db
-        .prepare('SELECT slot, at, request_id FROM po_wake_deadlines WHERE workspace_id = ? AND session_id = ?')
+        .prepare(
+          'SELECT slot, at, request_id FROM agimon_ai_po_wake_11ff0cda_deadlines WHERE workspace_id = ? AND session_id = ?',
+        )
         .all(workspaceId, sessionId);
     } finally {
       db.close();

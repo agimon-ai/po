@@ -83,6 +83,7 @@ const [
   { createBlockerDesk },
   { createBlockerStore },
   { createPositionBlockers },
+  { createLegacyBlockerSource },
   { database: feedbackDatabase },
   { createPositionService },
   { positionDatabase },
@@ -94,8 +95,13 @@ const [
 ] = await Promise.all([
   loadModule<{ createBlockerDesk: Factory<Promise<Desk>> }>(`${FEEDBACK}src/services/blockerDesk/index.ts`),
   loadModule<{ createBlockerStore: Factory<unknown> }>(`${FEEDBACK}src/services/blockerStore/index.ts`),
-  loadModule<{ createPositionBlockers: (desk: Desk) => unknown }>(`${FEEDBACK}src/services/positionBlockers/index.ts`),
-  loadModule<{ database: () => unknown }>(`${FEEDBACK}tests/services/feedbackDatabase.ts`),
+  loadModule<{ createPositionBlockers: Factory<unknown> }>(
+    'packages/foundations/po-blocker/src/services/positionBlockers/index.ts',
+  ),
+  loadModule<{ createLegacyBlockerSource: (desk: Desk) => unknown }>(
+    `${FEEDBACK}src/services/positionBlockers/index.ts`,
+  ),
+  loadModule<{ database: () => Promise<unknown> }>(`${FEEDBACK}tests/services/feedbackDatabase.ts`),
   loadModule<{ createPositionService: Factory<Promise<Chart>> }>(`${NETWORK}src/services/positionService/index.ts`),
   loadModule<{ positionDatabase: () => Promise<TestDatabase> }>(`${NETWORK}tests/positionDatabase.ts`),
   loadModule<{ createObjectiveBook: Factory<Book> }>(`${INTELLIGENCE}src/services/objectiveBook/index.ts`),
@@ -185,7 +191,7 @@ async function company(extraLayer: boolean) {
   const decisions = createDecisionDuty({ book, onError, now });
   cleanup.push(() => decisions.dispose(), decisions.follow(chart));
 
-  const feedbackDb = feedbackDatabase();
+  const feedbackDb = await feedbackDatabase();
   const openDesk = async () => {
     const desk = await createBlockerDesk({ store: createBlockerStore({ database: feedbackDb, now }), onError, now });
     const stop = desk.follow(chart);
@@ -276,7 +282,10 @@ async function runWeek(
       sessionId,
       book: () => c.book,
       positions: () => c.chart,
-      blockers: () => createPositionBlockers(desk),
+      blockers: () => {
+        const source = createLegacyBlockerSource(desk);
+        return createPositionBlockers({ legacy: () => source, operational: { open: async () => [] } });
+      },
     }).team();
   const north = async (sessionId: string, desk = first) =>
     (await teamOf(sessionId, desk)).team.find(({ positionId }) => positionId === 'north');

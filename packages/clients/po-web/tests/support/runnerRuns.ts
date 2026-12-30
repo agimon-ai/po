@@ -12,7 +12,7 @@ export interface RunnerRecordFixture {
   logText?: string;
 }
 
-export function writeRunnerRecord(storeDir: string, sessionId: string, fixture: RunnerRecordFixture): void {
+export function writeRunnerRecord(storeDir: string, sessionId: string, fixture: RunnerRecordFixture) {
   const stateDir = path.join(storeDir, sessionId, STATE_DIR_NAME);
   fs.mkdirSync(stateDir, { recursive: true });
   const record = {
@@ -36,6 +36,7 @@ export function writeRunnerRecord(storeDir: string, sessionId: string, fixture: 
     fs.writeFileSync(record.logPath, fixture.logText);
   }
   fs.writeFileSync(path.join(stateDir, `${fixture.id}.json`), JSON.stringify(record));
+  return record;
 }
 
 export function appendRunnerLog(storeDir: string, sessionId: string, runId: string, text: string): void {

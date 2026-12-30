@@ -144,3 +144,21 @@ it('accepts only active environment transactions for vault retirement', async ()
     await db.close();
   }
 });
+
+it('shares the final scoped transaction between withdrawal and database shutdown', async () => {
+  const db = await createTestPoDb();
+  try {
+    const mount = namespaceFactory(db, async () => {});
+    const namespace = await mount('workflow');
+    const writes: string[] = [];
+    const finish = namespace.onClose!(async (tx) => {
+      writes.push(tx.prefix);
+    });
+    await mount.close();
+    expect(writes).toEqual([namespace.prefix]);
+    await finish();
+    expect(writes).toEqual([namespace.prefix]);
+  } finally {
+    await db.close();
+  }
+});

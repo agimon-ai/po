@@ -283,3 +283,4 @@ export { makeSharedDiscovery, type SharedDiscoveryKey } from '../extensions/shar
 export type { PoFileWatchLease, PoFileWatchService } from '@agimon-ai/po-contract';
 export { watchFilesScoped } from '../extensions/fileWatch';
 export type { ScopedHostRegistries, ScopedProcessLease, ScopedPortClaim } from '../services/hostRegistries/type';
+export { createHostRegistries } from '../services/hostRegistries';

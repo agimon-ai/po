@@ -1,7 +1,7 @@
 import { DURABLE_OBJECT_SQLITE_DB_CAPABILITIES, fromSqliteDatabase } from '@agimon-ai/po-contract/db';
 import type { RegistryOsCapabilities } from '@agimon-ai/po-contract/registry';
 import type { SqliteDatabase } from '@agimon-ai/po-contract/sqlite';
-import { createHostRegistries } from '@agimon-ai/po-core/server';
+import { createHostRegistries } from '@agimon-ai/po-core/serverPlugin';
 import { createPoDb, migrationRunner } from '@agimon-ai/po-db';
 import { createRegistryStore } from '@agimon-ai/po-registry';
 import migrations from '@agimon-ai/po-registry/extensions/migrations.sqlite';

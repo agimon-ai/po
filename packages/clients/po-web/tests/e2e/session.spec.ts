@@ -291,7 +291,7 @@ test('opens a finished conversation at its newest line, and returns there from a
       message: { role: 'assistant', content: [{ type: 'text', text: `${report}\n\nverdict: done` }] },
     },
   ]);
-  writeRunnerRecord(cockpit.runnerStore, 's1', { id: 'runner-api', name: 'api', command: 'pnpm dev' });
+  const runner = writeRunnerRecord(cockpit.runnerStore, 's1', { id: 'runner-api', name: 'api', command: 'pnpm dev' });
 
   await page.goto(cockpit.sessionUrl);
   await cockpit.session.waitForAttach();
@@ -302,13 +302,8 @@ test('opens a finished conversation at its newest line, and returns there from a
   await expect(timeline).toContainText('verdict: done');
   await expect.poll(atBottom).toBe(true);
 
-  cockpit.session.emit({
-    type: 'extension_ui_request',
-    id: 'st-runners',
-    method: 'setStatus',
-    statusKey: 'po-runner-runners',
-    statusText: 'Runners 1 ●',
-  });
+  // The dock subscribes to runner lifecycle snapshots, not extension status text.
+  cockpit.publishSessionEvent('runner_runs', 's1', { runs: [runner] });
   await page.getByTestId('activity-runner-runner-api').click();
   await expect(page.getByTestId('runner-log-panel')).toBeVisible();
   await page.getByTestId('tab-conversation').click();
@@ -386,10 +381,9 @@ test('loads cwd markdown images as blobs without refetching while streaming', as
     ),
   );
   fs.mkdirSync(path.join(cwd, 'docs', 'images'), { recursive: true });
-  fs.writeFileSync(
-    path.join(cwd, 'docs', 'images', 'shot.svg'),
-    '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="green"/></svg>',
-  );
+  const nestedSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="green"/></svg>';
+  fs.writeFileSync(path.join(cwd, 'docs', 'images', 'shot.svg'), nestedSvg);
   fs.writeFileSync(path.join(cwd, 'docs', 'review.md'), '![nested](images/shot.svg)');
   await page.goto(cockpit.sessionUrl);
   await cockpit.session.waitForAttach();
@@ -429,9 +423,11 @@ test('loads cwd markdown images as blobs without refetching while streaming', as
     assistantMessageEvent: { type: 'text_delta', delta: '\n\n[review](docs/review.md)' },
   });
   await page.getByTestId('markdown-file-link').filter({ hasText: 'review' }).click();
-  const nested = page.getByTestId('files-preview').getByRole('img', { name: 'nested', exact: true });
-  await expect(nested).toHaveAttribute('src', /^blob:/);
-  await expect.poll(() => nested.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  const nested = page.getByTestId('author-markdown').getByRole('img', { name: 'nested', exact: true });
+  await expect(nested).toHaveAttribute('src', 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(nestedSvg));
+  await expect(nested).toBeVisible();
+  await expect(nested).toHaveJSProperty('naturalWidth', 20);
+  await expect(nested).toHaveJSProperty('naturalHeight', 20);
 });
 
 test.describe('session switch scroll restoration', () => {

@@ -126,6 +126,7 @@ const CORE_PACKAGE_ENTRIES = [
   '@agimon-ai/po-mode/extensions/server',
   '@agimon-ai/po-config/extensions/server',
   '@agimon-ai/po-db/extensions/server',
+  '@agimon-ai/po-registry/extensions/server',
   '@agimon-ai/po-lang/extensions/server',
   '@agimon-ai/po-vault/extensions/server',
   '@agimon-ai/po-environment/extensions/server',

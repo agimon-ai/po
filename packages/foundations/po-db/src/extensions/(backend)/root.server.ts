@@ -94,8 +94,10 @@ export default defineRoot(
       Effect.promise(() => scope.provide(PO_DB_CONTRACT, handle)),
       (release) => Effect.promise(release),
     );
+    const namespaces = namespaceFactory(handle, readiness.ready);
+    yield* Effect.addFinalizer(() => Effect.promise(namespaces.close));
     yield* Effect.acquireRelease(
-      Effect.promise(() => scope.provide(PO_DB_SCOPED_PROVIDER, namespaceFactory(handle, readiness.ready))),
+      Effect.promise(() => scope.provide(PO_DB_SCOPED_PROVIDER, namespaces)),
       (release) => Effect.promise(release),
     );
     yield* publishStatus({ status: 'ready' });
