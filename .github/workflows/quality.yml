@@ -158,7 +158,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ripgrep
           pnpm build
+      # The matrix spans packages outside the CLI's affected dependency graph.
+      - name: Check Po package manifests and exports
+        if: matrix.name == 'System tests'
+        run: pnpm --filter @agimon-ai/po-cli test-system packManifest.system.test.ts
       - run: ${{ matrix.command }}
+        env:
+          VITEST_SKIP_PACK_SUITES: "1"
 
   package-tests:
     runs-on: ubuntu-latest
