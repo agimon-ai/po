@@ -118,7 +118,7 @@ test('keeps the prompts dialog interactive after outside dismissal and reopening
   await expect(page.getByTestId('prompts-text')).toBeVisible();
 });
 
-test('lists the groups whose packages report in, each rendered by its own plugin', async ({ page, cockpit }) => {
+test('renders reporting activity groups and keeps pinned groups visible while scrolling', async ({ page, cockpit }) => {
   await page.goto(cockpit.sessionUrl);
   await cockpit.session.waitForAttach();
 
@@ -134,16 +134,8 @@ test('lists the groups whose packages report in, each rendered by its own plugin
   await expect(page.getByTestId('activity-summary-agents')).toHaveText('Idle');
   await expect(page.getByTestId('activity-summary-workflows')).toHaveText('Idle');
   await expect(page.getByTestId('background-work-notice')).toBeHidden();
-});
 
-test('keeps bottom-pinned groups visible while ordinary groups scroll', async ({ page, cockpit }) => {
   await page.setViewportSize({ width: 1280, height: 280 });
-  await page.goto(cockpit.sessionUrl);
-  await cockpit.session.waitForAttach();
-
-  cockpit.session.emit(status('po-team-agents'));
-  cockpit.session.emit(status('po-runner-runners'));
-  cockpit.session.emit(widget('workflow-mcp-progress'));
   registerVoice(cockpit, { activation: 'active' });
   cockpit.session.emit(status('po-voice', 'listening'));
 

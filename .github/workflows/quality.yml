@@ -132,8 +132,14 @@ jobs:
             command: pnpm exec nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t typecheck --exclude=tag:private-app
           - name: System tests
             command: pnpm exec node scripts/run-clean-tests.mjs nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t test-system --parallel=1 --exclude=tag:private-app
-          - name: Browser tests
-            command: pnpm --filter @agimon-ai/po-web test:e2e
+          - name: Browser 1/4 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e --shard=1/4
+          - name: Browser 2/4 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e --shard=2/4
+          - name: Browser 3/4 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e --shard=3/4
+          - name: Browser 4/4 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e --shard=4/4
     steps:
       - name: Check out the workspace
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -194,6 +200,10 @@ jobs:
                   to_entries | map(select(.key % 4 == ($shard | tonumber)).value)
               end | join(",")')
           if [[ -z "$projects" ]]; then echo "No affected tests in this shard"; exit 0; fi
+          # Integration fixtures resolve installed plugins outside the static dependency graph.
+          if [[ "$projects" == *'@agimon-ai/po-lint'* || "$projects" == *'@agimon-ai/po-pi-extension'* ]]; then
+            pnpm exec nx run-many -t build --projects='@agimon-ai/vibe-lint-plugin-*,@agimon-ai/po-antigravity-bridge,@agimon-ai/po-claude-bridge'
+          fi
           pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=1 --projects="$projects"
 
   quality:
