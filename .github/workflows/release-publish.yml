@@ -112,14 +112,10 @@ jobs:
             --registry "${NPM_REGISTRY}" \
             --tags alpha,latest
 
-      - name: Configure job-local npm authentication
+      - name: Install npm with trusted publishing and dist-tag support
         run: |
-          set -euo pipefail
-          NPM_CONFIG_USERCONFIG="${RUNNER_TEMP}/po-npm-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.npmrc"
-          umask 077
-          # shellcheck disable=SC2016 # npm expands NODE_AUTH_TOKEN only in authenticated steps.
-          printf '%s\n' 'registry=https://registry.npmjs.org/' '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "${NPM_CONFIG_USERCONFIG}"
-          echo "NPM_CONFIG_USERCONFIG=${NPM_CONFIG_USERCONFIG}" >> "${GITHUB_ENV}"
+          npm install --prefix "$RUNNER_TEMP/release-cli" --ignore-scripts --no-audit --no-fund npm@12.2.3
+          echo "$RUNNER_TEMP/release-cli/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Select the versions that are missing from the registry
         run: |
@@ -175,24 +171,18 @@ jobs:
 
       - name: Publish the missing versions under alpha
         if: env.PUBLISH_PROJECTS != ''
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "${NODE_AUTH_TOKEN}"
           readonly MISSING_FILE="${RUNNER_TEMP}/po-release-missing.tsv"
           while IFS=$'\t' read -r name version filename; do
             [[ -n "${name}" && -n "${filename}" ]] || continue
-            npm publish "${CANDIDATE_DIR}/${filename}" --tag alpha \
+            npm publish "${CANDIDATE_DIR}/${filename}" --tag alpha --provenance \
               || echo "::warning::Publish was rejected for ${name}@${version}, reconcile will wait for the registry."
           done < "${MISSING_FILE}"
 
       - name: Reconcile every release version with the alpha tag
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "${NODE_AUTH_TOKEN}"
           # A successful publish acknowledges the upload, not registry availability.
           # Allow up to 60 minutes for processing before failing closed and withholding tags and latest.
           readonly RECONCILE_ATTEMPTS=61
@@ -291,7 +281,7 @@ jobs:
                   tarball="${CANDIDATE_DIR}/${filename}"
                 fi
                 echo "Publishing unresolved retained archive: ${name}@${version}"
-                npm publish "${tarball}" --tag alpha || echo "Fallback publish was rejected for ${name}@${version}, remaining rounds only re-read the registry."
+                npm publish "${tarball}" --tag alpha --provenance || echo "Fallback publish was rejected for ${name}@${version}, remaining rounds only re-read the registry."
               done < "${MISSING_FILE}"
             fi
 
@@ -377,11 +367,8 @@ jobs:
           git push --atomic origin "${refs[@]}"
 
       - name: Promote the published versions to latest
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-          test -n "${NODE_AUTH_TOKEN}"
           if [[ -n "${CANDIDATE_DIR:-}" && -f "${CANDIDATE_DIR}/candidate-manifest.json" ]]; then
             node scripts/release-candidate.mjs anti-rollback \
               --bundle-dir "${CANDIDATE_DIR}" \
@@ -398,10 +385,3 @@ jobs:
           while IFS=$'\t' read -r name version; do
             npm dist-tag add "${name}@${version}" latest
           done <<< "${packages}"
-
-      - name: Remove job-local npm authentication
-        if: always()
-        run: |
-          if [[ -n "${NPM_CONFIG_USERCONFIG:-}" ]]; then
-            rm -f "${NPM_CONFIG_USERCONFIG}"
-          fi
