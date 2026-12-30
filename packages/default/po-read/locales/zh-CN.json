@@ -1,0 +1,11 @@
+{
+  "read.ui.failed": "失败",
+  "read.ui.fromLine": "从第 {line} 行开始",
+  "read.ui.lines": "{count} 行",
+  "read.ui.mcpLimit": "上限",
+  "read.ui.mcpOffset": "偏移量",
+  "read.ui.mcpPath": "路径",
+  "read.ui.mcpTitle": "读取文件",
+  "read.ui.resultImage": "读取结果 {index}",
+  "read.ui.running": "运行中"
+}

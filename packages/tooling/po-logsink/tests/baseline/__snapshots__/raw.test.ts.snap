@@ -1,0 +1,41 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`preserves exact retained raw outputs including late arrivals and local timelines > America/New_York 1`] = `
+[
+  {
+    "bucketStart": "2026-03-08T06:00:00.000Z",
+    "label": "2026-03-08 01:00",
+    "totalRecords": 3,
+  },
+  {
+    "bucketStart": "2026-03-08T07:00:00.000Z",
+    "label": "2026-03-08 03:00",
+    "totalRecords": 14,
+  },
+]
+`;
+
+exports[`preserves exact retained raw outputs including late arrivals and local timelines > Asia/Kathmandu 1`] = `
+[
+  {
+    "bucketStart": "2026-03-08T06:15:00.000Z",
+    "label": "2026-03-08 12:00",
+    "totalRecords": 11,
+  },
+  {
+    "bucketStart": "2026-03-08T07:15:00.000Z",
+    "label": "2026-03-08 13:00",
+    "totalRecords": 6,
+  },
+]
+`;
+
+exports[`preserves exact retained raw outputs including late arrivals and local timelines > Asia/Kolkata 1`] = `
+[
+  {
+    "bucketStart": "2026-03-08T06:30:00.000Z",
+    "label": "2026-03-08 12:00",
+    "totalRecords": 17,
+  },
+]
+`;

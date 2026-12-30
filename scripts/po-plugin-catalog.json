@@ -1,0 +1,334 @@
+{
+  "packageTiers": {
+    "@agimon-ai/po-autocompact": "foundation",
+    "@agimon-ai/po-computer-use": "mode",
+    "@agimon-ai/po-domain": "foundation",
+    "@agimon-ai/po-environment": "foundation",
+    "@agimon-ai/po-log": "default",
+    "@agimon-ai/po-mcp": "default",
+    "@agimon-ai/po-notification": "foundation",
+    "@agimon-ai/po-plan": "mode",
+    "@agimon-ai/po-profile": "foundation",
+    "@agimon-ai/po-remote": "foundation",
+    "@agimon-ai/po-review": "foundation",
+    "@agimon-ai/po-scaffold": "foundation",
+    "@agimon-ai/po-session-mcp": "foundation",
+    "@agimon-ai/po-vault": "foundation",
+    "@agimon-ai/po-voice": "mode"
+  },
+  "layers": [
+    {
+      "id": "image-gen",
+      "name": "Image maker",
+      "description": "Create and edit images.",
+      "category": "creative",
+      "icon": "image",
+      "requirements": ["ChatGPT sign-in"],
+      "packages": [
+        {
+          "name": "@agimon-ai/po-image-gen"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "spreadsheet",
+      "name": "Spreadsheets",
+      "description": "Open and edit Excel workbooks.",
+      "category": "productivity",
+      "icon": "puzzle",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-spreadsheet"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "team",
+      "name": "Team",
+      "description": "Delegate work to a team of agents.",
+      "category": "productivity",
+      "icon": "users",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-team"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "browser",
+      "name": "Browser",
+      "description": "Browse and interact with websites.",
+      "category": "productivity",
+      "icon": "globe",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-browse"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "ios",
+      "name": "iOS",
+      "description": "Work with iOS simulators.",
+      "category": "development",
+      "icon": "smartphone",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-ios"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "video-editor",
+      "name": "Video editor",
+      "description": "Preview, lint, capture stills, and render HyperFrames video compositions locally.",
+      "category": "creative",
+      "icon": "puzzle",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-video-editor"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "source-control",
+      "name": "Git",
+      "description": "Work with Git repositories.",
+      "category": "development",
+      "icon": "branch",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-git"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "calendar",
+      "name": "Schedule",
+      "description": "Manage schedules and events.",
+      "category": "productivity",
+      "icon": "calendar",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-calendar"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "template-3d",
+      "name": "3D Studio",
+      "description": "Arrange sessions at desks in a 3D workspace or switch to a 2D floor plan.",
+      "category": "other",
+      "icon": "palette",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-template-3d"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "template",
+      "name": "Layouts",
+      "description": "The ways Po's screen can be arranged, and its background.",
+      "category": "other",
+      "icon": "palette",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-backdrop-bamboo"
+        },
+        {
+          "name": "@agimon-ai/po-template-advanced"
+        },
+        {
+          "name": "@agimon-ai/po-template-desktop"
+        },
+        {
+          "name": "@agimon-ai/po-template-elegant"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "lang",
+      "name": "Languages",
+      "description": "Use Po in another language: Simplified Chinese or Vietnamese.",
+      "category": "other",
+      "icon": "globe",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-lang-vi"
+        },
+        {
+          "name": "@agimon-ai/po-lang-zh"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "llm",
+      "name": "Models",
+      "description": "Share models between your computers.",
+      "category": "other",
+      "icon": "puzzle",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-gateway"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "model-guidance",
+      "name": "Model guidance",
+      "description": "Apply guidance tuned to each AI model.",
+      "category": "other",
+      "icon": "puzzle",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-model-guidance"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "identity",
+      "name": "Accounts",
+      "description": "Let people sign in to this computer with their own account or a passkey.",
+      "category": "other",
+      "icon": "users",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-auth-server"
+        },
+        {
+          "name": "@agimon-ai/po-identity"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "sandbox",
+      "name": "Sandbox",
+      "description": "Run each workspace in its own container, apart from your computer.",
+      "category": "development",
+      "icon": "puzzle",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-sandbox"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "design",
+      "name": "Design",
+      "description": "Build screens from your design system and preview them.",
+      "category": "creative",
+      "icon": "palette",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-style-system"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "task",
+      "name": "Tasks",
+      "description": "Track tasks and check progress on recurring profile routines.",
+      "category": "productivity",
+      "icon": "task",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-task"
+        },
+        {
+          "name": "@agimon-ai/po-routine"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "ask-user",
+      "name": "Questions",
+      "description": "Po asks you a clear question with choices when it needs a decision.",
+      "category": "productivity",
+      "icon": "message",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-user-feedback"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "coding",
+      "name": "Code checks",
+      "description": "Check code against your project's architecture rules.",
+      "category": "development",
+      "icon": "puzzle",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-lint"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "web-search",
+      "name": "Web search",
+      "description": "Look things up on the web and get answers with sources.",
+      "category": "productivity",
+      "icon": "search",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-web-search"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    },
+    {
+      "id": "workflow",
+      "name": "Workflows",
+      "description": "Run multi-step jobs that keep going in the background.",
+      "category": "productivity",
+      "icon": "puzzle",
+      "packages": [
+        {
+          "name": "@agimon-ai/po-workflow"
+        }
+      ],
+      "publisher": "Po",
+      "tier": "plugin"
+    }
+  ]
+}

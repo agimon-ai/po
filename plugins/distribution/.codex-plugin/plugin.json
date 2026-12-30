@@ -1,0 +1,20 @@
+{
+  "name": "distribution",
+  "license": "FSL-1.1-MIT",
+  "version": "0.1.0",
+  "description": "Guidance for deploying Po to Cloudflare.",
+  "author": {
+    "name": "Po Contributors"
+  },
+  "keywords": ["distribution", "cloudflare", "deploy"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Po Distribution",
+    "shortDescription": "Verify and deploy Po to Cloudflare.",
+    "longDescription": "Verify and deploy Po to Cloudflare Workers, then publish only after explicit approval.",
+    "developerName": "Po Contributors",
+    "category": "Development",
+    "capabilities": ["Build", "Deploy"],
+    "defaultPrompt": ["Deploy Po to Cloudflare."]
+  }
+}

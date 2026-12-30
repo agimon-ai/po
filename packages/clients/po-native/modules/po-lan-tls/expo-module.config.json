@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["PoLanTlsModule"] },
+  "android": { "modules": ["expo.modules.polantls.PoLanTlsModule"] }
+}

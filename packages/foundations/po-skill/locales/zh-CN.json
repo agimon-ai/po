@@ -1,0 +1,17 @@
+{
+  "skill.guides.howDoIUseASkill": "如何使用技能？",
+  "skill.guides.skills": "技能",
+  "skill.guides.whatAreSkills": "什么是技能？",
+  "skill.help.about.answer": "技能是 Po 在处理特定任务时按需加载的可复用操作指南。\nPo 会自动从已启用的插件、共享的 .claude/skills 目录以及仓库的 .po/skills 目录中发现技能。",
+  "skill.help.use.answer": "发送 /skills 查看当前会话可用的所有技能。\n发送 /skill:name 加上你的需求即可调用指定技能，或者直接让 Po 为你的任务选用合适的技能。",
+  "skill.mcp.loadSkill": "加载技能",
+  "skill.mcp.query": "查询",
+  "skill.mcp.searchSkills": "搜索技能",
+  "skill.mcp.skill": "技能",
+  "skill.notification.catalog": "Po 技能",
+  "skill.ui.allSkills": "所有技能",
+  "skill.ui.moreLines": "还有 {count} 行",
+  "skill.ui.noSkillsMatch": "没有匹配的技能。",
+  "skill.ui.running": "运行中",
+  "skill.ui.showMore": "显示更多"
+}

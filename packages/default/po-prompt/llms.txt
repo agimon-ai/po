@@ -1,0 +1,11 @@
+# @agimon-ai/po-prompt
+
+Reusable saved prompt templates for Po sessions.
+
+## How to use
+
+- [Use Po Prompts](./src/prompts/help-how-to-prompt/SKILL.md): Browse, send, save, edit, and remove saved prompt templates with `/prompts`, the composer menu, and the Save as prompt action.
+
+## Resources
+
+- [Package README](./README.md): Installation, storage format, commands, and API details.

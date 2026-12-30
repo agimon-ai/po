@@ -1,0 +1,11 @@
+{
+  "name": "@agimon-ai/po-db",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/foundations/po-db/src",
+  "projectType": "library",
+  "targets": {
+    "db:check": { "command": "node scripts/check-db-migrations.mjs" }
+  },
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

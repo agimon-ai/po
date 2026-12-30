@@ -1,0 +1,11 @@
+/*
+ * Render entrypoint for style-system story screenshots.
+ *
+ * The palette and Tailwind token mapping come from po-web-components' published
+ * `styles.css`. Tailwind is imported here because the renderer only injects it
+ * for a project that configures no `cssFiles`.
+ *
+ * Referenced by `style-system.config.yaml` (preset `po-plugin`).
+ */
+@import 'tailwindcss';
+@import '@agimon-ai/po-web-components/styles.css';

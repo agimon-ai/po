@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-help",
+  "prefix": "agimon_ai_po_help_934852c1",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "9f96a7a8-1432-33d0-3345-7bb981a4bb05",
+        "checksum": "bcff3f2245c895abfa08eda0e6a85cd07b738c56ea979e08ddbfdf9d6d1ffcaa",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "9808aedc-ae37-4e62-d270-2f97802c6b2e",
+        "checksum": "a4753857d4ee5245007b9f9cb609547209653186380b8f58e9f89a962631e658",
+        "extensions": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="/favicon.ico" sizes="48x48 32x32 16x16" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#4b6432" />
+    <title>Po cockpit</title>
+    <!--
+      The cascade order, fixed before any stylesheet loads. Plugin stylesheets load before the
+      shared Tailwind sheet, so without this a plugin that declares a layer could reorder
+      Tailwind's. A person's own CSS goes unlayered or in po-user, and wins either way.
+    -->
+    <style>
+      @layer theme, base, components, utilities, po-user;
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

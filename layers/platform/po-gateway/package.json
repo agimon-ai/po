@@ -1,0 +1,120 @@
+{
+  "name": "@agimon-ai/po-gateway",
+  "version": "0.0.1-alpha.242",
+  "description": "Share configured models with your own Po hosts",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "model-sharing",
+    "pi-coding-agent",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/platform/po-gateway"
+  },
+  "files": [
+    "store/icon.png",
+    "dist",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-core": "workspace:*",
+    "@earendil-works/pi-ai": "1.10.0",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {}
+    },
+    "injects": {
+      "host": [
+        "po/host-requests",
+        "po/shared-models",
+        "po/model-settings",
+        "po/pi-extension-support"
+      ]
+    }
+  }
+}

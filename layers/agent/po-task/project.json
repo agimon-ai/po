@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-task",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "layers/agent/po-task/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

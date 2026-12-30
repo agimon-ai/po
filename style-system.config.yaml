@@ -1,0 +1,62 @@
+# Workspace-root style-system configuration.
+#
+# Resolution order for a project is: `defaults` -> preset chain -> project config,
+# with whole-value replacement per field. Project configs are read only at the exact
+# `--app-path` given on the command line; there is no upward directory walk.
+#
+# `themePath` is workspace-root relative. `cssFiles` entries are app-relative and
+# must not contain `..`.
+root: true
+
+sharedComponentTags:
+  - style-system
+
+defaults:
+  # po-web-components is shadcn-on-Radix.
+  type: shadcn
+  # styles/theme.css hardcodes `color-scheme: light`. Other palettes are swapped
+  # at runtime from JSON, so they are not discoverable from CSS.
+  colorScheme: light
+
+presets:
+  # Shared component library rendered in isolation.
+  po-components:
+    themePath: packages/core/po-web-components/styles/theme.css
+    cssFiles:
+      - styles/preview.css
+    viewport:
+      width: 1280
+      height: 800
+
+  # The web client, which composes the library plus runtime-mounted plugin trees.
+  po-web-app:
+    themePath: packages/core/po-web-components/styles/theme.css
+    cssFiles:
+      - src/web/styles/app.css
+    viewport:
+      width: 1440
+      height: 900
+
+  # A plugin's own web tree. Its components consume the library as a package
+  # rather than by path, so the preview stylesheet imports the library's
+  # published `styles.css` instead of reaching across the workspace with `..`,
+  # which `cssFiles` forbids.
+  po-plugin:
+    themePath: packages/core/po-web-components/styles/theme.css
+    cssFiles:
+      - styles/preview.css
+    viewport:
+      width: 1280
+      height: 800
+
+  # The Expo shell. Rendered through react-native-web with the Unistyles themes it registers.
+  # styles/preview.css loads the brand fonts the native theme names.
+  native-app:
+    bundler: vite-react-native
+    unistylesConfig: src/unistyles.ts
+    colorScheme: dark
+    cssFiles:
+      - styles/preview.css
+    viewport:
+      width: 393
+      height: 852

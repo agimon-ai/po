@@ -1,0 +1,14 @@
+/**
+ * The wire shapes this package's API answers with. Wire JSON only, no node
+ * types, because the cockpit reads them through the generated client.
+ */
+
+/** Where a host mounts this package's API: the folder under api/, after /api/plugins/. */
+export const API_BASE_PATH = '{{ pluginId }}';
+
+/** What the item route answers with. Replace with the real record. */
+export interface {{ topic | pascalCase }}ItemView {
+  id: string;
+  /** The session the answer came from, or null from a host or workspace scope. */
+  sessionId: string | null;
+}

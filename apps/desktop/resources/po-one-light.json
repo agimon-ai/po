@@ -1,0 +1,28 @@
+{
+  "name": "po-one-light",
+  "label": "Po Gumlight (light)",
+  "scheme": "light",
+  "tokens": {
+    "bg": "#f3e9dc",
+    "rail": "#eaded0",
+    "panel": "#faf4ec",
+    "deep": "#e2d3c2",
+    "border": "#988676",
+    "border-soft": "#d4c3b0",
+    "hi": "#241e19",
+    "text": "#352d26",
+    "dim": "#584d43",
+    "faint": "#5c5147",
+    "blue": "#365f73",
+    "green": "#455d2d",
+    "yellow": "#7a5b18",
+    "red": "#b0252f",
+    "magenta": "#94432d",
+    "violet": "#6b5478",
+    "cyan": "#2e6563",
+    "orange": "#8c521e",
+    "teal": "#3d6247",
+    "selected": "#4b6432",
+    "on-selected": "#faf4ec"
+  }
+}

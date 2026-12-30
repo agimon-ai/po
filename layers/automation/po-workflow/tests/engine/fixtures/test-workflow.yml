@@ -1,0 +1,30 @@
+name: Test Workflow
+tags:
+  - test
+  - example
+
+env:
+  TEST_VAR: hello-world
+
+on:
+  workflow_dispatch:
+    inputs:
+      greeting:
+        description: A greeting message
+        default: Hi there
+
+jobs:
+  echo-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Echo greeting
+        run: echo "${{ inputs.greeting }}"
+      - name: Echo env
+        run: echo "$TEST_VAR"
+
+  dependent-job:
+    runs-on: ubuntu-latest
+    needs: echo-job
+    steps:
+      - name: After echo
+        run: echo "dependent step ran"

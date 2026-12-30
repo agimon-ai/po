@@ -1,0 +1,25 @@
+import { defineApiContract, jsonApiResponses } from '@agimon-ai/po-core/apiContracts';
+import { Type } from 'typebox';
+
+import { routes } from '../types/apiRoutes';
+import { API_BASE_PATH } from '../types/{{ topic | camelCase }}Api';
+
+export const apiContracts = defineApiContract({
+  version: 1,
+  sockets: [],
+  dynamic: [],
+  http: [
+    {
+      id: '{{ topic }}.item',
+      scope: 'session',
+      basePath: API_BASE_PATH,
+      path: routes.item.path,
+      method: 'GET',
+      authentication: 'owner',
+      description: 'Read a session item.',
+      parameters: [{ name: 'id', in: 'query', required: true, schema: Type.String() }],
+      responses: jsonApiResponses(Type.Object({ id: Type.String(), sessionId: Type.String() })),
+    },
+  ],
+});
+export default apiContracts;

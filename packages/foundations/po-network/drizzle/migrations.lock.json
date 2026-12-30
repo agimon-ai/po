@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-network",
+  "prefix": "agimon_ai_po_network_32181186",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "48de7a6d-2b86-9b72-8c14-682bba593baf",
+        "checksum": "7681018bde8c88daf069a09c0cc47afc3d3a0d1901531cddc3307fd011c47136",
+        "extensions": [
+          "INSERT INTO agimon_ai_po_network_32181186_chart (chart_id,revision) VALUES (1,0)",
+          "INSERT INTO agimon_ai_po_network_32181186_replay_meta (id,total) VALUES (1,NULL)"
+        ]
+      }
+    ],
+    "postgres": [
+      {
+        "id": "dcdf3ba6-95ff-4ecc-52aa-7bb73b9e5ab3",
+        "checksum": "e5ca63f57bf229479e6f2ece7e2dfda34b30046e71ca54b21401cea28012b120",
+        "extensions": [
+          "INSERT INTO agimon_ai_po_network_32181186_chart (chart_id,revision) VALUES (1,0)",
+          "INSERT INTO agimon_ai_po_network_32181186_replay_meta (id,total) VALUES (1,NULL)"
+        ]
+      }
+    ]
+  }
+}

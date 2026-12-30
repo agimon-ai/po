@@ -1,0 +1,5 @@
+{
+  "cache.status.summary": "{provider} 缓存：缓存词元 {tokenPercent} ({cached}/{total}) · 请求命中 {requestPercent} ({hits}/{requests}){write}",
+  "cache.status.unavailable": "不适用",
+  "cache.status.write": "·写入 {tokens}"
+}

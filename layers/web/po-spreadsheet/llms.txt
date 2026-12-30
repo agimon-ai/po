@@ -1,0 +1,9 @@
+# @agimon-ai/po-spreadsheet
+
+> GridCraft spreadsheet canvas for Author: edit `.xlsx` cells, formulas, rows, columns and sheets, with protected sheets read-only.
+
+## Skills
+
+- [Spreadsheet canvas](./src/prompts/codemode-how-to-author-spreadsheet/SKILL.md): Read and fence edits to an Excel workbook canvas through webmcp.
+- [Spreadsheet namespace](./src/prompts/codemode-how-to-spreadsheet/SKILL.md): Read and edit `.xlsx` workbooks from code mode, with the canvas's save, protection and consent rules.
+- [Maintain spreadsheets](./src/prompts/help-how-to-spreadsheet/SKILL.md): Help-mode diagnosis of the GridCraft engine package, engine timeouts, save conflicts, consent and protected sheets.

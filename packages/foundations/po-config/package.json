@@ -1,0 +1,319 @@
+{
+  "name": "@agimon-ai/po-config",
+  "version": "0.0.0-alpha.363",
+  "description": "Typed configuration loading, validation, and host services for composing Po sessions.",
+  "keywords": [
+    "agent-configuration",
+    "ai",
+    "coding-agent",
+    "configuration",
+    "dependency-injection",
+    "developer-tools",
+    "pi-coding-agent",
+    "pi-package",
+    "po",
+    "typescript",
+    "yaml"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-config"
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "README.md",
+    "src/prompts",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./agentPluginMcp": {
+      "types": "./dist/agentPluginMcp.d.mts",
+      "import": "./dist/agentPluginMcp.mjs",
+      "require": "./dist/agentPluginMcp.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./atomicJson": {
+      "types": "./dist/atomicJson.d.mts",
+      "import": "./dist/atomicJson.mjs",
+      "require": "./dist/atomicJson.cjs"
+    },
+    "./config": {
+      "types": "./dist/config.d.mts",
+      "import": "./dist/config.mjs",
+      "require": "./dist/config.cjs"
+    },
+    "./configSchema": {
+      "types": "./dist/configSchema.d.mts",
+      "import": "./dist/configSchema.mjs",
+      "require": "./dist/configSchema.cjs"
+    },
+    "./configStore": {
+      "types": "./dist/configStore.d.mts",
+      "import": "./dist/configStore.mjs",
+      "require": "./dist/configStore.cjs"
+    },
+    "./configWriter": {
+      "types": "./dist/configWriter.d.mts",
+      "import": "./dist/configWriter.mjs",
+      "require": "./dist/configWriter.cjs"
+    },
+    "./domains": {
+      "types": "./dist/domains.d.mts",
+      "import": "./dist/domains.mjs",
+      "require": "./dist/domains.cjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./harnessState": {
+      "types": "./dist/harnessState.d.mts",
+      "import": "./dist/harnessState.mjs",
+      "require": "./dist/harnessState.cjs"
+    },
+    "./harnessStore": {
+      "types": "./dist/harnessStore.d.mts",
+      "import": "./dist/harnessStore.mjs",
+      "require": "./dist/harnessStore.cjs"
+    },
+    "./init": {
+      "types": "./dist/init.d.mts",
+      "import": "./dist/init.mjs",
+      "require": "./dist/init.cjs"
+    },
+    "./inputTemplate": {
+      "types": "./dist/inputTemplate.d.mts",
+      "import": "./dist/inputTemplate.mjs",
+      "require": "./dist/inputTemplate.cjs"
+    },
+    "./layeredConfig": {
+      "types": "./dist/layeredConfig.d.mts",
+      "import": "./dist/layeredConfig.mjs",
+      "require": "./dist/layeredConfig.cjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./modelPrompts": {
+      "types": "./dist/modelPrompts.d.mts",
+      "import": "./dist/modelPrompts.mjs",
+      "require": "./dist/modelPrompts.cjs"
+    },
+    "./piConfig": {
+      "types": "./dist/piConfig.d.mts",
+      "import": "./dist/piConfig.mjs",
+      "require": "./dist/piConfig.cjs"
+    },
+    "./piContext": {
+      "types": "./dist/piContext.d.mts",
+      "import": "./dist/piContext.mjs",
+      "require": "./dist/piContext.cjs"
+    },
+    "./presets": {
+      "types": "./dist/presets.d.mts",
+      "import": "./dist/presets.mjs",
+      "require": "./dist/presets.cjs"
+    },
+    "./profiles": {
+      "types": "./dist/profiles.d.mts",
+      "import": "./dist/profiles.mjs",
+      "require": "./dist/profiles.cjs"
+    },
+    "./readiness": {
+      "types": "./dist/readiness.d.mts",
+      "import": "./dist/readiness.mjs",
+      "require": "./dist/readiness.cjs"
+    },
+    "./selectionSwitch": {
+      "types": "./dist/selectionSwitch.d.mts",
+      "import": "./dist/selectionSwitch.mjs",
+      "require": "./dist/selectionSwitch.cjs"
+    },
+    "./types": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/types.mjs",
+      "require": "./dist/types.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown && pnpm build:mcp",
+    "build:mcp": "tsdown --config tsdown.mcp.config.ts",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.mcp.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "effect": "4.2.1",
+    "liquidjs": "10.31.0",
+    "typebox": "1.4.9",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poMcp": {
+    "entry": "./generated/mcp.ts",
+    "dist": "./dist/extensions/mcp.mjs",
+    "scopes": [
+      "session"
+    ],
+    "ui": {
+      "entry": "./generated/mcp-ui.ts",
+      "dist": "./dist/extensions/mcp-ui.mjs",
+      "widgets": [
+        "@agimon-ai/po-config/load_context",
+        "@agimon-ai/po-config/rename_thread",
+        "@agimon-ai/po-config/show_session"
+      ]
+    }
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "host": [
+          {
+            "name": "po/host-config-store",
+            "description": "Read, inspect, edit and follow host config with the portable global layer beneath it."
+          },
+          {
+            "name": "po/host-config",
+            "description": "Read saved machine policy separately from portable global settings."
+          }
+        ],
+        "workspace": [
+          {
+            "name": "po/config-engine",
+            "description": "Discover config layers and parse non-sensitive file metadata."
+          },
+          {
+            "name": "po/workspace-config-store",
+            "description": "Read, inspect, edit and follow workspace config over host and global layers."
+          },
+          {
+            "name": "po/workspace-config",
+            "description": "Read the admitted workspace settings file or preview effective saved settings."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/model-prompts",
+            "description": "Render background model prompts with host and workspace overrides and locked contracts."
+          },
+          {
+            "name": "po/readiness",
+            "description": "Register package initialization work and wait until a session is ready."
+          },
+          {
+            "name": "po/review-config",
+            "description": "Resolve ordered review model candidates and timeout policy for a workspace directory."
+          },
+          {
+            "name": "po/session-config-store",
+            "description": "Read, inspect, edit and follow session config overrides over workspace, host and global layers."
+          },
+          {
+            "name": "po/config",
+            "description": "Read the Po configuration snapshot admitted for this session and replace it after a transition."
+          },
+          {
+            "name": "po/mcp-projection",
+            "description": "Read the immutable MCP server projection resolved for a session."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "host": [
+        "po/host-config-store",
+        "po/host-config"
+      ],
+      "workspace": [
+        "po/config-engine",
+        "po/workspace-config-store",
+        "po/workspace-config"
+      ],
+      "session": [
+        "po/model-prompts",
+        "po/readiness",
+        "po/review-config",
+        "po/session-config-store",
+        "po/config",
+        "po/mcp-projection"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/fs"
+      ],
+      "workspace": [
+        "po/fs"
+      ],
+      "session": [
+        "po/fs",
+        "po/headless-host",
+        "po/config-engine"
+      ]
+    }
+  }
+}

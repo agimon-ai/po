@@ -1,0 +1,335 @@
+{
+  "name": "@agimon-ai/po-environment",
+  "version": "0.1.3-alpha.117",
+  "description": "Environment profiles for Po: a global default and per-session overrides, switched only by a person",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "environment",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-environment"
+  },
+  "files": [
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./contract": {
+      "types": "./dist/contract.d.mts",
+      "import": "./dist/contract.mjs",
+      "require": "./dist/contract.cjs"
+    },
+    "./extensions/migrations.postgres": {
+      "types": "./dist/extensions/migrations.postgres.d.mts",
+      "default": "./dist/extensions/migrations.postgres.mjs"
+    },
+    "./extensions/migrations.sqlite": {
+      "types": "./dist/extensions/migrations.sqlite.d.mts",
+      "default": "./dist/extensions/migrations.sqlite.mjs"
+    },
+    "./extensions/models.postgres": {
+      "types": "./dist/extensions/models.postgres.d.mts",
+      "default": "./dist/extensions/models.postgres.mjs"
+    },
+    "./extensions/models.sqlite": {
+      "types": "./dist/extensions/models.sqlite.d.mts",
+      "default": "./dist/extensions/models.sqlite.mjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-vault": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@tanstack/react-store": "0.11.4",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "environment",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "environment",
+          "slot": "vault.environment",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "environment-switch",
+          "slot": "session-menu",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "Environments",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "environment-switch",
+          "slot": "conversation-strip",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "environment_session"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_environ_a7fc5b51",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "environment",
+          "contract": "95b3563443bbae1def14425a59a102f0c2d17c685624afd7478225b65c3792d8"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "512fcab24ce593845d83e6b35b0220a02fe5cb6fb8993442a7984a3083c4de96"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "553a03ae44303b43463207c10733d516227ffbd64a638a84fa4fa64e40df0606"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/environment-engine",
+            "description": "Validate environment probe parameters without accessing credentials."
+          }
+        ],
+        "host": [
+          {
+            "name": "po/environment-catalog",
+            "description": "Host environment catalog, preference and session selections."
+          },
+          {
+            "name": "po/environment-mcp-admin",
+            "description": "Default and action-scoped MCP credentials for workspace settings."
+          },
+          {
+            "name": "po/vault-environments",
+            "description": "Validate and follow vault targets in the host environment catalog."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/environment",
+            "description": "Current session selection and caller-scoped settings and credential operations."
+          },
+          {
+            "name": "po/shell-variables",
+            "description": "Read the active profile’s non-secret variables at command launch."
+          },
+          {
+            "name": "po/environment-profile",
+            "description": "Read-only profile secrets for the current session."
+          },
+          {
+            "name": "po/environment-mcp",
+            "description": "MCP credentials for the current session."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/environment-engine"
+      ],
+      "host": [
+        "po/environment-catalog",
+        "po/environment-mcp-admin",
+        "po/vault-environments"
+      ],
+      "session": [
+        "po/environment",
+        "po/shell-variables",
+        "po/environment-profile",
+        "po/environment-mcp"
+      ]
+    },
+    "injects": {
+      "session": [
+        "po/environment-engine"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "environment",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "environment",
+          "slot": "vault.environment",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "environment-switch",
+          "slot": "overlay",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "environment-switch",
+          "slot": "session-menu",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "Environments",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "environment-switch",
+          "slot": "conversation-strip",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "environment_session"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  }
+}

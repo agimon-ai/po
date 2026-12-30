@@ -1,0 +1,13 @@
+# @agimon-ai/{{ packageName | kebabCase }}
+
+Package-owned guidance for {{ packageDescription }}
+
+## How to use
+
+- [Use {{ packageName | replace: "po-", "" | pascalCase }}](./src/prompts/help-how-to-{{ packageName | replace: "po-", "" | kebabCase }}/SKILL.md): Run the package command and follow its package-specific usage guidance.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, native server command, and extension-specific usage.
+
+- [Plugin lifecycle](./README.md#mount-ownership): Entry structure, registration ownership, startup, shutdown, and failure cleanup.

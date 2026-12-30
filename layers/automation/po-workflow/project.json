@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-workflow",
+  "$schema": "../../../node_modules/.pnpm/nx@23.2.0/node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "layers/automation/po-workflow/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

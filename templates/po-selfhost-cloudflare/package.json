@@ -1,0 +1,22 @@
+{
+  "name": "po-selfhost-cloudflare",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "plan": "alchemy plan",
+    "deploy": "alchemy deploy",
+    "dry-run": "node deploy.mjs --dry-run",
+    "test": "node --test deploy.test.mjs"
+  },
+  "dependencies": {
+    "@agimon-ai/po-cloudflare": "0.0.2-alpha.69",
+    "@effect/platform-node": "4.2.1",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.2.1",
+    "wrangler": "4.177.0"
+  },
+  "engines": {
+    "node": ">=24.11.1"
+  }
+}

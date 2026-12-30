@@ -1,0 +1,15 @@
+{
+  "blocker.home.title": "阻碍事项",
+  "blocker.ui.details": "详情",
+  "blocker.ui.empty": "暂无活动。",
+  "blocker.ui.hide": "隐藏详情",
+  "blocker.ui.refresh": "刷新",
+  "blocker.ui.resolve": "解决",
+  "blocker.ui.retry": "立即重试",
+  "blockers.help.about.answer": "阻碍事项记录了任务无法继续推进的原因。助手仍可继续处理其他任务。",
+  "blockers.help.about.question": "什么是阻碍事项？",
+  "blockers.help.label": "阻碍事项",
+  "blockers.help.resolve.answer": "不会。解决阻碍事项只表示障碍已消除。如需审批，仍须单独决定。",
+  "blockers.help.resolve.question": "解决阻碍事项是否意味着批准操作？",
+  "plugin.blocker.dashboardTiles.blockers.label": "阻碍事项"
+}

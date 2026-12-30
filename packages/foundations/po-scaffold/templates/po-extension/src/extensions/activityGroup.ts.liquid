@@ -1,0 +1,9 @@
+import { defineActivityGroup } from '@agimon-ai/po-core/web';
+
+import { {{ groupName | camelCase }}ActivitySource } from '../_lib/{{ groupName | camelCase }}Activity';
+
+/** The filename names the group and its slot, `activity.{{ groupName | kebabCase }}`, which the sibling fill renders into. */
+export default defineActivityGroup({
+  keys: '{{ groupKeys }}',
+  activeSource: {{ groupName | camelCase }}ActivitySource,
+});

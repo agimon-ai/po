@@ -1,0 +1,6 @@
+import { defineFill } from '@agimon-ai/po-core/web';
+
+import { {{ fillName | pascalCase }}Fill } from './_components/{{ fillName | pascalCase }}Fill';
+
+/** Fills slot `{{ slot }}`. The filename's first segment is the fill id and its target is the slot. */
+export default defineFill({ component: {{ fillName | pascalCase }}Fill });

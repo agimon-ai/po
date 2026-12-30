@@ -1,0 +1,64 @@
+# A web component library: presentational primitives and theme tokens shared
+# by the cockpit host and every plugin's web/ client. The po-web plugin's
+# components rules own the layout (types, lib, theme, icons, components,
+# exports), keep components free of application state, and forbid raw colour
+# literals so every surface follows the active theme.
+plugins:
+  - core
+  - po-web
+
+extends:
+  - core/recommended
+  - po-web/recommended
+
+ignore:
+  - "dist/**"
+  - "coverage/**"
+
+# Story files are read by the style-system renderer, which resolves the default
+# export by looking for a bare `const meta` declaration. Naming the export at
+# the point of definition breaks the render, so the export-shape rules are off
+# here. Every other rule, theming included, still applies to stories.
+overrides:
+  - files:
+      - "src/components/*.stories.tsx"
+    rules:
+      no-default-export: "off"
+      direct-export-only: "off"
+boundaries:
+  - name: types
+    pattern: src/types/**
+    allowedImports:
+      - src/types/**
+  - name: lib
+    pattern: src/lib/**
+    allowedImports:
+      - src/lib/**
+      - src/types/**
+  - name: theme
+    pattern: src/theme/**
+    allowedImports:
+      - src/theme/**
+      - src/types/**
+      - themes/**
+  - name: icons
+    pattern: src/icons/**
+    allowedImports:
+      - src/icons/**
+  - name: components
+    pattern: src/components/**
+    allowedImports:
+      - src/components/**
+      - src/icons/**
+      - src/lib/**
+      - src/types/**
+  - name: exports
+    pattern: src/exports/**
+    allowedImports:
+      - src/**
+  - name: tests
+    pattern: tests/**
+    allowedImports:
+      - src/**
+      - tests/**
+      - themes/**

@@ -1,0 +1,130 @@
+{
+  "name": "@agimon-ai/po-db",
+  "version": "0.0.0-alpha.363",
+  "description": "One shared sqlite database for the Po packages that need one",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "database",
+    "developer-tools",
+    "po",
+    "sqlite",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-db"
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./drizzle": {
+      "types": "./dist/drizzle.d.mts",
+      "import": "./dist/drizzle.mjs",
+      "require": "./dist/drizzle.cjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./model": {
+      "types": "./dist/model.d.mts",
+      "import": "./dist/model.mjs",
+      "require": "./dist/model.cjs"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "import": "./dist/testing.mjs",
+      "require": "./dist/testing.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-host-node": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-host-node": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {}
+    },
+    "injects": {
+      "host": [
+        "po/db-adapter"
+      ]
+    }
+  }
+}

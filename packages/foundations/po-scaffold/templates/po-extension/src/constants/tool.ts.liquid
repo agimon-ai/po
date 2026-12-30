@@ -1,0 +1,7 @@
+/** Equals the routed filename in snake case; the web renderer of the same name draws its calls. */
+export const {{ toolName | upperCase }}_TOOL_NAME = '{{ toolName }}';
+
+export const {{ toolName | upperCase }}_TOOL_DESCRIPTION = '{{ toolDescription }}';
+
+/** Model-facing output budget for direct calls; code-mode calls receive full data up to the host safety cap. */
+export const {{ toolName | upperCase }}_MODEL_MAX_CHARS = 8_000;

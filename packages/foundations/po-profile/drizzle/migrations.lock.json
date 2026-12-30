@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-profile",
+  "prefix": "agimon_ai_po_profile_740286d5",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "39d4781b-6480-28d7-1539-eefb6cdb65cd",
+        "checksum": "61f7c63707180f3bb92e373cd6242905bb71e0a0ee4d00d6ce14ba0f3abf3abc",
+        "extensions": [
+          "CREATE VIRTUAL TABLE agimon_ai_po_profile_740286d5_memory_fts USING fts5(\n    title, body, content='agimon_ai_po_profile_740286d5_memory_entries', content_rowid='seq'\n  )",
+          "CREATE TRIGGER agimon_ai_po_profile_740286d5_memory_ai AFTER INSERT ON agimon_ai_po_profile_740286d5_memory_entries BEGIN\n    INSERT INTO agimon_ai_po_profile_740286d5_memory_fts(rowid, title, body) VALUES (new.seq, new.title, new.body);\n  END",
+          "CREATE TRIGGER agimon_ai_po_profile_740286d5_memory_ad AFTER DELETE ON agimon_ai_po_profile_740286d5_memory_entries BEGIN\n    INSERT INTO agimon_ai_po_profile_740286d5_memory_fts(agimon_ai_po_profile_740286d5_memory_fts, rowid, title, body)\n      VALUES ('delete', old.seq, old.title, old.body);\n  END",
+          "CREATE TRIGGER agimon_ai_po_profile_740286d5_memory_au AFTER UPDATE ON agimon_ai_po_profile_740286d5_memory_entries BEGIN\n    INSERT INTO agimon_ai_po_profile_740286d5_memory_fts(agimon_ai_po_profile_740286d5_memory_fts, rowid, title, body)\n      VALUES ('delete', old.seq, old.title, old.body);\n    INSERT INTO agimon_ai_po_profile_740286d5_memory_fts(rowid, title, body) VALUES (new.seq, new.title, new.body);\n  END"
+        ]
+      }
+    ],
+    "postgres": [
+      {
+        "id": "728cfe50-55b1-e357-aaaf-7bd4bf0809e0",
+        "checksum": "3ba42a64156887bfd201a6e2b1490850ccd35fdcf472aa8023d6ac7c7a937f83",
+        "extensions": [
+          "ALTER TABLE agimon_ai_po_profile_740286d5_memory_entries ADD COLUMN search_vector tsvector GENERATED ALWAYS AS (to_tsvector('simple', title || ' ' || body)) STORED",
+          "CREATE INDEX agimon_ai_po_profile_740286d5_memory_search ON agimon_ai_po_profile_740286d5_memory_entries USING GIN (search_vector)"
+        ]
+      }
+    ]
+  }
+}

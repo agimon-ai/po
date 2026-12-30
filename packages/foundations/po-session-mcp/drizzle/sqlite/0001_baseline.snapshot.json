@@ -1,0 +1,101 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "tables": {
+    "agimon_ai_po_session_2163e67c_calls": {
+      "name": "agimon_ai_po_session_2163e67c_calls",
+      "columns": {
+        "sequence": {
+          "name": "sequence",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "record": {
+          "name": "record",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_session_2163e67c_calls_id": {
+          "name": "agimon_ai_po_session_2163e67c_calls_id",
+          "columns": [
+            "id"
+          ],
+          "isUnique": true
+        },
+        "agimon_ai_po_session_2163e67c_calls_session": {
+          "name": "agimon_ai_po_session_2163e67c_calls_session",
+          "columns": [
+            "workspace_id",
+            "session_id",
+            "sequence"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_session_2163e67c_calls_running": {
+          "name": "agimon_ai_po_session_2163e67c_calls_running",
+          "columns": [
+            "id"
+          ],
+          "isUnique": false,
+          "where": "status='running'"
+        },
+        "agimon_ai_po_session_2163e67c_calls_session_id": {
+          "name": "agimon_ai_po_session_2163e67c_calls_session_id",
+          "columns": [
+            "session_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
+  },
+  "id": "1ef007ff-4939-25da-7a70-cf0572ad8ccf",
+  "prevId": "50c79f83-de5c-10d3-e45e-beff4ac40cad"
+}

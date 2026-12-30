@@ -1,0 +1,20 @@
+import type { FileSystem } from '@agimon-ai/po-core/platform';
+
+export { apiContracts, default } from '../schemas/apiContracts';
+
+// The verified host proxy supplies the session identity and mount-relative request.
+export async function loadSavedSessionApi(input: {
+  sessionId: string;
+  cwd: string;
+  homeDirectory: string;
+  environment: Readonly<Record<string, string | undefined>>;
+  files: FileSystem;
+  request: Request;
+}): Promise<Response> {
+  const { request, sessionId } = input;
+  if (request.method !== 'GET') return new Response(null, { status: 405 });
+  const { routes } = await import('../types/apiRoutes');
+  if (new URL(request.url).pathname !== routes.item.path) return new Response(null, { status: 404 });
+  const { create{{ topic | pascalCase }}Api } = await import('../services/{{ topic | camelCase }}Api');
+  return create{{ topic | pascalCase }}Api({ sessionId }).fetch(request);
+}

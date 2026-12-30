@@ -1,0 +1,7 @@
+# @agimon-ai/po-space
+
+Spaces where Po keeps files beyond one session: a Personal space that is always there, plus spaces an auth plugin adds, such as an organization's Shared space.
+
+## Resources
+
+- [Package README](./README.md): What a space is, the `po/space` service, and how an auth plugin adds a space.

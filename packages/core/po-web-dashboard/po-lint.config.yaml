@@ -1,0 +1,24 @@
+plugins:
+  - core
+  - po-web
+  - po-extension
+extends:
+  - core/recommended
+  - po-web/recommended
+rules:
+  po-assistant-terminology: error
+ignore:
+  - "dist/**"
+  - "coverage/**"
+overrides:
+  - files:
+      - src/web/**/*.stories.tsx
+    rules:
+      no-default-export: off
+      direct-export-only: off
+  - files:
+      - src/web/features/settings/AppearanceSettings.tsx
+      - src/web/features/settings/BackdropSettings.tsx
+      - src/web/features/settings/TemplateSettings.tsx
+    rules:
+      no-untranslated-jsx: error

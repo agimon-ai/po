@@ -1,0 +1,5 @@
+{
+  "ui.command.toolsDescription": "Hiển thị các công cụ đã ghi nhận trong phiên không giao diện này. Vẫn chưa thể hiển thị TUI.",
+  "ui.notification.noTools": "(không có lệnh gọi công cụ nào được ghi lại trong phiên này)",
+  "ui.notification.tools": "Công cụ Po"
+}

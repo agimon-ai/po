@@ -1,0 +1,9 @@
+plugins:
+  - core
+  - po-cli
+  - po-extension
+extends:
+  - core/recommended
+  - po-cli/recommended
+rules:
+  po-assistant-terminology: error

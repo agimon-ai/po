@@ -1,0 +1,13 @@
+# @agimon-ai/po-routine
+
+Package-owned guidance for Task-backed profile routines with verified KPI progress
+
+## How to use
+
+- [Use Routine](./src/prompts/help-how-to-routine/SKILL.md): Run the package command and follow its package-specific usage guidance.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, native server command, and extension-specific usage.
+
+- [Plugin lifecycle](./README.md#structure-and-lifecycle): Entry structure, registration ownership, startup, shutdown, and failure cleanup.

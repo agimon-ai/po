@@ -1,0 +1,11 @@
+# @agimon-ai/po-lang-vi
+
+Vietnamese (vi) language pack for Po.
+
+## How to use
+
+- [Vietnamese pack](./src/prompts/help-how-to-lang-vi/SKILL.md): What the pack covers and how to add or fix a translation.
+
+## Resources
+
+- [Package README](./README.md): Selection and development.

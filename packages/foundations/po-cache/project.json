@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-cache",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/default/po-cache/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

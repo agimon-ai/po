@@ -1,0 +1,37 @@
+{
+  "name": "@agimon-ai/{{ packageName }}",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/clients/{{ packageName }}/src",
+  "projectType": "application",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-web",
+  "targets": {
+    "test": {
+      "dependsOn": [
+        "build",
+        "^build",
+        {
+          "projects": ["@agimon-ai/po-workflow", "@agimon-ai/po-plan", "@agimon-ai/po-team", "@agimon-ai/po-voice"],
+          "target": "build"
+        }
+      ],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/layers/automation/po-workflow/**/*",
+        "{workspaceRoot}/packages/modes/po-plan/**/*",
+        "{workspaceRoot}/layers/agent/po-team/**/*",
+        "{workspaceRoot}/packages/modes/po-voice/**/*"
+      ]
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": ["production", "^production", "{projectRoot}/package.json"],
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/clients/{{ packageName }}",
+        "forwardAllArgs": false
+      }
+    }
+  }
+}

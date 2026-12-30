@@ -1,0 +1,9 @@
+import { defineCommand } from '@agimon-ai/po-core/pluginAbi';
+
+/** Starter command for {{ packageName }}. The filename supplies the command name. */
+export default defineCommand({
+  description: '{{ packageDescription }}',
+  async execute(_args, execution) {
+    await execution.notify({ body: '{{ packageDescription }}', level: 'info' });
+  },
+});

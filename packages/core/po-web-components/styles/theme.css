@@ -1,0 +1,351 @@
+/*
+ * Po web theme tokens and base styles, reached through tokens.css (which adds
+ * the fonts) or directly by mcp.css (which must not).
+ *
+ * Tokens are plain custom properties on :root (the shipped light theme, so a
+ * page without JavaScript already looks right) mapped inline into Tailwind's
+ * theme, which is what lets applyTheme() swap every utility's colour at
+ * runtime by rewriting the properties. The shadcn semantic names alias the
+ * same tokens so stock component code renders on the Po Gumlight palette untouched.
+ *
+ * Po Gumlight: bush green is the primary (calm, handled: Po's own work), red dirt the
+ * secondary (care, personal: your preferences, a gentle ask, never urgency),
+ * on warm gum-bark and sunlit bush-dirt neutrals. Real failures stay red.
+ *
+ * React Native cannot read this file, so @agimon-ai/po-theme keeps a
+ * TypeScript copy of the type ramp, radii, spacing base and font families
+ * (in packages/core/po-theme/src/theme/nativeTheme.ts). CSS cannot import
+ * TypeScript: change both together; tests/nativeTheme.test.ts fails when they drift.
+ */
+@source "../dist";
+
+:root {
+  color-scheme: light;
+  /* Scanner contrast is independent of the surrounding theme. */
+  --po-qr-bg: #fff;
+  --po-qr-fg: #000;
+  --po-bg: #f3e9dc;
+  --po-rail: #eaded0;
+  --po-panel: #faf4ec;
+  --po-deep: #e2d3c2;
+  --po-border: #988676;
+  --po-border-soft: #d4c3b0;
+  --po-hi: #241e19;
+  --po-text: #352d26;
+  --po-dim: #584d43;
+  --po-faint: #5c5147;
+  --po-blue: #365f73;
+  --po-green: #455d2d;
+  --po-yellow: #7a5b18;
+  --po-red: #b0252f;
+  --po-magenta: #94432d;
+  --po-violet: #6b5478;
+  --po-cyan: #2e6563;
+  --po-orange: #8c521e;
+  --po-teal: #3d6247;
+  --po-selected: #4b6432;
+  --po-tint-blue: color-mix(in srgb, var(--po-blue) 16%, var(--po-panel));
+  --po-tint-green: color-mix(in srgb, var(--po-green) 16%, var(--po-panel));
+  --po-tint-yellow: color-mix(in srgb, var(--po-yellow) 16%, var(--po-panel));
+  --po-tint-red: color-mix(in srgb, var(--po-red) 16%, var(--po-panel));
+  --po-tint-magenta: color-mix(in srgb, var(--po-magenta) 16%, var(--po-panel));
+  --po-tint-violet: color-mix(in srgb, var(--po-violet) 16%, var(--po-panel));
+  --po-tint-cyan: color-mix(in srgb, var(--po-cyan) 16%, var(--po-panel));
+  --po-tint-orange: color-mix(in srgb, var(--po-orange) 16%, var(--po-panel));
+  --po-tint-teal: color-mix(in srgb, var(--po-teal) 16%, var(--po-panel));
+  --po-edge-blue: color-mix(in srgb, var(--po-blue) 40%, var(--po-border));
+  --po-edge-green: color-mix(in srgb, var(--po-green) 40%, var(--po-border));
+  --po-edge-yellow: color-mix(in srgb, var(--po-yellow) 40%, var(--po-border));
+  --po-edge-red: color-mix(in srgb, var(--po-red) 40%, var(--po-border));
+  --po-edge-magenta: color-mix(in srgb, var(--po-magenta) 40%, var(--po-border));
+  --po-edge-violet: color-mix(in srgb, var(--po-violet) 40%, var(--po-border));
+  --po-edge-cyan: color-mix(in srgb, var(--po-cyan) 40%, var(--po-border));
+  --po-edge-orange: color-mix(in srgb, var(--po-orange) 40%, var(--po-border));
+  --po-edge-teal: color-mix(in srgb, var(--po-teal) 40%, var(--po-border));
+  /* The label on a selected row; a theme with a pale `selected` pins this. */
+  --po-on-selected: #faf4ec;
+  --po-font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@theme inline {
+  --color-po-bg: var(--po-bg);
+  --color-po-rail: var(--po-rail);
+  --color-po-panel: var(--po-panel);
+  --color-po-deep: var(--po-deep);
+  --color-po-border: var(--po-border);
+  --color-po-border-soft: var(--po-border-soft);
+  --color-po-hi: var(--po-hi);
+  --color-po-text: var(--po-text);
+  --color-po-dim: var(--po-dim);
+  --color-po-faint: var(--po-faint);
+  --color-po-blue: var(--po-blue);
+  --color-po-green: var(--po-green);
+  --color-po-yellow: var(--po-yellow);
+  --color-po-red: var(--po-red);
+  --color-po-magenta: var(--po-magenta);
+  --color-po-violet: var(--po-violet);
+  --color-po-cyan: var(--po-cyan);
+  --color-po-orange: var(--po-orange);
+  --color-po-teal: var(--po-teal);
+  --color-po-selected: var(--po-selected);
+  --color-po-tint-blue: var(--po-tint-blue);
+  --color-po-tint-green: var(--po-tint-green);
+  --color-po-tint-yellow: var(--po-tint-yellow);
+  --color-po-tint-red: var(--po-tint-red);
+  --color-po-tint-magenta: var(--po-tint-magenta);
+  --color-po-tint-violet: var(--po-tint-violet);
+  --color-po-tint-cyan: var(--po-tint-cyan);
+  --color-po-tint-orange: var(--po-tint-orange);
+  --color-po-tint-teal: var(--po-tint-teal);
+  --color-po-edge-blue: var(--po-edge-blue);
+  --color-po-edge-green: var(--po-edge-green);
+  --color-po-edge-yellow: var(--po-edge-yellow);
+  --color-po-edge-red: var(--po-edge-red);
+  --color-po-edge-magenta: var(--po-edge-magenta);
+  --color-po-edge-violet: var(--po-edge-violet);
+  --color-po-edge-cyan: var(--po-edge-cyan);
+  --color-po-edge-orange: var(--po-edge-orange);
+  --color-po-edge-teal: var(--po-edge-teal);
+  --color-po-on-selected: var(--po-on-selected);
+
+  /* shadcn semantic aliases, so stock component code lands on the palette. */
+  --color-background: var(--po-bg);
+  --color-foreground: var(--po-text);
+  --color-card: var(--po-panel);
+  --color-card-foreground: var(--po-text);
+  --color-popover: var(--po-panel);
+  --color-popover-foreground: var(--po-text);
+  --color-primary: var(--po-selected);
+  --color-primary-foreground: var(--po-on-selected);
+  --color-secondary: var(--po-tint-magenta);
+  --color-secondary-foreground: var(--po-magenta);
+  --color-muted: var(--po-deep);
+  --color-muted-foreground: var(--po-dim);
+  --color-accent: var(--po-tint-green);
+  --color-accent-foreground: var(--po-hi);
+  --color-destructive: var(--po-red);
+  --color-destructive-foreground: var(--po-rail);
+  --color-border: var(--po-border);
+  --color-input: var(--po-border);
+  --color-ring: var(--po-green);
+
+  /*
+   * Type: IBM Plex Sans for every word of UI, headings included, JetBrains Mono
+   * for code, paths, keys and terminal output. The variable families are bundled
+   * by tokens.css; the static names after them pick up a local install where the
+   * bundle is absent. `font-display` stays as an alias of the sans family so
+   * headings follow it, and an MCP host's `--font-sans`, without a second face.
+   */
+  --font-sans:
+    'IBM Plex Sans Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: var(--po-font-mono);
+
+  /*
+   * Type scale.
+   *
+   * Normalised from the nine ad-hoc sizes that had accumulated as `text-[Npx]`
+   * utilities. Tailwind's stock steps (12/14/16/18px) are too large for this
+   * 13px-base terminal UI, which is why they were routinely bypassed; these
+   * values deliberately override them so there is a single scale.
+   *
+   * Line heights are restated for every step. Overriding `--text-*` alone would
+   * leave Tailwind's default `--text-*--line-height` in place, pairing a stale
+   * leading with the new size.
+   */
+  --text-2xs: 9px;
+  --text-2xs--line-height: 1.45;
+  --text-xs: 10px;
+  --text-xs--line-height: 1.45;
+  --text-sm: 12px;
+  --text-sm--line-height: 1.45;
+  --text-base: 13px;
+  --text-base--line-height: 1.5;
+  --text-lg: 15px;
+  --text-lg--line-height: 1.4;
+
+  /* Heading steps, set semibold for dialog, brand and page titles. */
+  --text-xl: 18px;
+  --text-xl--line-height: 1.3;
+  --text-xl--letter-spacing: -0.01em;
+  --text-2xl: 22px;
+  --text-2xl--line-height: 1.25;
+  --text-2xl--letter-spacing: -0.01em;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 1.2;
+  --text-3xl--letter-spacing: -0.01em;
+
+  /* Tailwind's default spacing base, stated explicitly so the value is
+   * discoverable as a token rather than an implicit framework default. */
+  --spacing: 0.25rem;
+
+  /*
+   * Corner radii, tightened to the values this UI actually draws. Tailwind's
+   * stock steps (4/6/8px) sat just wide of the 2/3/5/10px the components were
+   * hand-rolling as `rounded-[Npx]`.
+   *
+   * Only `rounded-xs|sm|md|lg` read these. Bare `rounded`, `rounded-t|b`,
+   * `rounded-full` and `rounded-none` compile to hardcoded values and are not
+   * retunable, so the 4px of a bare `rounded` sits between sm and md by design.
+   */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 10px;
+  --radius-petal-left: 30% 70% 70% 30% / 50% 36% 36% 50%;
+  --radius-petal-right: 70% 30% 30% 70% / 36% 50% 50% 36%;
+  --radius-petal-bottom: 36% 36% 50% 50% / 70% 70% 30% 30%;
+  --radius-petal-top: 50% 50% 36% 36% / 30% 30% 70% 70%;
+
+  /*
+   * Letter spacing for the uppercase micro-labels this UI leans on. Tailwind's
+   * widest step is 0.1em, which is narrower than every tracking value in the
+   * codebase, so the whole ramp shifts wider rather than adding parallel names.
+   */
+  --tracking-wide: 0.08em;
+  --tracking-wider: 0.14em;
+  --tracking-widest: 0.18em;
+
+  --animate-po-fade: po-fade 140ms ease-out;
+  --animate-po-pop: po-pop 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-po-rise: po-rise 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-po-blink: po-blink 1s steps(2, start) infinite;
+  --animate-po-slide-right: po-slide-right 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-po-slide-left: po-slide-left 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-po-slide-up: po-slide-up 180ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  @keyframes po-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes po-pop {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes po-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes po-slide-right {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes po-slide-left {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes po-slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes po-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--po-bg);
+    color: var(--po-text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--po-font-mono);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--po-border);
+    border-radius: 5px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--po-magenta) 35%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/*
+ * A backdrop package draws behind the cockpit (the `backdrop` host slot). While the chosen
+ * one (`web.backdrop`, Po's bamboo by default) is shown the host sets data-po-backdrop on <html>, and the main surfaces each template
+ * marks with data-po-region let it show through. Unlayered, so it wins over the surfaces' own
+ * utilities; without a backdrop nothing here applies and every template looks as it always has.
+ */
+html[data-po-backdrop] :is([data-po-region='content'], [data-po-region='activity'], [data-po-region='settings']) {
+  background-color: color-mix(in srgb, var(--po-bg) var(--po-backdrop-wash, 70%), transparent);
+  backdrop-filter: blur(var(--po-backdrop-blur, 12px));
+}
+
+html[data-po-backdrop] [data-po-region='rail'] {
+  background-color: color-mix(in srgb, var(--po-rail) var(--po-backdrop-wash, 70%), transparent);
+  backdrop-filter: blur(var(--po-backdrop-blur, 12px));
+}
+
+/* A page inside a region repaints the plain theme background, at any depth; the region's wash already covers it. */
+html[data-po-backdrop]
+  :is([data-po-region='content'], [data-po-region='activity'], [data-po-region='settings'])
+  .bg-po-bg {
+  background-color: transparent;
+}

@@ -1,0 +1,88 @@
+{
+  "name": "@agimon-ai/po-build",
+  "version": "0.0.0-alpha.363",
+  "description": "Folder-convention scanner and build presets for Po extensions.",
+  "keywords": [
+    "ai",
+    "build",
+    "coding-agent",
+    "developer-tools",
+    "file-based-routing",
+    "pi-package",
+    "po",
+    "tsdown",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-build"
+  },
+  "bin": {
+    "po-build": "./dist/bin/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./browserFile": {
+      "types": "./dist/browserFile.d.mts",
+      "import": "./dist/browserFile.mjs",
+      "require": "./dist/browserFile.cjs"
+    },
+    "./tsdown": {
+      "types": "./dist/tsdown.d.mts",
+      "import": "./dist/tsdown.mjs",
+      "require": "./dist/tsdown.cjs"
+    },
+    "./rolldown": {
+      "types": "./dist/rolldown.d.mts",
+      "import": "./dist/rolldown.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "commander": "15.1.0",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "tsdown": "0.23.10",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

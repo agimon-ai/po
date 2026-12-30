@@ -1,0 +1,175 @@
+# A layer is a reusable named bundle of packages, built-in or local extensions,
+# and hook groups. Presets below choose which layers load together for a session.
+#
+# Layers and presets defined here apply to every repository. A repository's own
+# .po/presets.yaml is read after this file and replaces any layer or preset of the
+# same name, so a repository can override one entry without restating the rest.
+#
+# Add a layer by giving it a unique name under layers. Local Pi scripts belong
+# under extensions, while installed Pi packages belong under packages:
+#   review-tools:
+#     extensions:
+#       - './extensions/local-review.ts'
+#     packages:
+#       - '@scope/review-extension'
+# A bare extension name selects a Po built-in. A path beginning with ./ or
+# ../ loads a custom script or extension directory. A bare package loads its
+# ordered package.json pi.extensions entries, while an exported subpath selects
+# one adapter. This test configuration uses local package directories relative
+# to .po/test, so it loads the repository's packages instead of published ones.
+#
+# Use a package mapping when that package accepts configuration. Configuration
+# belongs under the package entry that consumes it, not beside packages.
+# The top-level default bundle loads before every preset. Replace this whole
+# packages list to customize the distribution defaults. Po core packages
+# remain active independently of this list.
+default:
+  packages:
+    - "../../packages/modes/po-help"
+    - "../../packages/modes/po-goal"
+    - "../../packages/modes/po-voice"
+    - "../../packages/foundations/po-codemode"
+    - "../../packages/default/po-runner"
+    - "../../packages/default/po-read"
+    - "../../packages/default/po-grep"
+    - "../../packages/default/po-edit"
+    - "../../packages/default/po-file-edit"
+    - "../../packages/default/po-space"
+    - "../../packages/modes/po-plan"
+    - "../../packages/modes/po-computer-use"
+    - "../../packages/default/po-log"
+    - "../../packages/default/po-mcp"
+    - "../../packages/default/po-prompt"
+    - "../../layers/platform/po-auth-server"
+    - "../../layers/ui/po-template-advanced"
+    - "../../layers/ui/po-template-3d"
+    - "../../layers/ui/po-template-elegant"
+    - "../../layers/ui/po-template-desktop"
+    # Po's default background: the painted bamboo behind every template.
+    - "../../layers/ui/po-backdrop-bamboo"
+layers:
+  # Calendar plus the assistant wake it schedules for; Task supplies routines to the wake when both are on.
+  calendar:
+    packages:
+      - "../../layers/automation/po-calendar"
+  # Workflow graphs, launch, recovery and the
+  # workflow/dynamicWorkflow code-mode namespaces.
+  # Remove 'workflow' from a preset to turn it off there.
+  workflow:
+    packages:
+      - "../../layers/automation/po-workflow"
+  coding:
+    packages:
+      - name: "../../layers/dev/po-lint"
+        config:
+          reviewModel: openai-codex/gpt-5.4-mini:medium
+          reviewConcurrency: 3
+          reviewTimeoutMs: 120000
+  team:
+    packages:
+      - name: "../../layers/agent/po-team"
+        config:
+          models:
+            - model: antigravity-bridge/gemini-2.5-pro
+              thinking: medium
+          # Tool names excluded from subagents launched by this package. These
+          # remove model-visible tools while preserving hidden team transport.
+          excludeTools: [ask_user_question, subagent]
+        # Optional Team configuration. Uncomment and choose models available to Pi.
+        # config:
+        #   models:
+        #     - model: openai-codex/gpt-5.4-mini
+        #       thinking: xhigh
+        #   # Tool names excluded from subagents launched by this package. These
+        #   # remove model-visible tools while preserving hidden team transport.
+        #   excludeTools: [ask_user_question, intercom, subagent]
+  ask-user:
+    packages:
+      - "../../layers/agent/po-user-feedback"
+  task:
+    packages:
+      - "../../layers/agent/po-task"
+      - "../../packages/foundations/po-blocker"
+      - "../../layers/agent/po-routine"
+  sandbox:
+    packages:
+      - "../../layers/dev/po-sandbox"
+  design:
+    packages:
+      - "../../layers/dev/po-style-system"
+  llm:
+    packages:
+      - "../../layers/platform/po-model-guidance"
+      - "../../layers/platform/po-gateway"
+  source-control:
+    packages:
+      - "../../layers/dev/po-git"
+  image-gen:
+    packages:
+      - "../../layers/web/po-image-gen"
+  web-search:
+    packages:
+      - "../../layers/web/po-web-search"
+  browser:
+    packages:
+      - "../../layers/web/po-browse"
+  hook-browse-smoke:
+    packages:
+      - "../../layers/web/po-browse"
+      - "../../tests/po-test-hook-browse"
+  spreadsheet-demo:
+    packages:
+      - "../../layers/web/po-spreadsheet"
+  ios:
+    packages:
+      - "../../layers/dev/po-ios"
+  video-editor:
+    packages:
+      - "../../layers/dev/po-video-editor"
+  # Extra languages for Po's own interface, notifications and replies.
+  lang:
+    packages:
+      - "../../layers/lang/po-lang-vi"
+      - "../../layers/lang/po-lang-zh"
+# A preset explains when it should be used and names its ordered layers.
+# Add another entry under preset, then select it with
+# po --preset <name>. Change defaultPreset to make it the default.
+defaultPreset: copilot
+preset:
+  minimal:
+    description: Lean preset with Team delegation and persistent tasks.
+    layers: [team, task, llm, workflow, calendar]
+  copilot:
+    description: General-purpose coding preset with delegation, persistent tasks, supervised commands, and structured user feedback.
+    layers:
+      [
+        team,
+        ask-user,
+        task,
+        sandbox,
+        llm,
+        source-control,
+        design,
+        image-gen,
+        web-search,
+        browser,
+        coding,
+        workflow,
+        calendar,
+        ios,
+        video-editor,
+        spreadsheet-demo,
+        lang,
+      ]
+  hook-browse-smoke:
+    description: Live browser and lint-review smoke test for a routed hook.
+    layers: [hook-browse-smoke]
+  spreadsheet-demo:
+    description: Local GridCraft WASM proof of concept.
+    layers: [spreadsheet-demo]
+  examples:
+    description: Base preset for the repository's plugin and workflow examples.
+    layers: [workflow]
+  # review:
+  #   description: Focused review preset for inspecting changes and reporting risks.
+  #   layers: [team, task, ask-user]

@@ -1,0 +1,15 @@
+import { definePackageResource } from '@agimon-ai/po-core/pluginAbi';
+{% if promptName contains 'help-how-to-' %}import { PO_HELP_WHEN } from '@agimon-ai/po-core/help';
+{% endif %}
+
+export default definePackageResource((resources) => ({
+  name: '{{ promptName }}',
+  description: '{{ promptDescription }}',
+{% if promptName contains 'help-how-to-' %}  // Package maintenance guidance: searchable only while Help mode is active.
+  when: PO_HELP_WHEN,
+{% else %}  // A code-mode guide: listed in the system prompt, outside the searchable catalog.
+  pinned: true,
+{% endif %}  kind: 'skill' as const,
+  path: resources.path(import.meta.url, 'src/prompts/{{ promptName }}/SKILL.md'),
+  read: () => resources.read(import.meta.url, 'src/prompts/{{ promptName }}/SKILL.md'),
+}));

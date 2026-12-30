@@ -1,0 +1,5 @@
+# Po Elegant Template
+
+A chat-first, independently installable web and phone layout for the Po client. Bundled as the default.
+
+- [Package guide](README.md): Installation through presets.yaml, scoped default configuration, and the template contribution contract.

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-approval",
+  "prefix": "agimon_ai_po_approva_e6c1ec47",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "34fdd916-833c-8c0a-0359-bde491432605",
+        "checksum": "8af85f128f39c4dc4bdeaf87c4f7b9fa2a3e9ed742cfd03230a45c626836f2a1",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "53aff02a-ddff-4bfc-37a6-f1e88ad8f97b",
+        "checksum": "42e87c951c7e5ae6bdeac65789744e8b2cbbefb1bc31d7bf1ffbea518f1db335",
+        "extensions": []
+      }
+    ]
+  }
+}

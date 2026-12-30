@@ -1,0 +1,8 @@
+/** {{ rootDescription }} */
+export interface {{ rootName | pascalCase }} {
+  /** Counts one event for a key and returns the new total. Replace with the scope's real state. */
+  record(key: string): number;
+  /** The totals so far, detached from the live map. */
+  snapshot(): Record<string, number>;
+  dispose(): void;
+}

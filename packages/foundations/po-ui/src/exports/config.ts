@@ -1,0 +1,30 @@
+export type {
+  ConfigAction,
+  ConfigChoice,
+  ConfigField,
+  ConfigFieldKind,
+  ConfigProgress,
+  ConfigSection,
+  ConfigSnapshot,
+  ConfigSourceRef,
+  ConfigStatus,
+  ConfigStep,
+  PoConfigActionInput,
+  PoConfigContributionHandle,
+  PoConfigContributionOptions,
+  PoConfigInvocation,
+  PoConfigSectionView,
+} from '../schemas/configSurface';
+export type { PoExtensionContext } from '@agimon-ai/po-core/pluginAbi';
+export {
+  CONFIG_ACTION,
+  ConfigActionSchema,
+  ConfigChoiceSchema,
+  ConfigFieldKindSchema,
+  ConfigFieldSchema,
+  ConfigProgressSchema,
+  ConfigSectionSchema,
+  ConfigSourceSchema,
+  ConfigStatusSchema,
+  ConfigStepSchema,
+} from '../schemas/configSurface';

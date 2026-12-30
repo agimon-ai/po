@@ -1,0 +1,12 @@
+This package includes portions adapted from OpenAI Codex.
+Copyright 2025 OpenAI
+https://github.com/openai/codex
+Source revision: 5ecb3afd1b (by way of @agimon-ai/po-voice)
+
+Adapted files:
+- src/services/chatgptLogin/index.ts: subscription login
+
+These portions were modified for Po and are licensed under Apache-2.0.
+A copy is included in licenses/Codex-Apache-2.0.txt.
+
+The rest of this package is licensed under the MIT License in LICENSE.

@@ -1,0 +1,11 @@
+import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
+
+import type { {{ providerName | pascalCase }}Provider } from '../services/{{ providerName | camelCase }}/type';
+
+export const {{ providerName | snakeCase | upper }}_SERVICE = 'po/{{ providerName | kebabCase }}';
+
+/** {{ providerDescription }} */
+export const {{ providerName | snakeCase | upper }}_CONTRACT = defineServiceContract<{{ providerName | pascalCase }}Provider>()(
+  {{ providerName | snakeCase | upper }}_SERVICE,
+  { scope: 'session', description: '{{ providerDescription }}' },
+);

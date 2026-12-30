@@ -1,0 +1,35 @@
+# Session views shared by the phone app and native templates. Like po-web-dashboard it holds
+# application state (session stores, plugin registries), so the component-library rules do not
+# apply; it follows the native client's core rules with explicit layer boundaries.
+plugins:
+  - core
+  - po-extension
+extends:
+  - core/recommended
+rules:
+  po-assistant-terminology: error
+ignore:
+  - "dist/**"
+  - "coverage/**"
+boundaries:
+  # The Unistyles theme declaration; private, never imported.
+  - name: types
+    pattern: src/types/**
+    allowedImports: []
+  - name: components
+    pattern: src/components/**
+    allowedImports:
+      - src/components/**
+  - name: screens
+    pattern: src/screens/**
+    allowedImports:
+      - src/components/**
+  - name: exports
+    pattern: src/exports/**
+    allowedImports:
+      - src/**
+  - name: tests
+    pattern: tests/**
+    allowedImports:
+      - src/**
+      - tests/**

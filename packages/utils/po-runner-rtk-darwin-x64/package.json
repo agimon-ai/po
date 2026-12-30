@@ -1,0 +1,46 @@
+{
+  "name": "@agimon-ai/po-runner-rtk-darwin-x64",
+  "version": "0.0.0-alpha.363",
+  "description": "Prebuilt RTK v0.45.0 log processor for Po Runner on macOS x64.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "darwin",
+    "developer-tools",
+    "log-processing",
+    "macos",
+    "native-runtime",
+    "pi-package",
+    "po",
+    "po-runner",
+    "rtk",
+    "x64"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "Apache-2.0",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/utils/po-runner-rtk-darwin-x64"
+  },
+  "files": [
+    "vendor",
+    "LICENSE-APACHE"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

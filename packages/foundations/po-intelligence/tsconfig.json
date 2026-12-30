@@ -1,0 +1,40 @@
+{
+  "extends": "../../../tsconfig.effect.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noImplicitAny": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": ".",
+    "outDir": "dist",
+    "types": ["node", "vitest/globals"]
+  },
+  "include": ["src", "tests", "generated", "vitest.config.ts", "tsdown.config.ts"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "coverage",
+    "src/extensions/**/(frontend)/**/*",
+    "tests/**/*.web.test.ts",
+    "tests/**/*.web.test.tsx",
+    "tests/**/*.native.test.ts",
+    "generated/web.ts",
+    "generated/native.ts",
+    "generated/client.ts",
+    "generated/client.native.ts"
+  ]
+}

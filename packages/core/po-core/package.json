@@ -1,0 +1,542 @@
+{
+  "name": "@agimon-ai/po-core",
+  "version": "0.0.0-alpha.363",
+  "description": "Po runtime systems and reusable core services.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "pi",
+    "pi-coding-agent",
+    "pi-package",
+    "po"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-core"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "NOTICE",
+    "licenses",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./clientDevices": {
+      "types": "./dist/clientDevices.d.mts",
+      "import": "./dist/clientDevices.mjs",
+      "require": "./dist/clientDevices.cjs"
+    },
+    "./clientMetadata": {
+      "types": "./dist/clientMetadata.d.mts",
+      "import": "./dist/clientMetadata.mjs",
+      "require": "./dist/clientMetadata.cjs"
+    },
+    "./cloudOrigin": {
+      "types": "./dist/cloudOrigin.d.mts",
+      "import": "./dist/cloudOrigin.mjs",
+      "require": "./dist/cloudOrigin.cjs"
+    },
+    "./verifiedArchive": {
+      "types": "./dist/verifiedArchive.d.mts",
+      "import": "./dist/verifiedArchive.mjs",
+      "require": "./dist/verifiedArchive.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./approval": {
+      "types": "./dist/approval.d.mts",
+      "import": "./dist/approval.mjs",
+      "require": "./dist/approval.cjs"
+    },
+    "./backgroundWork": {
+      "types": "./dist/backgroundWork.d.mts",
+      "import": "./dist/backgroundWork.mjs",
+      "require": "./dist/backgroundWork.cjs"
+    },
+    "./childRuntime": {
+      "types": "./dist/childRuntime.d.mts",
+      "import": "./dist/childRuntime.mjs",
+      "require": "./dist/childRuntime.cjs"
+    },
+    "./childSession": {
+      "types": "./dist/childSession.d.mts",
+      "import": "./dist/childSession.mjs",
+      "require": "./dist/childSession.cjs"
+    },
+    "./codemode": {
+      "types": "./dist/codemode.d.mts",
+      "import": "./dist/codemode.mjs",
+      "require": "./dist/codemode.cjs"
+    },
+    "./contextApi": {
+      "types": "./dist/contextApi.d.mts",
+      "import": "./dist/contextApi.mjs",
+      "require": "./dist/contextApi.cjs"
+    },
+    "./contextContributions": {
+      "types": "./dist/contextContributions.d.mts",
+      "import": "./dist/contextContributions.mjs",
+      "require": "./dist/contextContributions.cjs"
+    },
+    "./contextProjection": {
+      "types": "./dist/contextProjection.d.mts",
+      "import": "./dist/contextProjection.mjs",
+      "require": "./dist/contextProjection.cjs"
+    },
+    "./extensionRunnerHost": {
+      "types": "./dist/extensionRunnerHost.d.mts",
+      "import": "./dist/extensionRunnerHost.mjs",
+      "require": "./dist/extensionRunnerHost.cjs"
+    },
+    "./lintReview": {
+      "types": "./dist/lintReview.d.mts",
+      "import": "./dist/lintReview.mjs",
+      "require": "./dist/lintReview.cjs"
+    },
+    "./lintVerdict": {
+      "types": "./dist/lintVerdict.d.mts",
+      "import": "./dist/lintVerdict.mjs",
+      "require": "./dist/lintVerdict.cjs"
+    },
+    "./liveDesktop": {
+      "types": "./dist/liveDesktop.d.mts",
+      "import": "./dist/liveDesktop.mjs",
+      "require": "./dist/liveDesktop.cjs"
+    },
+    "./review": {
+      "types": "./dist/review.d.mts",
+      "import": "./dist/review.mjs",
+      "require": "./dist/review.cjs"
+    },
+    "./operationHook": {
+      "types": "./dist/operationHook.d.mts",
+      "import": "./dist/operationHook.mjs",
+      "require": "./dist/operationHook.cjs"
+    },
+    "./promptAdmission": {
+      "types": "./dist/promptAdmission.d.mts",
+      "import": "./dist/promptAdmission.mjs",
+      "require": "./dist/promptAdmission.cjs"
+    },
+    "./poPackage": {
+      "types": "./dist/poPackage.d.mts",
+      "import": "./dist/poPackage.mjs",
+      "require": "./dist/poPackage.cjs"
+    },
+    "./pluginAbi": {
+      "types": "./dist/pluginAbi.d.mts",
+      "import": "./dist/pluginAbi.mjs",
+      "require": "./dist/pluginAbi.cjs"
+    },
+    "./headless": {
+      "types": "./dist/headless.d.mts",
+      "import": "./dist/headless.mjs",
+      "require": "./dist/headless.cjs"
+    },
+    "./headlessHub": {
+      "types": "./dist/headlessHub.d.mts",
+      "import": "./dist/headlessHub.mjs",
+      "require": "./dist/headlessHub.cjs"
+    },
+    "./headlessSessionHost": {
+      "types": "./dist/headlessSessionHost.d.mts",
+      "import": "./dist/headlessSessionHost.mjs",
+      "require": "./dist/headlessSessionHost.cjs"
+    },
+    "./headlessSessionManager": {
+      "types": "./dist/headlessSessionManager.d.mts",
+      "import": "./dist/headlessSessionManager.mjs",
+      "require": "./dist/headlessSessionManager.cjs"
+    },
+    "./workflow": {
+      "types": "./dist/workflow.d.mts",
+      "import": "./dist/workflow.mjs",
+      "require": "./dist/workflow.cjs"
+    },
+    "./help": {
+      "types": "./dist/help.d.mts",
+      "import": "./dist/help.mjs",
+      "require": "./dist/help.cjs"
+    },
+    "./history": {
+      "types": "./dist/history.d.mts",
+      "import": "./dist/history.mjs",
+      "require": "./dist/history.cjs"
+    },
+    "./hubChannel": {
+      "types": "./dist/hubChannel.d.mts",
+      "import": "./dist/hubChannel.mjs",
+      "require": "./dist/hubChannel.cjs"
+    },
+    "./mcpFacet": {
+      "types": "./dist/mcpFacet.d.mts",
+      "import": "./dist/mcpFacet.mjs",
+      "require": "./dist/mcpFacet.cjs"
+    },
+    "./mcpProjection": {
+      "types": "./dist/mcpProjection.d.mts",
+      "import": "./dist/mcpProjection.mjs",
+      "require": "./dist/mcpProjection.cjs"
+    },
+    "./mcpSession": {
+      "types": "./dist/mcpSession.d.mts",
+      "import": "./dist/mcpSession.mjs",
+      "require": "./dist/mcpSession.cjs"
+    },
+    "./mcpStatus": {
+      "types": "./dist/mcpStatus.d.mts",
+      "import": "./dist/mcpStatus.mjs",
+      "require": "./dist/mcpStatus.cjs"
+    },
+    "./modelGateway": {
+      "types": "./dist/modelGateway.d.mts",
+      "import": "./dist/modelGateway.mjs",
+      "require": "./dist/modelGateway.cjs"
+    },
+    "./native": {
+      "types": "./dist/native.d.mts",
+      "import": "./dist/native.mjs",
+      "require": "./dist/native.cjs"
+    },
+    "./notification": {
+      "types": "./dist/notification.d.mts",
+      "import": "./dist/notification.mjs",
+      "require": "./dist/notification.cjs"
+    },
+    "./packageApi": {
+      "types": "./dist/packageApi.d.mts",
+      "import": "./dist/packageApi.mjs",
+      "require": "./dist/packageApi.cjs"
+    },
+    "./packageApiServer": {
+      "types": "./dist/packageApiServer.d.mts",
+      "import": "./dist/packageApiServer.mjs",
+      "require": "./dist/packageApiServer.cjs"
+    },
+    "./piSettings": {
+      "types": "./dist/piSettings.d.mts",
+      "import": "./dist/piSettings.mjs",
+      "require": "./dist/piSettings.cjs"
+    },
+    "./pluginProtocol": {
+      "types": "./dist/pluginProtocol.d.mts",
+      "import": "./dist/pluginProtocol.mjs",
+      "require": "./dist/pluginProtocol.cjs"
+    },
+    "./profileIdentity": {
+      "types": "./dist/profileIdentity.d.mts",
+      "import": "./dist/profileIdentity.mjs",
+      "require": "./dist/profileIdentity.cjs"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.mts",
+      "import": "./dist/protocol.mjs",
+      "require": "./dist/protocol.cjs"
+    },
+    "./protocolTransport": {
+      "types": "./dist/protocolTransport.d.mts",
+      "import": "./dist/protocolTransport.mjs",
+      "require": "./dist/protocolTransport.cjs"
+    },
+    "./remoteOrigin": {
+      "types": "./dist/remoteOrigin.d.mts",
+      "import": "./dist/remoteOrigin.mjs",
+      "require": "./dist/remoteOrigin.cjs"
+    },
+    "./sharedModels": {
+      "types": "./dist/sharedModels.d.mts",
+      "import": "./dist/sharedModels.mjs",
+      "require": "./dist/sharedModels.cjs"
+    },
+    "./runtimeContextApi": {
+      "types": "./dist/runtimeContextApi.d.mts",
+      "import": "./dist/runtimeContextApi.mjs",
+      "require": "./dist/runtimeContextApi.cjs"
+    },
+    "./runtimeExtensionRunnerHost": {
+      "types": "./dist/runtimeExtensionRunnerHost.d.mts",
+      "import": "./dist/runtimeExtensionRunnerHost.mjs",
+      "require": "./dist/runtimeExtensionRunnerHost.cjs"
+    },
+    "./runtimeHeadlessSessionManager": {
+      "types": "./dist/runtimeHeadlessSessionManager.d.mts",
+      "import": "./dist/runtimeHeadlessSessionManager.mjs",
+      "require": "./dist/runtimeHeadlessSessionManager.cjs"
+    },
+    "./runtimeIdentity": {
+      "types": "./dist/runtimeIdentity.d.mts",
+      "import": "./dist/runtimeIdentity.mjs",
+      "require": "./dist/runtimeIdentity.cjs"
+    },
+    "./runtimePiSettings": {
+      "types": "./dist/runtimePiSettings.d.mts",
+      "import": "./dist/runtimePiSettings.mjs",
+      "require": "./dist/runtimePiSettings.cjs"
+    },
+    "./runtimeProtocol": {
+      "types": "./dist/runtimeProtocol.d.mts",
+      "import": "./dist/runtimeProtocol.mjs",
+      "require": "./dist/runtimeProtocol.cjs"
+    },
+    "./sandboxIdentity": {
+      "types": "./dist/sandboxIdentity.d.mts",
+      "import": "./dist/sandboxIdentity.mjs",
+      "require": "./dist/sandboxIdentity.cjs"
+    },
+    "./server": {
+      "types": "./dist/server.d.mts",
+      "import": "./dist/server.mjs",
+      "require": "./dist/server.cjs"
+    },
+    "./serverPlugin": {
+      "types": "./dist/serverPlugin.d.mts",
+      "import": "./dist/serverPlugin.mjs",
+      "require": "./dist/serverPlugin.cjs"
+    },
+    "./serverTelemetry": {
+      "types": "./dist/serverTelemetry.d.mts",
+      "import": "./dist/serverTelemetry.mjs",
+      "require": "./dist/serverTelemetry.cjs"
+    },
+    "./serverTransaction": {
+      "types": "./dist/serverTransaction.d.mts",
+      "import": "./dist/serverTransaction.mjs",
+      "require": "./dist/serverTransaction.cjs"
+    },
+    "./sessionFilesApi": {
+      "types": "./dist/sessionFilesApi.d.mts",
+      "import": "./dist/sessionFilesApi.mjs",
+      "require": "./dist/sessionFilesApi.cjs"
+    },
+    "./sessionMcpContract": {
+      "types": "./dist/sessionMcpContract.d.mts",
+      "import": "./dist/sessionMcpContract.mjs",
+      "require": "./dist/sessionMcpContract.cjs"
+    },
+    "./sessionProtocol": {
+      "types": "./dist/sessionProtocol.d.mts",
+      "import": "./dist/sessionProtocol.mjs",
+      "require": "./dist/sessionProtocol.cjs"
+    },
+    "./shell": {
+      "types": "./dist/shell.d.mts",
+      "import": "./dist/shell.mjs",
+      "require": "./dist/shell.cjs"
+    },
+    "./skills": {
+      "types": "./dist/skills.d.mts",
+      "import": "./dist/skills.mjs",
+      "require": "./dist/skills.cjs"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "import": "./dist/testing.mjs",
+      "require": "./dist/testing.cjs"
+    },
+    "./textRank": {
+      "types": "./dist/textRank.d.mts",
+      "import": "./dist/textRank.mjs",
+      "require": "./dist/textRank.cjs"
+    },
+    "./toolInventory": {
+      "types": "./dist/toolInventory.d.mts",
+      "import": "./dist/toolInventory.mjs",
+      "require": "./dist/toolInventory.cjs"
+    },
+    "./toolOutput": {
+      "types": "./dist/toolOutput.d.mts",
+      "import": "./dist/toolOutput.mjs",
+      "require": "./dist/toolOutput.cjs"
+    },
+    "./toolSurface": {
+      "types": "./dist/toolSurface.d.mts",
+      "import": "./dist/toolSurface.mjs",
+      "require": "./dist/toolSurface.cjs"
+    },
+    "./userFeedback": {
+      "types": "./dist/userFeedback.d.mts",
+      "import": "./dist/userFeedback.mjs",
+      "require": "./dist/userFeedback.cjs"
+    },
+    "./voiceTools": {
+      "types": "./dist/voiceTools.d.mts",
+      "import": "./dist/voiceTools.mjs",
+      "require": "./dist/voiceTools.cjs"
+    },
+    "./web": {
+      "types": "./dist/web.d.mts",
+      "import": "./dist/web.mjs",
+      "require": "./dist/web.cjs"
+    },
+    "./workspaceRegistry": {
+      "types": "./dist/workspaceRegistry.d.mts",
+      "import": "./dist/workspaceRegistry.mjs",
+      "require": "./dist/workspaceRegistry.cjs"
+    },
+    "./workspaceSandboxes": {
+      "types": "./dist/workspaceSandboxes.d.mts",
+      "import": "./dist/workspaceSandboxes.mjs",
+      "require": "./dist/workspaceSandboxes.cjs"
+    },
+    "./piExtensionSupport": {
+      "types": "./dist/piExtensionSupport.d.mts",
+      "import": "./dist/piExtensionSupport.mjs",
+      "require": "./dist/piExtensionSupport.cjs"
+    },
+    "./package.json": "./package.json",
+    "./mcpWidget": {
+      "types": "./dist/mcpWidget.d.mts",
+      "import": "./dist/mcpWidget.mjs",
+      "require": "./dist/mcpWidget.cjs"
+    },
+    "./chatgptAuth": {
+      "types": "./dist/chatgptAuth.d.mts",
+      "import": "./dist/chatgptAuth.mjs",
+      "require": "./dist/chatgptAuth.cjs"
+    },
+    "./providerAuth": {
+      "types": "./dist/providerAuth.d.mts",
+      "import": "./dist/providerAuth.mjs",
+      "require": "./dist/providerAuth.cjs"
+    },
+    "./images": {
+      "types": "./dist/images.d.mts",
+      "import": "./dist/images.mjs",
+      "require": "./dist/images.cjs"
+    },
+    "./intelligence": {
+      "types": "./dist/intelligence.d.mts",
+      "import": "./dist/intelligence.mjs",
+      "require": "./dist/intelligence.cjs"
+    },
+    "./platform": {
+      "types": "./dist/platform.d.mts",
+      "import": "./dist/platform.mjs",
+      "require": "./dist/platform.cjs"
+    },
+    "./latentCatalog": {
+      "types": "./dist/latentCatalog.d.mts",
+      "import": "./dist/latentCatalog.mjs",
+      "require": "./dist/latentCatalog.cjs"
+    },
+    "./personTimeZone": {
+      "types": "./dist/personTimeZone.d.mts",
+      "import": "./dist/personTimeZone.mjs",
+      "require": "./dist/personTimeZone.cjs"
+    },
+    "./modelTiers": {
+      "types": "./dist/modelTiers.d.mts",
+      "import": "./dist/modelTiers.mjs",
+      "require": "./dist/modelTiers.cjs"
+    },
+    "./modelPrompts": {
+      "types": "./dist/modelPrompts.d.mts",
+      "import": "./dist/modelPrompts.mjs",
+      "require": "./dist/modelPrompts.cjs"
+    },
+    "./personColorScheme": {
+      "types": "./dist/personColorScheme.d.mts",
+      "import": "./dist/personColorScheme.mjs",
+      "require": "./dist/personColorScheme.cjs"
+    },
+    "./locale": {
+      "types": "./dist/locale.d.mts",
+      "import": "./dist/locale.mjs",
+      "require": "./dist/locale.cjs"
+    },
+    "./headlessProtocol": {
+      "types": "./dist/headlessProtocol.d.mts",
+      "import": "./dist/headlessProtocol.mjs",
+      "require": "./dist/headlessProtocol.cjs"
+    },
+    "./telemetry": {
+      "types": "./dist/telemetry.d.mts",
+      "import": "./dist/telemetry.mjs",
+      "require": "./dist/telemetry.cjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "test:edge": "vitest --run -c vitest.edge.config.ts",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-di": "workspace:*",
+    "@agimon-ai/po-logsink": "workspace:*",
+    "@agimon-ai/po-mesh": "workspace:*",
+    "@agimon-ai/po-persist": "workspace:*",
+    "@agimon-ai/po-provider": "workspace:*",
+    "@agimon-ai/po-transport": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/store": "0.11.3",
+    "effect": "4.2.1",
+    "typebox": "1.4.9",
+    "xstate": "5.33.5",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "@asyncapi/parser": "^3.6.6",
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@modelcontextprotocol/core": "2.5.0",
+    "@opentelemetry/api": "1.9.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "hono": "4.13.26",
+    "react": "19.3.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.2.3",
+    "zod": "^4.4.3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

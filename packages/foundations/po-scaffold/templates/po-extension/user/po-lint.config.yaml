@@ -1,0 +1,4 @@
+plugins:
+  - po-extension
+extends:
+  - po-extension/recommended

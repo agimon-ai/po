@@ -1,0 +1,20 @@
+import { Effect } from 'effect';
+import { describe, expect, it } from 'vitest';
+
+import root from '../../../src/extensions/{% if scope != 'host' %}workspaces/{% endif %}{% if scope == 'session' %}sessions/{% endif %}(backend)/root.server';
+
+describe('create{{ rootName | pascalCase }}', () => {
+  it('isolates mounts and releases the state when its root closes', async () => {
+    const mount = Effect.provide(Effect.gen(function* () {
+      const state = yield* root.tag;
+      expect(state.record('a')).toBe(1);
+      expect(state.record('a')).toBe(2);
+      expect(state.snapshot()).toEqual({ a: 2 });
+      return state;
+    }), root.layer);
+    const state = await Effect.runPromise(mount);
+    expect(state.snapshot()).toEqual({});
+    expect(() => state.record('late')).toThrow('disposed');
+    expect(await Effect.runPromise(mount)).not.toBe(state);
+  });
+});

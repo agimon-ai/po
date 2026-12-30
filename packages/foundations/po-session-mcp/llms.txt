@@ -1,0 +1,11 @@
+# @agimon-ai/po-session-mcp
+
+Session MCP for Po: outside MCP clients use one session's tools through OAuth clients, grants and conversation setups.
+
+## How to use
+
+- [Maintain Session MCP](./src/prompts/help-how-to-session-mcp/SKILL.md): where each part lives and the rules that keep it safe.
+
+## Resources
+
+- [Package README](./README.md): entries, composition and development commands.

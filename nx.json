@@ -1,0 +1,223 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "parallel": 3,
+  "tui": {
+    "enabled": false
+  },
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "production": [
+      "default",
+      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
+      "!{projectRoot}/tests/**/*",
+      "!{projectRoot}/vitest.config.ts",
+      "!{projectRoot}/vitest.system.config.ts"
+    ],
+    "sharedGlobals": ["{workspaceRoot}/nx.json", "{workspaceRoot}/package.json"],
+    "lintConfig": [
+      "{workspaceRoot}/configs/oxlint/node.json",
+      "{workspaceRoot}/configs/oxlint/web.json",
+      "{workspaceRoot}/.oxlintrc.json",
+      "{workspaceRoot}/.oxfmtrc.json",
+      "{workspaceRoot}/**/po-lint.config.yaml",
+      "{workspaceRoot}/layers/dev/po-lint/src/**/*",
+      "{workspaceRoot}/packages/tooling/vibe-lint-plugin-po-core/src/**/*",
+      "{workspaceRoot}/packages/tooling/vibe-lint-plugin-po-extension/src/**/*",
+      "{workspaceRoot}/packages/tooling/vibe-lint-plugin-po-web/src/**/*",
+      "{workspaceRoot}/packages/tooling/vibe-lint-plugin-po-cli/src/**/*"
+    ],
+    "manifest": ["{projectRoot}/package.json"]
+  },
+  "targetDefaults": {
+    "db:check": { "cache": false },
+    "build": {
+      "inputs": [
+        "production",
+        "{projectRoot}/package.json",
+        "^manifest",
+        { "dependentTasksOutputFiles": "**/*.d.mts", "transitive": true },
+        { "dependentTasksOutputFiles": "packages/core/po-build/dist/**/*.mjs", "transitive": true },
+        { "dependentTasksOutputFiles": "packages/core/po-build/dist/**/*.cjs", "transitive": true }
+      ],
+      "outputs": ["{projectRoot}/dist", "{projectRoot}/generated"],
+      "dependsOn": ["^build"],
+      "cache": true
+    },
+    "test": {
+      "inputs": ["default", "^production", "{workspaceRoot}/configs/vitest/**"],
+      "dependsOn": ["build", "^build"],
+      "cache": true
+    },
+    "test-system": {
+      "inputs": ["default", "production"],
+      "dependsOn": ["build", "^build"],
+      "cache": false
+    },
+    "typecheck": {
+      "inputs": ["default", "^production"],
+      "dependsOn": ["build", "^build"],
+      "cache": true
+    },
+    "lint": {
+      "inputs": ["default", "lintConfig"],
+      "dependsOn": ["build", "^build"],
+      "cache": true
+    }
+  },
+  "release": {
+    "groups": {
+      "alpha": {
+        "projects": [
+          "@agimon-ai/po",
+          "@agimon-ai/po-cli",
+          "@agimon-ai/po-artifact",
+          "@agimon-ai/po-audit-trail",
+          "@agimon-ai/po-autocompact",
+          "@agimon-ai/po-autostop",
+          "@agimon-ai/po-build",
+          "@agimon-ai/po-browse",
+          "@agimon-ai/po-browse-tool",
+          "@agimon-ai/po-ios",
+          "@agimon-ai/po-video-editor",
+          "@agimon-ai/po-lang",
+          "@agimon-ai/po-lang-vi",
+          "@agimon-ai/po-lang-zh",
+          "@agimon-ai/po-cache",
+          "@agimon-ai/po-cloudflare",
+          "@agimon-ai/po-cloudflare-kit",
+          "@agimon-ai/po-runtime-bundle",
+          "@agimon-ai/po-deploy",
+          "@agimon-ai/po-claude-bridge",
+          "@agimon-ai/po-antigravity-bridge",
+          "@agimon-ai/po-author",
+          "@agimon-ai/po-infinite-canvas",
+          "@agimon-ai/po-computer-use",
+          "@agimon-ai/po-style-system",
+          "@agimon-ai/po-style-system-tooling",
+          "@agimon-ai/po-config",
+          "@agimon-ai/po-blocker",
+          "@agimon-ai/po-db",
+          "@agimon-ai/po-registry",
+          "@agimon-ai/po-registry-client",
+          "@agimon-ai/po-vault",
+          "@agimon-ai/po-domain",
+          "@agimon-ai/po-environment",
+          "@agimon-ai/po-edit",
+          "@agimon-ai/po-core",
+          "@agimon-ai/po-di",
+          "@agimon-ai/po-persist",
+          "@agimon-ai/po-host-node",
+          "@agimon-ai/po-db-postgres",
+          "@agimon-ai/po-db-sqlite",
+          "@agimon-ai/po-agent",
+          "@agimon-ai/po-provider",
+          "@agimon-ai/po-reconcile",
+          "@agimon-ai/po-transport",
+          "@agimon-ai/po-contract",
+          "@agimon-ai/po-codemode",
+          "@agimon-ai/po-file-edit",
+          "@agimon-ai/po-git",
+          "@agimon-ai/po-goal",
+          "@agimon-ai/po-grep",
+          "@agimon-ai/po-hashline",
+          "@agimon-ai/po-help",
+          "@agimon-ai/po-image-gen",
+          "@agimon-ai/po-spreadsheet",
+          "@agimon-ai/po-log",
+          "@agimon-ai/po-logsink",
+          "@agimon-ai/po-calendar",
+          "@agimon-ai/po-intelligence",
+          "@agimon-ai/po-wake",
+          "@agimon-ai/po-preset",
+          "@agimon-ai/po-mcp",
+          "@agimon-ai/po-mcp-proxy",
+          "@agimon-ai/po-native",
+          "@agimon-ai/po-expo-signing",
+          "@agimon-ai/po-native-components",
+          "@agimon-ai/po-native-dashboard",
+          "@agimon-ai/po-model-guidance",
+          "@agimon-ai/po-gateway",
+          "@agimon-ai/po-notification",
+          "@agimon-ai/po-approval",
+          "@agimon-ai/po-plan",
+          "@agimon-ai/po-profile",
+          "@agimon-ai/po-session",
+          "@agimon-ai/po-session-mcp",
+          "@agimon-ai/po-federation",
+          "@agimon-ai/po-remote",
+          "@agimon-ai/po-pi-extension",
+          "@agimon-ai/po-prompt",
+          "@agimon-ai/po-read",
+          "@agimon-ai/po-runner",
+          "@agimon-ai/po-runner-rmux-darwin-arm64",
+          "@agimon-ai/po-runner-rmux-darwin-x64",
+          "@agimon-ai/po-runner-rmux-linux-arm64",
+          "@agimon-ai/po-runner-rmux-linux-x64",
+          "@agimon-ai/po-runner-rtk-darwin-arm64",
+          "@agimon-ai/po-runner-rtk-darwin-x64",
+          "@agimon-ai/po-runner-rtk-linux-arm64",
+          "@agimon-ai/po-runner-rtk-linux-x64",
+          "@agimon-ai/po-sandbox",
+          "@agimon-ai/po-scaffold",
+          "@agimon-ai/po-skill",
+          "@agimon-ai/po-space",
+          "@agimon-ai/po-sparo",
+          "@agimon-ai/po-task",
+          "@agimon-ai/po-routine",
+          "@agimon-ai/po-theme",
+          "@agimon-ai/po-team",
+          "@agimon-ai/po-ui",
+          "@agimon-ai/po-builtin-tools",
+          "@agimon-ai/po-user-feedback",
+          "@agimon-ai/po-lint",
+          "@agimon-ai/po-review",
+          "@agimon-ai/po-voice",
+          "@agimon-ai/po-backdrop-bamboo",
+          "@agimon-ai/po-template-3d",
+          "@agimon-ai/po-template-advanced",
+          "@agimon-ai/po-template-desktop",
+          "@agimon-ai/po-template-elegant",
+          "@agimon-ai/po-web",
+          "@agimon-ai/po-web-search",
+          "@agimon-ai/po-web-components",
+          "@agimon-ai/po-web-dashboard",
+          "@agimon-ai/po-web-security",
+          "@agimon-ai/po-identity",
+          "@agimon-ai/po-auth-server",
+          "@agimon-ai/po-network",
+          "@agimon-ai/po-mesh",
+          "@agimon-ai/po-workflow",
+          "@agimon-ai/vibe-lint-plugin-po-extension",
+          "@agimon-ai/vibe-lint-plugin-po-web",
+          "@agimon-ai/po-mode",
+          "@agimon-ai/vibe-lint-plugin-po-core",
+          "@agimon-ai/vibe-lint-plugin-po-cli"
+        ],
+        "version": {
+          "updateDependents": "never"
+        }
+      }
+    },
+    "projectsRelationship": "independent",
+    "git": {
+      "tag": false
+    },
+    "releaseTag": {
+      "pattern": "{projectName}@{version}"
+    },
+    "version": {
+      "currentVersionResolver": "disk",
+      "updateDependents": "auto"
+    },
+    "changelog": {
+      "automaticFromRef": true,
+      "projectChangelogs": {
+        "createRelease": false,
+        "renderOptions": {
+          "authors": true
+        }
+      }
+    }
+  },
+  "analytics": false
+}

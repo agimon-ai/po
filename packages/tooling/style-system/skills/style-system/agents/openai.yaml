@@ -1,0 +1,4 @@
+interface:
+  display_name: "Style System"
+  short_description: "Inspect UI tokens, themes, and components"
+  default_prompt: "Use $style-system to inspect UI tokens, themes, existing components, and component visuals."

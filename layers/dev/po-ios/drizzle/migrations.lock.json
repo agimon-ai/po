@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-ios",
+  "prefix": "agimon_ai_po_ios_9b001119",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "dea5c606-6590-61b1-4026-9e1b32c6038c",
+        "checksum": "c9f2ee306eb15543567819990e217ebfcaf623517400da28b25bdc19b0609aa8",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "f7182f2c-8e01-2772-ebac-3c78e2070cb1",
+        "checksum": "3acc01c39d63393c5c67b90ab9c9c266cbc2a9b6ca4ca50f59eb0704eda9fb93",
+        "extensions": []
+      }
+    ]
+  }
+}

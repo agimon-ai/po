@@ -1,0 +1,29 @@
+import type { PoApi, PoApiContext, PoApiHandler } from '@agimon-ai/po-core/packageApi';
+import { Hono } from 'hono';
+
+import { routes } from '../../types/apiRoutes';
+import { API_BASE_PATH, type {{ topic | pascalCase }}ItemView } from '../../types/{{ topic | camelCase }}Api';
+
+export interface {{ topic | pascalCase }}ApiOptions {
+  sessionId?: string;
+}
+
+/** Paths come from the declared routes, so the generated client and the handlers cannot drift. */
+export function create{{ topic | pascalCase }}Api(options: {{ topic | pascalCase }}ApiOptions = {}): Hono {
+  const app = new Hono();
+  app.get(routes.item.path, (context) => {
+    const id = context.req.query('id');
+    if (!id) return context.json({ error: 'id is required.' }, 400);
+    const view: {{ topic | pascalCase }}ItemView = { id, sessionId: options.sessionId ?? null };
+    return context.json(view);
+  });
+  return app;
+}
+
+export const api: PoApi = {
+  basePath: API_BASE_PATH,
+  start(context: PoApiContext): PoApiHandler {
+    const app = create{{ topic | pascalCase }}Api(context.sessionId === undefined ? {} : { sessionId: context.sessionId });
+    return { fetch: (request) => app.fetch(request), close: () => undefined };
+  },
+};

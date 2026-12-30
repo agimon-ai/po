@@ -1,0 +1,9 @@
+# Po Notification
+
+Shared notification routing, browser and system delivery, and an animated shell-tab title for Po sessions.
+
+## Resources
+
+- [Package README](./README.md): public `po/notification` service usage, request defaults, RPC and interactive delivery, live-page browser permission behavior, shell-title animation, and silent fallback rules.
+- [Notification settings guide](./src/prompts/codemode-how-to-notification-settings/SKILL.md): turning the idle check on or off through the Help-only `notificationSettings` namespace.
+- [Idle check model guide](./src/prompts/help-how-to-notification/SKILL.md): configure model, thinking and delay and verify the result.

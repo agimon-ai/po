@@ -1,0 +1,16 @@
+import type { PoHubChannelHost, PoHubSessionScope } from '@agimon-ai/po-core/hubChannel';
+import { describe, expect, it } from 'vitest';
+
+import { create{{ topic | pascalCase }}Channel } from '../../../src/services/{{ topic | camelCase }}Channel';
+
+describe('the {{ channelName }} channel', () => {
+  it('answers each session with its own payload', () => {
+    const source = create{{ topic | pascalCase }}Channel((sessionId) => ({ items: [{ id: sessionId, name: sessionId }] })).start(
+      {} as PoHubChannelHost,
+    );
+    expect(source.payloadFor({ sessionId: 's1', cwd: '/repo' } as PoHubSessionScope)).toEqual({
+      items: [{ id: 's1', name: 's1' }],
+    });
+    source.close();
+  });
+});

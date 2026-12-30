@@ -1,0 +1,268 @@
+{
+  "name": "@agimon-ai/po-lint",
+  "version": "0.0.1-alpha.332",
+  "description": "In-process architectural review for Po",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "pi-coding-agent",
+    "po",
+    "typescript",
+    "vibe-lint"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/dev/po-lint"
+  },
+  "files": [
+    "store/icon.png",
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./contracts": {
+      "types": "./dist/contracts.d.mts",
+      "import": "./dist/contracts.mjs",
+      "require": "./dist/contracts.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "import": "./dist/testing.mjs",
+      "require": "./dist/testing.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-hashline": "workspace:*",
+    "@agimon-ai/po-review": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "effect": "4.2.1",
+    "hono": "4.13.26",
+    "js-yaml": "5.6.0",
+    "minimatch": "11.0.25",
+    "typebox": "1.4.9",
+    "typescript": "6.0.3"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@babel/core": "7.29.7",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/js-yaml": "4.0.9",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "zod": "^4.4.3"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "lint",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "code",
+          "slot": "review.detail",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Codereview",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "lint_review"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "session"
+    ]
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/lint",
+            "description": "Attach session review ledgers to the workspace review state and shared concurrency limiter."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/lint-verdict",
+            "description": "Report the current code-lint build verdict for local extension enablement checks."
+          }
+        ],
+        "host": [
+          {
+            "name": "po/lint-limiter",
+            "description": "Register review concurrency limits and acquire cancellable permits shared across the host."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/lint"
+      ],
+      "session": [
+        "po/lint-verdict"
+      ],
+      "host": [
+        "po/lint-limiter"
+      ]
+    },
+    "injects": {
+      "session": [
+        "po/headless-host",
+        "po/fs",
+        "po/module-loader",
+        "po/config",
+        "po/review-config",
+        "po/lint-limiter",
+        "po/lint"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "lint",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "lint.finding-review",
+          "scope": "session",
+          "description": "Offer an action that opens a finding's file in a fuller review surface.",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "code",
+          "slot": "review.detail",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Codereview",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "lint_review"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "session"
+    ]
+  }
+}

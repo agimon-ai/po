@@ -1,0 +1,6 @@
+{
+  "name": "@agimon-ai/po-di",
+  "sourceRoot": "packages/core/po-di/src",
+  "projectType": "library",
+  "sourceTemplate": "po-core"
+}

@@ -1,0 +1,30 @@
+{
+  "name": "po-edge-cost",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "no_nodejs_global_timers"],
+  "vars": {
+    "PO_UNSENDBOX_ENDPOINT": "https://email.invalid",
+    "PO_UNSENDBOX_ORGANIZATION_ID": "test",
+    "PO_UNSENDBOX_API_KEY": "test-only",
+    "PO_UNSENDBOX_FROM": "po@example.com",
+    "PO_IDENTITY_ISSUER": "https://identity.test",
+    "PO_IDENTITY_JWT_KEY_WRAP": "worker-lookup-test-wrap-secret-0123456789",
+  },
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "local-cost" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "PO_NETWORKS", "class_name": "PoNetworkObject" },
+      { "name": "PO_IDENTITY", "class_name": "IdentityProbe" },
+      { "name": "PO_OWNER", "class_name": "PoOwnerObject" },
+      { "name": "PO_WORKSPACES", "class_name": "PoWorkspaceObject" },
+      { "name": "DRIVER", "class_name": "Driver" },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PoNetworkObject", "IdentityProbe", "PoOwnerObject", "PoWorkspaceObject", "Driver"],
+    },
+  ],
+}

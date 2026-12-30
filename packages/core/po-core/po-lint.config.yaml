@@ -1,0 +1,10 @@
+plugins:
+  - core
+  - po-core
+  - po-extension
+extends:
+  - core/recommended
+  - po-core/recommended
+rules:
+  po-edge-portable: error
+  po-assistant-terminology: error

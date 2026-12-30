@@ -1,0 +1,7 @@
+# @agimon-ai/po-autocompact
+
+## How to use
+
+- [Configure Autocompact](./src/prompts/help-how-to-autocompact/SKILL.md): Set the summary model, thinking level, and session thresholds.
+- [Recover compaction notes and anchor messages](./src/prompts/codemode-how-to-autocompact/SKILL.md): Use the autocompact code-mode namespace.
+- [Recover tagged session history](./src/prompts/codemode-how-to-history/SKILL.md): Use the history code-mode namespace for subagent results, plan outputs and earlier turns.

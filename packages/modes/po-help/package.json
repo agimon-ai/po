@@ -1,0 +1,318 @@
+{
+  "name": "@agimon-ai/po-help",
+  "version": "0.0.0-alpha.363",
+  "description": "Activation-gated package guidance and help skills for Po and Pi extensions.",
+  "keywords": [
+    "agent-documentation",
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "help-system",
+    "pi-coding-agent",
+    "pi-extension",
+    "pi-package",
+    "po",
+    "skills"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/modes/po-help"
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "src/prompts",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./node": {
+      "types": "./dist/node.d.mts",
+      "import": "./dist/node.mjs",
+      "require": "./dist/node.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-mode": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "react-native-web": "0.21.4",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "^3.5.3"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@agimon-ai/po-native-components": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-unistyles": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "help",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "help.guides",
+          "scope": "session",
+          "description": "Contribute a labelled set of searchable plain-text questions and answers to the Help panel.",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "Help",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_help_934852c1",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "selfImprove",
+          "contract": "e6afad16d988864403329b5b52ef6cbc678de63392cd44b652fe69e0c5950b2e"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "bcff3f2245c895abfa08eda0e6a85cd07b738c56ea979e08ddbfdf9d6d1ffcaa"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "a4753857d4ee5245007b9f9cb609547209653186380b8f58e9f89a962631e658"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "host": [
+          {
+            "name": "help/improvement-binding",
+            "description": "Live po_help database binding without session capabilities."
+          }
+        ],
+        "workspace": [
+          {
+            "name": "po/po-help/engine",
+            "description": "Index Brain slot metadata against admitted mounts."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/latent-catalog",
+            "description": "The session latent catalog: register latent offer sources and list capabilities the session could gain."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "host": [
+        "help/improvement-binding"
+      ],
+      "workspace": [
+        "po/po-help/engine"
+      ],
+      "session": [
+        "po/latent-catalog"
+      ]
+    },
+    "injects": {
+      "workspace": [
+        "po/server-scope"
+      ],
+      "session": [
+        "po/server-scope",
+        "po/headless-host",
+        "po/server-host",
+        "po/mode-catalog",
+        "po/po-help/engine",
+        "help/improvement-binding"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "help",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "help.brain.node-actions",
+          "scope": "session",
+          "description": "Contribute a direction-specific action button to the Session Brain inspector for matching nodes.",
+          "kind": "data"
+        },
+        {
+          "name": "help.guides",
+          "scope": "session",
+          "description": "Contribute a labelled set of searchable plain-text questions and answers to the Help panel.",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "brain",
+          "slot": "page",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "Help",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "prompt-map",
+          "slot": "context",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "view-in-brain",
+          "slot": "mcp.session-server-actions",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  }
+}

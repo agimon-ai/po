@@ -1,0 +1,6 @@
+export interface {{ namespaceName | pascalCase }}NamespaceOptions {
+  /** The session this namespace belongs to; a run from another session is refused. */
+  readonly sessionId: string;
+  /** Throws once the session or the package is no longer active. */
+  readonly assertAvailable: () => void;
+}

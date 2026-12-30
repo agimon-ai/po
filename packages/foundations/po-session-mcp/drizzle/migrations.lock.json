@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-session-mcp",
+  "prefix": "agimon_ai_po_session_2163e67c",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "1ef007ff-4939-25da-7a70-cf0572ad8ccf",
+        "checksum": "73f60b9dd20f9f19811a4a6027453d4419c619f90019ec8f4a28c136377cc10c",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "dee13b46-c133-b3d9-df19-8f1b3ca12437",
+        "checksum": "814aef24d1019edf160b82802a1679bfa87f7df99532b7aaa23ed6dc97491174",
+        "extensions": []
+      }
+    ]
+  }
+}

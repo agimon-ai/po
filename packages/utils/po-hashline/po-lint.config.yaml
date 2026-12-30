@@ -1,0 +1,23 @@
+plugins:
+  - core
+  - po-extension
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  po-clean-architecture-boundary:
+    - error
+    - infrastructurePackages:
+        - "@agimon-ai/po-core"
+        - "@agimon-ai/po-hashline"
+      foundationPackages:
+        - "@agimon-ai/po-core"
+        - "@agimon-ai/po-hashline"
+      nonPiPackages:
+        - "@agimon-ai/po-core"
+        - "@agimon-ai/po-hashline"
+  package-layer-order: error

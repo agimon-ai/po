@@ -1,0 +1,4 @@
+{
+  "ignorePatterns": ["dist/**", "generated/**"],
+  "categories": { "correctness": "error" }
+}

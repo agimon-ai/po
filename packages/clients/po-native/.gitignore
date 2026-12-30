@@ -1,0 +1,9 @@
+.expo/
+generated/
+/ios/
+/android/
+/modules/po-tailcat/ios/CTailcat.xcframework/
+/modules/po-tailcat/ios/TailcatKit/
+/modules/po-tailcat/ios/LICENSE
+/modules/po-tailcat/ios/TAILCAT-LICENSE
+/modules/po-tailcat/ios/VERSION

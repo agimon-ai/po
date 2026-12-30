@@ -1,0 +1,22 @@
+# @agimon-ai/{{ packageName }}
+
+Package-owned guidance for the Po web cockpit.
+
+## Start here
+
+- [README](./README.md): installation, command options, runtime behavior, extensions, and security summary.
+- [Getting started](./docs/getting-started.md): setup, synchronization, proxy options, and local development.
+- [Architecture](./docs/architecture.md): browser, presentation proxy, and headless ownership.
+- [Web plugins](./docs/plugins.md): `poWeb.client`, `webPlugin`, and UI contributions.
+- [Package APIs](./docs/package-apis.md): headless API scopes, selectors, and request context.
+- [Web bundling and serving](./docs/bundle.md): browser build outputs and presentation serving.
+- [Remote security](./docs/security.md): browser transport and deployment boundaries.
+
+## Facts to preserve
+
+- Po Web is a standalone presentation process, not a Pi extension or a `.po/presets.yaml` entry.
+- The default URL is `http://127.0.0.1:7533`; the default headless endpoint is `http://127.0.0.1:7534`.
+- The process serves browser assets and forwards `/api` HTTP requests and scoped WebSockets to the configured headless endpoint.
+- Session state, server plugins, APIs, channels, authorization, history, and replay belong to `po-server`.
+- The headless credential is forwarded by the presentation process and never embedded in browser assets.
+- Browser plugins are declared with `poWeb.client`; host-side behavior is declared with `poServer` and loaded by the headless process.

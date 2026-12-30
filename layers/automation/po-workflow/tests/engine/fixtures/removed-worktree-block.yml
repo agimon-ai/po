@@ -1,0 +1,19 @@
+name: Worktree Failing Hook
+
+on:
+  workflow_dispatch:
+
+worktree:
+  afterCreate:
+    steps:
+      - name: Fail in afterCreate
+        run: |
+          echo "HOOK_CWD=$(pwd)"
+          exit 1
+
+jobs:
+  should-not-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: This should not execute
+        run: echo "JOB_SHOULD_NOT_RUN=true"

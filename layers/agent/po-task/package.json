@@ -1,0 +1,419 @@
+{
+  "name": "@agimon-ai/po-task",
+  "version": "0.0.0-alpha.363",
+  "description": "Persistent, dependency-aware task graphs and subagent delegation for Pi coding sessions.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "delegation",
+    "developer-tools",
+    "pi-coding-agent",
+    "pi-package",
+    "po",
+    "subagents",
+    "task-graph",
+    "task-management"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/agent/po-task"
+  },
+  "files": [
+    "store/icon.png",
+    "LICENSE",
+    "dist",
+    "llms.txt",
+    "src/prompts",
+    "src/types/webTasks.ts",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./config": {
+      "types": "./dist/config.d.mts",
+      "import": "./dist/config.mjs",
+      "require": "./dist/config.cjs"
+    },
+    "./delegationManager": {
+      "types": "./dist/delegationManager.d.mts",
+      "import": "./dist/delegationManager.mjs",
+      "require": "./dist/delegationManager.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./logSinkTelemetry": {
+      "types": "./dist/logSinkTelemetry.d.mts",
+      "import": "./dist/logSinkTelemetry.mjs",
+      "require": "./dist/logSinkTelemetry.cjs"
+    },
+    "./storeInvariants": {
+      "types": "./dist/storeInvariants.d.mts",
+      "import": "./dist/storeInvariants.mjs",
+      "require": "./dist/storeInvariants.cjs"
+    },
+    "./storePaths": {
+      "types": "./dist/storePaths.d.mts",
+      "import": "./dist/storePaths.mjs",
+      "require": "./dist/storePaths.cjs"
+    },
+    "./storeProcessLiveness": {
+      "types": "./dist/storeProcessLiveness.d.mts",
+      "import": "./dist/storeProcessLiveness.mjs",
+      "require": "./dist/storeProcessLiveness.cjs"
+    },
+    "./storeReconcile": {
+      "types": "./dist/storeReconcile.d.mts",
+      "import": "./dist/storeReconcile.mjs",
+      "require": "./dist/storeReconcile.cjs"
+    },
+    "./storeReducer": {
+      "types": "./dist/storeReducer.d.mts",
+      "import": "./dist/storeReducer.mjs",
+      "require": "./dist/storeReducer.cjs"
+    },
+    "./storeTaskGraph": {
+      "types": "./dist/storeTaskGraph.d.mts",
+      "import": "./dist/storeTaskGraph.mjs",
+      "require": "./dist/storeTaskGraph.cjs"
+    },
+    "./storeTaskStore": {
+      "types": "./dist/storeTaskStore.d.mts",
+      "import": "./dist/storeTaskStore.mjs",
+      "require": "./dist/storeTaskStore.cjs"
+    },
+    "./storeTypes": {
+      "types": "./dist/storeTypes.d.mts",
+      "import": "./dist/storeTypes.mjs",
+      "require": "./dist/storeTypes.cjs"
+    },
+    "./taskService": {
+      "types": "./dist/taskService.d.mts",
+      "import": "./dist/taskService.mjs",
+      "require": "./dist/taskService.cjs"
+    },
+    "./toolPromptGuidelines": {
+      "types": "./dist/toolPromptGuidelines.d.mts",
+      "import": "./dist/toolPromptGuidelines.mjs",
+      "require": "./dist/toolPromptGuidelines.cjs"
+    },
+    "./toolResponseEnvelope": {
+      "types": "./dist/toolResponseEnvelope.d.mts",
+      "import": "./dist/toolResponseEnvelope.mjs",
+      "require": "./dist/toolResponseEnvelope.cjs"
+    },
+    "./toolSchema": {
+      "types": "./dist/toolSchema.d.mts",
+      "import": "./dist/toolSchema.mjs",
+      "require": "./dist/toolSchema.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown && tsdown --config tsdown.mcp.config.ts",
+    "build:mcp": "tsdown --config tsdown.mcp.config.ts",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json && effect-tsgo tsrs --noEmit -p tsconfig.mcp.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-ui": "workspace:*",
+    "@agimon-ai/po-wake": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@babel/core": "7.29.7",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/node": "26.6.12",
+    "@types/react": "~19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "~6.0.3",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poMcp": {
+    "entry": "./generated/mcp.ts",
+    "dist": "./dist/extensions/mcp.mjs",
+    "scopes": [
+      "session"
+    ],
+    "ui": {
+      "entry": "./generated/mcp-ui.ts",
+      "dist": "./dist/extensions/mcp-ui.mjs",
+      "widgets": [
+        "@agimon-ai/po-task/task"
+      ]
+    }
+  },
+  "poNative": {
+    "pluginId": "task",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.tasks",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "tasks",
+          "slot": "home",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "tasks",
+          "slot": "activity.tasks",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Tasks",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.tasks: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "task_graph"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "workspace",
+      "session"
+    ]
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_task_1ae45e8d",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "taskCredits",
+          "contract": "49ee84033de51ac15f71b013a7e56dc4e400fc75f59d471a49e7bc79905abf36"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "32c6c8e466aeb3948ce169270b9964e2ef33ff5cf845dd2799a454c8bce248d0"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "da4ed9ff200f02d579b898f9732518ec4e0ad75506ce1744e43b9cbfca3c85cf"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/task/repository",
+            "description": "Read durable task graphs and revisions without activating task coordination."
+          },
+          {
+            "name": "po/task/engine",
+            "description": "Plan protected task reconciliation."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/task",
+            "description": "Inspect session tasks, reconcile protected standing work and verify completion."
+          }
+        ],
+        "host": [
+          {
+            "name": "po/task-recovery",
+            "description": "Recheck numeric task prerequisites before recovery revival or admission."
+          },
+          {
+            "name": "po/task/credits",
+            "description": "Project committed routine evidence for approved objective measurements."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/task/repository",
+        "po/task/engine"
+      ],
+      "session": [
+        "po/task"
+      ],
+      "host": [
+        "po/task-recovery",
+        "po/task/credits"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/server-host",
+        "po/server-scope"
+      ],
+      "workspace": [
+        "po/server-host",
+        "po/server-scope"
+      ],
+      "session": [
+        "po/server-host",
+        "po/server-scope",
+        "po/headless-host",
+        "po/task/engine",
+        "po/task/repository"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "task",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.tasks",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "tasks",
+          "slot": "home",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "tasks",
+          "slot": "activity.tasks",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Tasks",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.tasks: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "task_graph"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "workspace",
+      "session"
+    ]
+  }
+}

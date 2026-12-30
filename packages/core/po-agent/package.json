@@ -1,0 +1,119 @@
+{
+  "name": "@agimon-ai/po-agent",
+  "version": "0.0.0-alpha.363",
+  "description": "Po's durable agent runtime: sessions, harness, the DB-agnostic Storage contract, in-memory storage and the conformance kit.",
+  "keywords": [
+    "agents",
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "durable-execution",
+    "effect",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-agent"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./env": {
+      "types": "./dist/env.d.mts",
+      "import": "./dist/env.mjs",
+      "default": "./dist/env.mjs"
+    },
+    "./images": {
+      "types": "./dist/images.d.mts",
+      "import": "./dist/images.mjs",
+      "default": "./dist/images.mjs"
+    },
+    "./images/cloudflare": {
+      "types": "./dist/imagesCloudflare.d.mts",
+      "import": "./dist/imagesCloudflare.mjs",
+      "default": "./dist/imagesCloudflare.mjs"
+    },
+    "./modelFallback": {
+      "types": "./dist/modelFallback.d.mts",
+      "import": "./dist/modelFallback.mjs",
+      "default": "./dist/modelFallback.mjs"
+    },
+    "./sessionFormat": {
+      "types": "./dist/sessionFormat.d.mts",
+      "import": "./dist/sessionFormat.mjs",
+      "default": "./dist/sessionFormat.mjs"
+    },
+    "./sessionFiles": {
+      "types": "./dist/sessionFiles.d.mts",
+      "import": "./dist/sessionFiles.mjs",
+      "default": "./dist/sessionFiles.mjs"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "import": "./dist/testing.mjs",
+      "default": "./dist/testing.mjs"
+    },
+    "./tokenCount": {
+      "types": "./dist/tokenCount.d.mts",
+      "import": "./dist/tokenCount.mjs",
+      "default": "./dist/tokenCount.mjs"
+    },
+    "./tokenEstimate": {
+      "types": "./dist/tokenEstimate.d.mts",
+      "import": "./dist/tokenEstimate.mjs",
+      "default": "./dist/tokenEstimate.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-schema": "1.10.0",
+    "@silvia-odwyer/photon": "0.3.3",
+    "effect": "4.2.1",
+    "gpt-tokenizer": "4.1.2",
+    "ignore": "7.0.18",
+    "xstate": "5.33.5"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

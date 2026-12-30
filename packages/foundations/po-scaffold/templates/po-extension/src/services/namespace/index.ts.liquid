@@ -1,0 +1,53 @@
+import type { PoCodemodeNamespace } from '@agimon-ai/po-core/codemode';
+import { Type } from 'typebox';
+import { Check } from 'typebox/value';
+
+import type { {{ namespaceName | pascalCase }}NamespaceOptions } from './type';
+
+const EchoInput = Type.Object(
+  { text: Type.String({ minLength: 1, maxLength: 2000 }) },
+  { additionalProperties: false },
+);
+
+const DECLARATIONS = `interface {{ namespaceName | pascalCase }}EchoInput { text: string }
+interface {{ namespaceName | pascalCase }}EchoResult { text: string; length: number }
+declare const {{ namespaceName | camelCase }}: {
+  /** Return the input text (1 to 2000 characters) and its length. */
+  echo(input: {{ namespaceName | pascalCase }}EchoInput): Promise<{{ namespaceName | pascalCase }}EchoResult>;
+};`;
+
+/**
+ * `{{ namespaceName | camelCase }}` in code mode: {{ namespaceSummary }}
+ *
+ * Bound per run: it refuses another session, honours the run's signal and
+ * disposal, validates input at the boundary, and returns detached JSON.
+ */
+export function create{{ namespaceName | pascalCase }}Namespace(options: {{ namespaceName | pascalCase }}NamespaceOptions): PoCodemodeNamespace {
+  return {
+    name: '{{ namespaceName | camelCase }}',
+    summary: '{{ namespaceSummary }}',
+    access: { caller: 'main', childScope: 'session-only', effect: 'read' },
+    portable: true,
+    declarations: DECLARATIONS,
+    guide: 'codemode-how-to-{{ namespaceName | kebabCase }}',
+    bind(run) {
+      if (run.sessionId !== options.sessionId) throw new Error('{{ namespaceName | camelCase }} belongs to another session.');
+      let disposed = false;
+      run.onDispose(() => {
+        disposed = true;
+      });
+      const assertActive = (): void => {
+        run.signal.throwIfAborted();
+        if (disposed) throw new Error('{{ namespaceName | camelCase }} run is disposed.');
+        options.assertAvailable();
+      };
+      const members: Record<string, unknown> = Object.create(null);
+      members.echo = async (input: unknown) => {
+        assertActive();
+        if (!Check(EchoInput, input)) throw new TypeError('{{ namespaceName | camelCase }}.echo expects { text: string }.');
+        return { text: input.text, length: input.text.length };
+      };
+      return members;
+    },
+  };
+}

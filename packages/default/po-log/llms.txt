@@ -1,0 +1,11 @@
+# Po Log
+
+Session telemetry and evidence-based agent diagnostics.
+
+## Code mode
+
+- [codemode-how-to-logsink](./src/prompts/codemode-how-to-logsink/SKILL.md): Read session logs, issues, metrics, and traces; explicitly select bounded history for workflow analysis.
+
+## Help
+
+- [help-how-to-log](./src/prompts/help-how-to-log/SKILL.md): Diagnose captured failures and token usage without changing the sink or exposing secrets.

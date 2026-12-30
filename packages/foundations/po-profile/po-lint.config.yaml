@@ -1,0 +1,14 @@
+# This package has no browser half: nothing under its (frontend) groups renders
+# in a cockpit, so po-web is not declared and no colour rule is enabled here.
+plugins:
+  - core
+  - po-extension
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  po-edge-portable: error
+  boundary-import-allowlist: error
+  file-naming-convention: error

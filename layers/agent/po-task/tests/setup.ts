@@ -1,0 +1,23 @@
+import '@agimon-ai/po-host-node';
+import { beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
+
+// Global test setup
+beforeAll(async () => {
+  // Initialize test environment
+  vi.clearAllMocks();
+});
+
+afterAll(async () => {
+  // Cleanup after all tests
+  vi.resetAllMocks();
+});
+
+beforeEach(() => {
+  // Setup before each test
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  // Cleanup after each test
+  vi.clearAllMocks();
+});

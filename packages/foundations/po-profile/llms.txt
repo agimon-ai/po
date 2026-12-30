@@ -1,0 +1,18 @@
+# Po Profile
+
+Package-owned guidance for Po profile discovery, personas, environment defaults, and precedence.
+
+## How to author
+
+- [Author Po profiles](./src/prompts/help-how-to-profile/SKILL.md): Configure personal and repository profiles.
+- [Profiles authoring contract](./src/prompts/help-how-to-profile/references/profiles-contract.md): File locations, discovery, precedence, path safety, environment defaults, and verification.
+
+## How to use
+
+- [Profile memory](./src/prompts/codemode-how-to-memory/SKILL.md): Search and curate the selected profile's memory with the `memory` code-mode namespace.
+- [Profile objectives](./src/prompts/codemode-how-to-profile-objectives/SKILL.md): Read the selected profile's reporting objectives and propose an owner-approved replacement with the `profileObjectives` namespace.
+- [Profile administration](./src/prompts/codemode-how-to-profile-admin/SKILL.md): In Help mode, read and change this host's profiles and their memory with the `profileAdmin` namespace; every write asks the host owner.
+
+## Package reference
+
+- [Package README](./README.md): Profile behavior, activation, and public package entries.

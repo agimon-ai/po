@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Chromium and the V8 the agent runs on both need writable-executable
+	     memory under the hardened runtime. -->
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+	<!-- The cockpit spawns this same binary as Node by setting
+	     ELECTRON_RUN_AS_NODE, which the hardened runtime otherwise strips. -->
+	<key>com.apple.security.cs.allow-dyld-environment-variables</key>
+	<true/>
+	<!-- Native addons in the staged payload are signed by our own identity
+	     rather than Apple's, and esbuild is a separate executable. -->
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+	<!-- Voice input in the cockpit window; the hardened runtime denies the microphone otherwise. -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<!-- An iPhone connected by USB records its screen as a camera, so the iOS layer needs Camera consent. -->
+	<key>com.apple.security.device.camera</key>
+	<true/>
+	<!-- Allows Po and its agents to request per-app Automation consent, not to bypass it. -->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+</dict>
+</plist>

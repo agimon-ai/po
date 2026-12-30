@@ -1,0 +1,34 @@
+{
+  "extends": "../../../tsconfig.effect.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noImplicitAny": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": [
+    "src/types/worktreeRegistry.ts",
+    "src/types/webWorktrees.ts",
+    "src/types/gitReview.ts",
+    "src/types/gitAuth.ts",
+    "src/types/gitSessions.ts",
+    "src/types/apiRoutes.ts",
+    "src/extensions/**/(frontend)/**/*",
+    "generated/web.ts",
+    "generated/client.ts"
+  ],
+  "exclude": ["**/*.native.*"]
+}

@@ -1,0 +1,21 @@
+boilerplate:
+  - name: video
+    description: A starter HyperFrames composition with a title card.
+    targetFolder: videos
+    folder: "{{ title | kebabCase }}"
+    destinations: [artifact, workspace]
+    variables_schema:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Video title; the folder and file names use its kebab-case form
+          minLength: 1
+          maxLength: 120
+      required: [title]
+      additionalProperties: false
+    includes:
+      - starter.html->{{ title | kebabCase }}.hyperframes.html
+      - index.html
+    instruction: Open {{ title | kebabCase }}.hyperframes.html in Video Editor. Keep index.html beside it so HyperFrames Studio can open the folder.
+features: []

@@ -1,0 +1,12 @@
+# Po Config
+
+Package-owned guidance for Po runtime settings, source precedence, and typed session context.
+
+## How to author
+
+- [Author Po runtime configuration](./src/prompts/help-how-to-config/SKILL.md): Change `config.yaml` and repository `workspaces.yaml`, and consume host configuration through Effect.
+- [Configuration authoring contract](./src/prompts/help-how-to-config/references/config-contract.md): Runtime and workspace schemas, free-form metadata, registry lookup, source merge rules, typed context, transition state, and verification.
+
+## Package reference
+
+- [Package README](./README.md): Runtime configuration, immutable context, transitions, and public APIs.

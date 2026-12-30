@@ -1,0 +1,4 @@
+{
+  "preset.command.coreOnly": "chỉ phần cốt lõi",
+  "preset.command.pickerTitle": "Cấu hình sẵn (hiện tại: {preset})"
+}

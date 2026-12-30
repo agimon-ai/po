@@ -1,0 +1,6 @@
+import { defineSettingsSection } from '@agimon-ai/po-core/web';
+
+import { {{ settingName | camelCase }}SettingsSection } from '../_lib/{{ settingName | camelCase }}Settings';
+
+/** The host draws the page and owns the scope switch and every config write; this only says what the fields are. */
+export default defineSettingsSection({{ settingName | camelCase }}SettingsSection);

@@ -1,0 +1,19 @@
+// Type-only imports: the native bundle loads this file and may not import po-core/web at runtime.
+import type { ApiResponseOf, ApiRoutes } from '@agimon-ai/po-core/web';
+
+import type { {{ topic | pascalCase }}ItemView } from './{{ topic | camelCase }}Api';
+
+/**
+ * This package's routes as data. No scope and no base path: the build reads
+ * both off the api/ folder and generates generated/client.ts, so a frontend
+ * file calls `api.session(sessionId).item({ query: { id } })` and never spells
+ * a URL.
+ */
+export const routes = {
+  item: {
+    method: 'GET',
+    path: '/item',
+    query: ['id'],
+    response: undefined as unknown as ApiResponseOf<{{ topic | pascalCase }}ItemView>,
+  },
+} as const satisfies ApiRoutes;

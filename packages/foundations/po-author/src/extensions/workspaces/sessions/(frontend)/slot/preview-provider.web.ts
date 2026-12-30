@@ -1,0 +1,10 @@
+import { defineSlotFile } from '@agimon-ai/po-core/web';
+
+/**
+ * Optional preview providers render launch controls here. The provider owns its
+ * transient tab and preview lifecycle; Author owns the surrounding mode and
+ * composer submission surface.
+ */
+export default defineSlotFile({
+  description: 'Render preview launch controls in Author. The provider owns its preview tab and lifecycle.',
+});

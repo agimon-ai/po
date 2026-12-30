@@ -1,0 +1,11 @@
+# @agimon-ai/po-remote
+
+Remote access gateway for a Po host: tunnel, pairing, device trust, passkey step-up, dev proxy, and host federation.
+
+## How to use
+
+- [Maintain Remote Access](./src/prompts/help-how-to-remote/SKILL.md): Sealed gateway boundaries, tunnel and pairing services, device trust, passkeys, dev proxy, and host federation.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, and package-specific usage.

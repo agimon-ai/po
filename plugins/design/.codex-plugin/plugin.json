@@ -1,0 +1,23 @@
+{
+  "name": "design",
+  "license": "FSL-1.1-MIT",
+  "version": "0.1.0",
+  "description": "Portable guidance for story-first UI design, rendered review, and implementation handoffs.",
+  "author": {
+    "name": "Po Contributors"
+  },
+  "keywords": ["design", "ui", "accessibility"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Po Design",
+    "shortDescription": "Design Po UI story-first and stop at human approval.",
+    "longDescription": "Apply Po design principles, build deterministic stories from the existing design system, and keep target approval, fidelity, and runtime verification separate.",
+    "developerName": "Po Contributors",
+    "category": "Design",
+    "capabilities": ["Write", "Review"],
+    "defaultPrompt": [
+      "Design this screen as a story and stop for my approval.",
+      "Review this surface against Po design principles."
+    ]
+  }
+}

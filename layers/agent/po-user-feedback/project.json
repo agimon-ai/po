@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-user-feedback",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "layers/agent/po-user-feedback/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

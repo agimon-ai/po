@@ -1,0 +1,10 @@
+import { defineDockFace } from '@agimon-ai/po-core/web';
+
+import { {{ dockName | pascalCase }}DockPanel } from './_components/{{ dockName | pascalCase }}DockPanel';
+
+/** A face in the right dock beside Activity and Context. The filename is its id. */
+export default defineDockFace({
+  label: '{{ dockLabel }}',
+  order: 100,
+  panel: {{ dockName | pascalCase }}DockPanel,
+});

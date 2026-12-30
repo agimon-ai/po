@@ -1,0 +1,16 @@
+import type { RepositorySettingsPanelProps } from '@agimon-ai/po-core/web';
+import { SettingsCard, SettingsNote } from '@agimon-ai/po-web-components';
+
+/**
+ * {{ panelLabel }} for the repository the person picked. Address package APIs
+ * with `repository.id`, never the display path. Replace the placeholder note.
+ */
+export function {{ panelName | pascalCase }}RepositoryPanel({ repository }: RepositorySettingsPanelProps) {
+  return (
+    <SettingsCard data-testid="{{ panelName | kebabCase }}-repository-settings">
+      <SettingsNote>
+        {repository ? `Nothing to configure for ${repository.name} yet.` : 'Choose a repository to see its settings.'}
+      </SettingsNote>
+    </SettingsCard>
+  );
+}

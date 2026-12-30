@@ -1,0 +1,32 @@
+{
+  "name": "@agimon-ai/po-core",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/core/po-core/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "implicitDependencies": ["!@agimon-ai/vibe-lint-plugin-po-core"],
+  "sourceTemplate": "po-core",
+  "targets": {
+    "test": {
+      "dependsOn": ["build", { "target": "build", "projects": ["@agimon-ai/po-claude-bridge"] }]
+    },
+    "test-memory": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": "packages/core/po-core",
+        "command": "vitest run --config vitest.memory.config.ts"
+      }
+    },
+    "test-scale": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "cwd": "packages/core/po-core",
+        "command": "vitest run --config vitest.memory.config.ts -t scale"
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-browse",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "layers/web/po-browse/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

@@ -1,0 +1,94 @@
+{
+  "plugins": ["typescript", "import"],
+  "options": {
+    "typeAware": true,
+    "typeCheck": true
+  },
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "no-unused-vars": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/src/**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}", "*.{ts,mts,cts}", "packages/utils/*/*.{ts,mts,cts}"],
+      "rules": { "import/no-nodejs-modules": "error", "no-console": "error" }
+    },
+    {
+      "files": [
+        "**/src/bin/**",
+        "**/src/testing/**",
+        "**/tests/**",
+        "**/test/**",
+        "**/scripts/**",
+        "**/*.config.*",
+        "packages/hosts/po-host-node/src/**",
+        "packages/cli/po-cloudflare-kit/src/**",
+        "packages/cli/po-cloudflare/edgeBuild.ts"
+      ],
+      "rules": { "import/no-nodejs-modules": "off" }
+    },
+    {
+      "files": [
+        "**/src/bin/**",
+        "**/src/commands/**",
+        "**/src/cli.ts",
+        "**/src/cli/**/presenter.ts",
+        "**/src/cli/help.ts",
+        "**/src/testing/**",
+        "**/tests/**",
+        "**/test/**",
+        "**/__tests__/**",
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/*.stories.*",
+        "**/scripts/**",
+        "**/*.config.*",
+        "**/src/services/hostTelemetry/index.ts",
+        "**/src/web/lib/clientLogger.ts",
+        "**/src/services/nativeLogger.ts",
+        "**/src/composition/edgeLogger.ts",
+        "**/src/utils/logger.ts",
+        "**/src/services/serverTelemetry/index.ts",
+        "**/src/telemetry/core/index.ts",
+        "**/src/services/logger.ts",
+        "**/src/utils/output.ts",
+        "**/src/transports/stdio.ts"
+      ],
+      "rules": { "no-console": "off" }
+    },
+    {
+      "files": ["packages/cli/po-cloudflare/workerCrypto.ts"],
+      "rules": { "import/no-nodejs-modules": ["error", { "allow": ["node:crypto"] }] }
+    },
+    {
+      "files": ["packages/cli/po-cloudflare/workerAsyncContext.ts"],
+      "rules": { "import/no-nodejs-modules": ["error", { "allow": ["node:async_hooks"] }] }
+    },
+    {
+      "files": ["packages/cli/po-cloudflare/workerBuffer.ts"],
+      "rules": { "import/no-nodejs-modules": ["error", { "allow": ["node:buffer"] }] }
+    },
+    {
+      "files": ["tests/**/*.ts", "tests/**/*.tsx", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
+      "rules": {
+        "import/no-nodejs-modules": "off",
+        "typescript/unbound-method": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "dist",
+    "node_modules",
+    "build",
+    "coverage",
+    "out",
+    ".nx",
+    ".nx-cache",
+    "__generated__",
+    "generated",
+    "vendor",
+    "**/*.d.ts"
+  ]
+}

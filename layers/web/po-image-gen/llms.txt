@@ -1,0 +1,7 @@
+# @agimon-ai/po-image-gen
+
+Generate and edit images through the host's ChatGPT subscription.
+
+- [Generate images in code mode](./src/prompts/codemode-how-to-image-gen/SKILL.md): The `imagegen` namespace, local references, quota, and saving.
+- [Package README](./README.md): Optional layer activation and limits.
+- [Plugin lifecycle](./README.md#structure-and-lifecycle): Host capability and routed entry ownership.

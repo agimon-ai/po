@@ -1,0 +1,22 @@
+{
+  "name": "@agimon-ai/po-deploy",
+  "sourceRoot": "packages/cli/po-deploy/src",
+  "projectType": "application",
+  "tags": ["stage:active"],
+  "targets": {
+    "build": {
+      "dependsOn": [],
+      "inputs": [
+        "production",
+        "{workspaceRoot}/templates/po-selfhost-cloudflare/alchemy.run.ts",
+        "{workspaceRoot}/templates/po-selfhost-cloudflare/deploy.mjs",
+        "{workspaceRoot}/templates/po-selfhost-vps/alchemy.run.ts",
+        "{workspaceRoot}/templates/po-selfhost-vps/scripts/**/*"
+      ],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "test": { "dependsOn": ["build"], "cache": false },
+    "typecheck": { "dependsOn": [] },
+    "lint": { "dependsOn": [] }
+  }
+}

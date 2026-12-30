@@ -1,0 +1,8 @@
+# @agimon-ai/po-review
+
+Human-language operation review rules, guardrails, and pre-check for Po.
+
+## Guides
+
+- [Operation review (`review` namespace)](./src/prompts/codemode-how-to-review/SKILL.md)
+- [Authoring operation reviews and guardrails](./src/prompts/help-how-to-review/SKILL.md)

@@ -1,0 +1,246 @@
+{
+  "image-gen": {
+    "path": "layers/web/po-image-gen/src/extensions/workspaces/sessions/(frontend)/tool/_components/SessionImagesView.stories.tsx",
+    "example": "IllustratedViewer",
+    "width": 600,
+    "height": 400,
+    "sourceHash": "f6e93981b5fbde2bcaceb28c77af9f94a79881246f229b7241e93ad511ad80ea",
+    "imageHash": "8c70c3badb2e627a8fa7b306eb4925a8156ba035105ddf49da6659c9fbd3b358"
+  },
+  "spreadsheet": {
+    "path": "layers/web/po-spreadsheet/src/extensions/workspaces/sessions/(frontend)/fill/_components/SpreadsheetCanvasView.stories.tsx",
+    "example": "Playground",
+    "width": 762,
+    "height": 474,
+    "x": 14,
+    "y": 82,
+    "viewportWidth": 1200,
+    "viewportHeight": 900,
+    "sourceHash": "c253dfb223667d703fbf51305c007ea24136ebcffa68f25d672e9867b27b4e53",
+    "imageHash": "437fca1f780446604db4fe7cd2d9a71ea51d92ab37238cf19f7019fe32f6cc65"
+  },
+  "team": {
+    "path": "layers/agent/po-team/src/extensions/workspaces/sessions/(frontend)/fill/_components/AgentsActivitySection.stories.tsx",
+    "example": "RunningAndFailed",
+    "width": 339,
+    "height": 226,
+    "x": 0,
+    "y": 0,
+    "viewportWidth": 600,
+    "viewportHeight": 900,
+    "sourceHash": "ae64fb3049b5230362a74eacc861d6c167a688bde149d9881fdfcbe17a2ff8ae",
+    "imageHash": "e1fecfe667c05cd8832219dc3a43e3e212c63b3024f31e8dc5b41a15dfaa44be"
+  },
+  "browser": {
+    "path": "layers/web/po-browse/src/extensions/workspaces/sessions/(frontend)/_components/BrowserLiveView.stories.tsx",
+    "example": "Snapshot",
+    "width": 792,
+    "height": 440,
+    "x": 8,
+    "y": 2,
+    "viewportWidth": 800,
+    "viewportHeight": 900,
+    "sourceHash": "5a9a00821789ea4ed87b10e95eaac28a7a075602ac67ec2d74c6944a8a8a868c",
+    "imageHash": "64642e0b66812b3bec8ed10b9b3d2507789bae8d44c2efabac30fe6bd4419ec1"
+  },
+  "ios": {
+    "path": "layers/dev/po-ios/src/extensions/workspaces/sessions/(frontend)/_components/IosDeviceView.stories.tsx",
+    "example": "Playground",
+    "width": 600,
+    "height": 400,
+    "sourceHash": "27c4f727dc7c22367c069285d54b49f227271e0c8e88d1124459d9e73cd5c89a",
+    "imageHash": "6ea2abb04d1b00bdf785c76dbf8a04d712a62690473ed9e6df800decf745dd12"
+  },
+  "video-editor": {
+    "path": "layers/dev/po-video-editor/src/extensions/workspaces/sessions/(frontend)/fill/_components/VideoPreviewPanelView.stories.tsx",
+    "example": "Landscape",
+    "width": 900,
+    "height": 600,
+    "x": 0,
+    "y": 0,
+    "viewportWidth": 900,
+    "viewportHeight": 900,
+    "sourceHash": "289a1238911684240bd661406884f885865df43f00de2d34b1c6a68a286763bb",
+    "imageHash": "0ad9510fb7a400ca5aee065cc6a87131add237dc9da4de4a967bbb5fa71761fe"
+  },
+  "source-control": {
+    "path": "layers/dev/po-git/src/extensions/workspaces/sessions/(frontend)/_components/GitReviewView.stories.tsx",
+    "example": "Playground",
+    "width": 786,
+    "height": 524,
+    "x": 337,
+    "y": 104,
+    "viewportWidth": 1200,
+    "viewportHeight": 900,
+    "sourceHash": "1c2b383d264388367148fbbfba55c18c3b70e38231a1afad5202a304130a1e36",
+    "imageHash": "bc5fd6c1964488b3846c7523ef37523e29344909b1421b25e372c9aa0fb31564"
+  },
+  "calendar": {
+    "path": "layers/automation/po-calendar/src/extensions/(frontend)/fill/_components/GlobalCalendarView.stories.tsx",
+    "example": "Playground",
+    "width": 600,
+    "height": 400,
+    "sourceHash": "8702888f3605504a611371f803a3f0eedbafc7d22fc883d0e62f8ada70cd13f1",
+    "imageHash": "b7c5b03caae148b50a57da58cca3658bc9bc72ca2792e69ec312e5afae0790fa"
+  },
+  "template": {
+    "path": "layers/ui/po-template-advanced/src/extensions/(frontend)/template/_components/AdvancedDashboard.stories.tsx",
+    "example": "Playground",
+    "width": 800,
+    "height": 450,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
+    "resize": true,
+    "sourceHash": "a44551bfec7eac2494ea701de0ce04c0366df50da1652478afd606e77944f8c5",
+    "imageHash": "b1dc4e109788bbf375ecde670a9b6b04990d50a31e3f8ec9d3f01a8a1270cbcd"
+  },
+  "lang": {
+    "path": "packages/core/po-web-dashboard/src/web/features/settings/LanguageSettings.stories.tsx",
+    "example": "Playground",
+    "width": 660,
+    "height": 440,
+    "x": 0,
+    "y": 0,
+    "viewportWidth": 660,
+    "viewportHeight": 900,
+    "sourceHash": "8045bff9c0b214e8555782f54167dab2738f9caf9b32f1e49c67cec85b2f1e35",
+    "imageHash": "b3f3f0610df066118d3abd25d98ea1884e59b775b5b494ffd486f173927a44d1"
+  },
+  "llm": {
+    "path": "packages/core/po-web-dashboard/src/web/features/settings/ProviderSettings.stories.tsx",
+    "example": "SharingLocal",
+    "width": 600,
+    "height": 400,
+    "sourceHash": "252ee776e7df1bfbcf261ddbea787faefd436c450c7a4f2329c0b6885072a5fa",
+    "imageHash": "a3822946d2f2151d693e8b723c03fe696f8a309f4bb25e5504ea31726537c74c"
+  },
+  "identity": {
+    "path": "packages/core/po-web-dashboard/src/web/features/settings/AccountSettings.stories.tsx",
+    "example": "SignedIn",
+    "width": 600,
+    "height": 400,
+    "sourceHash": "701e1d2be174c3213efcda666c91a47e7891f2041bad9dcf870b57ec7e6deefa",
+    "imageHash": "1962eee25a50ffd771fae7452b3e76c42803be7be17045024c80baf6801a8a6c"
+  },
+  "sandbox": {
+    "path": "packages/core/po-web-dashboard/src/web/features/settings/RunInContainerDesign.stories.tsx",
+    "example": "On",
+    "width": 600,
+    "height": 320,
+    "x": 0,
+    "y": 765,
+    "viewportWidth": 600,
+    "viewportHeight": 1400,
+    "sourceHash": "82886e7db5e6685997ef2e437bdeaef10dee6680c1b8841fc96b89d0ee798797",
+    "imageHash": "f83e7c66a207258ce4e884307321eb850786519e3f03ca04c7111948369fbee5"
+  },
+  "design": {
+    "path": "layers/dev/po-style-system/src/extensions/workspaces/sessions/(frontend)/_components/StyleSystemBrowser.stories.tsx",
+    "example": "Playground",
+    "width": 600,
+    "height": 400,
+    "sourceHash": "b301a23c76f54473006491a814c84222ad9a35973b8d9627f133f59d83b638e6",
+    "imageHash": "c03d4d8a485c971982e09f4f6c211ace20f05bcbd8f8265ad2d20ed152c8ad8a"
+  },
+  "task": {
+    "path": "layers/agent/po-task/src/extensions/workspaces/sessions/(frontend)/fill/_lib/TasksActivitySection.stories.tsx",
+    "example": "Playground",
+    "width": 366,
+    "height": 244,
+    "x": 0,
+    "y": 0,
+    "viewportWidth": 600,
+    "viewportHeight": 900,
+    "sourceHash": "67fa3bf65ccaabc7a58cd5152a696548cf672f05ab7412e4d0438a0befb1abf3",
+    "imageHash": "11aca71eeb3d236fc4adebf981b41f9bc34a66d7ff9129e9d804c53979111243"
+  },
+  "ask-user": {
+    "path": "layers/agent/po-user-feedback/src/extensions/workspaces/sessions/(frontend)/tool/_components/QuestionnairePrompt.stories.tsx",
+    "example": "DesignChoice",
+    "width": 420,
+    "height": 390,
+    "x": 0,
+    "y": 0,
+    "viewportWidth": 600,
+    "viewportHeight": 900,
+    "sourceHash": "9c05402dd5ac122c47c652ea27ddb2f5de9816d55fa2bbc22b0aeef87867ed56",
+    "imageHash": "0e1ced0302c3d8729d302cea83475e9750e04b60e1a0356ac25741324642f050"
+  },
+  "coding": {
+    "path": "layers/dev/po-lint/src/extensions/workspaces/sessions/(frontend)/fill/_components/CodeReviewSheet.stories.tsx",
+    "example": "CodeExpanded",
+    "width": 440,
+    "height": 293,
+    "x": 660,
+    "y": 0,
+    "viewportWidth": 1200,
+    "viewportHeight": 900,
+    "sourceHash": "4f5a07fc88e11c4595fd6bf406ca91cbe6295f10a7450976a7719316861fb0a5",
+    "imageHash": "43aa2c346655a8aa2edf6bfc58e575aabe83050761dfda418f8acfaab1e40102"
+  },
+  "web-search": {
+    "path": "layers/web/po-web-search/src/extensions/workspaces/sessions/(frontend)/tool/_components/WebRunToolMessage.stories.tsx",
+    "example": "Playground",
+    "width": 600,
+    "height": 328,
+    "x": 0,
+    "y": 0,
+    "viewportWidth": 600,
+    "viewportHeight": 900,
+    "sourceHash": "6749d559a4a43452bbabaf435f4a880e67882325fe434613d0c4e8d5ed993678",
+    "imageHash": "e32218cc60c105aed35d3229c270984b54aa8646e16fb67bc446013ed1f513f8"
+  },
+  "workflow": {
+    "path": "layers/automation/po-workflow/src/extensions/workspaces/sessions/(frontend)/_components/WorkflowsPanel.stories.tsx",
+    "example": "Fleet",
+    "width": 960,
+    "height": 640,
+    "x": 0,
+    "y": 0,
+    "viewportWidth": 960,
+    "viewportHeight": 900,
+    "sourceHash": "aba7dfb097270ce7278500210de9741bcdc92554fa53891f6c14a04c56d7b648",
+    "imageHash": "147cededf50a5a2f9b1917cb5a4ae3f3b247c40d798a2e654b5ea1dc4b525528"
+  },
+  "template-3d": {
+    "path": "layers/ui/po-template-3d/src/extensions/(frontend)/template/_views/StudioStage.stories.tsx",
+    "example": "Playground",
+    "width": 800,
+    "height": 450,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
+    "resize": true,
+    "sourceHash": "4c728395d4804babadda5c53ba9302f1c05e6ff9e4e3ceb429247bd2111f9664",
+    "imageHash": "dbc8ca2d6141487691b1ac2e89053a993ad522e9c344cedaacf87eb325b8b163"
+  },
+  "model-guidance": {
+    "path": "packages/core/po-web-dashboard/src/web/features/plugins/ModelGuidance.stories.tsx",
+    "example": "RepositoryExample",
+    "width": 560,
+    "height": 320,
+    "sourceHash": "175627ffe7e0a9f3051df594b261e34784b0b501e7479893085925eb693e29bf",
+    "imageHash": "e405b6c87384872916bb7816edcb5145bd49f0561148041bb1e0f14bd650a1a3"
+  },
+  "template-desktop": {
+    "path": "layers/ui/po-template-desktop/src/extensions/(frontend)/template/_components/DesktopDashboard.stories.tsx",
+    "example": "Playground",
+    "width": 800,
+    "height": 450,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
+    "resize": true,
+    "sourceHash": "1043664e53dca4eb95e143d835e105ed9730c6e8fdc576540d1156bd871ebfc4",
+    "imageHash": "c2650626f1585d13ba48d17cf5890080bd6244a8b24ea54668fdc05bd438935f"
+  },
+  "template-elegant": {
+    "path": "layers/ui/po-template-elegant/src/extensions/(frontend)/template/_components/ElegantDashboardDesign.stories.tsx",
+    "example": "Playground",
+    "width": 800,
+    "height": 450,
+    "viewportWidth": 1280,
+    "viewportHeight": 720,
+    "resize": true,
+    "sourceHash": "a8d941280e196681d324287b00b672b3b90fe1bcbafdbea18a9dee08d6865d31",
+    "imageHash": "a78018519b923f9e3449de44a79778b9a33a973d7fc24aa6f1751dc523557299"
+  }
+}

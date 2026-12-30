@@ -1,0 +1,10 @@
+# @agimon-ai/po-intelligence
+
+Foundation package for plugin-contributed proactive intelligence in Po.
+
+## Guides
+
+- [Using the intelligence codemode namespace](./src/prompts/codemode-how-to-intelligence/SKILL.md)
+- [Using the objectives codemode namespace](./src/prompts/codemode-how-to-objectives/SKILL.md)
+- [Setting up objectives and rules in Help mode](./src/prompts/codemode-how-to-objective-admin/SKILL.md)
+- [Inspecting operational health in Help mode](./src/prompts/codemode-how-to-intelligence-doctor/SKILL.md)

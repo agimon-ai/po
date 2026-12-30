@@ -1,0 +1,51 @@
+{
+  "name": "@agimon-ai/po-deploy",
+  "version": "0.0.2-alpha.192",
+  "description": "Deploy a fresh Po host with Alchemy.",
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Agimon Pty Ltd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/cli/po-deploy"
+  },
+  "bin": {
+    "po-deploy": "./src/bin/cli.mjs"
+  },
+  "files": [
+    "src/bin",
+    "dist/stacks/**/*.mjs",
+    "dist/stacks/**/*.sh",
+    "README.md"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit --strict --allowJs --checkJs --skipLibCheck --types node --target es2022 --module nodenext src/bin/cli.mjs scripts/build.mjs",
+    "lint": "oxlint . && oxfmt . --check",
+    "test": "node --test tests/cli.test.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@agimon-ai/po-cloudflare": "workspace:*",
+    "@effect/platform-node": "4.2.1",
+    "alchemy": "2.0.0-beta.88",
+    "commander": "15.1.0",
+    "effect": "4.2.1",
+    "wrangler": "4.173.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=24.11.1"
+  }
+}

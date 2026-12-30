@@ -1,0 +1,11 @@
+import { defineRepositorySettingsPanel } from '@agimon-ai/po-core/web';
+
+import { {{ panelName | pascalCase }}RepositoryPanel } from './_components/{{ panelName | pascalCase }}RepositoryPanel';
+
+/** Shown below the host's repository picker on the Workspaces settings tab. */
+export default defineRepositorySettingsPanel({
+  label: '{{ panelLabel }}',
+  detail: '{{ panelDetail }}',
+  order: 100,
+  component: {{ panelName | pascalCase }}RepositoryPanel,
+});

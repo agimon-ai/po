@@ -1,0 +1,344 @@
+{
+  "name": "@agimon-ai/po-user-feedback",
+  "version": "0.0.0-alpha.363",
+  "description": "Structured user questions with interactive and autonomous Voice handoff for Pi agents.",
+  "keywords": [
+    "ai",
+    "ask-user-question",
+    "coding-agent",
+    "developer-tools",
+    "human-in-the-loop",
+    "pi-coding-agent",
+    "pi-extension",
+    "pi-package",
+    "po",
+    "user-feedback"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/agent/po-user-feedback"
+  },
+  "files": [
+    "store/icon.png",
+    "dist",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "src/prompts",
+    "llms.txt",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./extensions/migrations.postgres": {
+      "types": "./dist/extensions/migrations.postgres.d.mts",
+      "default": "./dist/extensions/migrations.postgres.mjs"
+    },
+    "./extensions/migrations.sqlite": {
+      "types": "./dist/extensions/migrations.sqlite.d.mts",
+      "default": "./dist/extensions/migrations.sqlite.mjs"
+    },
+    "./extensions/models.postgres": {
+      "types": "./dist/extensions/models.postgres.d.mts",
+      "default": "./dist/extensions/models.postgres.mjs"
+    },
+    "./extensions/models.sqlite": {
+      "types": "./dist/extensions/models.sqlite.d.mts",
+      "default": "./dist/extensions/models.sqlite.mjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "import": "./dist/testing.mjs",
+      "require": "./dist/testing.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-mode": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-voice": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "^3.5.3"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@agimon-ai/po-native-components": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-unistyles": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "ask-user",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.feedback",
+          "scope": "host",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "feedback",
+          "slot": "activity.feedback",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "feedback",
+          "slot": "home-attention",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "Questions",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.feedback: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "feedback_activity"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_user_fe_be967e40",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "feedback",
+          "contract": "8ed7cc54b0b5088b41cf38d03fadd726ad1a4a61eb7bea0f2c9894b4619df931"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "1c822cf603c6347ba83be0979e17b45627075cc7b24ca1dda459d044301ab175"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "e4ccfc39fa12212617d0e222d5ac62761b9f8b52bfb487e3bd80074bc930b7fb"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "host": [
+          {
+            "name": "po/feedback-root",
+            "description": "The host feedback queue that keeps durable User Feedback cards for every session."
+          },
+          {
+            "name": "po/legacy-blocker-source",
+            "description": "Project feedback-owned blockers and close them when their objective finishes."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/user-feedback",
+            "description": "Save and withdraw durable User Feedback cards for this session."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "host": [
+        "po/feedback-root",
+        "po/legacy-blocker-source"
+      ],
+      "session": [
+        "po/user-feedback"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/server-host",
+        "po/server-scope"
+      ],
+      "session": [
+        "po/server-host",
+        "po/server-scope",
+        "po/headless-host"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "ask-user",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.feedback",
+          "scope": "host",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "feedback",
+          "slot": "activity.feedback",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "feedback",
+          "slot": "home-attention",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "Questions",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.feedback: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "feedback_activity"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  }
+}

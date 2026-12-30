@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  HUB_ADVERTISEMENT_VERSION,
+  hubAdvertisementPath,
+  parseHubAdvertisement,
+  REGISTRY_DIR_ENV,
+  resolveRegistryDir,
+} from '../../src/web/services/sessionRegistry';
+
+describe('resolveRegistryDir', () => {
+  it('prefers the flag, then the env, then the home default', () => {
+    const poHomeDir = '/home/u/.po';
+    expect(resolveRegistryDir({ flagValue: '/flag', envValue: '/env', poHomeDir })).toBe('/flag');
+    expect(resolveRegistryDir({ envValue: '/env', poHomeDir })).toBe('/env');
+    expect(resolveRegistryDir({ poHomeDir })).toBe('/home/u/.po/run');
+  });
+
+  it('treats an empty string as absent, so a blank flag falls through', () => {
+    expect(resolveRegistryDir({ flagValue: '', envValue: '/env', poHomeDir: '/home/u/.po' })).toBe('/env');
+    expect(resolveRegistryDir({ flagValue: '', envValue: '', poHomeDir: '/home/u/.po' })).toBe('/home/u/.po/run');
+  });
+
+  it('names the env var the hub and its session servers share', () => {
+    expect(REGISTRY_DIR_ENV).toBe('PO_RUNTIME_DIR');
+  });
+});
+
+describe('hubAdvertisementPath', () => {
+  it('sits at the registry root, beside the sessions directory', () => {
+    expect(hubAdvertisementPath('/run/po')).toBe('/run/po/hub.json');
+  });
+});
+
+describe('parseHubAdvertisement', () => {
+  it('reads a well-formed advertisement', () => {
+    expect(parseHubAdvertisement('{"version":1,"url":"http://127.0.0.1:4300","pid":42}')).toEqual({
+      version: HUB_ADVERTISEMENT_VERSION,
+      url: 'http://127.0.0.1:4300',
+      pid: 42,
+    });
+  });
+
+  it.each([
+    ['localhost', 'http://localhost:4300'],
+    ['the ipv6 loopback', 'http://[::1]:4300'],
+  ])('accepts %s', (_label, url) => {
+    expect(parseHubAdvertisement(JSON.stringify({ version: 1, url, pid: 42 }))?.url).toBe(url);
+  });
+
+  // The file names an address another process is told to POST a session-create
+  // to, so anything that can write the registry directory could otherwise
+  // redirect that call to a host of its choosing.
+  it.each([
+    ['a routable host', 'http://10.0.0.5:4300'],
+    ['a public host', 'http://evil.example.com/'],
+    ['https, which the local listener never speaks', 'https://127.0.0.1:4300'],
+    ['a non-http scheme', 'file:///etc/passwd'],
+    ['a host that merely looks loopback', 'http://127.0.0.1.evil.com/'],
+  ])('refuses %s', (_label, url) => {
+    expect(parseHubAdvertisement(JSON.stringify({ version: 1, url, pid: 42 }))).toBeUndefined();
+  });
+
+  it.each([
+    ['not json at all', 'not json'],
+    ['a torn write', '{"version":1,"url":"http://127.0'],
+    ['a json literal rather than an object', '42'],
+    ['null', 'null'],
+    ['an unknown version', '{"version":2,"url":"http://127.0.0.1:4300","pid":42}'],
+    ['a missing url', '{"version":1,"pid":42}'],
+    ['a non-string url', '{"version":1,"url":5,"pid":42}'],
+    ['an unparseable url', '{"version":1,"url":"::::","pid":42}'],
+    ['a missing pid', '{"version":1,"url":"http://127.0.0.1:4300"}'],
+    ['a non-integer pid', '{"version":1,"url":"http://127.0.0.1:4300","pid":1.5}'],
+    ['a non-positive pid', '{"version":1,"url":"http://127.0.0.1:4300","pid":0}'],
+  ])('returns undefined for %s', (_label, raw) => {
+    expect(parseHubAdvertisement(raw)).toBeUndefined();
+  });
+});

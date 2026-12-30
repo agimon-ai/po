@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.web.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": [
+    "src/types/unistyles.native.d.ts",
+    "src/extensions/**/(frontend)/**/*.native.*",
+    "tests/**/*.native.*",
+    "generated/native.ts",
+    "generated/client.native.ts"
+  ],
+  "exclude": []
+}

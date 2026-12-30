@@ -1,0 +1,14 @@
+{
+  "name": "@agimon-ai/po-e2e-crash-plugin",
+  "private": true,
+  "description": "An e2e fixture: a web plugin whose tool renderer throws on demand, so the timeline's fallback can be proved.",
+  "type": "module",
+  "main": "./src/exports/webClient.ts",
+  "poWeb": {
+    "pluginId": "crash",
+    "client": "./src/exports/webClient.ts",
+    "scopes": [
+      "session"
+    ]
+  }
+}

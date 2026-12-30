@@ -1,0 +1,245 @@
+{
+  "name": "@agimon-ai/po-infinite-canvas",
+  "version": "0.0.0-alpha.363",
+  "description": "Infinite canvas boards that connect artifacts, stories, and frames with labeled edges",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "infinite-canvas",
+    "pi-coding-agent",
+    "pi-extension",
+    "pi-package",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-infinite-canvas"
+  },
+  "files": [
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-artifact": "workspace:*",
+    "@agimon-ai/po-author": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-reconcile": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "effect": "4.2.1",
+    "hono": "4.13.26",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "infinite-canvas",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "infinite-canvas.node-type",
+          "scope": "session",
+          "description": "Draw the body of an infinite canvas card for a plugin node type or custom preview type.",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "Canvas",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "infinite-canvas",
+          "slot": "artifacts.source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "infinite-canvas",
+          "slot": "author.canvas-type",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "infinite_canvas_changed"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "session": [
+          {
+            "name": "po/infinite-canvas",
+            "description": "Infinite canvas boards (*.canvas.json): read, create, SHA-guarded write, node previews, and changes."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "session": [
+        "po/infinite-canvas"
+      ]
+    },
+    "injects": {
+      "session": [
+        "po/server-host",
+        "po/server-scope"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "infinite-canvas",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "infinite-canvas.node-type",
+          "scope": "session",
+          "description": "Draw the body of an infinite canvas card for a plugin node type or custom preview type.",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "Canvas",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "infinite-canvas",
+          "slot": "artifacts.source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "infinite-canvas",
+          "slot": "author.canvas-type",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "infinite_canvas_changed"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "session"
+    ]
+  }
+}

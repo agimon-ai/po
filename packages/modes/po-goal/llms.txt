@@ -1,0 +1,11 @@
+# Po Goal
+
+## Resources
+
+- [Package README](./README.md): Commands, token budgets, the cockpit group, state, history, and public API.
+
+## How to use
+
+- [codemode-how-to-goal-admin](./src/prompts/codemode-how-to-goal-admin/SKILL.md): Manage saved goal templates in Help mode, with person-approved writes through goalAdmin.
+- [codemode-how-to-goal](./src/prompts/codemode-how-to-goal/SKILL.md): Describe execution results for goal.complete and goal.block, prove each Definition of Done criterion (c1..c12), and use goal.resume after an external blocker clears. Links to codemode-how-to-task and codemode-how-to-plan.
+- [help-how-to-goal](./src/prompts/help-how-to-goal/SKILL.md): Start a /goal, set a budget, pause or resume work, edit the objective and recover a stopped goal.

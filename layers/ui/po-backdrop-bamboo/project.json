@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-backdrop-bamboo",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "layers/ui/po-backdrop-bamboo/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

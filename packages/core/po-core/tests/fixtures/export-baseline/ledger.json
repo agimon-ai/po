@@ -1,0 +1,2190 @@
+{
+  "exports": {
+    ".": {
+      "target": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-web-security",
+        "effect",
+        "typebox"
+      ]
+    },
+    "./clientDevices": {
+      "target": {
+        "types": "./dist/clientDevices.d.mts",
+        "import": "./dist/clientDevices.mjs",
+        "require": "./dist/clientDevices.cjs"
+      },
+      "declarationImports": []
+    },
+    "./clientMetadata": {
+      "target": {
+        "types": "./dist/clientMetadata.d.mts",
+        "import": "./dist/clientMetadata.mjs",
+        "require": "./dist/clientMetadata.cjs"
+      },
+      "declarationImports": []
+    },
+    "./cloudOrigin": {
+      "target": {
+        "types": "./dist/cloudOrigin.d.mts",
+        "import": "./dist/cloudOrigin.mjs",
+        "require": "./dist/cloudOrigin.cjs"
+      },
+      "declarationImports": []
+    },
+    "./verifiedArchive": {
+      "target": {
+        "types": "./dist/verifiedArchive.d.mts",
+        "import": "./dist/verifiedArchive.mjs",
+        "require": "./dist/verifiedArchive.cjs"
+      },
+      "declarationImports": []
+    },
+    "./apiContracts": {
+      "target": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/crypto",
+        "typebox",
+        "zod"
+      ]
+    },
+    "./approval": {
+      "target": {
+        "types": "./dist/approval.d.mts",
+        "import": "./dist/approval.mjs",
+        "require": "./dist/approval.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract",
+        "effect/Cause",
+        "effect/Types",
+        "typebox"
+      ]
+    },
+    "./backgroundWork": {
+      "target": {
+        "types": "./dist/backgroundWork.d.mts",
+        "import": "./dist/backgroundWork.mjs",
+        "require": "./dist/backgroundWork.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./childRuntime": {
+      "target": {
+        "types": "./dist/childRuntime.d.mts",
+        "import": "./dist/childRuntime.mjs",
+        "require": "./dist/childRuntime.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./childSession": {
+      "target": {
+        "types": "./dist/childSession.d.mts",
+        "import": "./dist/childSession.mjs",
+        "require": "./dist/childSession.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./codemode": {
+      "target": {
+        "types": "./dist/codemode.d.mts",
+        "import": "./dist/codemode.mjs",
+        "require": "./dist/codemode.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./contextApi": {
+      "target": {
+        "types": "./dist/contextApi.d.mts",
+        "import": "./dist/contextApi.mjs",
+        "require": "./dist/contextApi.cjs"
+      },
+      "declarationImports": []
+    },
+    "./contextContributions": {
+      "target": {
+        "types": "./dist/contextContributions.d.mts",
+        "import": "./dist/contextContributions.mjs",
+        "require": "./dist/contextContributions.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./contextProjection": {
+      "target": {
+        "types": "./dist/contextProjection.d.mts",
+        "import": "./dist/contextProjection.mjs",
+        "require": "./dist/contextProjection.cjs"
+      },
+      "declarationImports": []
+    },
+    "./extensionRunnerHost": {
+      "target": {
+        "types": "./dist/extensionRunnerHost.d.mts",
+        "import": "./dist/extensionRunnerHost.mjs",
+        "require": "./dist/extensionRunnerHost.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./lintReview": {
+      "target": {
+        "types": "./dist/lintReview.d.mts",
+        "import": "./dist/lintReview.mjs",
+        "require": "./dist/lintReview.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract",
+        "typebox"
+      ]
+    },
+    "./lintVerdict": {
+      "target": {
+        "types": "./dist/lintVerdict.d.mts",
+        "import": "./dist/lintVerdict.mjs",
+        "require": "./dist/lintVerdict.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./liveDesktop": {
+      "target": {
+        "types": "./dist/liveDesktop.d.mts",
+        "import": "./dist/liveDesktop.mjs",
+        "require": "./dist/liveDesktop.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./review": {
+      "target": {
+        "types": "./dist/review.d.mts",
+        "import": "./dist/review.mjs",
+        "require": "./dist/review.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract",
+        "typebox"
+      ]
+    },
+    "./operationHook": {
+      "target": {
+        "types": "./dist/operationHook.d.mts",
+        "import": "./dist/operationHook.mjs",
+        "require": "./dist/operationHook.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./promptAdmission": {
+      "target": {
+        "types": "./dist/promptAdmission.d.mts",
+        "import": "./dist/promptAdmission.mjs",
+        "require": "./dist/promptAdmission.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./poPackage": {
+      "target": {
+        "types": "./dist/poPackage.d.mts",
+        "import": "./dist/poPackage.mjs",
+        "require": "./dist/poPackage.cjs"
+      },
+      "declarationImports": []
+    },
+    "./pluginAbi": {
+      "target": {
+        "types": "./dist/pluginAbi.d.mts",
+        "import": "./dist/pluginAbi.mjs",
+        "require": "./dist/pluginAbi.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./headless": {
+      "target": {
+        "types": "./dist/headless.d.mts",
+        "import": "./dist/headless.mjs",
+        "require": "./dist/headless.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./headlessHub": {
+      "target": {
+        "types": "./dist/headlessHub.d.mts",
+        "import": "./dist/headlessHub.mjs",
+        "require": "./dist/headlessHub.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/readiness",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./headlessSessionHost": {
+      "target": {
+        "types": "./dist/headlessSessionHost.d.mts",
+        "import": "./dist/headlessSessionHost.mjs",
+        "require": "./dist/headlessSessionHost.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/readiness",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./headlessSessionManager": {
+      "target": {
+        "types": "./dist/headlessSessionManager.d.mts",
+        "import": "./dist/headlessSessionManager.mjs",
+        "require": "./dist/headlessSessionManager.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/readiness",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./workflow": {
+      "target": {
+        "types": "./dist/workflow.d.mts",
+        "import": "./dist/workflow.mjs",
+        "require": "./dist/workflow.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./help": {
+      "target": {
+        "types": "./dist/help.d.mts",
+        "import": "./dist/help.mjs",
+        "require": "./dist/help.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./history": {
+      "target": {
+        "types": "./dist/history.d.mts",
+        "import": "./dist/history.mjs",
+        "require": "./dist/history.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-persist/history",
+        "@agimon-ai/po-persist/workspaceRecords",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./hubChannel": {
+      "target": {
+        "types": "./dist/hubChannel.d.mts",
+        "import": "./dist/hubChannel.mjs",
+        "require": "./dist/hubChannel.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./mcpFacet": {
+      "target": {
+        "types": "./dist/mcpFacet.d.mts",
+        "import": "./dist/mcpFacet.mjs",
+        "require": "./dist/mcpFacet.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./mcpProjection": {
+      "target": {
+        "types": "./dist/mcpProjection.d.mts",
+        "import": "./dist/mcpProjection.mjs",
+        "require": "./dist/mcpProjection.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./mcpSession": {
+      "target": {
+        "types": "./dist/mcpSession.d.mts",
+        "import": "./dist/mcpSession.mjs",
+        "require": "./dist/mcpSession.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/mcpSession"
+      ]
+    },
+    "./mcpStatus": {
+      "target": {
+        "types": "./dist/mcpStatus.d.mts",
+        "import": "./dist/mcpStatus.mjs",
+        "require": "./dist/mcpStatus.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract",
+        "typebox"
+      ]
+    },
+    "./modelGateway": {
+      "target": {
+        "types": "./dist/modelGateway.d.mts",
+        "import": "./dist/modelGateway.mjs",
+        "require": "./dist/modelGateway.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/readiness",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-provider/codex",
+        "@agimon-ai/po-provider/piRuntime",
+        "@agimon-ai/po-provider/wire",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./native": {
+      "target": {
+        "types": "./dist/native.d.mts",
+        "import": "./dist/native.mjs",
+        "require": "./dist/native.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/browser",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@tanstack/store",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "react",
+        "typebox",
+        "zod"
+      ]
+    },
+    "./notification": {
+      "target": {
+        "types": "./dist/notification.d.mts",
+        "import": "./dist/notification.mjs",
+        "require": "./dist/notification.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract",
+        "typebox"
+      ]
+    },
+    "./packageApi": {
+      "target": {
+        "types": "./dist/packageApi.d.mts",
+        "import": "./dist/packageApi.mjs",
+        "require": "./dist/packageApi.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./packageApiServer": {
+      "target": {
+        "types": "./dist/packageApiServer.d.mts",
+        "import": "./dist/packageApiServer.mjs",
+        "require": "./dist/packageApiServer.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./piSettings": {
+      "target": {
+        "types": "./dist/piSettings.d.mts",
+        "import": "./dist/piSettings.mjs",
+        "require": "./dist/piSettings.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-contract/context"
+      ]
+    },
+    "./pluginProtocol": {
+      "target": {
+        "types": "./dist/pluginProtocol.d.mts",
+        "import": "./dist/pluginProtocol.mjs",
+        "require": "./dist/pluginProtocol.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./profileIdentity": {
+      "target": {
+        "types": "./dist/profileIdentity.d.mts",
+        "import": "./dist/profileIdentity.mjs",
+        "require": "./dist/profileIdentity.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./protocol": {
+      "target": {
+        "types": "./dist/protocol.d.mts",
+        "import": "./dist/protocol.mjs",
+        "require": "./dist/protocol.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-web-security/deviceProof",
+        "effect",
+        "typebox"
+      ]
+    },
+    "./protocolTransport": {
+      "target": {
+        "types": "./dist/protocolTransport.d.mts",
+        "import": "./dist/protocolTransport.mjs",
+        "require": "./dist/protocolTransport.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-transport"
+      ]
+    },
+    "./remoteOrigin": {
+      "target": {
+        "types": "./dist/remoteOrigin.d.mts",
+        "import": "./dist/remoteOrigin.mjs",
+        "require": "./dist/remoteOrigin.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./sharedModels": {
+      "target": {
+        "types": "./dist/sharedModels.d.mts",
+        "import": "./dist/sharedModels.mjs",
+        "require": "./dist/sharedModels.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./runtimeContextApi": {
+      "target": {
+        "types": "./dist/runtimeContextApi.d.mts",
+        "import": "./dist/runtimeContextApi.mjs",
+        "require": "./dist/runtimeContextApi.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./runtimeExtensionRunnerHost": {
+      "target": {
+        "types": "./dist/runtimeExtensionRunnerHost.d.mts",
+        "import": "./dist/runtimeExtensionRunnerHost.mjs",
+        "require": "./dist/runtimeExtensionRunnerHost.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./runtimeHeadlessSessionManager": {
+      "target": {
+        "types": "./dist/runtimeHeadlessSessionManager.d.mts",
+        "import": "./dist/runtimeHeadlessSessionManager.mjs",
+        "require": "./dist/runtimeHeadlessSessionManager.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/readiness",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./runtimeIdentity": {
+      "target": {
+        "types": "./dist/runtimeIdentity.d.mts",
+        "import": "./dist/runtimeIdentity.mjs",
+        "require": "./dist/runtimeIdentity.cjs"
+      },
+      "declarationImports": []
+    },
+    "./runtimePiSettings": {
+      "target": {
+        "types": "./dist/runtimePiSettings.d.mts",
+        "import": "./dist/runtimePiSettings.mjs",
+        "require": "./dist/runtimePiSettings.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-contract/context"
+      ]
+    },
+    "./runtimeProtocol": {
+      "target": {
+        "types": "./dist/runtimeProtocol.d.mts",
+        "import": "./dist/runtimeProtocol.mjs",
+        "require": "./dist/runtimeProtocol.cjs"
+      },
+      "declarationImports": [
+        "effect",
+        "typebox"
+      ]
+    },
+    "./sandboxIdentity": {
+      "target": {
+        "types": "./dist/sandboxIdentity.d.mts",
+        "import": "./dist/sandboxIdentity.mjs",
+        "require": "./dist/sandboxIdentity.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./server": {
+      "target": {
+        "types": "./dist/server.d.mts",
+        "import": "./dist/server.mjs",
+        "require": "./dist/server.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-contract/sessionFiles",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/readiness",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./serverPlugin": {
+      "target": {
+        "types": "./dist/serverPlugin.d.mts",
+        "import": "./dist/serverPlugin.mjs",
+        "require": "./dist/serverPlugin.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./serverTelemetry": {
+      "target": {
+        "types": "./dist/serverTelemetry.d.mts",
+        "import": "./dist/serverTelemetry.mjs",
+        "require": "./dist/serverTelemetry.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "effect"
+      ]
+    },
+    "./serverTransaction": {
+      "target": {
+        "types": "./dist/serverTransaction.d.mts",
+        "import": "./dist/serverTransaction.mjs",
+        "require": "./dist/serverTransaction.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/reactive",
+        "@agimon-ai/po-di/transaction",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./sessionFilesApi": {
+      "target": {
+        "types": "./dist/sessionFilesApi.d.mts",
+        "import": "./dist/sessionFilesApi.mjs",
+        "require": "./dist/sessionFilesApi.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFiles",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./sessionMcpContract": {
+      "target": {
+        "types": "./dist/sessionMcpContract.d.mts",
+        "import": "./dist/sessionMcpContract.mjs",
+        "require": "./dist/sessionMcpContract.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-contract/sessionMcpRoutePaths",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./sessionProtocol": {
+      "target": {
+        "types": "./dist/sessionProtocol.d.mts",
+        "import": "./dist/sessionProtocol.mjs",
+        "require": "./dist/sessionProtocol.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-transport",
+        "effect",
+        "typebox"
+      ]
+    },
+    "./shell": {
+      "target": {
+        "types": "./dist/shell.d.mts",
+        "import": "./dist/shell.mjs",
+        "require": "./dist/shell.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract",
+        "effect"
+      ]
+    },
+    "./skills": {
+      "target": {
+        "types": "./dist/skills.d.mts",
+        "import": "./dist/skills.mjs",
+        "require": "./dist/skills.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./testing": {
+      "target": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-contract/sessionFiles",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/readiness",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./textRank": {
+      "target": {
+        "types": "./dist/textRank.d.mts",
+        "import": "./dist/textRank.mjs",
+        "require": "./dist/textRank.cjs"
+      },
+      "declarationImports": []
+    },
+    "./toolInventory": {
+      "target": {
+        "types": "./dist/toolInventory.d.mts",
+        "import": "./dist/toolInventory.mjs",
+        "require": "./dist/toolInventory.cjs"
+      },
+      "declarationImports": []
+    },
+    "./toolOutput": {
+      "target": {
+        "types": "./dist/toolOutput.d.mts",
+        "import": "./dist/toolOutput.mjs",
+        "require": "./dist/toolOutput.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./toolSurface": {
+      "target": {
+        "types": "./dist/toolSurface.d.mts",
+        "import": "./dist/toolSurface.mjs",
+        "require": "./dist/toolSurface.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./userFeedback": {
+      "target": {
+        "types": "./dist/userFeedback.d.mts",
+        "import": "./dist/userFeedback.mjs",
+        "require": "./dist/userFeedback.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./voiceTools": {
+      "target": {
+        "types": "./dist/voiceTools.d.mts",
+        "import": "./dist/voiceTools.mjs",
+        "require": "./dist/voiceTools.cjs"
+      },
+      "declarationImports": []
+    },
+    "./web": {
+      "target": {
+        "types": "./dist/web.d.mts",
+        "import": "./dist/web.mjs",
+        "require": "./dist/web.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/bundleAssetPolicy",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@tanstack/store",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "react",
+        "typebox",
+        "zod"
+      ]
+    },
+    "./workspaceRegistry": {
+      "target": {
+        "types": "./dist/workspaceRegistry.d.mts",
+        "import": "./dist/workspaceRegistry.mjs",
+        "require": "./dist/workspaceRegistry.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./workspaceSandboxes": {
+      "target": {
+        "types": "./dist/workspaceSandboxes.d.mts",
+        "import": "./dist/workspaceSandboxes.mjs",
+        "require": "./dist/workspaceSandboxes.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./piExtensionSupport": {
+      "target": {
+        "types": "./dist/piExtensionSupport.d.mts",
+        "import": "./dist/piExtensionSupport.mjs",
+        "require": "./dist/piExtensionSupport.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./package.json": {
+      "target": "./package.json"
+    },
+    "./mcpWidget": {
+      "target": {
+        "types": "./dist/mcpWidget.d.mts",
+        "import": "./dist/mcpWidget.mjs",
+        "require": "./dist/mcpWidget.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/mcpTypes"
+      ]
+    },
+    "./chatgptAuth": {
+      "target": {
+        "types": "./dist/chatgptAuth.d.mts",
+        "import": "./dist/chatgptAuth.mjs",
+        "require": "./dist/chatgptAuth.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-provider/codex"
+      ]
+    },
+    "./providerAuth": {
+      "target": {
+        "types": "./dist/providerAuth.d.mts",
+        "import": "./dist/providerAuth.mjs",
+        "require": "./dist/providerAuth.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/modelFallback",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/readiness",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./images": {
+      "target": {
+        "types": "./dist/images.d.mts",
+        "import": "./dist/images.mjs",
+        "require": "./dist/images.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent/images",
+        "@earendil-works/pi-ai"
+      ]
+    },
+    "./intelligence": {
+      "target": {
+        "types": "./dist/intelligence.d.mts",
+        "import": "./dist/intelligence.mjs",
+        "require": "./dist/intelligence.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./platform": {
+      "target": {
+        "types": "./dist/platform.d.mts",
+        "import": "./dist/platform.mjs",
+        "require": "./dist/platform.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./latentCatalog": {
+      "target": {
+        "types": "./dist/latentCatalog.d.mts",
+        "import": "./dist/latentCatalog.mjs",
+        "require": "./dist/latentCatalog.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "effect",
+        "effect/Cause",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./personTimeZone": {
+      "target": {
+        "types": "./dist/personTimeZone.d.mts",
+        "import": "./dist/personTimeZone.mjs",
+        "require": "./dist/personTimeZone.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./modelTiers": {
+      "target": {
+        "types": "./dist/modelTiers.d.mts",
+        "import": "./dist/modelTiers.mjs",
+        "require": "./dist/modelTiers.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent/modelFallback",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-provider"
+      ]
+    },
+    "./modelPrompts": {
+      "target": {
+        "types": "./dist/modelPrompts.d.mts",
+        "import": "./dist/modelPrompts.mjs",
+        "require": "./dist/modelPrompts.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./personColorScheme": {
+      "target": {
+        "types": "./dist/personColorScheme.d.mts",
+        "import": "./dist/personColorScheme.mjs",
+        "require": "./dist/personColorScheme.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./locale": {
+      "target": {
+        "types": "./dist/locale.d.mts",
+        "import": "./dist/locale.mjs",
+        "require": "./dist/locale.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/serverContract"
+      ]
+    },
+    "./headlessProtocol": {
+      "target": {
+        "types": "./dist/headlessProtocol.d.mts",
+        "import": "./dist/headlessProtocol.mjs",
+        "require": "./dist/headlessProtocol.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-agent",
+        "@agimon-ai/po-agent/env",
+        "@agimon-ai/po-agent/sessionFormat",
+        "@agimon-ai/po-contract",
+        "@agimon-ai/po-contract/context",
+        "@agimon-ai/po-contract/db",
+        "@agimon-ai/po-contract/env",
+        "@agimon-ai/po-contract/json",
+        "@agimon-ai/po-contract/locale",
+        "@agimon-ai/po-contract/mcpProjection",
+        "@agimon-ai/po-contract/mcpTypes",
+        "@agimon-ai/po-contract/observability",
+        "@agimon-ai/po-contract/registry",
+        "@agimon-ai/po-contract/serverContract",
+        "@agimon-ai/po-core/headless",
+        "@agimon-ai/po-core/review",
+        "@agimon-ai/po-di/graph",
+        "@agimon-ai/po-di/lifecycle",
+        "@agimon-ai/po-di/readiness",
+        "@agimon-ai/po-logsink/telemetry/core",
+        "@agimon-ai/po-mesh/federation",
+        "@agimon-ai/po-persist",
+        "@agimon-ai/po-provider",
+        "@agimon-ai/po-provider/chatgptAuth",
+        "@agimon-ai/po-transport",
+        "@agimon-ai/po-web-security",
+        "@agimon-ai/po-web-security/deviceProof",
+        "@earendil-works/pi-ai",
+        "@earendil-works/pi-coding-agent",
+        "effect",
+        "effect/Cause",
+        "effect/Scope",
+        "effect/Types",
+        "effect/crypto",
+        "typebox"
+      ]
+    },
+    "./telemetry": {
+      "target": {
+        "types": "./dist/telemetry.d.mts",
+        "import": "./dist/telemetry.mjs",
+        "require": "./dist/telemetry.cjs"
+      },
+      "declarationImports": [
+        "@agimon-ai/po-logsink/telemetry/core"
+      ]
+    },
+    "./locales/vi.json": {
+      "target": "./locales/vi.json"
+    },
+    "./locales/zh-CN.json": {
+      "target": "./locales/zh-CN.json"
+    }
+  },
+  "runtimeEntries": {
+    "*": [
+      "src/exports/**/*.ts",
+      "!src/exports/apiContracts.ts"
+    ],
+    "runtimeExtensionRunnerHost": "src/pi/extensionRunnerHost.ts",
+    "toolInventory": "src/services/toolInventory/index.ts",
+    "headlessHub": "src/server/headlessHub.ts",
+    "headlessSessionManager": "src/systems/main/adapters/headlessSessionManager.ts",
+    "headlessSessionHost": "src/systems/main/types/headlessSessionHost.ts",
+    "runtimeHeadlessSessionManager": "src/systems/main/types/headlessSessionManager.ts",
+    "packageApiServer": "src/server/packageApiServer.ts",
+    "serverTransaction": "src/exports/serverTransaction.ts",
+    "serverTelemetry": "src/exports/serverTelemetry.ts",
+    "remoteOrigin": "src/exports/remoteOrigin.ts",
+    "sharedModels": "src/exports/sharedModels.ts",
+    "runtimePiSettings": "src/services/piSettings/index.ts",
+    "poPackage": "src/services/poPackage/index.ts",
+    "runtimeIdentity": "src/services/runtimeIdentity/index.ts",
+    "runtimeContextApi": "src/server/contextApi.ts",
+    "sessionFilesApi": "src/server/sessionFilesApi.ts",
+    "contextProjection": "src/services/contextProjection/index.ts",
+    "runtimeProtocol": "src/schemas/protocol.ts",
+    "headlessProtocol": "src/server/headlessProtocol.ts"
+  }
+}

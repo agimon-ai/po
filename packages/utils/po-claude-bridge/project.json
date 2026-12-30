@@ -1,0 +1,7 @@
+{
+  "name": "@agimon-ai/po-claude-bridge",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/utils/po-claude-bridge",
+  "projectType": "library",
+  "tags": ["stage:active"]
+}

@@ -1,0 +1,57 @@
+# The browser half of this package lives under the (frontend) groups in
+# src/extensions, which the po-extension preset does not colour-check.
+# po-web owns that rule and its scope covers the browser half, so the plugin
+# is declared for the one rule rather than for its preset: the rest of that
+# preset describes a cockpit host's client layers (stores, features, routes,
+# app), which a plugin's colocated components do not use, so it stays
+# unenabled here.
+plugins:
+  - core
+  - po-extension
+  - po-web
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  no-raw-theme-color: error
+  boundary-import-allowlist: error
+  file-naming-convention: error
+
+overrides:
+  # Routed identities follow the folder convention's filename grammar.
+  - files:
+      - src/extensions/**
+    rules:
+      file-naming-convention: off
+  # Story files are read by the style-system renderer, which resolves the
+  # default export by looking for a bare `const meta`. Naming the export at the
+  # point of definition breaks the render, so the export-shape rules are off
+  # here. Every other rule, theming included, still applies to stories.
+  - files:
+      - src/extensions/**/*.stories.tsx
+    rules:
+      no-default-export: off
+      direct-export-only: off
+  # Session config, discovery and subagent launch use the injected filesystem on every host.
+  - files:
+      - src/services/teamAgentConfig/index.ts
+      - src/services/teamConfig/index.ts
+      - src/services/agentDiscovery/index.ts
+      - src/services/agentLoader/index.ts
+      - src/services/agentProjectRoot/index.ts
+      - src/services/agentSettings/index.ts
+      - src/services/agentIdentity/index.ts
+      - src/services/agentMemory/index.ts
+      - src/services/agentSkills/index.ts
+      - src/services/codingAgentHost/index.ts
+      - src/services/config/index.ts
+      - src/services/configDir/index.ts
+      - src/services/fleetTranscript/index.ts
+      - src/services/operationJournal/index.ts
+      - src/services/sessionPaths/index.ts
+      - src/services/spawnPlan/index.ts
+      - src/services/statusViews/index.ts
+    rules:
+      po-edge-portable: error

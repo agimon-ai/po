@@ -1,0 +1,65 @@
+import { PoHeadlessHost, type PoHeadlessHostService, type PoHeadlessTool } from '@agimon-ai/po-core/headless';
+import { PoServerScope, type PoServerScopeHost } from '@agimon-ai/po-core/serverPlugin';
+import { createNodePlatform } from '@agimon-ai/po-host-node';
+import { Effect, Exit } from 'effect';
+import { describe, expect, it } from 'vitest';
+
+import plugin from '../../../generated/server';
+import { {{ effectServiceName | pascalCase }}MissingError } from '../../../src/dataTypes/{{ effectServiceName | camelCase }}Errors';
+import { {{ effectServiceName | pascalCase }}Service } from '../../../src/schemas/{{ effectServiceName | camelCase }}Service';
+import { make{{ effectServiceName | pascalCase }} } from '../../../src/services/{{ effectServiceName | camelCase }}';
+
+describe('make{{ effectServiceName | pascalCase }}', () => {
+  it('declares its contract for the {{ scope }} level', () => {
+    expect({{ effectServiceName | pascalCase }}Service.po).toMatchObject({ id: 'po/{{ effectServiceName | kebabCase }}', scope: '{{ scope }}' });
+  });
+
+  it('keeps entries for the mount and fails with a typed Exit after the scope closes', async () => {
+    const service = await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const store = yield* make{{ effectServiceName | pascalCase }};
+          store.write('a', '1');
+          expect(yield* Effect.exit(store.read('a'))).toEqual(Exit.succeed('1'));
+          return store;
+        }),
+      ),
+    );
+    expect(() => service.write('a', 'late')).toThrow('disposed');
+    expect(await Effect.runPromiseExit(service.read('a'))).toEqual(
+      Exit.fail(new {{ effectServiceName | pascalCase }}MissingError({ key: 'a' })),
+    );
+  });
+
+  it('mounts the generated tool and preserves its native failure and cancellation behavior', async () => {
+    const owner = await PoServerScope.open('{{ scope }}');
+    try {
+      await owner.serve({ host: { scope: '{{ scope }}' } as PoServerScopeHost['host'], platform: createNodePlatform() });
+      const session = {% if scope == 'session' %}owner{% else %}await PoServerScope.open('session', owner){% endif %};
+      const tools: PoHeadlessTool[] = [];
+      await session.bind(PoHeadlessHost, {
+        registerTool(tool: PoHeadlessTool) {
+          tools.push(tool);
+          return { dispose: () => undefined };
+        },
+        forOwner() {
+          return this;
+        },
+      } as unknown as PoHeadlessHostService);
+      await owner.install([plugin]);
+      if (session !== owner) await session.install([plugin]);
+      const tool = tools.find((entry) => entry.name === '{{ effectServiceName | snakeCase }}_read');
+      if (!tool) throw new Error('Expected the read tool to be registered.');
+      const key = 'private-key';
+      const execute = (signal?: AbortSignal) => tool.execute('call-1', { key }, signal, undefined, {} as never);
+      await expect(execute()).rejects.toBeInstanceOf({{ effectServiceName | pascalCase }}MissingError);
+      await expect(execute()).rejects.toMatchObject({ message: '' });
+      await expect(execute(AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' });
+      await owner.dispose();
+      // A retained tool reaches the generation gate, not the disposed service.
+      await expect(execute()).rejects.toMatchObject({ name: 'PoProtocolError', code: 'reloading' });
+    } finally {
+      await owner.dispose();
+    }
+  });
+});

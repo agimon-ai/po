@@ -1,0 +1,28 @@
+import type { SettingsPanelProps } from '@agimon-ai/po-core/web';
+import {
+  SettingsCard,
+  SettingsNote,
+  SettingsSection,
+  SettingsSectionDescription,
+  SettingsSectionHeader,
+  SettingsSectionTitle,
+} from '@agimon-ai/po-web-components';
+
+/**
+ * The {{ panelLabel }} page. Read through `request`, which the host routes over
+ * its sealed transport when remote; write through `requestWithStepUp` when a
+ * change alters what agents may do. Replace the placeholder note.
+ */
+export function {{ panelName | pascalCase }}SettingsPanel(_props: SettingsPanelProps) {
+  return (
+    <SettingsSection data-testid="{{ panelName | kebabCase }}-settings">
+      <SettingsSectionHeader>
+        <SettingsSectionTitle>{{ panelLabel }}</SettingsSectionTitle>
+        <SettingsSectionDescription>{{ panelDetail }}</SettingsSectionDescription>
+      </SettingsSectionHeader>
+      <SettingsCard>
+        <SettingsNote>Nothing to configure yet.</SettingsNote>
+      </SettingsCard>
+    </SettingsSection>
+  );
+}

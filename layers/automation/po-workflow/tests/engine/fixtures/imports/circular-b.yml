@@ -1,0 +1,10 @@
+name: Circular B
+
+imports:
+  - ./circular-a.yml
+
+jobs:
+  test:
+    steps:
+      - name: Test
+        run: echo "test"

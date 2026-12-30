@@ -1,0 +1,30 @@
+# The layer graph, design patterns, and native entry overrides come from the
+# po-extension plugin preset. Declare only what is specific to this package.
+# The Session MCP UI lives under the (frontend) groups in src/extensions, which
+# the po-extension preset does not colour-check. po-web owns that rule, so the
+# plugin is declared for that one rule only.
+plugins:
+  - core
+  - po-extension
+  - po-web
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  no-raw-theme-color: error
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  public-export-boundary: error
+  no-internal-public-import: error
+  po-layer-boundary: error
+
+overrides:
+  # The style-system renderer resolves a story's default export by finding a
+  # bare `const meta`, so the export-shape rules are off for stories only.
+  - files:
+      - src/extensions/**/*.stories.tsx
+    rules:
+      no-default-export: off
+      direct-export-only: off

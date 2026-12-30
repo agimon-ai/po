@@ -1,0 +1,28 @@
+/*
+ * A person's own CSS over whichever template is in use. Select regions by their stable
+ * `data-po-region` hooks, never by a template's class names, which change between versions.
+ */
+
+/* A detailed picture wants a lighter wash and almost no blur, or the network turns into a smudge. */
+:root {
+  --po-backdrop-wash: 60%;
+  --po-backdrop-blur: 1px;
+}
+
+/* Unlayered: beats every layered rule, including the template's utilities. A thin neon edge. */
+[data-po-region='rail'] {
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--po-cyan) 45%, transparent);
+}
+
+/* `po-user` comes after Tailwind's `utilities` in the order the host pins, so it wins over them too.
+   The extra room above the composer holds the scan line. */
+@layer po-user {
+  [data-po-region='composer'] {
+    padding-top: 1.25rem;
+  }
+}
+
+/* Static on purpose: a sweeping line repaints its strip on every frame and keeps the GPU awake. */
+.po-test-scan {
+  left: 33%;
+}

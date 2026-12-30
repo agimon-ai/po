@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-template-3d",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "layers/ui/po-template-3d/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

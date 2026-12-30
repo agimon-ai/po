@@ -1,0 +1,26 @@
+plugins:
+  - core
+  - po-extension
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  # Portable everywhere, including the Cloudflare Worker.
+  po-edge-portable: error
+  # A library, not a Pi extension: po-core and every host composition import it.
+  po-clean-architecture-boundary:
+    - error
+    - infrastructurePackages:
+        - "@agimon-ai/po-transport"
+        - "@agimon-ai/po-contract"
+      foundationPackages:
+        - "@agimon-ai/po-transport"
+        - "@agimon-ai/po-contract"
+      nonPiPackages:
+        - "@agimon-ai/po-transport"
+        - "@agimon-ai/po-contract"
+  package-layer-order: error

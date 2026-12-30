@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+import { createRequire } from 'node:module';
+
+import { run } from '../cli/run';
+
+const { version } = createRequire(import.meta.url)('@agimon-ai/{{ packageName }}/package.json');
+process.exitCode = run(process.argv.slice(2), version, {
+  writeOut: (text) => process.stdout.write(text),
+  writeErr: (text) => process.stderr.write(text),
+});

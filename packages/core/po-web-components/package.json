@@ -1,0 +1,158 @@
+{
+  "name": "@agimon-ai/po-web-components",
+  "version": "0.0.0-alpha.363",
+  "description": "Shared web components and theme tokens for the Po cockpit and its web plugins: shadcn-style primitives on Radix, tuned to the Po palette, with runtime theme configs.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "components",
+    "design-system",
+    "developer-tools",
+    "pi-package",
+    "po",
+    "react",
+    "shadcn",
+    "tailwind",
+    "theme",
+    "web"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-web-components"
+  },
+  "files": [
+    "NOTICE",
+    "dist",
+    "styles",
+    "themes",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    "./qrMatrix": {
+      "types": "./dist/qrMatrix.d.mts",
+      "import": "./dist/qrMatrix.mjs",
+      "require": "./dist/qrMatrix.cjs"
+    },
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./markdownMediaSlot": {
+      "types": "./dist/markdownMediaSlot.d.mts",
+      "import": "./dist/markdownMediaSlot.mjs",
+      "require": "./dist/markdownMediaSlot.cjs"
+    },
+    "./icons": {
+      "types": "./dist/icons.d.mts",
+      "import": "./dist/icons.mjs",
+      "require": "./dist/icons.cjs"
+    },
+    "./text": {
+      "types": "./dist/text.d.mts",
+      "import": "./dist/text.mjs",
+      "require": "./dist/text.cjs"
+    },
+    "./styles.css": "./styles/tokens.css",
+    "./themes/*.json": "./themes/*.json",
+    "./package.json": "./package.json",
+    "./mcpAppHost": {
+      "types": "./dist/mcpAppHost.d.mts",
+      "import": "./dist/mcpAppHost.mjs",
+      "require": "./dist/mcpAppHost.cjs"
+    },
+    "./mcpWidget": {
+      "types": "./dist/mcpWidget.d.mts",
+      "import": "./dist/mcpWidget.mjs",
+      "require": "./dist/mcpWidget.cjs"
+    },
+    "./mcp.css": "./styles/mcp.css",
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/copyThemes.mjs && tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-theme": "workspace:*",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-css": "6.3.1",
+    "@codemirror/lang-html": "6.4.12",
+    "@codemirror/lang-javascript": "6.2.5",
+    "@codemirror/lang-json": "6.0.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/lang-yaml": "6.1.4",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/legacy-modes": "6.5.5",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@fontsource-variable/ibm-plex-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource-variable/source-serif-4": "5.3.2",
+    "@lezer/highlight": "1.2.5",
+    "@modelcontextprotocol/client": "2.3.1",
+    "@modelcontextprotocol/core": "2.5.0",
+    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "@xterm/xterm": "6.0.0",
+    "@xyflow/react": "13.1.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "effect": "4.2.1",
+    "qrcode-generator": "^2.0.4",
+    "radix-ui": "1.8.4",
+    "react-markdown": "10.1.0",
+    "rehype-raw": "^7.0.0",
+    "rehype-sanitize": "^6.0.0",
+    "remark-gfm": "4.0.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.3.0",
+    "lucide-react": "1.92.0",
+    "mermaid": "12.4.1",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-core": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

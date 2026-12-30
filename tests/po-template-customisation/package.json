@@ -1,0 +1,115 @@
+{
+  "name": "@agimon-ai/po-test-template-customisation",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A person's own package that customises whichever template is in use, without making a template: a backdrop, ambient sound, composer and empty-state regions, a theme, and CSS overrides.",
+  "license": "FSL-1.1-MIT",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@babel/core": "7.29.7",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "test-template-customisation",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "backdrop",
+          "slot": "backdrop",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "composer-frame",
+          "slot": "composer-region",
+          "scope": "host",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host"
+    ]
+  },
+  "poWeb": {
+    "pluginId": "test-template-customisation",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "backdrop",
+          "slot": "backdrop",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "boom",
+          "slot": "composer-region",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "composer-frame",
+          "slot": "composer-region",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "welcome",
+          "slot": "empty-state-region",
+          "scope": "host",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host"
+    ]
+  }
+}

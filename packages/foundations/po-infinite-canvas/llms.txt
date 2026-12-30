@@ -1,0 +1,12 @@
+# @agimon-ai/po-infinite-canvas
+
+Infinite canvas boards that connect artifacts, stories, and frames with labeled edges.
+
+## How to use
+
+- [Use the canvas namespace](./src/prompts/codemode-how-to-infinite-canvas/SKILL.md): Build and edit page maps and video storyboards through `canvas` in code mode, and export boards to PNG.
+- [Use InfiniteCanvas](./src/prompts/help-how-to-infinite-canvas/SKILL.md): Create and edit `*.canvas.json` boards, set the New canvas folder with `canvas.directory`, and find boards in the Artifacts rail.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, and the canvas file format.

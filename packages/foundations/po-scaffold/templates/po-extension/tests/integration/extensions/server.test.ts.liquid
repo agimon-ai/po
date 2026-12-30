@@ -1,0 +1,120 @@
+import {
+  PoHeadlessHost,
+  type PoHeadlessCommand,
+  type PoHeadlessExecutionContext,
+  type PoHeadlessHostService,
+  type PoHeadlessResource,
+} from '@agimon-ai/po-core/headless';
+import { PoServerScope, type PoServerHostService } from '@agimon-ai/po-core/serverPlugin';
+import { createNodePlatform } from '@agimon-ai/po-host-node';
+import { expect, it, vi } from 'vitest';
+
+import { serverPlugin } from '../../../generated/server';
+import { COMMAND_DESCRIPTION, COMMAND_NAME } from '../../../src/constants/{{ commandName | camelCase }}';
+
+{% if workspaceBacked %}import { SessionProjection } from '../../../src/services/sessionProjection';
+import { WorkspaceEngine } from '../../../src/services/workspaceEngine';
+
+{% endif %}/** A session scope root, a tree of one as hub-less hosts open it, with fake hosts that record every registration. */
+async function fixture({% if workspaceBacked %}parent?: PoServerScope, sessionId = 'session'{% endif %}) {
+  const scope = await PoServerScope.open('session'{% if workspaceBacked %}, parent{% endif %});
+  const commands: PoHeadlessCommand[] = [];
+  const resources: PoHeadlessResource[] = [];
+  const dispose = vi.fn();
+  const count = { registered: 0 };
+  // API, channel and method features register through the server host; tools, hooks and the rest through the agent host.
+  const registration = () => (count.registered++, { mounted: true, dispose });
+  const host = {
+    scope: 'session',
+    context: { scope: 'session', cwd: '/repo', onNotice: vi.fn() },
+    registerApi: registration,
+    registerChannel: registration,
+    registerMethod: registration,
+    mounted: () => [],
+    mountedChannels: () => [],
+  } as unknown as PoServerHostService;
+  await scope.serve({ host, platform: createNodePlatform() });
+  await scope.bind(PoHeadlessHost, {
+    context: { {% if workspaceBacked %}sessionId{% else %}sessionId: 'session'{% endif %}, environment: {} },
+    registerCommand: (command: PoHeadlessCommand) => (commands.push(command), registration()),
+    registerResource: (resource: PoHeadlessResource) => (resources.push(resource), registration()),
+    registerTool: registration,
+    registerToolRestriction: registration,
+    registerHook: registration,
+    registerActivity: registration,
+  } as unknown as PoHeadlessHostService);
+  return { scope, commands, resources, dispose, count };
+}
+
+it('composes the routed contributions and releases every registration once', async () => {
+  const { scope, commands, resources, dispose, count } = await fixture();
+  try {
+    await scope.install([serverPlugin]);
+    // Feature commands register beside the boilerplate one.
+    const command = commands.find((candidate) => candidate.name === COMMAND_NAME);
+    expect(command).toBeDefined();
+    const notify = vi.fn();
+    const execution = { cwd: '/repo', notify, client: { notify } } as unknown as PoHeadlessExecutionContext;
+    await command!.execute('', execution);
+    expect(execution.client.notify).toHaveBeenCalledExactlyOnceWith({ body: COMMAND_DESCRIPTION, level: 'info' });
+    const guide = resources.find((resource) => resource.name === 'help-how-to-{{ packageName | replace: "po-", "" | kebabCase }}');
+    expect(guide).toMatchObject({
+      kind: 'skill',
+      path: expect.stringContaining('src/prompts/help-how-to-{{ packageName | replace: "po-", "" | kebabCase }}/SKILL.md'),
+    });
+    expect(await guide!.read!(execution)).toContain('@agimon-ai/{{ packageName | kebabCase }}');
+  } finally {
+    await scope.dispose();
+  }
+  await scope.dispose();
+  expect(dispose).toHaveBeenCalledTimes(count.registered);
+});
+{% if workspaceBacked %}
+it('shares only the workspace engine and keeps invocation authority separate', async () => {
+  const workspace = await PoServerScope.open('workspace');
+  try {
+    const host = {
+      scope: 'workspace',
+      context: { scope: 'workspace', cwd: '/repo', onNotice: vi.fn() },
+    } as unknown as PoServerHostService;
+    await workspace.serve({ host, platform: createNodePlatform() });
+    await workspace.install([serverPlugin]);
+    const engine = workspace.service().resolve(WorkspaceEngine);
+    expect(engine).toBeDefined();
+    const a = await fixture(workspace, 'a');
+    const b = await fixture(workspace, 'b');
+    for (const { scope } of [a, b]) {
+      await scope.install([serverPlugin]);
+      expect(scope.service().resolve(WorkspaceEngine)).toBe(engine);
+      expect(scope.service().resolve(SessionProjection)).toBeDefined();
+      expect(scope.snapshot().services).toContainEqual(expect.objectContaining({
+        provenance: 'session-projection',
+        projectionOf: 'po/{{ packageName }}/engine',
+      }));
+    }
+    expect(a.scope.service().resolve(SessionProjection)).not.toBe(b.scope.service().resolve(SessionProjection));
+    const first = vi.fn();
+    const second = vi.fn();
+    const invoke = (commands: PoHeadlessCommand[], notify: typeof first, signal: AbortSignal) =>
+      commands.find((command) => command.name === COMMAND_NAME)!.execute('', {
+        cwd: '/repo', signal, client: { notify },
+      } as unknown as PoHeadlessExecutionContext);
+    const controller = new AbortController();
+    const active = new AbortController().signal;
+    const cancelled = invoke(a.commands, first, controller.signal);
+    const successful = invoke(b.commands, second, active);
+    controller.abort();
+    await expect(cancelled).rejects.toMatchObject({ name: 'AbortError' });
+    await successful;
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledExactlyOnceWith({ body: COMMAND_DESCRIPTION, level: 'info' });
+    await a.scope.service().resolve(SessionProjection)!.execute(undefined, first);
+    expect(first).toHaveBeenCalledExactlyOnceWith(COMMAND_DESCRIPTION);
+    await a.scope.dispose();
+    await invoke(b.commands, second, active);
+    expect(second).toHaveBeenCalledTimes(2);
+  } finally {
+    await workspace.dispose();
+  }
+});
+{% endif -%}

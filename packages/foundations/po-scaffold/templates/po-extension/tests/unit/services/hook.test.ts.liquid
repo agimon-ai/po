@@ -1,0 +1,10 @@
+import { describe, expect, it } from 'vitest';
+
+import { handle{{ eventName | pascalCase }} } from '../../../src/services/{{ eventName | camelCase }}Hook';
+
+describe('handle{{ eventName | pascalCase }}', () => {
+  it('leaves the event unchanged for a session and refuses none', () => {
+    expect(handle{{ eventName | pascalCase }}({ sessionId: 's1' })).toBeUndefined();
+    expect(() => handle{{ eventName | pascalCase }}({ sessionId: '' })).toThrow('needs its session');
+  });
+});

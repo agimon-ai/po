@@ -1,0 +1,49 @@
+name: Import Test
+
+imports:
+  - ./base.yml
+
+env:
+  OVERRIDE_ME: main-value
+  MAIN_VAR: from-main
+
+system-prompt: |
+  You are the main agent.
+
+run-directory:
+  description: Main workflow run files.
+  entries:
+    - path: handoff.md
+      kind: file
+      description: Main handoff description.
+      produced-by: [build]
+    - path: evidence/report.md
+      kind: file
+      description: Build report.
+      produced-by: [build]
+      initial-content: |
+        # Build report
+
+pre:
+  steps:
+    - name: Main setup
+      run: echo "main setup"
+
+post:
+  steps:
+    - name: Main cleanup
+      run: echo "main cleanup"
+
+jobs:
+  build:
+    extends: [.rebase, .prebuild]
+    description: Build the project
+    steps:
+      - name: Build step
+        run: echo "build"
+
+  standalone:
+    description: No extends
+    steps:
+      - name: Solo step
+        run: echo "solo"

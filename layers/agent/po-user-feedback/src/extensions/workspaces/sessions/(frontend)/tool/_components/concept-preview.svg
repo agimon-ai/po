@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="400" viewBox="0 0 720 400" fill="none">
+  <title>Side-by-side concept wireframe</title>
+  <g stroke="#6b8d80" stroke-width="2">
+    <rect x="16" y="16" width="688" height="368" rx="5"/>
+    <path d="M16 64h688M16 336h688"/>
+    <rect x="36" y="86" width="196" height="56" rx="5" fill="#6b8d80" fill-opacity=".18"/>
+    <rect x="36" y="154" width="196" height="56" rx="5"/>
+    <rect x="36" y="222" width="196" height="56" rx="5"/>
+    <rect x="252" y="86" width="432" height="230" rx="5"/>
+    <path d="M276 120h170M276 144h280M276 168h240M56 108h120M56 176h100M56 244h110"/>
+    <rect x="560" y="350" width="124" height="20" rx="3" fill="#6b8d80" fill-opacity=".18"/>
+  </g>
+</svg>

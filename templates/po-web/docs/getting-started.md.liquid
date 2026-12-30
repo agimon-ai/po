@@ -1,0 +1,43 @@
+# Getting started
+
+This package serves a Po browser interface and forwards session traffic to `po-server`. It normally starts and supervises that headless process for you.
+
+## Start
+
+Requires Node.js 24 or newer.
+
+```bash
+npm install -g @agimon-ai/{{ packageName }}
+{{ packageName }}
+```
+
+Open <http://127.0.0.1:7533>. The headless child normally uses port `7534`; if that port is occupied, the presentation process starts its own authenticated child on an available port instead of attaching to an unknown process. Its per-launch credential is kept in a private temporary file, not browser assets.
+
+Run `po init` to create personal configuration and `po sync` to install configured packages and prepare shared builds. Existing configuration files are preserved unless initialization explicitly uses `--force`.
+
+## Attach to an existing server
+
+Start a headless server with an owner-only token file and `--web 7534`. The current option is `--web`, not `--web-port`. Pass its URL and credential to the presentation process:
+
+```bash
+{{ packageName }} --headless-url http://127.0.0.1:7534 --headless-token "$PO_HEADLESS_TOKEN"
+```
+
+An explicit upstream URL or token disables child ownership. The token flag exposes that value in the presentation process's argument list; prefer automatic startup if you do not need a separately managed server. Never embed it in browser assets or commit it.
+
+Keep both listeners on loopback. Publishing `--host 0.0.0.0` is not a substitute for authenticated remote access. Read [Remote security](security.md) before connecting another device.
+
+`{{ packageName }} --help` lists transport and asset options. `--assets` or `PO_WEB_DIST` selects a built SPA directory.
+
+## Develop and verify
+
+From this package, run `pnpm build`, then `pnpm dev` against an authenticated headless endpoint. Configure the Vite proxy with the matching upstream credential. Browser source can hot reload; server changes need a rebuilt owning package and a supported reload or a new session.
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+See [Architecture](architecture.md), [Web plugins](plugins.md), and [Package APIs](package-apis.md) for extension work.

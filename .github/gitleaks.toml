@@ -1,0 +1,78 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Generated API and wire compatibility digests"
+condition = "AND"
+paths = ['/tests/fixtures/(packageApiBaseline|wire-baseline/identities)[.]json$']
+regexTarget = "match"
+regexes = ['^(builtinApi|po-auth-server)": "[a-f0-9]{64}"$']
+
+[[rules.allowlists]]
+description = "Deterministic local and test vault keys"
+condition = "AND"
+paths = ['/(tests/[^/]+[.]test[.]ts|po-cloudflare/scripts/localCloud[.]mjs)$']
+regexes = [
+  '^Y2xvdWQtdGVzdC1wby12YXVsdC1rZXktMDEyMzQ1Njc=$',
+  '^bG9jYWwtdGVzdC1wby12YXVsdC1rZXktMDEyMzQ1Njc=$',
+  '^c2VsZmhvc3QtdGVzdC1wby12YXVsdC1rZXktMDEyMzQ=$',
+  '^d29ya2VyLXRlc3QtcG8tdmF1bHQta2V5LTAxMjM0NTY=$',
+]
+
+[[rules.allowlists]]
+description = "Synthetic test credentials, UUIDs and protocol labels"
+condition = "AND"
+paths = ['/tests/']
+regexes = [
+  '^0cc2f679-c8a9-4b5f-8137-d50372c0b623$',
+  '^alice1\.partitionKey$',
+  '^fixture-avatar-prop-key-12345$',
+  '^fixture-secret-123456789012345678901234$',
+  '^hunter2-SENTINEL$',
+  '^po/capabilities/v1$',
+  '^private-cal-secret-key-999$',
+  '^secret-vendor-canary-77$',
+  '^sk-live-0123456789abcdef$',
+]
+
+[[rules.allowlists]]
+description = "Artifact storage keys"
+condition = "AND"
+paths = ['/artifactsStore[.]ts$']
+regexes = ['^po\.artifacts\.browse\.v1$', '^po\.artifacts\.seen\.v1$']
+
+[[rules.allowlists]]
+description = "Historical intelligence broker documentation"
+condition = "AND"
+commits = ['4cfe896e5ff9e5b03ab1daa834b5d36c8527a1b2']
+paths = ['^packages/foundations/po-network/src/services/intelligenceContribution/type[.]ts$']
+regexes = ['^delivery/acknowledgement$']
+
+[[rules.allowlists]]
+description = "Historical cache path, session and workflow IDs, and mock test token"
+condition = "AND"
+commits = ['ee3626fd43b98f25a6c673625f32bc6aa06513bd']
+paths = [
+  '^packages/cli/po-cli/tests/services/sharedBuildCache[.]test[.]ts$',
+  '^packages/default/po-log/tests/doomLogExtension[.]test[.]ts$',
+  '^packages/minor/po-voice/tests/codexRealtimeAuth[.]test[.]ts$',
+  '^packages/minor/po-workflow/tests/workflow/(workflowProgressOverlay|pi)[.]test[.]ts$',
+]
+regexes = [
+  '^vendor/bin/rmux$',
+  '^elicit-f4759a5b$',
+  '^7c2eb3d5-c8a3-4f45-b1ab-b9d57f7b986f$',
+  '^e30[.]eyJjaGF0Z3B0X2FjY291bnRfaWQiOiJhY2NvdW50LTEifQ[.]signature$',
+]
+
+[[rules]]
+id = "aws-access-token"
+
+[[rules.allowlists]]
+description = "Voice redaction test vector"
+condition = "AND"
+paths = ['/tests/commandCorrection[.]test[.]ts$']
+regexes = ['^[A]KIAABCDEFGHIJKLMNOP$']

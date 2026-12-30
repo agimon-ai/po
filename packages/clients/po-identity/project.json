@@ -1,0 +1,6 @@
+{
+  "name": "@agimon-ai/po-identity",
+  "sourceRoot": "packages/clients/po-identity/src",
+  "projectType": "library",
+  "sourceTemplate": "po-core"
+}

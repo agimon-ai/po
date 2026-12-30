@@ -1,0 +1,143 @@
+# A layer is a reusable named bundle of packages, built-in or local extensions,
+# and hook groups. Presets below choose which layers load together for a session.
+#
+# Layers and presets defined here apply to every repository. A repository's own
+# .po/presets.yaml is read after this file and replaces any layer or preset of the
+# same name, so a repository can override one entry without restating the rest.
+#
+# Add a layer by giving it a unique name under layers. Local Pi scripts belong
+# under extensions, while installed Pi packages belong under packages:
+#   review-tools:
+#     extensions:
+#       - './extensions/local-review.ts'
+#     packages:
+#       - '@scope/review-extension'
+# A bare extension name selects a Po built-in. A path beginning with ./ or
+# ../ loads a custom script or extension directory. A bare package loads its
+# ordered package.json pi.extensions entries, while an exported subpath selects
+# one adapter. Relative paths resolve beside this file here (~/.po), or
+# from the repository root in .po/presets.yaml.
+#
+# Use a package mapping when that package accepts configuration. Configuration
+# belongs under the package entry that consumes it, not beside packages.
+# The top-level default bundle loads before every preset. Replace this whole
+# packages list to customize the distribution defaults. Po core packages
+# remain active independently of this list.
+default:
+  packages:
+    - "@agimon-ai/po-help"
+    - "@agimon-ai/po-goal"
+    - "@agimon-ai/po-voice"
+    - "@agimon-ai/po-runner"
+    - "@agimon-ai/po-codemode"
+    - "@agimon-ai/po-read"
+    - "@agimon-ai/po-grep"
+    - "@agimon-ai/po-edit"
+    - "@agimon-ai/po-file-edit"
+    - "@agimon-ai/po-space"
+    - "@agimon-ai/po-plan"
+    - "@agimon-ai/po-computer-use"
+    - "@agimon-ai/po-log"
+    - "@agimon-ai/po-mcp"
+    - "@agimon-ai/po-prompt"
+    - "@agimon-ai/po-template-advanced"
+    - "@agimon-ai/po-template-elegant"
+    - "@agimon-ai/po-template-desktop"
+    - "@agimon-ai/po-backdrop-bamboo"
+layers:
+  # Durable scheduling. Keep this in the home default preset.
+  calendar:
+    packages:
+      - "@agimon-ai/po-calendar"
+  # Workflow graphs, launch, recovery and the
+  # workflow/dynamicWorkflow code-mode namespaces.
+  # Remove 'workflow' from a preset to turn it off there.
+  workflow:
+    packages:
+      - "@agimon-ai/po-workflow"
+  coding:
+    packages:
+      - "@agimon-ai/po-lint"
+  team:
+    packages:
+      - name: "@agimon-ai/po-team"
+        # Optional Team configuration. Uncomment and choose models available to Pi.
+        # config:
+        #   models:
+        #     - model: openai-codex/gpt-5.6-luna
+        #       thinking: xhigh
+        #   # Tool names excluded from subagents launched by this package. These
+        #   # remove model-visible tools while preserving hidden team transport.
+        #   excludeTools: [ask_user_question, intercom, subagent]
+  ask-user:
+    packages:
+      - "@agimon-ai/po-user-feedback"
+  task:
+    packages:
+      - "@agimon-ai/po-task"
+      - "@agimon-ai/po-routine"
+  sandbox:
+    packages:
+      - "@agimon-ai/po-sandbox"
+  design:
+    packages:
+      - "@agimon-ai/po-style-system"
+  llm:
+    packages:
+      - "@agimon-ai/po-model-guidance"
+      - "@agimon-ai/po-gateway"
+  source-control:
+    packages:
+      - "@agimon-ai/po-git"
+  image-gen:
+    packages:
+      - "@agimon-ai/po-image-gen"
+  # Excel workbooks as an Author canvas, and the spreadsheet code-mode namespace.
+  spreadsheet:
+    packages:
+      - "@agimon-ai/po-spreadsheet"
+  web-search:
+    packages:
+      - "@agimon-ai/po-web-search"
+  browser:
+    packages:
+      - "@agimon-ai/po-browse"
+  # Extra languages for Po's own interface, notifications and replies.
+  lang:
+    packages:
+      - "@agimon-ai/po-lang-vi"
+      - "@agimon-ai/po-lang-zh"
+# A preset explains when it should be used and names its ordered layers.
+# Add another entry under preset, then select it with
+# po --preset <name>. Change defaultPreset to make it the default.
+defaultPreset: copilot
+preset:
+  minimal:
+    description: Lean preset with Team delegation and persistent tasks.
+    layers: [team, task, llm, workflow, calendar]
+  copilot:
+    description: General-purpose coding preset with delegation, persistent tasks, supervised commands, and structured user feedback.
+    layers:
+      [
+        team,
+        ask-user,
+        task,
+        sandbox,
+        llm,
+        source-control,
+        design,
+        image-gen,
+        spreadsheet,
+        web-search,
+        browser,
+        coding,
+        workflow,
+        calendar,
+        lang,
+      ]
+  examples:
+    description: Base preset for the repository's plugin and workflow examples.
+    layers: [workflow]
+  # review:
+  #   description: Focused review preset for inspecting changes and reporting risks.
+  #   layers: [team, task, ask-user]

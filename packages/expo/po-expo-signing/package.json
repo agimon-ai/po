@@ -1,0 +1,60 @@
+{
+  "name": "@agimon-ai/po-expo-signing",
+  "version": "0.0.1-alpha.243",
+  "description": "Expo config plugin that applies local ad hoc release signing to the Po native client",
+  "keywords": [
+    "expo",
+    "expo-config-plugin",
+    "po",
+    "react-native"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/expo/po-expo-signing"
+  },
+  "files": [
+    "app.plugin.js",
+    "dist",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "commonjs",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.cts",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "expo": "58.0.22",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "expo": "58.0.22"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,29 @@
+import { Effect, type Scope } from 'effect';
+
+import { {{ effectServiceName | pascalCase }}MissingError } from '../../dataTypes/{{ effectServiceName | camelCase }}Errors';
+import type { {{ effectServiceName | pascalCase }} } from './type';
+
+/** Mount-local state: built in the root scope and cleared by its finalizer. Replace the placeholder store. */
+export const make{{ effectServiceName | pascalCase }}: Effect.Effect<{{ effectServiceName | pascalCase }}, never, Scope.Scope> = Effect.map(
+  Effect.acquireRelease(
+    Effect.sync(() => ({ entries: new Map<string, string>(), disposed: false })),
+    (store) => Effect.sync(() => {
+      store.disposed = true;
+      store.entries.clear();
+    }),
+  ),
+  (store): {{ effectServiceName | pascalCase }} => ({
+    read(key) {
+      return Effect.suspend(() => {
+        const value = store.entries.get(key);
+        return value === undefined
+          ? Effect.fail(new {{ effectServiceName | pascalCase }}MissingError({ key }))
+          : Effect.succeed(value);
+      });
+    },
+    write(key, value) {
+      if (store.disposed) throw new Error('{{ effectServiceName | pascalCase }} is disposed.');
+      store.entries.set(key, value);
+    },
+  }),
+);

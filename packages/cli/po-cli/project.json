@@ -1,0 +1,13 @@
+{
+  "name": "@agimon-ai/po-cli",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/cli/po-cli/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-cli",
+  "targets": {
+    "test": {
+      "dependsOn": ["build"]
+    }
+  }
+}

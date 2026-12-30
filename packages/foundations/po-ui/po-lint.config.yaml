@@ -1,0 +1,13 @@
+plugins:
+  - core
+  - po-extension
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  po-edge-portable: error
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  package-layer-order: error

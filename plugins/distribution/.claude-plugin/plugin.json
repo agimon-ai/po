@@ -1,0 +1,11 @@
+{
+  "name": "distribution",
+  "license": "FSL-1.1-MIT",
+  "version": "0.1.0",
+  "description": "Guidance for deploying Po to Cloudflare.",
+  "author": {
+    "name": "Po Contributors"
+  },
+  "keywords": ["distribution", "cloudflare", "deploy"],
+  "skills": "./skills/"
+}

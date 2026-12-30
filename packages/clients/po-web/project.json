@@ -1,0 +1,56 @@
+{
+  "name": "@agimon-ai/po-web",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/clients/po-web/src",
+  "projectType": "application",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-web",
+  "targets": {
+    "test": {
+      "dependsOn": [
+        "build",
+        "^build",
+        {
+          "projects": [
+            "@agimon-ai/po-browse",
+            "@agimon-ai/po-workflow",
+            "@agimon-ai/po-plan",
+            "@agimon-ai/po-team",
+            "@agimon-ai/po-voice"
+          ],
+          "target": "build"
+        }
+      ],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/layers/web/po-browse/**/*",
+        "{workspaceRoot}/layers/automation/po-workflow/**/*",
+        "{workspaceRoot}/packages/modes/po-plan/**/*",
+        "{workspaceRoot}/layers/agent/po-team/**/*",
+        "{workspaceRoot}/packages/modes/po-voice/**/*"
+      ]
+    },
+    "e2e-customisation": {
+      "dependsOn": [
+        "build",
+        "^build",
+        { "projects": ["@agimon-ai/po-test-template-customisation"], "target": "build" }
+      ],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm run test:e2e:customisation",
+        "cwd": "packages/clients/po-web"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": ["production", "^production", "{projectRoot}/package.json"],
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "packages/clients/po-web",
+        "forwardAllArgs": false
+      }
+    }
+  }
+}

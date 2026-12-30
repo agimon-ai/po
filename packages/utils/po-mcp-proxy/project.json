@@ -1,0 +1,7 @@
+{
+  "name": "@agimon-ai/po-mcp-proxy",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/utils/po-mcp-proxy/src",
+  "projectType": "application",
+  "tags": ["stage:active"]
+}

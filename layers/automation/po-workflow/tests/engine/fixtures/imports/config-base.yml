@@ -1,0 +1,12 @@
+max-workflows: 3
+keybindings:
+  STOP: Ctrl + Shift + C
+
+env:
+  BASE_VAR: from-base
+
+jobs:
+  .shared:
+    steps:
+      - name: Shared step
+        run: echo "shared"

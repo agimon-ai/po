@@ -1,0 +1,16 @@
+# Po Skill
+
+The session skill catalog, deferred skill discovery, and the `/skills` command.
+
+## How to author
+
+- [Author Po skills](./src/prompts/help-how-to-author-skill/SKILL.md): Create, distribute, and register runtime skills or activation-gated Help prompts.
+
+## How to use
+
+- [Use Po skills](./src/prompts/help-how-to-skill/SKILL.md): Browse the catalog, invoke deferred skills, and diagnose missing or shadowed skills.
+- [Reach skills beyond the active set](./src/prompts/codemode-how-to-skills/SKILL.md): Search and read skills of unselected domains through the `skills` code-mode namespace.
+
+## Package reference
+
+- [Package README](./README.md): The `/skills` command, deferred discovery, and extension-contributed skill directories.

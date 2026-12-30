@@ -1,0 +1,42 @@
+import type { PoHeadlessExecutionContext, PoHeadlessTool } from '@agimon-ai/po-core/headless';
+import { boundToolText, forModel } from '@agimon-ai/po-core/toolOutput';
+
+import {
+  {{ toolName | upperCase }}_MODEL_MAX_CHARS,
+  {{ toolName | upperCase }}_TOOL_DESCRIPTION,
+  {{ toolName | upperCase }}_TOOL_NAME,
+} from '../../constants/{{ toolName | camelCase }}Tool';
+import { {{ toolName | pascalCase }}ParamsSchema, type {{ toolName | pascalCase }}Params } from '../../schemas/{{ toolName | camelCase }}Tool';
+import type { {{ toolName | pascalCase }}Details } from './type';
+
+/** The work itself, shared by the tool and any code-mode namespace over it. Replace the placeholder. */
+export async function run{{ toolName | pascalCase }}(
+  params: {{ toolName | pascalCase }}Params,
+  context: PoHeadlessExecutionContext,
+): Promise<{ text: string; details: {{ toolName | pascalCase }}Details }> {
+  const raw = params.text;
+  if (!forModel(context)) {
+    return { text: raw, details: { length: raw.length, truncated: false } };
+  }
+  const bounded = await boundToolText({
+    text: raw,
+    maxChars: {{ toolName | upperCase }}_MODEL_MAX_CHARS,
+    retain: 'head-tail',
+  });
+  return { text: bounded.text, details: { length: raw.length, truncated: bounded.truncated } };
+}
+
+/** {{ toolDescription }} */
+export function create{{ toolName | pascalCase }}Tool(): PoHeadlessTool<typeof {{ toolName | pascalCase }}ParamsSchema> {
+  return {
+    name: {{ toolName | upperCase }}_TOOL_NAME,
+    label: {{ toolName | upperCase }}_TOOL_NAME,
+    description: {{ toolName | upperCase }}_TOOL_DESCRIPTION,
+    parameters: {{ toolName | pascalCase }}ParamsSchema,
+    async execute(_toolCallId, params, signal, _onUpdate, context) {
+      signal?.throwIfAborted();
+      const { text, details } = await run{{ toolName | pascalCase }}(params, context);
+      return { content: [{ type: 'text', text }], details };
+    },
+  };
+}

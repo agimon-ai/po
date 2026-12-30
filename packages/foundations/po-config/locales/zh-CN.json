@@ -1,0 +1,21 @@
+{
+  "config.mcp.default": "默认",
+  "config.mcp.domains": "领域",
+  "config.mcp.invalidSummary": "主机返回了无效的会话摘要。",
+  "config.mcp.layers": "层",
+  "config.mcp.loadContext": "加载仓库上下文",
+  "config.mcp.loadFailed": "无法加载会话。请检查 Po 连接。",
+  "config.mcp.modes": "模式",
+  "config.mcp.none": "无",
+  "config.mcp.preset": "预设",
+  "config.mcp.profile": "角色配置",
+  "config.mcp.refresh": "刷新",
+  "config.mcp.refreshFailed": "刷新失败。请检查 Po 连接，然后重试。",
+  "config.mcp.renameThread": "重命名对话",
+  "config.mcp.repository": "仓库",
+  "config.mcp.revision": "修订版本",
+  "config.mcp.session": "会话",
+  "config.mcp.sessionChanged": "会话已更改。请从对话中重新打开此组件。",
+  "config.mcp.sessionTitle": "Po 会话",
+  "config.mcp.title": "标题"
+}

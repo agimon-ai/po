@@ -1,0 +1,8 @@
+name: Launch Command Test
+launch-command: "echo {command}"
+
+jobs:
+  echo-job:
+    steps:
+      - name: Echo
+        run: echo "hello"

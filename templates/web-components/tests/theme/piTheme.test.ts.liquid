@@ -1,0 +1,49 @@
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+import { themeFromPiTheme } from '../../src/exports/theme.ts';
+
+const TUI_THEME = fileURLToPath(new URL('../../../po-ui/themes/po-dark.json', import.meta.url));
+
+describe('themeFromPiTheme', () => {
+  it('preserves the shipped TUI palette while deriving web surfaces', () => {
+    const pi: unknown = JSON.parse(fs.readFileSync(TUI_THEME, 'utf8'));
+    const theme = themeFromPiTheme(pi);
+    expect(theme).not.toBeNull();
+    expect(theme?.name).toBe('po-dark');
+    expect(theme?.scheme).toBe('dark');
+    // The imported terminal palette is independent of the Po Pop web default.
+    expect(theme?.tokens).toMatchObject({
+      bg: '#282c34',
+      rail: '#21242b',
+      text: '#bbc2cf',
+      dim: '#9ca0a4',
+      faint: '#5b6268',
+      blue: '#51afef',
+      green: '#98be65',
+      yellow: '#ecbe7b',
+      red: '#ff6c6b',
+      magenta: '#c678dd',
+      violet: '#a9a1e1',
+      cyan: '#46d9ff',
+      border: '#3f444a',
+      selected: '#2257a0',
+    });
+    expect(theme?.tokens.deep).toContain('color-mix');
+  });
+
+  it('infers a light scheme from a bright background and honours overrides', () => {
+    const theme = themeFromPiTheme(
+      { name: 'paper', vars: { bg: '#fafafa', fg: '#383a42' } },
+      { label: 'Paper', name: 'paper-light' },
+    );
+    expect(theme?.scheme).toBe('light');
+    expect(theme?.label).toBe('Paper');
+    expect(theme?.name).toBe('paper-light');
+    expect(themeFromPiTheme({ vars: { bg: '#000' } }, { scheme: 'light' })).toBeNull();
+    expect(themeFromPiTheme('nope')).toBeNull();
+    expect(themeFromPiTheme({ vars: { bg: '#000000', fg: '#ffffff' } })?.scheme).toBe('dark');
+  });
+});

@@ -1,0 +1,243 @@
+{% raw %}
+import {
+  createProtocolClient,
+  isUpdateRequired,
+  PoSessionContract,
+  PoSessionHistoryContract,
+  PoSessionTranscriptContract,
+  type ActivityRunRequest,
+  type GroupedTranscriptPageRequest,
+  type ProtocolClient,
+  type SessionHistoryRef,
+  type SessionTranscriptRef,
+  type TranscriptItemsRequest,
+  type TranscriptPageRequest,
+} from '@agimon-ai/po-core/sessionProtocol';
+import { recordBrowserPerformance } from '@agimon-ai/po-web-dashboard';
+import { onHubConnected } from '@agimon-ai/po-web-dashboard';
+import { saveComposerDrafts } from '@agimon-ai/po-web-dashboard';
+import { createProtocolLink, protocolSocketUrl } from '@agimon-ai/po-web-dashboard';
+import { bindSessionProtocol } from '@agimon-ai/po-web-dashboard';
+import { createPagedTranscript } from '@agimon-ai/po-web-dashboard';
+import { releaseProtocolTranscript, applySessionFrame, refreshSessionFacts } from '@agimon-ai/po-web-dashboard';
+import { bindThreadReader } from '@agimon-ai/po-web-dashboard';
+import { BACKGROUND_CONTEXT, withCancel } from '@agimon-ai/po-contract/context';
+
+/** How long to wait before dialling again after the protocol socket drops. */
+const RECONNECT_MS = 700;
+/** Set once a tab reloads because the server needs newer code, so a stale cached page cannot reload forever. */
+const MISMATCH_RELOAD_KEY = 'po.protocol-mismatch-reload';
+
+/** Claims this tab's one mismatch reload; without readable storage it never reloads. */
+function claimMismatchReload(): boolean {
+  try {
+    if (sessionStorage.getItem(MISMATCH_RELOAD_KEY)) return false;
+    sessionStorage.setItem(MISMATCH_RELOAD_KEY, '1');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearMismatchReload(): void {
+  try {
+    sessionStorage.removeItem(MISMATCH_RELOAD_KEY);
+  } catch {
+    // Without storage no reload was claimed.
+  }
+}
+
+export interface ProtocolRuntime {
+  readonly client: ProtocolClient;
+  /** Points the runtime at the session the page is showing, or at none. */
+  focus(sessionId: string | null): void;
+  stop(): void;
+}
+
+/** Runs the Chord client and session binding for the visible session. */
+export function startProtocolRuntime(
+  location: Location = window.location,
+  onFrame: (sessionId: string, frame: Record<string, unknown>, replay: boolean) => void = (sessionId, frame, replay) =>
+    applySessionFrame(sessionId, frame, { replay }),
+  onToolFrame?: typeof onFrame,
+): ProtocolRuntime {
+  const client = createProtocolClient({ name: 'browser', openLink: createProtocolLink(protocolSocketUrl(location)) });
+  let current: { release(): void } | undefined;
+  let focused: string | null = null;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+
+  const schedule = (action: () => void): void => {
+    if (retry) clearTimeout(retry);
+    if (!stopped && !client.updateRequired)
+      retry = setTimeout(() => {
+        retry = undefined;
+        action();
+      }, RECONNECT_MS);
+  };
+
+  const release = (): void => {
+    const previous = current;
+    current = undefined;
+    previous?.release();
+  };
+
+  /** Binds one session. A lost link, runtime or reference rebinds it from scratch, since frames were missed. */
+  const open = (sessionId: string): void => {
+    release();
+    const ref = client.hold(PoSessionContract, { sessionId });
+    let transcriptRef: SessionTranscriptRef | undefined;
+    let historyRef: SessionHistoryRef | undefined;
+    const lifetime = withCancel(BACKGROUND_CONTEXT);
+    const reader = {
+      readTranscriptPage: (request: TranscriptPageRequest, ctx?: { abortSignal?: AbortSignal }) =>
+        ref.readTranscriptPage(request, ctx?.abortSignal === undefined ? undefined : { signal: ctx.abortSignal }),
+      ...(typeof client.get === 'function'
+        ? {
+            readGroupedTranscriptPage: async (
+              request: GroupedTranscriptPageRequest,
+              ctx?: { abortSignal?: AbortSignal },
+            ) => {
+              if (transcriptRef === undefined || transcriptRef.status === 'gone') {
+                transcriptRef = await client.get(PoSessionTranscriptContract, { sessionId });
+              }
+              return transcriptRef.readGroupedTranscriptPage(
+                request,
+                ctx?.abortSignal === undefined ? undefined : { signal: ctx.abortSignal },
+              );
+            },
+            // `po.session.history@1`: turn-aligned item pages and cut-run middles, tried before grouped pages.
+            readTranscriptItems: async (request: TranscriptItemsRequest, ctx?: { abortSignal?: AbortSignal }) => {
+              if (historyRef === undefined || historyRef.status === 'gone') {
+                historyRef = await client.get(PoSessionHistoryContract, { sessionId: sessionId });
+              }
+              return historyRef.readTranscriptItems(
+                request,
+                ctx?.abortSignal === undefined ? undefined : { signal: ctx.abortSignal },
+              );
+            },
+            readActivityRun: async (request: ActivityRunRequest, ctx?: { abortSignal?: AbortSignal }) => {
+              if (historyRef === undefined || historyRef.status === 'gone') {
+                historyRef = await client.get(PoSessionHistoryContract, { sessionId: sessionId });
+              }
+              return historyRef.readActivityRun(
+                request,
+                ctx?.abortSignal === undefined ? undefined : { signal: ctx.abortSignal },
+              );
+            },
+          }
+        : {}),
+    };
+    const transcript = createPagedTranscript(sessionId, reader, onFrame, lifetime.context, recordBrowserPerformance, onToolFrame);
+    const releaseThreads = bindThreadReader(sessionId, reader, lifetime.context, recordBrowserPerformance);
+    const releaseCommands = bindSessionProtocol(sessionId, ref, (frame) => onFrame(sessionId, frame, false));
+    let live = false;
+    const stops: Array<() => void> = [];
+    const binding = {
+      release: () => {
+        lifetime.cancel(new Error('The session binding was replaced.'));
+        for (const stop of stops) stop();
+        releaseCommands();
+        transcript.dispose();
+        releaseThreads();
+        releaseProtocolTranscript(sessionId);
+        transcriptRef?.release();
+        transcriptRef = undefined;
+        historyRef?.release();
+        historyRef = undefined;
+        ref.release();
+      },
+    };
+    current = binding;
+    const lost = (error?: unknown): void => {
+      if (current !== binding) return;
+      // Code older than the server's contracts fails the same way on every retry.
+      if (isUpdateRequired(error)) {
+        client.reportError(error);
+        return;
+      }
+      release();
+      // Without a link, the reconnect binds the focused session again.
+      if (client.connected)
+        schedule(() => {
+          if (focused !== null && current === undefined) open(focused);
+        });
+    };
+    stops.push(
+      ref.onStatus((status) => {
+        if (status === 'live') live = true;
+        else if (status === 'gone') lost(ref.error);
+        else if (status === 'loading' && live) lost();
+      }),
+      // A session process can restart while the socket stays open; its new runtime is a new object.
+      ref.alive.subscribe((alive) => {
+        if (alive === false) lost();
+      }),
+      ref.state.subscribe((state) => {
+        if (state) transcript.publish(state);
+      }),
+    );
+    void (async () => {
+      try {
+        await ref.ready;
+        await transcript.initialize();
+        if (current !== binding) return;
+        onFrame(sessionId, { type: 'bridge_status', state: 'attached' }, false);
+        refreshSessionFacts(sessionId);
+      } catch (error) {
+        // A replacement process may not have published its registry record yet.
+        lost(error);
+      }
+    })();
+  };
+
+  const connect = async (): Promise<void> => {
+    if (stopped) return;
+    const started = performance.now();
+    try {
+      await client.connect();
+      recordBrowserPerformance({ name: 'web.browser.protocol_ready', duration_ms: performance.now() - started });
+      if (focused !== null && current === undefined) open(focused);
+    } catch {
+      if (focused !== null) releaseProtocolTranscript(focused);
+      schedule(() => void connect());
+    }
+  };
+
+  client.onConnectionStateChange((change) => {
+    if (stopped) return;
+    if (change.state === 'update_required') {
+      if (retry) clearTimeout(retry);
+      release();
+      recordBrowserPerformance({ name: 'web.browser.update_required' });
+      // One reload picks up the new bundle; unsent text is kept first, as a bundle update does.
+      if (claimMismatchReload()) {
+        saveComposerDrafts();
+        location.reload();
+      }
+    } else if (change.state === 'disconnected') schedule(() => void connect());
+  });
+  // A live hub proves this code matches the server, so a later update may reload again.
+  const stopHubWatch = onHubConnected(clearMismatchReload);
+
+  void connect();
+
+  return {
+    client,
+    focus(sessionId) {
+      if (sessionId === focused) return;
+      focused = sessionId;
+      if (sessionId === null) release();
+      else open(sessionId);
+    },
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      if (retry) clearTimeout(retry);
+      stopHubWatch();
+      release();
+      client.dispose();
+    },
+  };
+}
+{% endraw %}

@@ -1,0 +1,83 @@
+{
+  "name": "@agimon-ai/po-claude-bridge",
+  "version": "0.1.1-alpha.343",
+  "description": "Standalone Pi extension bridging Claude Code through the Claude Agent SDK.",
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Agimon Pty Ltd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/utils/po-claude-bridge"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt .",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "@agimon-ai/po-logsink": "workspace:*",
+    "@anthropic-ai/claude-agent-sdk": "0.3.347",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "cc-session-io": "0.4.1",
+    "change-case": "5.4.4",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.21.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@earendil-works/pi-tui": "1.10.0",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "tsdown": "0.23.10",
+    "typebox": "1.4.9",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "^1.0.0",
+    "@earendil-works/pi-coding-agent": "^1.0.0",
+    "@earendil-works/pi-tui": "^1.0.0",
+    "typebox": "^1.3.27",
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "omp": {
+    "extensions": [
+      "./dist/index.mjs"
+    ]
+  },
+  "pi": {
+    "extensions": [
+      "./dist/index.mjs"
+    ]
+  }
+}

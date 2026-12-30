@@ -1,0 +1,349 @@
+{
+  "name": "@agimon-ai/po-calendar",
+  "version": "0.0.1-alpha.322",
+  "description": "Durable scheduled events for Po",
+  "keywords": [
+    "ai",
+    "calendar",
+    "coding-agent",
+    "developer-tools",
+    "pi-coding-agent",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/automation/po-calendar"
+  },
+  "files": [
+    "store/icon.png",
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "workerd": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./calendarEvents": {
+      "types": "./dist/calendarEvents.d.mts",
+      "import": "./dist/calendarEvents.mjs",
+      "require": "./dist/calendarEvents.cjs"
+    },
+    "./edge": {
+      "types": "./dist/edge.d.mts",
+      "import": "./dist/edge.mjs",
+      "require": "./dist/edge.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "workerd": {
+        "types": "./dist/worker/extensions/server.d.ts",
+        "default": "./dist/worker/extensions/server.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/extensions/server.d.ts",
+        "default": "./dist/worker/extensions/server.mjs"
+      },
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./loopLaunchers": {
+      "types": "./dist/loopLaunchers.d.mts",
+      "import": "./dist/loopLaunchers.mjs",
+      "require": "./dist/loopLaunchers.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-mode": "workspace:*",
+    "@agimon-ai/po-profile": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-wake": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "croner": "11.1.0",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "hono": "4.13.26",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "calendar",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "calendar",
+          "slot": "dashboard-tiles",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "calendar",
+          "slot": "home-apps",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "calendar",
+          "slot": "page",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "calendar",
+          "slot": "rail",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "Calendar",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_calenda_003c7c56",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "calendar",
+          "contract": "b8effe0a90927b66611cfee77d9e0043a0c79aec5f27add219d87a0ac9439f18"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "666668862e0c47face20bbf11eb842426c8ba6cdcee4b927c62824bad5e2c166"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "9dc997e306d1e848f031e4f86fdd21cef910640e2b90bdfa04e437254c1d6caa"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "session": [
+          {
+            "name": "po/calendar-events",
+            "description": "Create, update and cancel the calling plugin's scheduled events at its session or workspace level."
+          },
+          {
+            "name": "po/loop-launchers",
+            "description": "Register recurring-loop launchers and Calendar actions, and start or stop their instances."
+          }
+        ],
+        "host": [
+          {
+            "name": "po/calendar-sources",
+            "description": "Read the calling plugin's calendar events and fire history across workspaces and sessions."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "session": [
+        "po/calendar-events",
+        "po/loop-launchers"
+      ],
+      "host": [
+        "po/calendar-sources"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/server-scope",
+        "po/db-status"
+      ],
+      "workspace": [
+        "po/server-scope",
+        "po/db-status",
+        "po/calendar-root"
+      ],
+      "session": [
+        "po/server-scope",
+        "po/db-status",
+        "po/calendar-root",
+        "po/headless-host"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "calendar",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "calendar",
+          "slot": "dashboard-tiles",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "calendar",
+          "slot": "home-apps",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "calendar",
+          "slot": "page",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "calendar",
+          "slot": "rail",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "Calendar",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  }
+}

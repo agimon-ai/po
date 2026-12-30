@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-user-feedback",
+  "prefix": "agimon_ai_po_user_fe_be967e40",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "80144037-ea47-0bfb-afe3-de01ba3b10f0",
+        "checksum": "1c822cf603c6347ba83be0979e17b45627075cc7b24ca1dda459d044301ab175",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "d327552a-b824-9895-6ce2-ce3fd24eba02",
+        "checksum": "e4ccfc39fa12212617d0e222d5ac62761b9f8b52bfb487e3bd80074bc930b7fb",
+        "extensions": []
+      }
+    ]
+  }
+}

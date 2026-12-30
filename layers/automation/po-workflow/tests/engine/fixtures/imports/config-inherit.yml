@@ -1,0 +1,8 @@
+imports:
+  - ./config-base.yml
+
+jobs:
+  build:
+    steps:
+      - name: Build
+        run: echo "build"

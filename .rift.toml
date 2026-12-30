@@ -1,0 +1,3 @@
+# po-git creates worktrees as Rift copy-on-write workspaces when this file exists.
+# Requires `npm install -g rift-snapshot` and `rift init` in this checkout.
+version = 1

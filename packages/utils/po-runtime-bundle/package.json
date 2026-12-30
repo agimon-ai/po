@@ -1,0 +1,57 @@
+{
+  "name": "@agimon-ai/po-runtime-bundle",
+  "version": "0.0.0-alpha.180",
+  "description": "Builds the self-contained Po server runtime staged by Po Desktop.",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/utils/po-runtime-bundle"
+  },
+  "bin": {
+    "po-runtime-bundle": "./scripts/bundle.mjs"
+  },
+  "files": [
+    "dist",
+    "scripts/*.mjs",
+    "!scripts/build.mjs",
+    "README.md",
+    "LICENSE",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./desktopTarget": "./scripts/desktopTarget.mjs",
+    "./catalog": "./scripts/catalog.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt .",
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@agimon-ai/po-cli": "workspace:*",
+    "@agimon-ai/po-runner": "workspace:*",
+    "@agimon-ai/po-web": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

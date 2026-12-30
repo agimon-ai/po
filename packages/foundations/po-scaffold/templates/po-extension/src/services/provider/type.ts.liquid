@@ -1,0 +1,8 @@
+export interface {{ providerName | pascalCase }}Snapshot {
+  readonly ready: boolean;
+}
+
+/** What the provider offers consumers: a plain object, so it needs no runtime to call. */
+export interface {{ providerName | pascalCase }}Provider {
+  snapshot(): {{ providerName | pascalCase }}Snapshot;
+}

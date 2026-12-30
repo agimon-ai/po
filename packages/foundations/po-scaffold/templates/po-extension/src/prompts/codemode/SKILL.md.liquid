@@ -1,0 +1,21 @@
+---
+name: codemode-how-to-{{ namespaceName | kebabCase }}
+description: '{{ skillDescription }}'
+---
+
+# Use {{ namespaceName | camelCase }} in code mode
+
+`{{ namespaceName | camelCase }}` is a code-mode namespace: {{ namespaceSummary }} Call `discover({ namespace: '{{ namespaceName | camelCase }}' })` for its exact types, then use it inside `exec`.
+
+```ts
+const result = await {{ namespaceName | camelCase }}.echo({ text: 'hello' });
+return result;
+```
+
+## When to use it
+
+- Replace with when an agent should reach for this namespace, and when it should not.
+
+## Mistakes to avoid
+
+- Replace with the ordering rules, refusals and pitfalls an agent could not infer from the types.

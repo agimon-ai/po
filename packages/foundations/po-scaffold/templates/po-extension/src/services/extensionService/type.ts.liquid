@@ -1,0 +1,14 @@
+export type {{ packageName | replace: "po-", "" | pascalCase }}NotificationLevel = 'info';
+
+export interface {{ packageName | replace: "po-", "" | pascalCase }}ExtensionResult {
+  message: string;
+  level: {{ packageName | replace: "po-", "" | pascalCase }}NotificationLevel;
+}
+
+export interface {{ packageName | replace: "po-", "" | pascalCase }}ExtensionService {
+  execute(): Promise<{{ packageName | replace: "po-", "" | pascalCase }}ExtensionResult>;
+}
+
+export interface {{ packageName | replace: "po-", "" | pascalCase }}ExtensionDependencies {
+  service: {{ packageName | replace: "po-", "" | pascalCase }}ExtensionService;
+}

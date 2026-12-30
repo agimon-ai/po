@@ -1,0 +1,153 @@
+{
+  "name": "@agimon-ai/po-registry",
+  "version": "0.0.1-alpha.82",
+  "description": "Host registry storage for Po",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "pi-coding-agent",
+    "po",
+    "registry",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-registry"
+  },
+  "files": [
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./extensions/migrations.postgres": {
+      "types": "./dist/extensions/migrations.postgres.d.mts",
+      "default": "./dist/extensions/migrations.postgres.mjs"
+    },
+    "./extensions/migrations.sqlite": {
+      "types": "./dist/extensions/migrations.sqlite.d.mts",
+      "default": "./dist/extensions/migrations.sqlite.mjs"
+    },
+    "./extensions/models.postgres": {
+      "types": "./dist/extensions/models.postgres.d.mts",
+      "default": "./dist/extensions/models.postgres.mjs"
+    },
+    "./extensions/models.sqlite": {
+      "types": "./dist/extensions/models.sqlite.d.mts",
+      "default": "./dist/extensions/models.sqlite.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_registr_195dae0f",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "registry",
+          "contract": "34aef584a02c0534fcb0700a2509d4ec61f31687f145dbadc57e168bb1b2993d"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "bb2cf18faae332dd635d047dfacf89acd7f414a3092de0edfaf6b3399dd1b7af"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "965463b77a2ca4484a9b16f3bccf8c33fd192a30be69bca577c6b68a56b3b7d1"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {}
+    }
+  }
+}

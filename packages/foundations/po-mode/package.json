@@ -1,0 +1,165 @@
+{
+  "name": "@agimon-ai/po-mode",
+  "version": "0.0.0-alpha.363",
+  "description": "Mode ownership, catalog, commands, and session lifecycle.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "mode",
+    "po"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-mode"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./catalog": {
+      "types": "./dist/catalog.d.mts",
+      "import": "./dist/catalog.mjs",
+      "require": "./dist/catalog.cjs"
+    },
+    "./command": {
+      "types": "./dist/command.d.mts",
+      "import": "./dist/command.mjs",
+      "require": "./dist/command.cjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./mode": {
+      "types": "./dist/mode.d.mts",
+      "import": "./dist/mode.mjs",
+      "require": "./dist/mode.cjs"
+    },
+    "./modeDefinition": {
+      "types": "./dist/modeDefinition.d.mts",
+      "import": "./dist/modeDefinition.mjs",
+      "require": "./dist/modeDefinition.cjs"
+    },
+    "./owner": {
+      "types": "./dist/owner.d.mts",
+      "import": "./dist/owner.mjs",
+      "require": "./dist/owner.cjs"
+    },
+    "./projection": {
+      "types": "./dist/projection.d.mts",
+      "import": "./dist/projection.mjs",
+      "require": "./dist/projection.cjs"
+    },
+    "./reloadHandoff": {
+      "types": "./dist/reloadHandoff.d.mts",
+      "import": "./dist/reloadHandoff.mjs",
+      "require": "./dist/reloadHandoff.cjs"
+    },
+    "./runtimeTransition": {
+      "types": "./dist/runtimeTransition.d.mts",
+      "import": "./dist/runtimeTransition.mjs",
+      "require": "./dist/runtimeTransition.cjs"
+    },
+    "./transition": {
+      "types": "./dist/transition.d.mts",
+      "import": "./dist/transition.mjs",
+      "require": "./dist/transition.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "session": [
+          {
+            "name": "po/mode-catalog",
+            "description": "The session mode catalog: register mode owners, list modes and invoke mode actions."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "session": [
+        "po/mode-catalog"
+      ]
+    },
+    "injects": {
+      "session": [
+        "po/headless-host",
+        "po/server-scope"
+      ]
+    }
+  }
+}

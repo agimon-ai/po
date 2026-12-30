@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-wake",
+  "prefix": "agimon_ai_po_wake_11ff0cda",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "f633c36f-05cf-a41f-cac8-56fb59663b15",
+        "checksum": "401c740d923246ab9d29b38162a9268cb233db40d4f15fdf1f4b47fd0a4d9915",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "b401eac7-716c-f900-2a9a-374cf1592e77",
+        "checksum": "26592cd4f85c27ded7fdc21806d4354c3d0127edc7ce4dec8323f4591b6f523f",
+        "extensions": []
+      }
+    ]
+  }
+}

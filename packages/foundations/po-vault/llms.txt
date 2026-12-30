@@ -1,0 +1,9 @@
+# @agimon-ai/po-vault
+
+The one place Po keeps secrets: encrypted entries in the shared Po database, bound as the host-scope `po/vault` service.
+
+## Resources
+
+- [Vault Help](./src/prompts/help-how-to-vault/SKILL.md): diagnose storage access and maintain plugin-owned credentials.
+
+- [Package README](./README.md): how secrets are stored, the key and its fallback file, revisions, the cross-process lock, and the memory vault for tests.

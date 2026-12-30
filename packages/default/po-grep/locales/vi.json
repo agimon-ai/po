@@ -1,0 +1,12 @@
+{
+  "grep.ui.failed": "thất bại",
+  "grep.ui.ignoreCase": "không phân biệt hoa thường",
+  "grep.ui.matches": "{count} kết quả khớp",
+  "grep.ui.mcpGlob": "Glob",
+  "grep.ui.mcpIgnorecase": "Không phân biệt hoa thường",
+  "grep.ui.mcpLimit": "Giới hạn",
+  "grep.ui.mcpPath": "Đường dẫn",
+  "grep.ui.mcpPattern": "Mẫu",
+  "grep.ui.mcpTitle": "Tìm trong nội dung tệp",
+  "grep.ui.running": "đang chạy"
+}

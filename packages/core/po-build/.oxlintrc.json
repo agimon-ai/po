@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../../configs/oxlint/node.json"],
+  "overrides": [
+    { "files": ["src/**"], "rules": { "import/no-nodejs-modules": "off" } },
+    {
+      "files": ["src/services/{renderClient,renderEntry,renderMcpWidgets}/**"],
+      "rules": { "import/no-nodejs-modules": "error" }
+    }
+  ]
+}

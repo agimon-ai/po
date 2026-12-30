@@ -1,0 +1,42 @@
+import type { PoHeadlessExecutionContext } from '@agimon-ai/po-core/headless';
+import { assertToolContract } from '@agimon-ai/po-core/testing';
+import { Value } from 'typebox/value';
+import { describe, expect, it } from 'vitest';
+
+import { {{ toolName | upperCase }}_MODEL_MAX_CHARS, {{ toolName | upperCase }}_TOOL_NAME } from '../../../src/constants/{{ toolName | camelCase }}Tool';
+import { create{{ toolName | pascalCase }}Tool } from '../../../src/services/{{ toolName | camelCase }}Tool';
+
+describe('the {{ toolName }} tool', () => {
+  it('accepts only its closed schema and answers with text and details', async () => {
+    const tool = create{{ toolName | pascalCase }}Tool();
+    expect(tool.name).toBe({{ toolName | upperCase }}_TOOL_NAME);
+    expect(Value.Check(tool.parameters, { text: 'hello' })).toBe(true);
+    expect(Value.Check(tool.parameters, { text: 'hello', extra: true })).toBe(false);
+    expect(Value.Check(tool.parameters, { text: '' })).toBe(false);
+
+    const result = await tool.execute(
+      'call-1',
+      { text: 'hello' },
+      undefined,
+      undefined,
+      {} as PoHeadlessExecutionContext,
+    );
+
+    expect(result).toEqual({
+      content: [{ type: 'text', text: 'hello' }],
+      details: { length: 5, truncated: false },
+    });
+  });
+
+  it('satisfies the shared tool output contract', async () => {
+    const lines = Array.from({ length: 400 }, (_, index) => `line-${index}: ${'x'.repeat(24)}`);
+    await assertToolContract(create{{ toolName | pascalCase }}Tool(), {
+      context: {} as PoHeadlessExecutionContext,
+      oversized: {
+        args: { text: lines.join('\n') },
+        modelBudgetChars: {{ toolName | upperCase }}_MODEL_MAX_CHARS,
+        fullMarker: 'line-200:',
+      },
+    });
+  });
+});

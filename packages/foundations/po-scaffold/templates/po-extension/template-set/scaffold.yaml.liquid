@@ -1,0 +1,24 @@
+label: {{ setLabel }}
+description: {{ setDescription }}
+{% if extendsSet != '' %}extends: {{ extendsSet }}
+{% endif %}boilerplate:
+  - name: {{ templateName | kebabCase }}
+    description: {{ setDescription }}
+    folder: '{% raw %}{{ title | kebabCase }}{% endraw %}'
+    patterns:
+      - '*/README.md'
+    variables_schema:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Title for the generated document
+          minLength: 1
+          example: Example Title
+      required:
+        - title
+      additionalProperties: false
+    includes:
+      - README.md
+    instruction: Replace the starter template with your project files and run the template contract test.
+features: []

@@ -1,0 +1,10 @@
+plugins:
+  - core
+  - po-core
+  - po-extension
+extends:
+  - core/recommended
+  - po-core/recommended
+rules:
+  # The Cloudflare Worker (packages/cli/po-cloudflare) bundles this package.
+  po-edge-portable: error

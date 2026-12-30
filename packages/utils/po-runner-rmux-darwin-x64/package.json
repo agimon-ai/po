@@ -1,0 +1,46 @@
+{
+  "name": "@agimon-ai/po-runner-rmux-darwin-x64",
+  "version": "0.0.0-alpha.363",
+  "description": "Prebuilt RMUX runtime for Po Runner on macOS x64.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "darwin",
+    "developer-tools",
+    "macos",
+    "native-runtime",
+    "pi-package",
+    "po",
+    "po-runner",
+    "rmux",
+    "x64"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT OR Apache-2.0",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/utils/po-runner-rmux-darwin-x64"
+  },
+  "files": [
+    "vendor",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

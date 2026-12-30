@@ -1,0 +1,18 @@
+{
+  "builtin.ui.byteLimit": "大小上限为 {size}",
+  "builtin.ui.charactersLabel": "字符数",
+  "builtin.ui.charCount": "{count} 个字符",
+  "builtin.ui.entryCount": "{count} 个条目",
+  "builtin.ui.entryLimit": "条目上限为 {count}",
+  "builtin.ui.findFilesLabel": "查找文件",
+  "builtin.ui.limitLabel": "上限",
+  "builtin.ui.listDirectoryLabel": "列出目录",
+  "builtin.ui.moreLines": "另有 {count} 行",
+  "builtin.ui.pathLabel": "路径",
+  "builtin.ui.patternLabel": "模式",
+  "builtin.ui.resultCount": "{count} 个结果",
+  "builtin.ui.resultLimit": "结果上限为 {count}",
+  "builtin.ui.running": "正在运行",
+  "builtin.ui.truncated": "[已截断：{limits}]",
+  "builtin.ui.writeFileLabel": "写入文件"
+}

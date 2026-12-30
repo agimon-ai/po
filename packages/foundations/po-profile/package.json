@@ -1,0 +1,378 @@
+{
+  "name": "@agimon-ai/po-profile",
+  "version": "0.0.0-alpha.363",
+  "description": "Persona and environment profile switching for Po sessions.",
+  "keywords": [
+    "agent-persona",
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "pi-coding-agent",
+    "pi-extension",
+    "pi-package",
+    "po",
+    "profile-switching",
+    "system-prompt"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-profile"
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "README.md",
+    "src/prompts",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./extensions/migrations.postgres": {
+      "types": "./dist/extensions/migrations.postgres.d.mts",
+      "default": "./dist/extensions/migrations.postgres.mjs"
+    },
+    "./extensions/migrations.sqlite": {
+      "types": "./dist/extensions/migrations.sqlite.d.mts",
+      "default": "./dist/extensions/migrations.sqlite.mjs"
+    },
+    "./extensions/models.postgres": {
+      "types": "./dist/extensions/models.postgres.d.mts",
+      "default": "./dist/extensions/models.postgres.mjs"
+    },
+    "./extensions/models.sqlite": {
+      "types": "./dist/extensions/models.sqlite.d.mts",
+      "default": "./dist/extensions/models.sqlite.mjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown && pnpm build:mcp",
+    "build:mcp": "tsdown --config tsdown.mcp.config.ts",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-mode": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@agimon-ai/po-core": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poMcp": {
+    "entry": "./generated/mcp.ts",
+    "dist": "./dist/extensions/mcp.mjs",
+    "scopes": [
+      "session"
+    ]
+  },
+  "poNative": {
+    "pluginId": "profile",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "agents",
+          "slot": "dashboard-tiles",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "profiles",
+          "slot": "page",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "profiles",
+          "slot": "dashboard-tiles",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "Profiles",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_profile_740286d5",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "profile",
+          "contract": "6d3bfa5c331b0a20e559e76e033d96523c717704bebe55fb615fd7296a26ced8"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "61f7c63707180f3bb92e373cd6242905bb71e0a0ee4d00d6ce14ba0f3abf3abc"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "3ba42a64156887bfd201a6e2b1490850ccd35fdcf472aa8023d6ac7c7a937f83"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "host": [
+          {
+            "name": "po/profile-activity",
+            "description": "Reports which profiles are active in sessions and check-ins on this host."
+          },
+          {
+            "name": "po/profile-enrichment-hooks/host",
+            "description": "Optional profile enrichment hooks contributed at host scope."
+          },
+          {
+            "name": "po/profile-launch-grants",
+            "description": "Issue and verify short-lived opaque grants authorizing package callers and workflow admissions to launch a foreign profile."
+          },
+          {
+            "name": "po/profile-provider-checks",
+            "description": "Host-scoped registry of profile integration provider readiness checkers."
+          },
+          {
+            "name": "po/profile-secrets",
+            "description": "Resolves profile env secrets for workflow run steps through registered providers."
+          },
+          {
+            "name": "po/profile-sources",
+            "description": "Profiles plugins hold in memory, merged into the session profile catalog."
+          }
+        ],
+        "workspace": [
+          {
+            "name": "po/profile-enrichment-hooks/workspace",
+            "description": "Optional profile enrichment hooks contributed at workspace scope."
+          },
+          {
+            "name": "po/profile-engine",
+            "description": "Parse profile bindings and compare workflow identities."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/profile-enrichment-hooks/session",
+            "description": "Optional profile enrichment hooks contributed at session scope."
+          },
+          {
+            "name": "po/profile-runtime",
+            "description": "The session profile runtime: active profile settings, integration bindings and secret resolution."
+          },
+          {
+            "name": "po/workflow-profile-admission",
+            "description": "Check admitted session evidence, such as a workflow identity, before any model request."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "host": [
+        "po/profile-activity",
+        "po/profile-enrichment-hooks/host",
+        "po/profile-launch-grants",
+        "po/profile-provider-checks",
+        "po/profile-secrets",
+        "po/profile-sources"
+      ],
+      "workspace": [
+        "po/profile-enrichment-hooks/workspace",
+        "po/profile-engine"
+      ],
+      "session": [
+        "po/profile-enrichment-hooks/session",
+        "po/profile-runtime",
+        "po/workflow-profile-admission"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/server-host",
+        "po/server-scope",
+        "po/fs"
+      ],
+      "workspace": [
+        "po/server-host",
+        "po/server-scope",
+        "po/fs"
+      ],
+      "session": [
+        "po/server-host",
+        "po/server-scope",
+        "po/fs",
+        "po/profile-engine",
+        "po/headless-host"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "profile",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "agents",
+          "slot": "dashboard-tiles",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "profiles",
+          "slot": "page",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "profiles",
+          "slot": "dashboard-tiles",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "Profiles",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ]
+  }
+}

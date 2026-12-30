@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-calendar",
+  "prefix": "agimon_ai_po_calenda_003c7c56",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "68d85407-84a3-39ab-6a60-95b126dea069",
+        "checksum": "666668862e0c47face20bbf11eb842426c8ba6cdcee4b927c62824bad5e2c166",
+        "extensions": [
+          "INSERT INTO agimon_ai_po_calenda_003c7c56_queue_sequence (id,value) VALUES (1,0)",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_outbox_retry ON agimon_ai_po_calenda_003c7c56_outbox(eligible_retry_at,occurrence_id) WHERE eligible_retry_at IS NOT NULL",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_outbox_event ON agimon_ai_po_calenda_003c7c56_outbox(json_extract(data,'$.request.record.recordId'))",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_active_due ON agimon_ai_po_calenda_003c7c56_events(CAST(json_extract(data,'$.nextDueAt') AS BIGINT),id) WHERE json_extract(data,'$.status')='active'",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_owner ON agimon_ai_po_calenda_003c7c56_events(json_extract(data,'$.owner.sessionId'))",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_source ON agimon_ai_po_calenda_003c7c56_events(json_extract(data,'$.source.packageName'),json_extract(data,'$.source.externalId'))",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_global ON agimon_ai_po_calenda_003c7c56_events(id) WHERE json_extract(data,'$.owner.level')='global' AND json_extract(data,'$.owner.principal') IS NULL",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_occ_local ON agimon_ai_po_calenda_003c7c56_occurrences(json_extract(data,'$.state'),event_id) WHERE json_extract(data,'$.centralJob') IS NULL",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_occ_live ON agimon_ai_po_calenda_003c7c56_occurrences(event_id,json_extract(data,'$.state')) WHERE json_extract(data,'$.state') IN ('queued','running')",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_occ_central_lane_seq ON agimon_ai_po_calenda_003c7c56_occurrences(json_extract(data,'$.centralJob.lane.setupDigest'),json_extract(data,'$.centralJob.lane.securityScope'),json_extract(data,'$.centralJob.lane.targetHostId'),json_extract(data,'$.centralJob.sequence')) WHERE json_extract(data,'$.centralJob.phase')='pending'",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_deadline ON agimon_ai_po_calenda_003c7c56_actionable_deadlines(deadline_ms,occurrence_id)",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_event_lane_lookup ON agimon_ai_po_calenda_003c7c56_event_lanes(setup,host,session_id,event_id)",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_pending_event ON agimon_ai_po_calenda_003c7c56_pending_jobs(event_id,sequence)",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_pending_internal_shared ON agimon_ai_po_calenda_003c7c56_pending_jobs(lane,workspace,local_pinned_session_id,sequence) WHERE local_unclaimable=0 AND local_wake_eligible=1 AND principal=''",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_pending_internal_private ON agimon_ai_po_calenda_003c7c56_pending_jobs(lane,workspace,principal,local_pinned_session_id,sequence) WHERE local_unclaimable=0 AND local_wake_eligible=1 AND principal<>''",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_pending_external_shared ON agimon_ai_po_calenda_003c7c56_pending_jobs(lane,workspace,sequence) WHERE external_eligible=1 AND principal=''",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_pending_external_private ON agimon_ai_po_calenda_003c7c56_pending_jobs(lane,workspace,principal,sequence) WHERE external_eligible=1 AND principal<>''",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_wake_due ON agimon_ai_po_calenda_003c7c56_pending_wakes(wake_due_at,occurrence_id)",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_worker_session ON agimon_ai_po_calenda_003c7c56_lane_worker_scopes(session_id)",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_worker_scope_0 ON agimon_ai_po_calenda_003c7c56_lane_worker_scopes(setup,host,security_scope,next_retry_at_ms,session_id)",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_worker_scope_1 ON agimon_ai_po_calenda_003c7c56_lane_worker_scopes(setup,host,security_scope,workspace,next_retry_at_ms,session_id)",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_worker_scope_2 ON agimon_ai_po_calenda_003c7c56_lane_worker_scopes(setup,host,security_scope,principal,next_retry_at_ms,session_id)",
+          "CREATE INDEX agimon_ai_po_calenda_003c7c56_worker_scope_3 ON agimon_ai_po_calenda_003c7c56_lane_worker_scopes(setup,host,security_scope,workspace,principal,next_retry_at_ms,session_id)",
+          "CREATE INDEX IF NOT EXISTS agimon_ai_po_calenda_003c7c56_worker_inbox_actionable ON agimon_ai_po_calenda_003c7c56_worker_inbox(phase,id) WHERE phase NOT IN ('acked','rejected')"
+        ]
+      }
+    ],
+    "postgres": [
+      {
+        "id": "e239355b-0b0f-490a-45da-54a76e530fe5",
+        "checksum": "9dc997e306d1e848f031e4f86fdd21cef910640e2b90bdfa04e437254c1d6caa",
+        "extensions": [
+          "INSERT INTO agimon_ai_po_calenda_003c7c56_queue_sequence (id,value) VALUES (1,0)"
+        ]
+      }
+    ]
+  }
+}

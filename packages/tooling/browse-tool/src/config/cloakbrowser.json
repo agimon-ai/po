@@ -1,0 +1,5 @@
+{
+  "dockerImage": "browse-tool/cloakbrowser:latest",
+  "dockerBrowserBinary": "/usr/local/bin/cloakbrowser",
+  "dockerPlatform": "linux/amd64"
+}

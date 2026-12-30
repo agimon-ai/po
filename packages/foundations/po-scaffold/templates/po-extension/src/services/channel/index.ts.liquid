@@ -1,0 +1,20 @@
+import type { PoHubChannel } from '@agimon-ai/po-core/hubChannel';
+
+import type { {{ topic | pascalCase }}Payload } from './type';
+
+/**
+ * Sends each session's {{ topic }} to the cockpit. A subscriber gets
+ * `payloadFor` when it joins; push later changes with `host.publish(sessionId,
+ * payload)` from `start`. The frame type comes from the routed filename.
+ */
+export function create{{ topic | pascalCase }}Channel(
+  read: (sessionId: string) => {{ topic | pascalCase }}Payload = () => ({ items: [] }),
+): Omit<PoHubChannel, 'frameType'> {
+  return {
+    lifecycle: 'session',
+    start: () => ({
+      payloadFor: (scope) => read(scope.sessionId),
+      close: () => undefined,
+    }),
+  };
+}

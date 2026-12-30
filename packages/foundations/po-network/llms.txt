@@ -1,0 +1,7 @@
+# @agimon-ai/po-session
+
+Fixed Po session coordination foundation: authorized peer operations, coordinator starts, shared policy, and durable delivery.
+
+- [Code mode Session guide](src/prompts/codemode-how-to-session/SKILL.md): Use the sessions namespace for related sessions, coordinator starts, and closing finished children.
+- [Code mode Network guide](src/prompts/codemode-how-to-network/SKILL.md): Use the network namespace to message sessions on this host and linked hosts.
+

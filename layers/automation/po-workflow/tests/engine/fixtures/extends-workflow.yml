@@ -1,0 +1,72 @@
+name: Extends Test
+
+env:
+  BASE_VAR: base-value
+
+jobs:
+  .setup:
+    runs-on: ubuntu-latest
+    env:
+      SHARED_ENV: from-template
+    system-prompt: |
+      You are a setup agent.
+    preJob:
+      steps:
+        - name: Template pre-job step
+          run: echo "template pre"
+    postJob:
+      steps:
+        - name: Template post-job step
+          run: echo "template post"
+    steps:
+      - name: Setup step
+        run: echo "setup"
+
+  .prebuild:
+    steps:
+      - name: Prebuild step
+        timeout-minutes: 15
+        continue-on-error: true
+        run: echo "prebuild"
+
+  build:
+    extends: .setup
+    needs: []
+    description: Build the project
+    system-prompt: |
+      Build all the things.
+    env:
+      BUILD_FLAG: "true"
+    preJob:
+      steps:
+        - name: Build pre-job step
+          run: echo "build pre"
+    postJob:
+      steps:
+        - name: Build post-job step
+          run: echo "build post"
+    steps:
+      - name: Build step
+        run: echo "build"
+
+  test:
+    extends: .prebuild
+    needs: build
+    description: Run tests
+    steps:
+      - name: Test step
+        run: echo "test"
+
+  multi:
+    extends: [.setup, .prebuild]
+    needs: build
+    description: Multiple extends
+    steps:
+      - name: Multi step
+        run: echo "multi"
+
+  standalone:
+    description: No extends
+    steps:
+      - name: Solo step
+        run: echo "solo"

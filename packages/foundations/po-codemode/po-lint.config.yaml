@@ -1,0 +1,29 @@
+# The layer graph, design patterns, and native entry overrides come from the
+# po-extension plugin preset. Declare only what is specific to this package.
+plugins:
+  - core
+  - po-extension
+  - po-web
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  no-raw-theme-color: error
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  public-export-boundary: error
+  no-internal-public-import: error
+  po-layer-boundary: error
+
+overrides:
+  # Story files are read by the style-system renderer, which resolves the
+  # default export by looking for a bare `const meta`. Naming the export at the
+  # point of definition breaks the render, so the export-shape rules are off
+  # here. Every other rule, theming included, still applies to stories.
+  - files:
+      - src/extensions/**/*.stories.tsx
+    rules:
+      no-default-export: off
+      direct-export-only: off

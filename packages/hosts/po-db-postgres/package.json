@@ -1,0 +1,91 @@
+{
+  "name": "@agimon-ai/po-db-postgres",
+  "version": "0.0.0-alpha.363",
+  "description": "Optional Postgres database adapter for Po: one shared pg pool behind the po/db-adapter contract.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "database",
+    "developer-tools",
+    "effect",
+    "po",
+    "postgres",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/hosts/po-db-postgres"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.mts",
+      "import": "./dist/schema.mjs",
+      "default": "./dist/schema.mjs"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "import": "./dist/testing.mjs",
+      "default": "./dist/testing.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@electric-sql/pglite": "0.6.3",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@electric-sql/pglite": "0.6.3"
+  },
+  "peerDependenciesMeta": {
+    "@electric-sql/pglite": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

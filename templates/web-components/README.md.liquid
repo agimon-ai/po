@@ -1,0 +1,37 @@
+# @agimon-ai/{{ packageName }}
+
+Shared React primitives and theme tokens for a Po browser interface. Components use Radix/shadcn foundations and token-based Tailwind utilities; the library does not start a host, select a template, or register a runtime extension.
+
+## Use in a host
+
+```css
+@import 'tailwindcss';
+@import '@agimon-ai/{{ packageName }}/styles.css';
+```
+
+```tsx
+import { Button, Dialog, DialogContent, StatusBadge } from '@agimon-ai/{{ packageName }}';
+import { applyTheme, builtinTheme, readThemePreference } from '@agimon-ai/{{ packageName }}/theme';
+
+applyTheme(builtinTheme(readThemePreference(localStorage) ?? 'po-one-light')!, document.documentElement);
+```
+
+Use the published component exports instead of importing Radix or class-variance-authority directly from plugin code. In this workspace, Po-to-Po dependencies use `workspace:*`.
+
+## Tokens and tones
+
+Themes provide a complete palette. Start from a shipped JSON file under `themes/`, keep every required token, and validate with `parseThemeConfig` before applying it. Invalid input returns `null`; `applyTheme` writes CSS variables on the supplied root. `themeFromPiTheme` is an adapter for compatible third-party Pi theme data, not a requirement to use terminal styling.
+
+Tokens map to `--po-<token>`, Tailwind `po-<token>` utilities, and shadcn semantic aliases. Chip, status, and line tones describe different things; reuse the typed tone maps rather than creating another state-to-color table.
+
+Tool timeline renderers compose `MessageItem`, its header/body/status parts, and `MessageLines`. Use those shared parts for consistent expansion and status behavior.
+
+## Ownership and development
+
+Frontend extension code belongs beside its routed declaration under `src/extensions/**/(frontend)`. This library's components stay props-driven, with no application state; public `src/exports` modules only forward symbols from their owners.
+
+Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` in the generated package.
+
+## License
+
+Functional Source License 1.1, MIT Future License (FSL-1.1-MIT): free for any purpose except a Competing Use; each version converts to MIT two years after release. See [LICENSE](LICENSE).

@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-wake",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/foundations/po-wake/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

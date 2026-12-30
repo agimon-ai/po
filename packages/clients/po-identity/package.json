@@ -1,0 +1,92 @@
+{
+  "name": "@agimon-ai/po-identity",
+  "version": "0.0.2-alpha.310",
+  "description": "Po account client: sign-in, device trust and Team for the phone, Desktop and web",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "identity",
+    "pi-package",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/clients/po-identity"
+  },
+  "files": [
+    "store/icon.png",
+    "dist",
+    "README.md",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json",
+    "./extensions/native": {
+      "types": "./dist/extensions/native.d.mts",
+      "default": "./dist/extensions/native.mjs"
+    },
+    "./account": {
+      "types": "./dist/account.d.mts",
+      "import": "./dist/account.mjs",
+      "require": "./dist/account.cjs"
+    },
+    "./desktopAccount": {
+      "types": "./dist/desktopAccount.d.mts",
+      "import": "./dist/desktopAccount.mjs",
+      "require": "./dist/desktopAccount.cjs"
+    },
+    "./phone": {
+      "types": "./dist/phone.d.mts",
+      "import": "./dist/phone.mjs",
+      "require": "./dist/phone.cjs"
+    },
+    "./team": {
+      "types": "./dist/team.d.mts",
+      "import": "./dist/team.mjs",
+      "require": "./dist/team.cjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@better-auth/expo": "1.7.30",
+    "@tanstack/store": "0.11.3",
+    "better-auth": "1.7.30",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  }
+}

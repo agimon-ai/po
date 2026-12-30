@@ -1,0 +1,7 @@
+import { defineServerTool } from '@agimon-ai/po-core/pluginAbi';
+import { Effect } from 'effect';
+
+import { create{{ toolName | pascalCase }}Tool } from '../../../../../services/{{ toolName | camelCase }}Tool';
+
+/** The filename is the tool name, `{{ toolName }}`. The work lives in the service, so a code-mode namespace can share it. */
+export default defineServerTool(Effect.sync(() => create{{ toolName | pascalCase }}Tool()));

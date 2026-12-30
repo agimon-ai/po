@@ -1,0 +1,53 @@
+import { createNodePlatform } from '@agimon-ai/po-host-node';
+import { PoServerScope, type PoServerHostService } from '@agimon-ai/po-core/serverPlugin';
+import { describe, expect, it, vi } from 'vitest';
+import { serverPlugin } from '../../../generated/server';
+
+async function fixture(level: PoServerHostService['scope']) {
+  const dispose = vi.fn();
+  // The plugin lifecycle and the scope's host wrapper both dispose a registration.
+  const registerApi = vi.fn(() => {
+    let live = true;
+    return {
+      mounted: true,
+      dispose: () => {
+        if (!live) return;
+        live = false;
+        dispose();
+      },
+    };
+  });
+  const host: PoServerHostService = {
+    scope: level,
+    context: { scope: level, cwd: '/repo' } as PoServerHostService['context'],
+    registerApi,
+    // Channel and method features register at the same scope.
+    registerChannel: vi.fn(() => ({ mounted: true, dispose: vi.fn() })),
+    registerMethod: vi.fn(() => ({ mounted: true, dispose: vi.fn() })),
+    mounted: () => [],
+    mountedChannels: () => [],
+  };
+  const scope = await PoServerScope.open(level);
+  await scope.serve({ host, platform: createNodePlatform() });
+  return { scope, registerApi, dispose };
+}
+
+describe('server plugin', () => {
+  it('registers and removes its API through the shared lifecycle', async () => {
+    const test = await fixture('{{ scope }}');
+    expect(await test.scope.install([serverPlugin])).toEqual([serverPlugin.name]);
+    expect(test.registerApi).toHaveBeenCalledOnce();
+    await test.scope.dispose();
+    await test.scope.dispose();
+    expect(test.dispose).toHaveBeenCalledOnce();
+  });
+{%- if scope != 'host' %}
+  // Contributions cascade to inner levels, so only an outer level is undeclared.
+  it('does not register on an undeclared scope', async () => {
+    const test = await fixture('host');
+    await test.scope.install([serverPlugin]);
+    expect(test.registerApi).not.toHaveBeenCalled();
+    await test.scope.dispose();
+  });
+{%- endif %}
+});

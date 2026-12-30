@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../../configs/oxlint/node.json"],
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": { "max-lines": ["error", { "max": 500, "skipBlankLines": false, "skipComments": false }] }
+    }
+  ]
+}

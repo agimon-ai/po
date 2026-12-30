@@ -1,0 +1,51 @@
+# Dependabot keeps the workspace lockfile and the pinned action SHAs current.
+#
+# Updates are grouped so a routine week is a couple of pull requests rather than
+# forty. Each one still has to pass the full `quality` job before it can merge.
+version: 2
+
+updates:
+  # The pnpm workspace resolves every package from the root lockfile, so a
+  # single root entry covers all of `packages/`, `layers/`, and `plugins/`.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      production-minor-and-patch:
+        dependency-type: production
+        update-types: [minor, patch]
+      development-minor-and-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Node itself is pinned by the workflows, not by Dependabot.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # React Native 0.x minors break native modules (0.88 dropped RCTRootContentView.h,
+      # which gesture-handler still imports). Bump it by hand with its native set.
+      - dependency-name: "react-native"
+        update-types: [version-update:semver-minor, version-update:semver-major]
+      # Earendil releases its family at one version and Po pins it in many places. A grouped bump would move half of them. The weekly
+      # earendil-latest workflow reports releases; bump with scripts/earendil-deps.mjs --set.
+      - dependency-name: "@earendil-works/*"
+    commit-message:
+      prefix: "chore(root)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci(root)"

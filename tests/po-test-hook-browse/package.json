@@ -1,0 +1,56 @@
+{
+  "name": "@agimon-ai/po-test-hook-browse",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Live smoke test for a routed hook that declares the session browser.",
+  "license": "FSL-1.1-MIT",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check"
+  },
+  "dependencies": {
+    "@agimon-ai/po-browse": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "session"
+    ],
+    "brain": {
+      "version": 1,
+      "provides": {}
+    },
+    "injects": {
+      "session": [
+        "po/browse",
+        "po/lint-review"
+      ]
+    }
+  }
+}

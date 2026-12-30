@@ -1,0 +1,27 @@
+/**
+ * GetServicesTool Tests
+ *
+ * TESTING PATTERNS:
+ * - Test tool metadata (name, description, schema)
+ * - Test successful execution with valid inputs
+ * - Test error handling with invalid inputs
+ * - Mock services when testing tools
+ *
+ * CODING STANDARDS:
+ * - Use descriptive test names (should...)
+ * - Test input validation
+ * - Verify ToolResult structure
+ * - Check both success and error paths
+ * - Mock external dependencies and services
+ */
+
+import { describe, expect, it } from 'vitest';
+
+import { GetServicesTool } from '../../src/tools/GetServicesTool';
+
+describe('GetServicesTool', () => {
+  it('should be a class that can be imported', () => {
+    expect(GetServicesTool).toBeDefined();
+    expect(typeof GetServicesTool).toBe('function');
+  });
+});

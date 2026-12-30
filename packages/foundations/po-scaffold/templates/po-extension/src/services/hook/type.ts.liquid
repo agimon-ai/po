@@ -1,0 +1,4 @@
+/** The facts the `{{ eventName }}` handler needs, copied out of the host context so the service stays host-neutral. */
+export interface {{ eventName | pascalCase }}Input {
+  readonly sessionId: string;
+}

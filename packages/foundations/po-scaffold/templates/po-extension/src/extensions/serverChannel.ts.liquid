@@ -1,0 +1,7 @@
+import { defineChannel } from '@agimon-ai/po-core/pluginAbi';
+import { Effect } from 'effect';
+
+import { create{{ topic | pascalCase }}Channel } from '../../../../../services/{{ topic | camelCase }}Channel';
+
+/** The filename is the frame type, `{{ channelName }}`; the web channel file of the same name receives it. Built once per mount. */
+export default defineChannel(Effect.sync(() => create{{ topic | pascalCase }}Channel()));

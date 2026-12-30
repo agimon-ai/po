@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": []
+  },
+  "include": ["src/**/(frontend)/**/*", "generated/web.ts", "generated/client.ts"],
+  "exclude": ["**/*.native.*"]
+}

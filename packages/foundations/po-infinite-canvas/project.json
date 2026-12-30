@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-infinite-canvas",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/foundations/po-infinite-canvas/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

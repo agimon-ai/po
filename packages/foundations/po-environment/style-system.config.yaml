@@ -1,0 +1,6 @@
+themePath: node_modules/@agimon-ai/po-web-components/styles/theme.css
+cssFiles:
+  - styles/preview.css
+viewport:
+  width: 1280
+  height: 800

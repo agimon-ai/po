@@ -1,0 +1,352 @@
+{
+  "1 agent_start": {
+    "entries": [],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "2 message_start": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "",
+        "thinking": "",
+        "streaming": true
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "3 message_update": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "",
+        "thinking": "plan",
+        "streaming": true
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "4 message_update": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hel",
+        "thinking": "plan",
+        "streaming": true
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "5 message_update": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hello",
+        "thinking": "plan",
+        "streaming": true
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "6 message_end": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hello",
+        "thinking": "plan",
+        "streaming": false
+      },
+      {
+        "kind": "tool",
+        "toolCallId": "call-1",
+        "name": "bash",
+        "args": {
+          "command": "ls"
+        },
+        "argSummary": "ls",
+        "result": null,
+        "output": "",
+        "isError": false,
+        "running": true,
+        "seq": 0
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "7 tool_execution_start": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hello",
+        "thinking": "plan",
+        "streaming": false
+      },
+      {
+        "kind": "tool",
+        "toolCallId": "call-1",
+        "name": "bash",
+        "args": {
+          "command": "ls"
+        },
+        "argSummary": "ls",
+        "result": null,
+        "output": "",
+        "isError": false,
+        "running": true,
+        "seq": 0
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "8 tool_execution_update": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hello",
+        "thinking": "plan",
+        "streaming": false
+      },
+      {
+        "kind": "tool",
+        "toolCallId": "call-1",
+        "name": "bash",
+        "args": {
+          "command": "ls"
+        },
+        "argSummary": "ls",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "a"
+            }
+          ]
+        },
+        "output": "a",
+        "isError": false,
+        "running": true,
+        "seq": 0
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "9 tool_execution_update": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hello",
+        "thinking": "plan",
+        "streaming": false
+      },
+      {
+        "kind": "tool",
+        "toolCallId": "call-1",
+        "name": "bash",
+        "args": {
+          "command": "ls"
+        },
+        "argSummary": "ls",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "a\nb"
+            }
+          ],
+          "details": {
+            "lines": 2
+          }
+        },
+        "output": "a\nb",
+        "isError": false,
+        "running": true,
+        "seq": 0
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "10 tool_execution_end": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hello",
+        "thinking": "plan",
+        "streaming": false
+      },
+      {
+        "kind": "tool",
+        "toolCallId": "call-1",
+        "name": "bash",
+        "args": {
+          "command": "ls"
+        },
+        "argSummary": "ls",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "a\nb"
+            }
+          ]
+        },
+        "output": "a\nb",
+        "isError": false,
+        "running": false,
+        "seq": 0
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "11 message_end": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hello",
+        "thinking": "plan",
+        "streaming": false
+      },
+      {
+        "kind": "tool",
+        "toolCallId": "call-1",
+        "name": "bash",
+        "args": {
+          "command": "ls"
+        },
+        "argSummary": "ls",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "a\nb"
+            }
+          ]
+        },
+        "output": "a\nb",
+        "isError": false,
+        "running": false,
+        "seq": 0
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "12 agent_settled": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hello",
+        "thinking": "plan",
+        "streaming": false
+      },
+      {
+        "kind": "tool",
+        "toolCallId": "call-1",
+        "name": "bash",
+        "args": {
+          "command": "ls"
+        },
+        "argSummary": "ls",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "a\nb"
+            }
+          ]
+        },
+        "output": "a\nb",
+        "isError": false,
+        "running": false,
+        "seq": 0
+      },
+      {
+        "kind": "settled",
+        "tools": 0
+      }
+    ],
+    "activeTools": [],
+    "streaming": false,
+    "settled": true,
+    "liveCost": 0
+  },
+  "attach while streaming text": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hel",
+        "thinking": "plan",
+        "streaming": true
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  },
+  "attach while a tool runs": {
+    "entries": [
+      {
+        "kind": "assistant",
+        "text": "Hello",
+        "thinking": "plan",
+        "streaming": false
+      },
+      {
+        "kind": "tool",
+        "toolCallId": "call-1",
+        "name": "bash",
+        "args": {
+          "command": "ls"
+        },
+        "argSummary": "ls",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "a\nb"
+            }
+          ]
+        },
+        "output": "a\nb",
+        "isError": false,
+        "running": true,
+        "seq": 0
+      }
+    ],
+    "activeTools": [],
+    "streaming": true,
+    "settled": false,
+    "liveCost": 0
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "po-private-relay-acceptance",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "no_nodejs_global_timers"],
+  // The relay refuses anything but HTTPS. Local workerd otherwise presents requests with an HTTP origin.
+  "dev": { "upstream_protocol": "https", "host": "cloud.test" },
+  "vars": {
+    "PO_IDENTITY_ISSUER": "https://cloud.test",
+    // Short windows so a test can watch an alarm fire; the shared fixture overrides them with production values.
+    "RELAY_PENDING_MS": "1500",
+    "RELAY_REVALIDATE_MS": "1000",
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "PO_NETWORKS", "class_name": "RelayObject" },
+      { "name": "PO_AUTH", "class_name": "AuthObject" },
+    ],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RelayObject", "AuthObject"] }],
+}

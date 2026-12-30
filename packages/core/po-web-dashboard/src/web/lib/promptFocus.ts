@@ -1,0 +1,37 @@
+/**
+ * Where the keyboard belongs when no overlay holds it.
+ *
+ * Overlays opened by a shortcut have no trigger element, so the browser has
+ * nothing to restore focus to when they close and the caret lands on the
+ * body: the next keystroke goes nowhere. The composer registers its input
+ * here and every overlay hands focus back to it, which is what makes
+ * "ctrl+k, escape, keep typing" work. A module-level ref rather than a store
+ * because nothing renders from it.
+ */
+let promptInput: HTMLTextAreaElement | null = null;
+
+let promptSessionId: string | null = null;
+
+export function focusDraft(sessionId: string): boolean {
+  const input = promptInput;
+  if (!input || promptSessionId !== sessionId || input.disabled || input.closest('[inert], [aria-hidden="true"]'))
+    return false;
+  focusPrompt(input.value.length);
+  return input.ownerDocument.activeElement === input;
+}
+
+/** The composer claims the keyboard on mount; the returned disposer releases it. */
+export function registerPromptInput(element: HTMLTextAreaElement | null, sessionId: string | null = null): () => void {
+  promptInput = element;
+  promptSessionId = sessionId;
+  return () => {
+    if (promptInput === element) promptInput = null;
+  };
+}
+
+/** Returns the caret to the composer, if there is one and it can take it. */
+export function focusPrompt(caret?: number): void {
+  if (promptInput === null || promptInput.disabled) return;
+  promptInput.focus();
+  if (caret !== undefined) promptInput.setSelectionRange(caret, caret);
+}

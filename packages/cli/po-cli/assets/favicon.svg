@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Po, a calm and capable koala">
+  <defs>
+    <clipPath id="fav-l-eye"><path d="M170 278 C184 272, 204 272, 220 276 L222 308 L168 308 Z"/></clipPath>
+    <clipPath id="fav-r-eye"><path d="M342 278 C328 272, 308 272, 292 276 L290 308 L344 308 Z"/></clipPath>
+  </defs>
+  <!-- Bush green rounded square app icon -->
+  <rect width="512" height="512" rx="106" fill="#4b6432"/>
+
+  <g transform="translate(0 -16)" stroke="#241e19" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left fluffy notched koala ear -->
+    <path d="M210 184 C190 146, 158 132, 128 136 L142 150 C106 148, 78 162, 64 178 L82 184 C48 202, 34 234, 34 272 L52 260 C38 288, 44 316, 58 334 L70 318 C74 342, 94 356, 118 358 L124 344 C136 358, 152 358, 166 348 Z" fill="#c9694c"/>
+    <path d="M178 216 C152 186, 108 186, 82 210 L102 216 C68 236, 62 274, 74 302 L92 292 C86 322, 104 342, 128 348 L134 332 C146 346, 160 344, 168 334 Z" fill="#faf2e6" stroke="none"/>
+    <path d="M178 216 C152 186, 108 186, 82 210" fill="none" stroke="#241e19" stroke-width="8"/>
+
+    <!-- Right fluffy notched koala ear (mirror) -->
+    <g transform="translate(512 0) scale(-1 1)">
+      <path d="M210 184 C190 146, 158 132, 128 136 L142 150 C106 148, 78 162, 64 178 L82 184 C48 202, 34 234, 34 272 L52 260 C38 288, 44 316, 58 334 L70 318 C74 342, 94 356, 118 358 L124 344 C136 358, 152 358, 166 348 Z" fill="#c9694c"/>
+      <path d="M178 216 C152 186, 108 186, 82 210 L102 216 C68 236, 62 274, 74 302 L92 292 C86 322, 104 342, 128 348 L134 332 C146 346, 160 344, 168 334 Z" fill="#faf2e6" stroke="none"/>
+      <path d="M178 216 C152 186, 108 186, 82 210" fill="none" stroke="#241e19" stroke-width="8"/>
+    </g>
+
+    <!-- Koala head with soft cheek tufts -->
+    <path d="M256 170 C196 170, 152 206, 132 268 L142 270 C126 286, 118 304, 118 320 L132 314 C130 364, 176 408, 256 408 C336 408, 382 364, 380 314 L394 320 C394 304, 386 286, 370 270 L380 268 C360 206, 316 170, 256 170 Z" fill="#d17255"/>
+
+    <!-- Warm gum-bark cream chin patch -->
+    <ellipse cx="256" cy="364" rx="52" ry="42" fill="#faf2e6" stroke="none"/>
+
+    <!-- Arched warm eyebrows -->
+    <path d="M170 246 C184 224, 206 216, 228 222 C224 232, 204 232, 178 248 Z" fill="#241e19" stroke="none"/>
+    <path d="M342 246 C328 224, 306 216, 284 222 C288 232, 308 232, 334 248 Z" fill="#241e19" stroke="none"/>
+
+    <!-- Left eye -->
+    <path d="M172 278 C176 300, 198 304, 218 296 C221 288, 221 280, 218 275 Z" fill="#faf4ec" stroke="none"/>
+    <g clip-path="url(#fav-l-eye)">
+      <circle cx="205" cy="285" r="16" fill="#3a2210" stroke="none"/>
+      <circle cx="197" cy="283" r="4.2" fill="#faf4ec" stroke="none"/>
+    </g>
+    <path d="M166 280 C184 272, 204 272, 222 276" fill="none" stroke="#241e19" stroke-width="7.5"/>
+
+    <!-- Right eye -->
+    <path d="M340 278 C336 300, 314 304, 294 296 C291 288, 291 280, 294 275 Z" fill="#faf4ec" stroke="none"/>
+    <g clip-path="url(#fav-r-eye)">
+      <circle cx="307" cy="285" r="16" fill="#3a2210" stroke="none"/>
+      <circle cx="299" cy="283" r="4.2" fill="#faf4ec" stroke="none"/>
+    </g>
+    <path d="M346 280 C328 272, 308 272, 290 276" fill="none" stroke="#241e19" stroke-width="7.5"/>
+
+    <!-- Broad pear-shaped charcoal koala nose -->
+    <path d="M256 248 C238 248, 226 284, 228 308 C230 328, 241 338, 256 338 C271 338, 282 328, 284 308 C286 284, 274 248, 256 248 Z" fill="#2d2e2c" stroke-width="8.5"/>
+    <ellipse cx="265" cy="276" rx="6.5" ry="13" transform="rotate(-14 265 276)" fill="#4f524e" stroke="none" opacity=".7"/>
+
+    <!-- Calm relaxed smile -->
+    <path d="M220 342 C234 360, 278 360, 292 342" fill="none" stroke="#241e19" stroke-width="7.5"/>
+  </g>
+</svg>

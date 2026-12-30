@@ -1,0 +1,355 @@
+{
+  "userVersion": {
+    "user_version": 0
+  },
+  "ids": {
+    "user": 7,
+    "note": 8,
+    "both": 9,
+    "compaction": 10,
+    "task": 12
+  },
+  "schema": [
+    {
+      "type": "table",
+      "name": "conversations",
+      "sql": "CREATE TABLE conversations (\n\t\t\tid INTEGER PRIMARY KEY,\n\t\t\towner_conversation_id INTEGER,\n\t\t\towner_task_id INTEGER,\n\t\t\trecord TEXT NOT NULL CHECK (json_valid(record))\n\t\t) STRICT"
+    },
+    {
+      "type": "index",
+      "name": "conversations_by_owner_conversation",
+      "sql": "CREATE INDEX conversations_by_owner_conversation ON conversations (owner_conversation_id, id)"
+    },
+    {
+      "type": "index",
+      "name": "conversations_by_owner_task",
+      "sql": "CREATE INDEX conversations_by_owner_task ON conversations (owner_task_id, id)"
+    },
+    {
+      "type": "table",
+      "name": "document_revisions",
+      "sql": "CREATE TABLE document_revisions (\n\t\t\tdocument_id INTEGER NOT NULL,\n\t\t\tseq INTEGER NOT NULL,\n\t\t\tkind TEXT NOT NULL CHECK (kind IN ('base', 'delta')),\n\t\t\tversion INTEGER NOT NULL,\n\t\t\tcontent TEXT NOT NULL CHECK (json_valid(content)),\n\t\t\tPRIMARY KEY (document_id, seq)\n\t\t) STRICT"
+    },
+    {
+      "type": "index",
+      "name": "document_revisions_by_kind",
+      "sql": "CREATE INDEX document_revisions_by_kind ON document_revisions (document_id, kind, seq DESC)"
+    },
+    {
+      "type": "table",
+      "name": "documents",
+      "sql": "CREATE TABLE documents (\n\t\t\tid INTEGER PRIMARY KEY,\n\t\t\tkind TEXT NOT NULL,\n\t\t\tfamily INTEGER NOT NULL CHECK (family IN (0, 1)),\n\t\t\tkey_value TEXT NOT NULL,\n\t\t\tscope_kind TEXT NOT NULL CHECK (scope_kind IN ('session', 'conversation', 'task')),\n\t\t\towner_id INTEGER NOT NULL,\n\t\t\tcreated_at INTEGER NOT NULL,\n\t\t\tretired_at INTEGER,\n\t\t\trecord TEXT NOT NULL CHECK (json_valid(record))\n\t\t) STRICT"
+    },
+    {
+      "type": "index",
+      "name": "documents_by_address",
+      "sql": "CREATE INDEX documents_by_address\n\t\t\tON documents (kind, scope_kind, owner_id, family, key_value, created_at DESC, retired_at)"
+    },
+    {
+      "type": "index",
+      "name": "documents_by_scope",
+      "sql": "CREATE INDEX documents_by_scope ON documents (scope_kind, owner_id, id)"
+    },
+    {
+      "type": "index",
+      "name": "documents_by_scope_kind",
+      "sql": "CREATE INDEX documents_by_scope_kind ON documents (scope_kind, owner_id, kind, id)"
+    },
+    {
+      "type": "table",
+      "name": "durable_metadata",
+      "sql": "CREATE TABLE durable_metadata (\n\t\t\tsingleton INTEGER PRIMARY KEY CHECK (singleton = 1),\n\t\t\tnext_id TEXT NOT NULL,\n\t\t\tnext_seq INTEGER NOT NULL\n\t\t) STRICT"
+    },
+    {
+      "type": "table",
+      "name": "durable_schema",
+      "sql": "CREATE TABLE durable_schema (\n\t\t\tsingleton INTEGER PRIMARY KEY CHECK (singleton = 1),\n\t\t\tversion INTEGER NOT NULL CHECK (version >= 0)\n\t\t) STRICT"
+    },
+    {
+      "type": "table",
+      "name": "entries",
+      "sql": "CREATE TABLE entries (\n\t\t\tid INTEGER PRIMARY KEY,\n\t\t\tconversation_id INTEGER NOT NULL,\n\t\t\thead INTEGER,\n\t\t\tcommit_seq INTEGER NOT NULL,\n\t\t\trecord TEXT NOT NULL CHECK (json_valid(record))\n\t\t) STRICT"
+    },
+    {
+      "type": "index",
+      "name": "entries_by_conversation",
+      "sql": "CREATE INDEX entries_by_conversation ON entries (conversation_id, id DESC)"
+    },
+    {
+      "type": "index",
+      "name": "entry_heads_by_conversation",
+      "sql": "CREATE INDEX entry_heads_by_conversation ON entries (conversation_id, id DESC) WHERE head IS NOT NULL"
+    },
+    {
+      "type": "table",
+      "name": "record_ids",
+      "sql": "CREATE TABLE record_ids (\n\t\t\tid INTEGER PRIMARY KEY,\n\t\t\trecord_type TEXT NOT NULL CHECK (record_type IN ('conversation', 'entry', 'task', 'submission', 'document'))\n\t\t) STRICT"
+    },
+    {
+      "type": "table",
+      "name": "submissions",
+      "sql": "CREATE TABLE submissions (\n\t\t\tid INTEGER PRIMARY KEY,\n\t\t\tconversation_id INTEGER NOT NULL,\n\t\t\trequest_id TEXT,\n\t\t\tstatus TEXT NOT NULL CHECK (status IN ('queued', 'placed', 'done', 'unanswered')),\n\t\t\trecord TEXT NOT NULL CHECK (json_valid(record))\n\t\t) STRICT"
+    },
+    {
+      "type": "index",
+      "name": "submissions_by_conversation",
+      "sql": "CREATE INDEX submissions_by_conversation ON submissions (conversation_id, id)"
+    },
+    {
+      "type": "index",
+      "name": "submissions_by_request",
+      "sql": "CREATE INDEX submissions_by_request ON submissions (conversation_id, request_id)"
+    },
+    {
+      "type": "index",
+      "name": "submissions_by_status",
+      "sql": "CREATE INDEX submissions_by_status ON submissions (status, id)"
+    },
+    {
+      "type": "table",
+      "name": "tasks",
+      "sql": "CREATE TABLE \"tasks\" (\n\t\t\tid INTEGER PRIMARY KEY,\n\t\t\tconversation_id INTEGER NOT NULL,\n\t\t\tkind TEXT NOT NULL,\n\t\t\tstatus TEXT NOT NULL CHECK (status IN ('pending', 'running', 'waiting', 'sleeping', 'completing', 'terminal')),\n\t\t\tabort_requested INTEGER NOT NULL CHECK (abort_requested IN (0, 1)),\n\t\t\tbackground INTEGER NOT NULL CHECK (background IN (0, 1)),\n\t\t\trecord TEXT NOT NULL CHECK (json_valid(record))\n\t\t) STRICT"
+    },
+    {
+      "type": "index",
+      "name": "tasks_by_abort_requested",
+      "sql": "CREATE INDEX tasks_by_abort_requested ON tasks (abort_requested, id)"
+    },
+    {
+      "type": "index",
+      "name": "tasks_by_background",
+      "sql": "CREATE INDEX tasks_by_background ON tasks (background, id)"
+    },
+    {
+      "type": "index",
+      "name": "tasks_by_conversation",
+      "sql": "CREATE INDEX tasks_by_conversation ON tasks (conversation_id, id)"
+    },
+    {
+      "type": "index",
+      "name": "tasks_by_kind",
+      "sql": "CREATE INDEX tasks_by_kind ON tasks (kind, id)"
+    },
+    {
+      "type": "index",
+      "name": "tasks_by_status",
+      "sql": "CREATE INDEX tasks_by_status ON tasks (status, id)"
+    }
+  ],
+  "rows": {
+    "conversations": [
+      {
+        "id": 1,
+        "owner_conversation_id": null,
+        "owner_task_id": null,
+        "record": "{\"id\":1}"
+      }
+    ],
+    "document_revisions": [
+      {
+        "document_id": 2,
+        "seq": 1,
+        "kind": "base",
+        "version": 3,
+        "content": "{}"
+      },
+      {
+        "document_id": 3,
+        "seq": 1,
+        "kind": "base",
+        "version": 1,
+        "content": "{\"items\":[]}"
+      },
+      {
+        "document_id": 4,
+        "seq": 1,
+        "kind": "base",
+        "version": 1,
+        "content": "{\"models\":{},\"tools\":{}}"
+      },
+      {
+        "document_id": 5,
+        "seq": 1,
+        "kind": "base",
+        "version": 1,
+        "content": "{\"sessionId\":\"01a25cc8-a0ac-763a-b5f5-48d67a3df350\"}"
+      },
+      {
+        "document_id": 6,
+        "seq": 1,
+        "kind": "base",
+        "version": 1,
+        "content": "{}"
+      }
+    ],
+    "documents": [
+      {
+        "id": 2,
+        "kind": "pi.live",
+        "family": 0,
+        "key_value": "",
+        "scope_kind": "conversation",
+        "owner_id": 1,
+        "created_at": 1,
+        "retired_at": null,
+        "record": "{\"id\":2,\"kind\":\"pi.live\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"latest\",\"fork\":\"initial\",\"createdAt\":1}"
+      },
+      {
+        "id": 3,
+        "kind": "pi.inbox",
+        "family": 0,
+        "key_value": "",
+        "scope_kind": "conversation",
+        "owner_id": 1,
+        "created_at": 1,
+        "retired_at": null,
+        "record": "{\"id\":3,\"kind\":\"pi.inbox\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"latest\",\"fork\":\"initial\",\"createdAt\":1}"
+      },
+      {
+        "id": 4,
+        "kind": "pi.usage",
+        "family": 0,
+        "key_value": "",
+        "scope_kind": "conversation",
+        "owner_id": 1,
+        "created_at": 1,
+        "retired_at": null,
+        "record": "{\"id\":4,\"kind\":\"pi.usage\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"latest\",\"fork\":\"initial\",\"createdAt\":1}"
+      },
+      {
+        "id": 5,
+        "kind": "pi.provider",
+        "family": 0,
+        "key_value": "",
+        "scope_kind": "conversation",
+        "owner_id": 1,
+        "created_at": 1,
+        "retired_at": null,
+        "record": "{\"id\":5,\"kind\":\"pi.provider\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"latest\",\"fork\":\"initial\",\"createdAt\":1}"
+      },
+      {
+        "id": 6,
+        "kind": "pi.agent",
+        "family": 0,
+        "key_value": "",
+        "scope_kind": "conversation",
+        "owner_id": 1,
+        "created_at": 1,
+        "retired_at": null,
+        "record": "{\"id\":6,\"kind\":\"pi.agent\",\"scope\":{\"kind\":\"conversation\",\"conversationId\":1},\"history\":\"rewindable\",\"fork\":\"asOf\",\"createdAt\":1}"
+      }
+    ],
+    "durable_metadata": [
+      {
+        "singleton": 1,
+        "next_id": "13",
+        "next_seq": 7
+      }
+    ],
+    "durable_schema": [
+      {
+        "singleton": 1,
+        "version": 3
+      }
+    ],
+    "entries": [
+      {
+        "id": 7,
+        "conversation_id": 1,
+        "head": null,
+        "commit_seq": 2,
+        "record": "{\"kind\":\"message\",\"model\":[{\"role\":\"user\",\"content\":\"héllo wörld, plain text 你好\",\"timestamp\":1}],\"id\":7,\"conversationId\":1}"
+      },
+      {
+        "id": 8,
+        "conversation_id": 1,
+        "head": null,
+        "commit_seq": 2,
+        "record": "{\"kind\":\"po.note\",\"data\":{\"secret\":\"model-less data\",\"n\":1},\"id\":8,\"conversationId\":1}"
+      },
+      {
+        "id": 9,
+        "conversation_id": 1,
+        "head": null,
+        "commit_seq": 2,
+        "record": "{\"kind\":\"message\",\"model\":[{\"role\":\"user\",\"content\":\"with data\",\"timestamp\":2}],\"data\":{\"kept\":true},\"id\":9,\"conversationId\":1}"
+      },
+      {
+        "id": 10,
+        "conversation_id": 1,
+        "head": 10,
+        "commit_seq": 2,
+        "record": "{\"kind\":\"compaction\",\"model\":[{\"role\":\"user\",\"content\":\"summary of earlier turns\",\"timestamp\":3}],\"id\":10,\"conversationId\":1,\"head\":10}"
+      },
+      {
+        "id": 11,
+        "conversation_id": 1,
+        "head": 9,
+        "commit_seq": 3,
+        "record": "{\"kind\":\"reset\",\"data\":{\"reason\":\"golden\"},\"id\":11,\"conversationId\":1,\"head\":9}"
+      }
+    ],
+    "record_ids": [
+      {
+        "id": 1,
+        "record_type": "conversation"
+      },
+      {
+        "id": 2,
+        "record_type": "document"
+      },
+      {
+        "id": 3,
+        "record_type": "document"
+      },
+      {
+        "id": 4,
+        "record_type": "document"
+      },
+      {
+        "id": 5,
+        "record_type": "document"
+      },
+      {
+        "id": 6,
+        "record_type": "document"
+      },
+      {
+        "id": 7,
+        "record_type": "entry"
+      },
+      {
+        "id": 8,
+        "record_type": "entry"
+      },
+      {
+        "id": 9,
+        "record_type": "entry"
+      },
+      {
+        "id": 10,
+        "record_type": "entry"
+      },
+      {
+        "id": 11,
+        "record_type": "entry"
+      },
+      {
+        "id": 12,
+        "record_type": "task"
+      }
+    ],
+    "submissions": [],
+    "tasks": [
+      {
+        "id": 12,
+        "conversation_id": 1,
+        "kind": "golden.nap",
+        "status": "sleeping",
+        "abort_requested": 0,
+        "background": 0,
+        "record": "{\"id\":12,\"conversationId\":1,\"kind\":\"golden.nap\",\"version\":1,\"input\":null,\"background\":false,\"abortRequested\":false,\"state\":{\"status\":\"sleeping\",\"checkpoint\":{\"phase\":\"after\"},\"until\":4102444800000},\"startedAt\":1700000000027}"
+      }
+    ]
+  }
+}

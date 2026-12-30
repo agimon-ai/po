@@ -1,0 +1,14 @@
+{
+  "mode.command.failed": "{label}：{action}失败，原因：{error}",
+  "mode.command.mustBeNumber": "{label}必须是数字。",
+  "mode.command.noAction": "{label}没有“{action}”操作。可用操作：{known}。",
+  "mode.command.noActions": "{label}在此会话中没有可用操作。{because}",
+  "mode.command.noMatch": "没有与“{query}”匹配的模式。可用模式：{known}。如需选择预设，请使用 /preset。",
+  "mode.command.noModes": "此会话没有可用的模式。",
+  "mode.command.none": "无",
+  "mode.command.result": "{label}：{activation}{detail}。",
+  "mode.command.select": "模式（已开启 {count} 个）",
+  "mode.command.typeNew": "输入新的{label}…",
+  "mode.command.unavailable": "此会话不支持模式。",
+  "mode.notification.projectionFailed": "无法生成模式视图：{error}"
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@agimon-ai/po-agent",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/core/po-agent/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "^build",
+        {
+          "projects": ["@agimon-ai/po-build"],
+          "target": "build"
+        }
+      ],
+      "options": {
+        "parallel": false,
+        "commands": ["cd packages/core/po-agent && pnpm exec tsdown"]
+      }
+    }
+  }
+}

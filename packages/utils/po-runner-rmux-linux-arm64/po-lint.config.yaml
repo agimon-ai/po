@@ -1,0 +1,11 @@
+plugins:
+  - core
+
+extends:
+  - core/recommended
+
+patterns:
+  package-surface:
+    description: Platform-specific RMUX runtime package metadata.
+    includes:
+      - "package.json"

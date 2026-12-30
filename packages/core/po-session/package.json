@@ -1,0 +1,142 @@
+{
+  "name": "@agimon-ai/po-session",
+  "version": "0.0.0-alpha.363",
+  "description": "Portable session runtime services and contracts for Po.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "pi-coding-agent",
+    "po",
+    "session"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-session"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "NOTICE",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "workerd": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./childProcess": {
+      "types": "./dist/childProcess.d.mts",
+      "import": "./dist/childProcess.mjs",
+      "require": "./dist/childProcess.cjs"
+    },
+    "./delegation": {
+      "types": "./dist/delegation.d.mts",
+      "import": "./dist/delegation.mjs",
+      "require": "./dist/delegation.cjs"
+    },
+    "./access": {
+      "types": "./dist/access.d.mts",
+      "import": "./dist/access.mjs",
+      "require": "./dist/access.cjs"
+    },
+    "./attachments": {
+      "workerd": {
+        "types": "./dist/worker/attachments.d.ts",
+        "default": "./dist/worker/attachments.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/attachments.d.ts",
+        "default": "./dist/worker/attachments.mjs"
+      },
+      "types": "./dist/attachments.d.mts",
+      "import": "./dist/attachments.mjs",
+      "require": "./dist/attachments.cjs"
+    },
+    "./history": {
+      "workerd": {
+        "types": "./dist/worker/history.d.ts",
+        "default": "./dist/worker/history.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/history.d.ts",
+        "default": "./dist/worker/history.mjs"
+      },
+      "types": "./dist/history.d.mts",
+      "import": "./dist/history.mjs",
+      "require": "./dist/history.cjs"
+    },
+    "./historyQuery": {
+      "types": "./dist/historyQuery.d.mts",
+      "import": "./dist/historyQuery.mjs",
+      "require": "./dist/historyQuery.cjs"
+    },
+    "./legacyContext": {
+      "types": "./dist/legacyContext.d.mts",
+      "import": "./dist/legacyContext.mjs",
+      "require": "./dist/legacyContext.cjs"
+    },
+    "./mcpOutbound": {
+      "types": "./dist/mcpOutbound.d.mts",
+      "import": "./dist/mcpOutbound.mjs",
+      "require": "./dist/mcpOutbound.cjs"
+    },
+    "./narration": {
+      "types": "./dist/narration.d.mts",
+      "import": "./dist/narration.mjs",
+      "require": "./dist/narration.cjs"
+    },
+    "./runnerLaunch": {
+      "types": "./dist/runnerLaunch.d.mts",
+      "import": "./dist/runnerLaunch.mjs",
+      "require": "./dist/runnerLaunch.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "test": "vitest --run",
+    "test:edge": "vitest --run -c vitest.edge.config.ts"
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-persist": "workspace:*",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

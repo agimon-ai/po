@@ -1,0 +1,457 @@
+{
+  "name": "@agimon-ai/po-runner",
+  "version": "0.0.0-alpha.362",
+  "description": "Supervised shell execution, background process control, and run logs for Pi coding agents.",
+  "keywords": [
+    "ai",
+    "background-process",
+    "coding-agent",
+    "developer-tools",
+    "pi-coding-agent",
+    "pi-package",
+    "po",
+    "po-runner",
+    "process-supervision",
+    "shell"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/default/po-runner"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "llms.txt",
+    "src/prompts",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "imports": {
+    "#runner-manifest": "./package.json"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./ansiScrub": {
+      "types": "./dist/ansiScrub.d.mts",
+      "import": "./dist/ansiScrub.mjs",
+      "require": "./dist/ansiScrub.cjs"
+    },
+    "./bashRunService": {
+      "types": "./dist/bashRunService.d.mts",
+      "import": "./dist/bashRunService.mjs",
+      "require": "./dist/bashRunService.cjs"
+    },
+    "./bashSchema": {
+      "types": "./dist/bashSchema.d.mts",
+      "import": "./dist/bashSchema.mjs",
+      "require": "./dist/bashSchema.cjs"
+    },
+    "./bashTool": {
+      "types": "./dist/bashTool.d.mts",
+      "import": "./dist/bashTool.mjs",
+      "require": "./dist/bashTool.cjs"
+    },
+    "./bin/cli": {
+      "types": "./dist/bin/cli.d.mts",
+      "import": "./dist/bin/cli.mjs",
+      "require": "./dist/bin/cli.cjs"
+    },
+    "./bin/logSink": {
+      "types": "./dist/bin/logSink.d.mts",
+      "import": "./dist/bin/logSink.mjs",
+      "require": "./dist/bin/logSink.cjs"
+    },
+    "./bin/runnerHost": {
+      "types": "./dist/bin/runnerHost.d.mts",
+      "import": "./dist/bin/runnerHost.mjs",
+      "require": "./dist/bin/runnerHost.cjs"
+    },
+    "./cliApp": {
+      "types": "./dist/cliApp.d.mts",
+      "import": "./dist/cliApp.mjs",
+      "require": "./dist/cliApp.cjs"
+    },
+    "./clock": {
+      "types": "./dist/clock.d.mts",
+      "import": "./dist/clock.mjs",
+      "require": "./dist/clock.cjs"
+    },
+    "./compaction": {
+      "types": "./dist/compaction.d.mts",
+      "import": "./dist/compaction.mjs",
+      "require": "./dist/compaction.cjs"
+    },
+    "./config": {
+      "types": "./dist/config.d.mts",
+      "import": "./dist/config.mjs",
+      "require": "./dist/config.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./launch": {
+      "types": "./dist/launch.d.mts",
+      "import": "./dist/launch.mjs",
+      "require": "./dist/launch.cjs"
+    },
+    "./launcher": {
+      "types": "./dist/launcher.d.mts",
+      "import": "./dist/launcher.mjs",
+      "require": "./dist/launcher.cjs"
+    },
+    "./lifeline": {
+      "types": "./dist/lifeline.d.mts",
+      "import": "./dist/lifeline.mjs",
+      "require": "./dist/lifeline.cjs"
+    },
+    "./logFile": {
+      "types": "./dist/logFile.d.mts",
+      "import": "./dist/logFile.mjs",
+      "require": "./dist/logFile.cjs"
+    },
+    "./logReader": {
+      "types": "./dist/logReader.d.mts",
+      "import": "./dist/logReader.mjs",
+      "require": "./dist/logReader.cjs"
+    },
+    "./processControl": {
+      "types": "./dist/processControl.d.mts",
+      "import": "./dist/processControl.mjs",
+      "require": "./dist/processControl.cjs"
+    },
+    "./ptyHost": {
+      "types": "./dist/ptyHost.d.mts",
+      "import": "./dist/ptyHost.mjs",
+      "require": "./dist/ptyHost.cjs"
+    },
+    "./ptySpawner": {
+      "types": "./dist/ptySpawner.d.mts",
+      "import": "./dist/ptySpawner.mjs",
+      "require": "./dist/ptySpawner.cjs"
+    },
+    "./reconcile": {
+      "types": "./dist/reconcile.d.mts",
+      "import": "./dist/reconcile.mjs",
+      "require": "./dist/reconcile.cjs"
+    },
+    "./responseEnvelope": {
+      "types": "./dist/responseEnvelope.d.mts",
+      "import": "./dist/responseEnvelope.mjs",
+      "require": "./dist/responseEnvelope.cjs"
+    },
+    "./rmuxBackend": {
+      "types": "./dist/rmuxBackend.d.mts",
+      "import": "./dist/rmuxBackend.mjs",
+      "require": "./dist/rmuxBackend.cjs"
+    },
+    "./rtkProcessor": {
+      "types": "./dist/rtkProcessor.d.mts",
+      "import": "./dist/rtkProcessor.mjs",
+      "require": "./dist/rtkProcessor.cjs"
+    },
+    "./runnerDependencies": {
+      "types": "./dist/runnerDependencies.d.mts",
+      "import": "./dist/runnerDependencies.mjs",
+      "require": "./dist/runnerDependencies.cjs"
+    },
+    "./runnerNamer": {
+      "types": "./dist/runnerNamer.d.mts",
+      "import": "./dist/runnerNamer.mjs",
+      "require": "./dist/runnerNamer.cjs"
+    },
+    "./runnerPaths": {
+      "types": "./dist/runnerPaths.d.mts",
+      "import": "./dist/runnerPaths.mjs",
+      "require": "./dist/runnerPaths.cjs"
+    },
+    "./runnerRegistry": {
+      "types": "./dist/runnerRegistry.d.mts",
+      "import": "./dist/runnerRegistry.mjs",
+      "require": "./dist/runnerRegistry.cjs"
+    },
+    "./session": {
+      "types": "./dist/session.d.mts",
+      "import": "./dist/session.mjs",
+      "require": "./dist/session.cjs"
+    },
+    "./skills/po-runner/SKILL.md": "./skills/po-runner/SKILL.md",
+    "./spawner": {
+      "types": "./dist/spawner.d.mts",
+      "import": "./dist/spawner.mjs",
+      "require": "./dist/spawner.cjs"
+    },
+    "./types": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/types.mjs",
+      "require": "./dist/types.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown && tsdown --config tsdown.mcp.config.ts",
+    "build:mcp": "tsdown --config tsdown.mcp.config.ts",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.mcp.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-logsink": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-ui": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@rmux/sdk": "0.6.5",
+    "@xterm/headless": "6.0.0",
+    "commander": "15.1.0",
+    "effect": "4.2.1",
+    "hono": "4.13.26",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "^3.5.3"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@agimon-ai/po-native-components": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-unistyles": {
+      "optional": true
+    }
+  },
+  "optionalDependencies": {
+    "@agimon-ai/po-runner-rmux-darwin-arm64": "workspace:*",
+    "@agimon-ai/po-runner-rmux-darwin-x64": "workspace:*",
+    "@agimon-ai/po-runner-rmux-linux-arm64": "workspace:*",
+    "@agimon-ai/po-runner-rmux-linux-x64": "workspace:*",
+    "@agimon-ai/po-runner-rtk-darwin-arm64": "workspace:*",
+    "@agimon-ai/po-runner-rtk-darwin-x64": "workspace:*",
+    "@agimon-ai/po-runner-rtk-linux-arm64": "workspace:*",
+    "@agimon-ai/po-runner-rtk-linux-x64": "workspace:*"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poMcp": {
+    "entry": "./generated/mcp.ts",
+    "dist": "./dist/extensions/mcp.mjs",
+    "scopes": [
+      "session"
+    ],
+    "ui": {
+      "entry": "./generated/mcp-ui.ts",
+      "dist": "./dist/extensions/mcp-ui.mjs",
+      "widgets": [
+        "@agimon-ai/po-runner/bash"
+      ]
+    }
+  },
+  "poNative": {
+    "pluginId": "runner",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.runners",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        },
+        {
+          "name": "runner.panel",
+          "scope": "session",
+          "description": "Background script and auxiliary runner sections shown above shell runs in RunnersPanel.",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "Runner",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "runners",
+          "slot": "activity.runners",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.runners: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "runner_runs"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "session": [
+          {
+            "name": "po/runner-server-scope",
+            "description": "The runner session state (bash tools, runners command, compaction recovery) shared by po-runner."
+          },
+          {
+            "name": "po/supervised-shell",
+            "description": "Run a shell command with Runner foreground promotion."
+          },
+          {
+            "name": "po/runner-launch",
+            "description": "Launch and manage runner processes on behalf of a session."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "session": [
+        "po/runner-server-scope",
+        "po/supervised-shell",
+        "po/runner-launch"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/host-runtime",
+        "po/host-process",
+        "po/file-watch"
+      ],
+      "session": [
+        "po/host-runtime",
+        "po/host-process",
+        "po/file-watch",
+        "po/server-scope",
+        "po/server-host"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "runner",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.runners",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        },
+        {
+          "name": "runner.panel",
+          "scope": "session",
+          "description": "Background script and auxiliary runner sections shown above shell runs in RunnersPanel.",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "Runner",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "runners",
+          "slot": "activity.runners",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.runners: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "runner_runs"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "session"
+    ]
+  }
+}

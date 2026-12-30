@@ -1,0 +1,45 @@
+import type { PoServerScopeService } from '@agimon-ai/po-core/serverPlugin';
+import { usePoDb, type ScopedPoDbNamespace{% if sessionPurge %}, type ScopedPoDbSessionHook{% endif %} } from '@agimon-ai/po-db';{% if sessionPurge %}
+import { eq } from 'drizzle-orm';{% endif %}
+
+import type { Model } from './model';
+
+export function createStore(tx: ScopedPoDbNamespace) {
+  const { db, tables } = tx.query<Model>('{{ storeName | kebabCase }}');
+  return {
+    async add(id: string, sessionId: string) {
+      await db.insert(tables.items).values({ id, sessionId });
+    },
+    async list() {
+      return db.select().from(tables.items);
+    },
+  };
+}
+
+{% if sessionPurge %}export const onSessionRemoved: ScopedPoDbSessionHook = async (sessionId, tx) => {
+  const { db, tables } = tx.query<Model>('{{ storeName | kebabCase }}');
+  await db.delete(tables.items).where(eq(tables.items.sessionId, sessionId));
+};
+
+{% endif %}export function bindStore(scope: PoServerScopeService) {
+  let current: ReturnType<typeof createStore> | undefined;
+  let reason = 'po/db pending';
+  usePoDb(scope, {
+    {% if sessionPurge %}onSessionRemoved,{% endif %}
+    onBind(namespace) {
+      current = createStore(namespace);
+      reason = 'po/db withdrawn';
+      return () => {
+        current = undefined;
+      };
+    },
+    onUnavailable(message) {
+      current = undefined;
+      reason = message;
+    },
+  });
+  return () => {
+    if (!current) throw new Error(reason);
+    return current;
+  };
+}

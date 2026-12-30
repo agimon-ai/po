@@ -1,0 +1,20 @@
+{
+  "name": "po-selfhost-kubernetes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "plan": "alchemy plan",
+    "deploy": "alchemy deploy",
+    "test": "node --test plan.test.mjs"
+  },
+  "dependencies": {
+    "@alchemy.run/kubernetes": "2.0.0-beta.87",
+    "@effect/platform-node": "4.2.1",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.2.1"
+  },
+  "engines": {
+    "node": ">=24.11.1"
+  }
+}

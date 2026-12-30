@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-log",
+  "prefix": "agimon_ai_po_log_808d2981",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "bcb1b047-45f8-e813-b749-1ec394eeb4b7",
+        "checksum": "6ec6eba53496ad80f259e5266e76c847616bcfe557db815aae586897973e5fb1",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "82996f45-f485-6f95-dd23-7264e316ec14",
+        "checksum": "db8799205d7a793c763c2de3bfecd0c0cbe855d9b415f6dadd0a8db519894ce9",
+        "extensions": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+# @agimon-ai/po-scaffold
+
+Template sets for projects, documents and Po plugin packages: the code-mode `scaffold` namespace, the `po/scaffold` registry other packages add sets to, the Help-mode `scaffoldAuthor` namespace, and the Templates settings pages.
+
+## How to use
+
+- [Scaffold with code mode](./src/prompts/codemode-how-to-scaffold/SKILL.md): Find a set and template, preview, then create or add.
+- [Author template sets](./src/prompts/codemode-how-to-scaffold-author/SKILL.md): Save, read and remove host and workspace sets in Help mode, with the person approving each change.
+
+## Resources
+
+- [Package README](./README.md): Registering a set from another package, where sets live, and development commands.
+- [Po plugin templates](./templates/po-extension/scaffold.yaml): The built-in set's boilerplate and feature definitions.

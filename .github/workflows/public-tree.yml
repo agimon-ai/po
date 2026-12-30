@@ -1,0 +1,60 @@
+name: Public tree
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, generic, macOS, ARM64]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan the current tree with Gitleaks 8.28.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_darwin_arm64.tar.gz -o gitleaks.tar.gz
+          echo 'd942f3ad147250c9edbaab3fed9e482f98d3b59ba10ae97b8d75647e3ade492c  gitleaks.tar.gz' | shasum -a 256 -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" dir --config=.github/gitleaks.toml --redact=100 --verbose .
+
+  private-references:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, generic, macOS, ARM64]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node scripts/check-private-references.mjs
+
+  public-only:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, generic, macOS, ARM64]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Remove private files from the checkout and index before installing
+        run: git rm -qr --ignore-unmatch -- internal
+      # pnpm 12 rejects a frozen lockfile that lists the removed private importers.
+      # The quality workflow still checks the committed lockfile unchanged.
+      - name: Drop private importers from the lockfile
+        run: npx --yes pnpm@12.8.1 install --lockfile-only --ignore-scripts
+      - uses: ./.github/actions/setup-monorepo
+      - run: pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm --dir tests/po-cloudflare-sample build
+      - run: pnpm typecheck
+      - run: pnpm test

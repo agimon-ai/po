@@ -1,0 +1,11 @@
+{
+  "smallFileWrites": 50,
+  "maxPerSmallFileWrite": { "classA": 0, "classB": 0, "puts": 0, "rpcs": 0, "refcountRpcs": 0 },
+  "localProbe": {
+    "callsPerTarget": 20,
+    "maxRpcsPerRead": 1,
+    "maxWarmIdentityRowsRead": 2,
+    "maxP95Ms": 50,
+    "minRps": 10
+  }
+}

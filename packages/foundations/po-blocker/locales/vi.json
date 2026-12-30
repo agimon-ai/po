@@ -1,0 +1,15 @@
+{
+  "blocker.home.title": "Trở ngại",
+  "blocker.ui.details": "Chi tiết",
+  "blocker.ui.empty": "Chưa có hoạt động nào.",
+  "blocker.ui.hide": "Ẩn chi tiết",
+  "blocker.ui.refresh": "Làm mới",
+  "blocker.ui.resolve": "Giải quyết",
+  "blocker.ui.retry": "Thử lại ngay",
+  "blockers.help.about.answer": "Trở ngại ghi lại điều khiến một nhiệm vụ không thể tiếp tục. Trợ lý vẫn có thể làm các nhiệm vụ khác.",
+  "blockers.help.about.question": "Trở ngại là gì?",
+  "blockers.help.label": "Trở ngại",
+  "blockers.help.resolve.answer": "Không. Giải quyết trở ngại nghĩa là điều cản trở đã được loại bỏ. Nếu cần phê duyệt, bạn vẫn phải quyết định riêng.",
+  "blockers.help.resolve.question": "Giải quyết trở ngại có đồng nghĩa với việc phê duyệt hành động không?",
+  "plugin.blocker.dashboardTiles.blockers.label": "Trở ngại"
+}

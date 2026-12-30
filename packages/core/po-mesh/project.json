@@ -1,0 +1,6 @@
+{
+  "name": "@agimon-ai/po-mesh",
+  "sourceRoot": "packages/core/po-mesh/src",
+  "projectType": "library",
+  "sourceTemplate": "po-core"
+}

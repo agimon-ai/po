@@ -1,0 +1,74 @@
+{
+  "name": "@agimon-ai/po-mesh",
+  "version": "0.0.2-alpha.309",
+  "description": "Host-neutral network election core and deterministic safety simulator.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "network",
+    "pi-package",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-mesh"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./rosterPeerLink": {
+      "types": "./dist/rosterPeerLink.d.mts",
+      "import": "./dist/rosterPeerLink.mjs",
+      "require": "./dist/rosterPeerLink.cjs"
+    },
+    "./federation": {
+      "types": "./dist/federation.d.mts",
+      "import": "./dist/federation.mjs",
+      "require": "./dist/federation.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

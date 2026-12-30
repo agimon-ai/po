@@ -1,0 +1,9 @@
+import type { PoInvocationCapabilities } from '@agimon-ai/po-contract/serviceInvocation';
+
+export type CommandCall = PoInvocationCapabilities<{
+  notify(body: string): void | Promise<void>;
+}>;
+
+export interface Engine {
+  execute(call: CommandCall): Promise<void>;
+}

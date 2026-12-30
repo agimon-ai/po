@@ -1,0 +1,62 @@
+boilerplate:
+  - name: report
+    targetFolder: documents
+    destinations: [artifact, space, workspace]
+    patterns:
+      - documents/**/*.md
+      - docs/**/*.md
+    description: A findings report for the person. Agents create it with destination artifact.
+    variables_schema:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Report title; the file name is its kebab-case form
+          minLength: 1
+          maxLength: 120
+          example: Q3 onboarding drop-off
+        question:
+          type: string
+          description: The one question this report answers
+          minLength: 1
+          example: Why did onboarding completion fall in Q3?
+      required:
+        - title
+        - question
+      additionalProperties: false
+    includes:
+      - report.md->{{ title | kebabCase }}.md
+    instruction: |-
+      Fill every section of {{ title | kebabCase }}.md in order. Summary answers "{{ question }}" in three sentences or fewer. Findings each cite evidence the person can open: a file path, command output, link or artifact reference. Separate what you verified from what you infer. Recommendations name one next action each, with its owner when known. Delete any placeholder line you did not replace. Verify by reading the file back and checking that every finding has evidence, then reply with the file path this call returned.
+  - name: decision-record
+    targetFolder: documents
+    destinations: [artifact, space, workspace]
+    patterns:
+      - documents/**/*.md
+      - docs/**/*.md
+    description: A decision record of the context, options considered and the choice. Agents create it with destination artifact.
+    variables_schema:
+      type: object
+      properties:
+        title:
+          type: string
+          description: The decision as a short phrase; the file name is its kebab-case form
+          minLength: 1
+          maxLength: 120
+          example: Use SQLite for session storage
+        status:
+          type: string
+          description: Where the decision stands
+          enum:
+            - proposed
+            - accepted
+            - superseded
+          default: proposed
+      required:
+        - title
+      additionalProperties: false
+    includes:
+      - decision-record.md->{{ title | kebabCase }}.md
+    instruction: |-
+      Fill every section of {{ title | kebabCase }}.md in order. Context states the problem and the constraints that force a choice. Options lists at least two real alternatives with their costs. Decision names the chosen option and why it beats the others. Consequences lists what becomes easier, what becomes harder and what to revisit. Keep status "{{ status }}" until the person accepts it; never mark a decision accepted yourself. Verify by reading the file back and checking that no placeholder line remains, then reply with the file path this call returned.
+features: []

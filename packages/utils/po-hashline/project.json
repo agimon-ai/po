@@ -1,0 +1,27 @@
+{
+  "name": "@agimon-ai/po-hashline",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/utils/po-hashline/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "^build",
+        {
+          "projects": ["@agimon-ai/po-build"],
+          "target": "build"
+        }
+      ],
+      "options": {
+        "parallel": false,
+        "commands": [
+          "cd packages/utils/po-hashline && pnpm exec tsdown",
+          "node --input-type=module -e \"import('./packages/core/po-build/dist/tsdown.mjs').then(({ writeContentProvenance }) => writeContentProvenance('packages/utils/po-hashline'))\""
+        ]
+      }
+    }
+  }
+}

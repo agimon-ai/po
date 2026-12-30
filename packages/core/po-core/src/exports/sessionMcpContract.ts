@@ -1,0 +1,47 @@
+// The Session MCP contract between the host, its web clients and @agimon-ai/po-session-mcp, which implements it.
+export { SESSION_MCP_EXTRA_TOOLS } from '../schemas/sessionMcpCatalog';
+export {
+  isPublicSessionMcpRoute,
+  isSessionMcpHostRoute,
+  isSessionMcpPhoneRoute,
+  isSessionScopedOAuthRoute,
+  SESSION_MCP_ACTIVITY_PATTERN,
+  SESSION_MCP_AUTHORIZATION_SERVER_DISCOVERY,
+  SESSION_MCP_AUTHORIZATION_SERVER_PATTERN,
+  SESSION_MCP_AUTHORIZE_ROUTE,
+  SESSION_MCP_CLIENTS_PATTERN,
+  SESSION_MCP_CONFIG_PATTERN,
+  SESSION_MCP_CONVERSATIONS_PATTERN,
+  SESSION_MCP_OAUTH_PATTERN,
+  SESSION_MCP_PATTERN,
+  SESSION_MCP_PROTECTED_RESOURCE_PATTERN,
+  SESSION_MCP_SERVER_AUTHORIZATION_SERVER_PATTERN,
+  SESSION_MCP_SERVER_OAUTH_PATTERN,
+  SESSION_MCP_SERVER_PATTERN,
+  SESSION_MCP_SERVER_PROTECTED_RESOURCE_PATTERN,
+  SESSION_MCP_SERVER_URL_TOKEN_PATTERN,
+  SESSION_MCP_SERVERS_PATTERN,
+  SESSION_MCP_TOKEN_ROUTE,
+  SESSION_MCP_URL_TOKEN_PATTERN,
+} from '@agimon-ai/po-contract/sessionMcpRoutePaths';
+export type {
+  PoSessionMcpHostRoutes,
+  PoSessionMcpRouteChecks,
+  PoSessionMcpServer,
+  PoSessionMcpStartOptions,
+  SessionMcpHostHandlePort,
+  SessionMcpHubEvent,
+  SessionMcpHubPort,
+  SessionMcpHubSessionPort,
+  SessionMcpHubWorkspacePort,
+} from '../types/server/sessionMcp';
+export type {
+  SessionMcpCapabilitySnapshot,
+  SessionMcpUnavailableCapability,
+  SessionSkillDescriptor,
+  SessionToolDescriptor,
+  SessionToolInvocation,
+  SessionToolSurface,
+  SessionToolSurfaceSnapshot,
+  SessionUiResourceDescriptor,
+} from '../types/server/sessionToolSurface';

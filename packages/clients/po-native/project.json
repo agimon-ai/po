@@ -1,0 +1,63 @@
+{
+  "name": "@agimon-ai/po-native",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/clients/po-native/src",
+  "projectType": "application",
+  "tags": ["stage:experimental"],
+  "targets": {
+    "build-deps": { "executor": "nx:noop", "dependsOn": ["^build"] },
+    "start": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["^build"],
+      "options": { "command": "pnpm run start", "cwd": "packages/clients/po-native" }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/dist", "{projectRoot}/generated"],
+      "options": { "command": "pnpm run build", "cwd": "packages/clients/po-native" }
+    },
+    "typecheck": { "dependsOn": ["build:rich-assets", "^build"] },
+    "build:rich-assets": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/generated"],
+      "options": { "command": "pnpm run build:rich-assets", "cwd": "packages/clients/po-native" }
+    },
+    "prebuild": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["^build"],
+      "options": { "command": "pnpm run native:prebuild", "cwd": "packages/clients/po-native" }
+    },
+    "ios": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["^build"],
+      "options": { "command": "pnpm run ios", "cwd": "packages/clients/po-native" }
+    },
+    "android": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["^build"],
+      "options": { "command": "pnpm run android", "cwd": "packages/clients/po-native" }
+    },
+    "ios:adhoc": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["^build"],
+      "options": { "command": "pnpm run ios:adhoc", "cwd": "packages/clients/po-native" }
+    },
+    "ios:testflight": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["^build"],
+      "options": { "command": "pnpm run ios:testflight", "cwd": "packages/clients/po-native" }
+    },
+    "android:adhoc": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["^build"],
+      "options": { "command": "pnpm run android:adhoc", "cwd": "packages/clients/po-native" }
+    }
+  }
+}

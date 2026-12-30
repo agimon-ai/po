@@ -1,0 +1,6 @@
+# Po User Feedback
+
+- [User feedback](./src/prompts/help-how-to-user-feedback/SKILL.md): Structured questions and autonomous Voice availability.
+- [README](./README.md): Installation and questionnaire parameters.
+
+- [Feedback code mode](./src/prompts/codemode-how-to-user-feedback/SKILL.md): Ask once, keep working, and withdraw questions you resolve yourself.

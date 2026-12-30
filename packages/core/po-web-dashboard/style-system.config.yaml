@@ -1,0 +1,3 @@
+extends: po-web-app
+cssFiles:
+  - styles/preview.css

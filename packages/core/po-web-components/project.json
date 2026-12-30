@@ -1,0 +1,13 @@
+{
+  "name": "@agimon-ai/po-web-components",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/core/po-web-components/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "web-components",
+  "targets": {
+    "build": {
+      "outputs": ["{projectRoot}/dist", "{projectRoot}/generated", "{projectRoot}/themes"]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+plugins:
+  - core
+  - po-extension
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  # The root, ./env and ./images/cloudflare are portable; ./env/node modules are named in NODE_ONLY_MODULES.
+  po-edge-portable: error
+  # A library, not a Pi extension: po-persist, po-core and every host composition import it.
+  po-clean-architecture-boundary:
+    - error
+    - infrastructurePackages:
+        - "@agimon-ai/po-agent"
+        - "@agimon-ai/po-contract"
+      foundationPackages:
+        - "@agimon-ai/po-agent"
+        - "@agimon-ai/po-contract"
+      nonPiPackages:
+        - "@agimon-ai/po-agent"
+        - "@agimon-ai/po-contract"
+  package-layer-order: error
+  # The runtime is ported from pi-durable, whose services own their chord and pi-ai imports.
+  service-boundary: off

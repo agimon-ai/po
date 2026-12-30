@@ -1,0 +1,9 @@
+# Po Approval
+
+Asks the person before a tool or code-mode method that declares approval runs in a Po session.
+
+## Resources
+
+- [Package README](./README.md): the `po/approval` session service, the async approval queue that survives restarts, the Activity rail Approval card, the `approval` code-mode namespace and `approval_withdraw`, Voice answers for `ask`, and where nobody can answer.
+- [Code mode: use approval](./src/prompts/codemode-how-to-approval/SKILL.md): withdraw your own pending request or attach evidence to it with `approval.withdraw` and `approval.attachEvidence`, artifact paths, limits and re-review.
+- [Help: author approval requests](./src/prompts/help-how-to-approval/SKILL.md): typed approval policy, `ask` versus `human`, compact card content, notification-safe titles, denial feedback, and asynchronous outcomes. Help mode only.

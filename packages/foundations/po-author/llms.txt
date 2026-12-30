@@ -1,0 +1,24 @@
+# @agimon-ai/po-author
+
+Package-owned guidance for shared Author canvases: document review, annotations, image feedback, and bounded editing.
+
+## How to use
+
+- [Author in code mode](./src/prompts/codemode-how-to-author/SKILL.md): Open a canvas, describe it, and call its tools through webmcp with current catalog tokens.
+- [Text canvas](./src/prompts/codemode-how-to-author-text/SKILL.md): Comments, line highlights, and fenced text replacements in plain text and source files.
+- [Markdown canvas](./src/prompts/codemode-how-to-author-markdown/SKILL.md): Comments, line highlights, and fenced source replacements in Markdown and Mermaid files.
+- [HTML canvas](./src/prompts/codemode-how-to-author-html/SKILL.md): Fenced source replacements in HTML; rendered regions are capture-only.
+- [Slides canvas](./src/prompts/codemode-how-to-author-slides/SKILL.md): Fenced slide element replacements in Markdown slide decks.
+- [CSV canvas](./src/prompts/codemode-how-to-author-csv/SKILL.md): Fenced cell replacements in CSV tables.
+- [XLSX canvas](./src/prompts/codemode-how-to-author-xlsx/SKILL.md): Fenced cell replacements in Excel workbooks; refused on the edge host.
+- [PPTX canvas](./src/prompts/codemode-how-to-author-pptx/SKILL.md): Fenced slide element replacements in PowerPoint decks; refused on the edge host.
+- [Image canvas](./src/prompts/codemode-how-to-author-image/SKILL.md): Grid feedback and fenced crops on images.
+- [Story preview canvas](./src/prompts/codemode-how-to-author-story-preview/SKILL.md): Fenced story source replacements; preview marks are feedback only.
+
+## Maintain
+
+- [Extend Author](./src/prompts/help-how-to-author/SKILL.md): Register a canvas type and guide through po/author, add browser tools through author.canvas-type, and fill the existing Author slots.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, and extension-specific usage.

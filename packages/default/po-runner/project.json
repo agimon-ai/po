@@ -1,0 +1,21 @@
+{
+  "name": "@agimon-ai/po-runner",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/default/po-runner/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension",
+  "targets": {
+    "test": {
+      "dependsOn": ["build"]
+    },
+    "prepare-package": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "pnpm nx build @agimon-ai/po-runner",
+        "buildTarget": "build",
+        "updateVersionFile": false
+      }
+    }
+  }
+}

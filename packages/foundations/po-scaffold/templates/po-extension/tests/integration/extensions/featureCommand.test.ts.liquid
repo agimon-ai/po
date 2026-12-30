@@ -1,0 +1,45 @@
+import {
+  PO_HEADLESS_HOST_SERVICE,
+  type PoHeadlessCommand,
+  type PoHeadlessExecutionContext,
+  type PoHeadlessHostService,
+} from '@agimon-ai/po-core/headless';
+import { defineServerPlugin, PO_SERVER_HOST_SERVICE, PoServerScope } from '@agimon-ai/po-core/serverPlugin';
+import { expect, it, vi } from 'vitest';
+
+import {
+  {{ commandName | snakeCase | upper }}_COMMAND_DESCRIPTION,
+  {{ commandName | snakeCase | upper }}_COMMAND_NAME,
+} from '../../../src/constants/{{ commandName | camelCase }}';
+import command from '../../../src/extensions/workspaces/sessions/(backend)/command/{{ commandName | kebabCase }}.server';
+
+it('composes the native feature command and disposes it once', async () => {
+  const commands: PoHeadlessCommand[] = [];
+  const disposeCommand = vi.fn();
+  // A tree of one, as hub-less hosts open the session scope.
+  const scope = await PoServerScope.open('session');
+  scope.root.provide(PO_SERVER_HOST_SERVICE, { scope: 'session', context: {} });
+  scope.root.provide(PO_HEADLESS_HOST_SERVICE, {
+    registerCommand(registered: PoHeadlessCommand) {
+      commands.push(registered);
+      return { dispose: disposeCommand };
+    },
+  } as unknown as PoHeadlessHostService);
+  const declaration = typeof command === 'function' ? command({}) : command;
+  const plugin = defineServerPlugin({
+    name: 'command-test',
+    session: { commands: [{ ...declaration, name: {{ commandName | snakeCase | upper }}_COMMAND_NAME }] },
+  });
+  try {
+    const stop = await plugin.apply(scope.root);
+    expect(commands.map((registered) => registered.name)).toEqual([{{ commandName | snakeCase | upper }}_COMMAND_NAME]);
+    const notify = vi.fn();
+    await commands[0]!.execute('', { cwd: '/repo', client: { notify } } as unknown as PoHeadlessExecutionContext);
+    expect(notify).toHaveBeenCalledExactlyOnceWith({ body: {{ commandName | snakeCase | upper }}_COMMAND_DESCRIPTION, level: 'info' });
+    await stop?.();
+    await stop?.();
+    expect(disposeCommand).toHaveBeenCalledOnce();
+  } finally {
+    await scope.dispose();
+  }
+});

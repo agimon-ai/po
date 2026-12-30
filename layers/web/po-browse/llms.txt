@@ -1,0 +1,12 @@
+# @agimon-ai/po-browse
+
+Browser identities for Po sessions, backed by the in-process browser runtime.
+
+## How to use
+
+- [Use Browse](./src/prompts/codemode-how-to-browse/SKILL.md): Drive a real browser from a Po session with the `browser` namespace in code mode `exec`.
+- [Clean up browser profiles](./src/prompts/help-how-to-browse-profiles/SKILL.md): In Help mode, find stale or per-task browser profiles and delete the ones the person confirms.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, native server, and extension-specific usage.

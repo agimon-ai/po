@@ -1,0 +1,367 @@
+{% raw %}
+import {
+  createLiveValue,
+  PoProtocolError,
+  UPDATE_REQUIRED,
+  type SessionServiceState,
+} from '@agimon-ai/po-core/sessionProtocol';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const fake = vi.hoisted(() => ({
+  connected: false,
+  connectionChanged: (_change: { state: string }): void => {},
+  updateRequired: false,
+  connect: vi.fn<() => Promise<void>>(),
+  /** Each `host.hold` call; `refs` keeps the references it returned. */
+  hold: vi.fn<(...args: unknown[]) => void>(),
+  refs: [] as Array<{ error: unknown; status(status: string): void; release: ReturnType<typeof vi.fn> }>,
+  /** What the next held references' `ready` settles to, in order; empty means ready at once. */
+  nextReady: [] as Array<Promise<void>>,
+  makeRef: undefined as unknown as (ready: Promise<void>) => {
+    error: unknown;
+    status(status: string): void;
+    release: ReturnType<typeof vi.fn>;
+  },
+  dispose: vi.fn(),
+  publish: vi.fn(),
+  applyFrame: vi.fn(),
+  applyQueue: vi.fn(),
+  reset: vi.fn(),
+  refresh: vi.fn(),
+  order: [] as string[],
+  release: vi.fn(),
+}));
+
+vi.mock('@agimon-ai/po-core/sessionProtocol', async (original) => ({
+  ...(await original<typeof import('@agimon-ai/po-core/sessionProtocol')>()),
+  createProtocolClient: () => {
+    return {
+      hold: (...args: unknown[]) => {
+        fake.hold(...args);
+        const ref = fake.makeRef(fake.nextReady.shift() ?? Promise.resolve());
+        fake.refs.push(ref);
+        return ref;
+      },
+      get connected() {
+        return fake.connected;
+      },
+      get updateRequired() {
+        return fake.updateRequired;
+      },
+      connect: fake.connect,
+      disconnect: vi.fn(),
+      reportError: (error: unknown) => {
+        if (fake.updateRequired || !(error instanceof PoProtocolError)) return;
+        fake.updateRequired = true;
+        fake.connectionChanged({ state: 'update_required' });
+        fake.connected = false;
+        fake.connectionChanged({ state: 'disconnected' });
+      },
+      dispose: fake.dispose,
+      onConnectionStateChange(listener: typeof fake.connectionChanged) {
+        fake.connectionChanged = listener;
+        return () => undefined;
+      },
+    };
+  },
+}));
+vi.mock('../../node_modules/@agimon-ai/po-web-dashboard/src/web/lib/piTransport', () => ({
+  protocolSocketUrl: () => 'ws://test/api/ws',
+  createProtocolLink: () => async () => ({}),
+}));
+vi.mock('../../node_modules/@agimon-ai/po-web-dashboard/src/web/lib/sessionProtocolCommands', () => ({
+  hasSessionProtocol: () => true,
+  bindSessionProtocol: () => fake.release,
+}));
+const recorded = vi.hoisted(() => [] as unknown[]);
+vi.mock('../../node_modules/@agimon-ai/po-web-dashboard/src/web/lib/browserTelemetry', () => ({
+  recordBrowserPerformance: (event: unknown) => recorded.push(event),
+}));
+vi.mock('../../node_modules/@agimon-ai/po-web-dashboard/src/web/stores/sessionStore', async (original) => ({
+  ...(await original<object>()),
+  applyProtocolTranscript: (...args: unknown[]) => {
+    fake.order.push('transcript');
+    fake.publish(...args);
+  },
+  applyProtocolQueue: (...args: unknown[]) => {
+    fake.order.push('queue');
+    fake.applyQueue(...args);
+  },
+  applySessionFrame: (...args: unknown[]) => {
+    fake.order.push('frame');
+    fake.applyFrame(...args);
+  },
+  beginSessionReplay: () => fake.order.push('begin'),
+  endSessionReplay: () => fake.order.push('end'),
+  commitDurableWindow: () => {
+    fake.order.push('reset');
+    fake.reset();
+  },
+  releaseProtocolTranscript: fake.release,
+  refreshSessionFacts: fake.refresh,
+  bindHistoryReader: () => () => {},
+  setHasNewerHistory: () => {},
+}));
+
+import { bindComposerActor, appendComposerDraft, notifyHubConnected } from '@agimon-ai/po-web-dashboard';
+
+import { startProtocolRuntime, type ProtocolRuntime } from '../../src/web/app/protocolRuntime';
+
+function sessionState() {
+  return createLiveValue<SessionServiceState>({
+    snapshot: { fastMode: false, locked: false },
+    presentation: { revision: 0, dropped: 0, events: [], projections: [] },
+  });
+}
+
+let runtime: ProtocolRuntime | undefined;
+let state: ReturnType<typeof sessionState>;
+
+/** A held `po.session` reference whose status the test drives. */
+function sessionRef(ready: Promise<void>) {
+  const statusListeners = new Set<(status: string) => void>();
+  return {
+    ready,
+    error: undefined as unknown,
+    state,
+    alive: { value: true, subscribe: () => () => undefined },
+    readTranscriptPage: async () => ({
+      entries: [],
+      context: [],
+      olderCursor: null,
+      newerCursor: null,
+      startCursor: null,
+      endCursor: null,
+      generation: 0,
+      revision: state.value.presentation?.revision ?? 0,
+    }),
+    onStatus(listener: (status: string) => void) {
+      statusListeners.add(listener);
+      return () => statusListeners.delete(listener);
+    },
+    status(status: string) {
+      for (const listener of statusListeners) listener(status);
+    },
+    release: vi.fn(),
+  };
+}
+
+/** The server forced the current reference away (its session runtime is gone). */
+const lose = () => fake.refs.at(-1)!.status('gone');
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  fake.connected = false;
+  fake.updateRequired = false;
+  fake.connect.mockImplementation(async () => {
+    fake.connected = true;
+  });
+  state = sessionState();
+  fake.order = [];
+  fake.refs = [];
+  fake.nextReady = [];
+  fake.makeRef = sessionRef;
+});
+
+afterEach(async () => {
+  runtime?.stop();
+  await vi.advanceTimersByTimeAsync(0);
+  vi.useRealTimers();
+});
+
+async function start() {
+  runtime = startProtocolRuntime({} as Location);
+  runtime.focus('session-1');
+  await vi.advanceTimersByTimeAsync(0);
+}
+
+describe('protocol attachment recovery', () => {
+  it('retries a restarting session and publishes subsequent updates without reconnecting the hub socket', async () => {
+    await start();
+    const unregistered = Promise.reject(new Error('replacement is not registered yet'));
+    unregistered.catch(() => undefined);
+    fake.nextReady.push(unregistered);
+    lose();
+    expect(fake.release).toHaveBeenCalledWith('session-1');
+    expect(fake.refs[0]!.release).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(700);
+    expect(fake.hold).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(700);
+    expect(fake.hold).toHaveBeenCalledTimes(3);
+    expect(fake.connect).toHaveBeenCalledTimes(1);
+
+    const frame = {
+      type: 'entry_appended' as const,
+      entry: { type: 'message', id: 'new', message: { role: 'user', content: 'live again' } },
+    };
+    state.change((draft) => {
+      draft.presentation = { revision: 1, dropped: 0, events: [{ sequence: 1, frame }], projections: [] };
+    });
+    expect(fake.applyFrame).toHaveBeenLastCalledWith('session-1', frame, { replay: false });
+  });
+
+  it('cancels attachment retries when the page stops focusing the session', async () => {
+    await start();
+    lose();
+    runtime!.focus(null);
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(fake.hold).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads once per tab when the server needs newer code, saving drafts, and stops redialing', async () => {
+    const storage = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    });
+    vi.stubGlobal('window', { sessionStorage });
+    try {
+      bindComposerActor('session-1', 'person');
+      appendComposerDraft('session-1', 'half a thought');
+      const reload = vi.fn(() => expect(storage.get('po:composer-drafts')).toContain('half a thought'));
+      runtime = startProtocolRuntime({ reload } as unknown as Location);
+      runtime.focus('session-1');
+      await vi.advanceTimersByTimeAsync(0);
+      // The server refuses the session contract this code was built against.
+      const ref = fake.refs[0]!;
+      ref.error = new PoProtocolError({ code: UPDATE_REQUIRED, message: 'po.session does not cover the consumer' });
+      ref.status('gone');
+      await vi.advanceTimersByTimeAsync(1400);
+      expect(reload).toHaveBeenCalledOnce();
+      expect(recorded).toContainEqual({ name: 'web.browser.update_required' });
+      expect(fake.connect).toHaveBeenCalledOnce();
+      expect(fake.hold).toHaveBeenCalledOnce();
+      runtime.stop();
+
+      // The reloaded page still meets the newer server: it must not reload again or re-open.
+      fake.updateRequired = false;
+      runtime = startProtocolRuntime({ reload } as unknown as Location);
+      runtime.focus('session-1');
+      await vi.advanceTimersByTimeAsync(0);
+      fake.refs[1]!.error = new PoProtocolError({
+        code: UPDATE_REQUIRED,
+        message: 'po.session does not cover the consumer',
+      });
+      fake.refs[1]!.status('gone');
+      await vi.advanceTimersByTimeAsync(1400);
+      expect(reload).toHaveBeenCalledOnce();
+      expect(fake.hold).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('lets a later update reload again once the hub has gone live', async () => {
+    const storage = new Map<string, string>([['po.protocol-mismatch-reload', '1']]);
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    });
+    try {
+      const reload = vi.fn();
+      runtime = startProtocolRuntime({ reload } as unknown as Location);
+      await vi.advanceTimersByTimeAsync(0);
+      notifyHubConnected();
+      expect(storage.has('po.protocol-mismatch-reload')).toBe(false);
+      fake.connectionChanged({ state: 'update_required' });
+      expect(reload).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('recovers a disconnected hub and releases the lost binding', async () => {
+    await start();
+    fake.refs[0]!.status('live');
+    // A dropped link turns a live reference back to loading, and the client reports the disconnect.
+    fake.connected = false;
+    fake.refs[0]!.status('loading');
+    fake.connectionChanged({ state: 'disconnected' });
+    expect(fake.refs[0]!.release).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(700);
+    expect(fake.connect).toHaveBeenCalledTimes(2);
+    expect(fake.hold).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not publish a binding that finishes opening after shutdown', async () => {
+    let ready!: () => void;
+    fake.nextReady.push(
+      new Promise<void>((resolve) => {
+        ready = resolve;
+      }),
+    );
+    await start();
+    fake.publish.mockClear();
+    runtime!.stop();
+    ready();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.publish).not.toHaveBeenCalled();
+    expect(fake.refs[0]!.release).toHaveBeenCalledTimes(1);
+  });
+  it('reloads history after branch navigation', async () => {
+    await start();
+    fake.reset.mockClear();
+    state.change((draft) => {
+      draft.presentation = {
+        revision: 1,
+        dropped: 0,
+        projections: [],
+        events: [{ sequence: 1, frame: { type: 'navigation_end' } }],
+      };
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.reset).toHaveBeenCalledOnce();
+  });
+  it('delivers changed presentation projections without requiring a replay', async () => {
+    await start();
+    state.change((draft) => {
+      draft.presentation = {
+        revision: 1,
+        dropped: 0,
+        projections: [],
+        events: [{ sequence: 1, frame: { type: 'agent_start' } }],
+      };
+    });
+    fake.order = [];
+    fake.applyFrame.mockClear();
+    const frame = {
+      type: 'extension_ui_request' as const,
+      method: 'setStatus' as const,
+      statusKey: 'po-profile',
+      statusText: 'reviewer',
+    };
+    state.change((draft) => {
+      draft.presentation = {
+        revision: 2,
+        dropped: 0,
+        projections: [{ sequence: 2, frame }],
+        events: [{ sequence: 2, frame }],
+      };
+    });
+    expect(fake.order).toEqual(['frame']);
+    expect(fake.applyFrame).toHaveBeenCalledExactlyOnceWith('session-1', frame, { replay: false });
+  });
+
+  it('replays when the presentation revision regresses even without a ring gap', async () => {
+    await start();
+    state.change((draft) => {
+      draft.presentation = {
+        revision: 2,
+        dropped: 0,
+        projections: [],
+        events: [{ sequence: 2, frame: { type: 'agent_start' } }],
+      };
+    });
+    fake.order = [];
+    state.change((draft) => {
+      draft.presentation = { revision: 1, dropped: 0, projections: [], events: [] };
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fake.order[0]).toBe('begin');
+    expect(fake.order[1]).toBe('reset');
+  });
+});
+{% endraw %}

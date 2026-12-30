@@ -1,0 +1,9 @@
+import { definePostgresModel } from '@agimon-ai/po-db-postgres/schema';
+import { text } from 'drizzle-orm/pg-core';
+
+export const schema = definePostgresModel(({ table }) => ({
+  items: table('{{ storeName }}_items', {
+    id: text('id').primaryKey(),
+    sessionId: text('session_id').notNull(),
+  }),
+}));

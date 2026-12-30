@@ -1,0 +1,188 @@
+import {
+  defineIntelligenceContributor,
+  PO_INTELLIGENCE_SCHEMA_VERSION,
+  validateIntelligenceDeltaBatch,
+  type IntelligenceAudience,
+  type IntelligenceAudienceScope,
+  type IntelligenceCollectContext,
+  type IntelligenceContribution,
+  type IntelligenceContributorDefinition,
+  type IntelligenceDeltaBatch,
+  type IntelligenceInspectionDeclaration,
+  type IntelligenceReference,
+  type IntelligenceSuppressionReason,
+} from '@agimon-ai/po-core/intelligence';
+
+export const {{ contributorName | upperCase }}_CONTRIBUTOR_ID = '{{ packageName }}/{{ contributorName | kebabCase }}';
+export const {{ contributorName | upperCase }}_CONTRIBUTOR_VERSION = '1.0.0';
+export const {{ contributorName | upperCase }}_MAX_ITEMS = 25;
+export const {{ contributorName | upperCase }}_DEFAULT_TTL_MS = 5 * 60 * 1000;
+
+export interface {{ contributorName | pascalCase }}SignalRecord {
+  readonly id: string;
+  readonly revision: string;
+  readonly signalType: string;
+  readonly state: string;
+  readonly summary: string;
+  readonly observedAt: string;
+  readonly expiresAt: string;
+  readonly partitionKey?: string;
+  readonly suppressed?: boolean;
+  readonly suppressionReason?: IntelligenceSuppressionReason;
+}
+
+export interface {{ contributorName | pascalCase }}ContributorOptions {
+  /** Read-only source of candidate records for the caller's authority context. */
+  readonly loadRecords: (
+    context: IntelligenceCollectContext,
+  ) => Promise<readonly {{ contributorName | pascalCase }}SignalRecord[]> | readonly {{ contributorName | pascalCase }}SignalRecord[];
+  /** Optional override for the maximum number of items returned per batch. */
+  readonly maxItems?: number;
+  /** Optional audience scope narrower than or equal to the authority lane. */
+  readonly audienceScope?: IntelligenceAudienceScope;
+  /** Optional inspection declarations when exposing a read-only codemode inspection namespace. */
+  readonly inspections?: readonly IntelligenceInspectionDeclaration[];
+}
+
+function audienceFromAuthority(
+  authority: IntelligenceCollectContext['authority'],
+  overrideScope?: IntelligenceAudienceScope,
+): IntelligenceAudience {
+  if (authority.lane === 'organizational' && authority.seatId) {
+    return {
+      scope: overrideScope ?? 'org-seat',
+      partitionKey: authority.partitionKey,
+      ...(authority.workspaceId ? { workspaceId: authority.workspaceId } : {}),
+      seatId: authority.seatId,
+    };
+  }
+  if (authority.parentSpaceId) {
+    return {
+      scope: overrideScope ?? 'personal-in-space',
+      partitionKey: authority.partitionKey,
+      ...(authority.workspaceId ? { workspaceId: authority.workspaceId } : {}),
+    };
+  }
+  if (authority.workspaceId) {
+    return {
+      scope: overrideScope ?? 'workspace',
+      partitionKey: authority.partitionKey,
+      workspaceId: authority.workspaceId,
+    };
+  }
+  return {
+    scope: overrideScope ?? 'personal',
+    partitionKey: authority.partitionKey,
+  };
+}
+
+function isFresh(record: {{ contributorName | pascalCase }}SignalRecord, nowMs: number): boolean {
+  const expiresMs = Date.parse(record.expiresAt);
+  if (!Number.isFinite(expiresMs)) return false;
+  return expiresMs > nowMs;
+}
+
+function isAuthorized(
+  record: {{ contributorName | pascalCase }}SignalRecord,
+  context: IntelligenceCollectContext,
+): boolean {
+  if (record.partitionKey && record.partitionKey !== context.authority.partitionKey) {
+    return false;
+  }
+  return true;
+}
+
+function makeReference(record: {{ contributorName | pascalCase }}SignalRecord): IntelligenceReference {
+  return {
+    namespace: '{{ contributorName | kebabCase }}',
+    resourceType: 'signal',
+    resourceId: record.id,
+    revision: record.revision,
+  };
+}
+
+/**
+ * Builds a typed, bounded, lifecycle-safe proactive intelligence contributor.
+ * Filters out stale, unauthorized, and suppressed entries while honoring AbortSignal.
+ */
+export function create{{ contributorName | pascalCase }}Contributor(
+  options: {{ contributorName | pascalCase }}ContributorOptions,
+): IntelligenceContributorDefinition<readonly ['signal', 'suppression']> {
+  const maxItems = Math.max(1, options.maxItems ?? {{ contributorName | upperCase }}_MAX_ITEMS);
+  const inspections =
+    options.inspections && options.inspections.length > 0
+      ? options.inspections
+      : undefined;
+
+  return defineIntelligenceContributor({
+    id: {{ contributorName | upperCase }}_CONTRIBUTOR_ID,
+    label: '{{ contributorLabel }}',
+    version: {{ contributorName | upperCase }}_CONTRIBUTOR_VERSION,
+    description: '{{ contributorDescription }}',
+    families: ['signal', 'suppression'] as const,
+    supportsDelta: true,
+    maxSignalCount: maxItems,
+    ...(inspections ? { inspections } : {}),
+    async collect(context: IntelligenceCollectContext): Promise<IntelligenceDeltaBatch> {
+      context.signal.throwIfAborted();
+      const nowMs = Date.parse(context.now);
+      const records = await options.loadRecords(context);
+      context.signal.throwIfAborted();
+
+      const audience = audienceFromAuthority(context.authority, options.audienceScope);
+      const items: IntelligenceContribution[] = [];
+
+      for (const record of records) {
+        context.signal.throwIfAborted();
+        if (items.length >= maxItems) break;
+        if (!isAuthorized(record, context)) continue;
+        if (!isFresh(record, nowMs)) continue;
+
+        const ref = makeReference(record);
+
+        if (record.suppressed) {
+          items.push({
+            version: PO_INTELLIGENCE_SCHEMA_VERSION,
+            kind: 'suppression',
+            id: `${record.id}:suppressed`,
+            revision: record.revision,
+            observedAt: record.observedAt,
+            expiresAt: record.expiresAt,
+            audience,
+            references: [ref],
+            targetRefs: [ref],
+            reason: record.suppressionReason ?? 'not-actionable',
+            until: record.expiresAt,
+          });
+          continue;
+        }
+
+        items.push({
+          version: PO_INTELLIGENCE_SCHEMA_VERSION,
+          kind: 'signal',
+          id: record.id,
+          revision: record.revision,
+          observedAt: record.observedAt,
+          expiresAt: record.expiresAt,
+          audience,
+          references: [ref],
+          signalType: record.signalType,
+          state: record.state,
+          summary: record.summary,
+        });
+      }
+
+      const batch: IntelligenceDeltaBatch = {
+        items,
+        isDelta: context.cursor !== undefined,
+      };
+      const validation = validateIntelligenceDeltaBatch(batch);
+      if (!validation.ok) {
+        throw new Error(
+          `Invalid intelligence delta batch from ${ {{ contributorName | upperCase }}_CONTRIBUTOR_ID }: ${validation.errors.join('; ')}`,
+        );
+      }
+      return validation.value;
+    },
+  });
+}

@@ -1,0 +1,331 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "tables": {
+    "agimon_ai_po_profile_740286d5_people": {
+      "name": "agimon_ai_po_profile_740286d5_people",
+      "columns": {
+        "bucket": {
+          "name": "bucket",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "avatar": {
+          "name": "avatar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "objective": {
+          "name": "objective",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "about_me": {
+          "name": "about_me",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "''"
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_profile_740286d5_people_id": {
+          "name": "agimon_ai_po_profile_740286d5_people_id",
+          "columns": [
+            "id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_profile_740286d5_memory_meta": {
+      "name": "agimon_ai_po_profile_740286d5_memory_meta",
+      "columns": {
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "agimon_ai_po_profile_740286d5_memory_version": {
+          "name": "agimon_ai_po_profile_740286d5_memory_version",
+          "value": "\"agimon_ai_po_profile_740286d5_memory_meta\".\"version\" BETWEEN 1 AND 3"
+        }
+      }
+    },
+    "agimon_ai_po_profile_740286d5_memory_epochs": {
+      "name": "agimon_ai_po_profile_740286d5_memory_epochs",
+      "columns": {
+        "profile": {
+          "name": "profile",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "epoch": {
+          "name": "epoch",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_profile_740286d5_memory_sources": {
+      "name": "agimon_ai_po_profile_740286d5_memory_sources",
+      "columns": {
+        "profile": {
+          "name": "profile",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_key": {
+          "name": "source_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cursor": {
+          "name": "cursor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "last_run_at": {
+          "name": "last_run_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "suppressed": {
+          "name": "suppressed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "agimon_ai_po_profile_740286d5_memory_sources_profile_s_38705e11": {
+          "columns": [
+            "profile",
+            "source_key"
+          ],
+          "name": "agimon_ai_po_profile_740286d5_memory_sources_profile_s_38705e11"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_profile_740286d5_memory_entries": {
+      "name": "agimon_ai_po_profile_740286d5_memory_entries",
+      "columns": {
+        "seq": {
+          "name": "seq",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "profile": {
+          "name": "profile",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "origin": {
+          "name": "origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "source_key": {
+          "name": "source_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_profile_740286d5_memory_id": {
+          "name": "agimon_ai_po_profile_740286d5_memory_id",
+          "columns": [
+            "id"
+          ],
+          "isUnique": true
+        },
+        "agimon_ai_po_profile_740286d5_memory_entries_recent": {
+          "name": "agimon_ai_po_profile_740286d5_memory_entries_recent",
+          "columns": [
+            "scope",
+            "profile",
+            "\"updated_at\" DESC",
+            "\"seq\" DESC"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_profile_740286d5_memory_entries_source": {
+          "name": "agimon_ai_po_profile_740286d5_memory_entries_source",
+          "columns": [
+            "scope",
+            "profile",
+            "source_key"
+          ],
+          "isUnique": true,
+          "where": "\"agimon_ai_po_profile_740286d5_memory_entries\".\"origin\" = 'extracted'"
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "agimon_ai_po_profile_740286d5_memory_scope": {
+          "name": "agimon_ai_po_profile_740286d5_memory_scope",
+          "value": "\"agimon_ai_po_profile_740286d5_memory_entries\".\"scope\" IN ('profile','user')"
+        },
+        "agimon_ai_po_profile_740286d5_memory_origin": {
+          "name": "agimon_ai_po_profile_740286d5_memory_origin",
+          "value": "\"agimon_ai_po_profile_740286d5_memory_entries\".\"origin\" IN ('manual','extracted')"
+        }
+      }
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {
+      "agimon_ai_po_profile_740286d5_memory_entries_recent": {
+        "columns": {
+          "\"updated_at\" DESC": {
+            "isExpression": true
+          },
+          "\"seq\" DESC": {
+            "isExpression": true
+          }
+        }
+      }
+    }
+  },
+  "id": "39d4781b-6480-28d7-1539-eefb6cdb65cd",
+  "prevId": "50c79f83-de5c-10d3-e45e-beff4ac40cad"
+}

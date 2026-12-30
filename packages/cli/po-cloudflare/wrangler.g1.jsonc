@@ -1,0 +1,8 @@
+{
+  "name": "po-identity-g1",
+  "main": "tests/g1/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "G1", "class_name": "IdentitySpike" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["IdentitySpike"] }],
+}

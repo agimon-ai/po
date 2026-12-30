@@ -1,0 +1,9 @@
+# Swift Package Manager build output.
+.build/
+# Staged runtime, compiled entries and packaged artifacts.
+/build/
+/dist/
+/release/
+/release-test/
+/coverage/
+/test-results/

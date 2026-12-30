@@ -1,0 +1,30 @@
+{%- if scope == 'host' %}{% assign up = '../..' %}{% elsif scope == 'workspace' %}{% assign up = '../../..' %}{% else %}{% assign up = '../../../..' %}{% endif -%}
+import { defineReadinessContract, defineRoot, defineService } from '@agimon-ai/po-core/pluginAbi';
+import { Effect } from 'effect';
+
+import { {{ effectServiceName | pascalCase }}Service } from '{{ up }}/schemas/{{ effectServiceName | camelCase }}Service';
+import { make{{ effectServiceName | pascalCase }} } from '{{ up }}/services/{{ effectServiceName | camelCase }}';
+
+/**
+ * Built once per {{ scope }} mount; its scope closes on unmount or reload and runs every finalizer.
+ * Services mount before any surface beneath this folder is built.
+ * The framework manages hook/API registration, dispatch, and readiness; never call imperative registerHook/registerApi or add local retries/polling.
+ * Declare required dependencies in inject and declarative readiness prerequisites in readiness.
+ * For cold metadata vs lazy execution resources, declare defineLazyServiceContract and provide via defineLazyService.
+ * Resolve optional dependencies at use time with scope.resolve;
+ * for changing bindings use scope.follow and return cleanup for each binding, never cache a snapshot.
+ * Keep workers in Effect.forkScoped and pass the caller signal to PoInvocation.runExit for each operation.
+{% if scope == 'session' %} * For queued session work, subscribe with session.onAdmissionReady?.(drain) and run the returned unsubscribe in a scope finalizer.
+ * Never wait for readiness during startup or poll.
+ * For automatic revival use sessions.revive(sessionId, { automatic: true }); respect pauses.
+ * Keep a stable requestId per logical admission and never retry side effects.
+{% endif %} */
+export default defineRoot(Effect.void, {
+  exclusive: false,
+  readiness: [defineReadinessContract('po/{{ effectServiceName | kebabCase }}/ready', {
+    scope: '{{ scope }}',
+    description: 'Require the mounted {{ effectServiceName | pascalCase }} service on activity entry.',
+    prerequisites: [{ contract: {{ effectServiceName | pascalCase }}Service }],
+  })],
+  services: [defineService({{ effectServiceName | pascalCase }}Service, make{{ effectServiceName | pascalCase }})],
+});

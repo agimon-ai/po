@@ -1,0 +1,3 @@
+# Outback
+
+- [Package guide](README.md): Web template scope and build instructions.

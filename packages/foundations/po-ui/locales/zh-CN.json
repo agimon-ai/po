@@ -1,0 +1,5 @@
+{
+  "ui.command.toolsDescription": "显示此无头会话中使用过的工具。暂不支持 TUI 渲染。",
+  "ui.notification.noTools": "（此会话尚未记录工具调用）",
+  "ui.notification.tools": "Po 工具"
+}

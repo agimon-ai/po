@@ -1,0 +1,13 @@
+# @agimon-ai/po-computer-use
+
+Session-scoped semantic computer control through Po Desktop.
+
+## Guidance
+
+- [Computer Use in code mode](./src/prompts/codemode-how-to-computer-use/SKILL.md): The computer namespace: observe, act, run scripts and stop within the active Desktop grant.
+
+## Resources
+
+- [Package README](./README.md): Installation, activation workflow, tools, API boundaries, and development commands.
+- [Author computer scripts](./docs/computer-scripts.md): Trusted script authorization, runtime contract, limits, and example.
+- [Remote computer use](./docs/remote-computer-use.md): Approval-gated desktop grants, activity state, single-session control, and artifact recordings.

@@ -1,0 +1,26 @@
+plugins:
+  - core
+  - po-extension
+extends:
+  - core/recommended
+  - po-extension/recommended
+patterns:
+  po-runtime:
+    description: Session-owned service, code-mode namespace and public contracts.
+    includes: ["src/**/*.ts"]
+  po-tests:
+    description: Behavioural tests for service and namespace lifetime boundaries.
+    includes: ["tests/**/*.ts"]
+  po-build:
+    description: Native Po package metadata and build configuration.
+    includes: ["*.json", "*.config.ts", "generated/**/*.ts"]
+overrides:
+  - files: ["src/extensions/**/*.server.ts", "generated/**/*.ts", "*.config.ts"]
+    rules:
+      no-default-export: off
+  - files: ["src/services/**/index.ts"]
+    rules:
+      barrel-pure-reexport: off
+  - files: ["src/extensions/**/resource/*.server.ts"]
+    rules:
+      file-naming-convention: off

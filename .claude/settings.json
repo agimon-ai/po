@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm exec scaffold-mcp *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink status)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink status *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink port)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink port *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs services)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs services *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs stats)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs stats *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs search)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs search *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs query)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs query *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs trace)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs trace *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs agent-issues)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs agent-issues *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs metrics)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs metrics *)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs analyze-errors)",
+      "Bash(pnpm --filter @agimon-ai/po-log exec po-logsink logs analyze-errors *)"
+    ]
+  }
+}

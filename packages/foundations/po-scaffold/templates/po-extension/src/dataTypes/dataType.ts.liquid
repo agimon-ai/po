@@ -1,0 +1,6 @@
+import { Data } from 'effect';
+
+/** {{ dataTypeDescription }} */
+export class {{ dataTypeName | pascalCase }}Error extends Data.TaggedError('{{ dataTypeName | pascalCase }}Error')<{
+  readonly detail: string;
+}> {}

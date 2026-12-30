@@ -1,0 +1,9 @@
+{
+  "name": "po-transfer-test",
+  "main": "transferAdapterWorker.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "r2_buckets": [{ "binding": "BACKUP", "bucket_name": "local-vfs-test" }],
+  "durable_objects": { "bindings": [{ "name": "TEST", "class_name": "TransferTest" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TransferTest"] }],
+}

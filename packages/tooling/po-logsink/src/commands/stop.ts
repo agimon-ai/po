@@ -1,0 +1,64 @@
+/**
+ * Stop Command
+ *
+ * Stops HTTP server through the collector owner.
+ *
+ * DESIGN PATTERNS:
+ * - Command pattern with Commander for CLI argument parsing
+ * - Async/await pattern for asynchronous operations
+ * - Error handling pattern with try-catch and proper exit codes
+ *
+ * CODING STANDARDS:
+ * - Use async action handlers for asynchronous operations
+ * - Provide clear option descriptions and default values
+ * - Handle errors gracefully with process.exit()
+ * - Log progress and errors to console
+ * - Use Commander's .option() for inputs
+ *
+ * AVOID:
+ * - Synchronous blocking operations in action handlers
+ * - Missing error handling (always use try-catch)
+ * - Hardcoded values (use options or environment variables)
+ * - Not exiting with appropriate exit codes on errors
+ */
+
+import { Command } from 'commander';
+import { Layer } from 'effect';
+
+import { createContainer, HttpServerManagerTag, type LogSinkHost, LogSinkHostTag } from '../container/index.js';
+import type { LogSinkConfigHost } from '../utils/logSinkConfig.js';
+import { addLogSinkOptions, type LogSinkCliOptions, resolveCliLogSinkInstance } from './logSinkOptions.js';
+
+/**
+ * Stop HTTP server
+ */
+export function createStopCommand(host?: LogSinkHost, configHost?: LogSinkConfigHost): Command {
+  return addLogSinkOptions(new Command('stop')).action(async (options: LogSinkCliOptions) => {
+    try {
+      console.log('🛑 Stopping po-logsink services...');
+      const logSinkInstance = resolveCliLogSinkInstance(options, undefined, configHost, host?.process?.env);
+      console.log(`Instance: ${logSinkInstance.scope}`);
+
+      // Create container to get HttpServerManager
+      const container = createContainer(host ? Layer.succeed(LogSinkHostTag, host) : undefined);
+      const httpServerManager = container.get(HttpServerManagerTag);
+
+      // Stop HTTP server
+      const stopped = await httpServerManager.stop();
+
+      if (stopped) {
+        console.log('✓ HTTP server stopped');
+      } else {
+        console.log('ℹ No HTTP server was running');
+      }
+
+      console.log('Done! 👋');
+      host?.process?.exit(0);
+    } catch (error) {
+      console.error('Error stopping services:', error);
+      host?.process?.exit(1);
+    }
+  });
+}
+
+export const stopCommand = createStopCommand();

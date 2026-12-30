@@ -1,0 +1,5 @@
+# @agimon-ai/po-video-editor
+
+- [Code-mode guide](src/prompts/codemode-how-to-video-editor/SKILL.md): open HyperFrames compositions, read timed shots and Studio selection, lint, capture stills, stage a workspace theme, and render MP4s.
+- [Author canvas guide](src/prompts/codemode-how-to-author-hyperframes/SKILL.md): disclosed while a `.hyperframes.html` canvas is open in Author.
+- [Help guide](src/prompts/help-how-to-video-editor/SKILL.md): maintain the service, Studio lifecycle, and Author integration.

@@ -1,0 +1,62 @@
+// Po proof Worker v0. `main` is the edge build output of src/bin/worker.ts (tsdown.config.ts),
+// because only that build resolves `.edge` variants and workspace sources.
+{
+  "name": "po-cloudflare",
+  "main": "dist/worker.js",
+  "compatibility_date": "2026-10-01",
+  // no_nodejs_global_timers: global setTimeout returns a number, as on the web. With Node's Timeout object,
+  // unref() is a no-op on workerd, so a background eviction timer would never let it idle. po-agent declines those timers on workerd and uses the agent-wake alarm.
+  "compatibility_flags": ["nodejs_compat", "no_nodejs_global_timers"],
+  // Workers Logs. Code logs hashed ids and error names only, never keys, tokens or bodies.
+  "observability": { "enabled": true },
+  // Configure PO_IDENTITY_ISSUER and Unsendbox endpoint, organization and from address as vars.
+  // Signed-in mode: PO_CLOUD_MODE="signed-in", PO_CLOUD_HOST_ID="po-cloud".
+  // Remote URL MCP servers for signed-in sessions: PO_CLOUD_MCP="on" (default off).
+  // Web browsing (`page` and `browser` namespaces) in every mode: PO_CLOUD_WEB="on" (default off).
+  // A Linux container per session for `bash` (Cloudflare Computer, Experimental): PO_CLOUD_COMPUTER="on" (default off)
+  // plus the `containers` block below.
+  // Secrets (wrangler secret put), never values here: PO_IDENTITY_JWT_KEY_WRAP, PO_ORG_KEY_WRAP, PO_VAULT_KEY (base64, 32 bytes),
+  // PO_UNSENDBOX_API_KEY, PO_APPLE_CLIENT_SECRET, PO_GOOGLE_CLIENT_SECRET, PO_MICROSOFT_CLIENT_SECRET, PO_GITHUB_CLIENT_SECRET.
+  // OAuth client IDs: PO_APPLE_CLIENT_ID, PO_APPLE_BUNDLE_ID, PO_GOOGLE_CLIENT_ID,
+  // PO_MICROSOFT_CLIENT_ID, PO_GITHUB_CLIENT_ID.
+  // Self-host (bearer mode): the po-web shell, copied into dist/assets by `pnpm build`. run_worker_first lets the
+  // Worker gate every path on the owner cookie; only the sign-in page and /api/owner/session answer without it.
+  // Built with PO_BUNDLE_SIGNING_KEY(_FILE), dist/assets also holds bundle-manifest.json, and the Worker serves the
+  // signed bundle, /sw.js and /pair from it.
+  // Optional var PO_SELF_HOST_ORIGIN pins the public origin (custom domain) that Origin and Host must match.
+  "assets": {
+    "directory": "dist/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application",
+  },
+  // Cloudflare Browser Rendering, used only while PO_CLOUD_WEB is "on".
+  "browser": { "binding": "BROWSER" },
+  // Batch speech is used only with PO_CLOUD_VOICE="on"; default off on every host.
+  "ai": { "binding": "AI" },
+  // Session containers, used only while PO_CLOUD_COMPUTER is "on". Uncomment to enable: deploying then builds
+  // container/Dockerfile with Docker, and container time is billed to your Cloudflare account. Without this block the
+  // flag still moves /workspace into Computer's store, and `bash` stays unavailable.
+  // "containers": [
+  //   { "class_name": "PoSessionObject", "scheduling_policy": "durable_object", "images": { "app": { "dockerfile": "./container/Dockerfile" } } },
+  // ],
+  // Session artifact folders and the shared shelf in an R2 bucket, files up to 32 MiB. Create the bucket, then
+  // uncomment. Without it artifacts stay in each session object's own storage, 1 MiB a file.
+  // "r2_buckets": [{ "binding": "PO_ARTIFACTS", "bucket_name": "po-artifacts" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "PO_SESSIONS", "class_name": "PoSessionObject" },
+      { "name": "PO_IDENTITY", "class_name": "PoIdentityObject" },
+      { "name": "PO_WORKSPACES", "class_name": "PoWorkspaceObject" },
+      { "name": "PO_NETWORKS", "class_name": "PoNetworkObject" },
+      { "name": "PO_OWNER", "class_name": "PoOwnerObject" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PoSessionObject"] },
+    { "tag": "v2", "new_sqlite_classes": ["PoIdentityObject"] },
+    { "tag": "v3", "new_sqlite_classes": ["PoNetworkObject"] },
+    { "tag": "v4", "new_sqlite_classes": ["PoWorkspaceObject"] },
+    { "tag": "v5", "new_sqlite_classes": ["PoOwnerObject"] },
+  ],
+}

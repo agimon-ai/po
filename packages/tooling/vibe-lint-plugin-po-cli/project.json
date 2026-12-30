@@ -1,0 +1,7 @@
+{
+  "name": "@agimon-ai/vibe-lint-plugin-po-cli",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/tooling/vibe-lint-plugin-po-cli/src",
+  "projectType": "library",
+  "tags": ["stage:active"]
+}

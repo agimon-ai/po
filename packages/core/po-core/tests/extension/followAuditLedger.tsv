@@ -1,0 +1,352 @@
+category	requestHandle	source	call
+registry	yes	layers/agent/po-routine/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopIntelligence = scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_BACKGROUND_WORK_CONTRACT, (service) => {
+registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) =>
+registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_CONTEXT_CONTRIBUTIONS_CONTRACT, (contributions) => {
+mutator	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_DELEGATION_CONTRACT, (service) => {
+registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_ROUTINE_CONTRACT, (routine) => {
+registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_WAKE_RECORDS_CONTRACT, (service) => {
+observer	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PROFILE_RUNTIME_CONTRACT, (reader) => {
+registry	yes	layers/agent/po-task/src/services/spaceArtifactLinks/index.ts	return scope.follow<SpaceArtifactLinkRegistry>(SPACE_ARTIFACT_LINKS_REGISTRY_CONTRACT, (registry) => {
+observer	yes	layers/agent/po-team/src/extensions/workspaces/sessions/(backend)/root.server.ts	followOptional({
+registry	yes	layers/agent/po-team/src/extensions/workspaces/sessions/(backend)/root.server.ts	pluginScope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	layers/agent/po-team/src/extensions/workspaces/sessions/(backend)/root.server.ts	pluginScope.follow(PO_CONFIG_CONTRACT, (config) => {
+registry	yes	layers/agent/po-team/src/extensions/workspaces/sessions/(backend)/root.server.ts	pluginScope.follow(PO_CONTEXT_CONTRIBUTIONS_CONTRACT, (contributions) => {
+registry	yes	layers/agent/po-team/src/extensions/workspaces/sessions/(backend)/root.server.ts	pluginScope.follow(PO_ISOLATE_CONTRACT, (isolate) => {
+observer	yes	layers/agent/po-team/src/extensions/workspaces/sessions/(backend)/root.server.ts	pluginScope.follow(PO_SESSION_GROUP_BRIDGE_CONTRACT, (bridgeService) => {
+registry	yes	layers/agent/po-team/src/services/directRunBackgroundWork/index.ts	const stopFollow = scope.follow(PO_BACKGROUND_WORK_CONTRACT, (service) => {
+registry	yes	layers/agent/po-team/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+wiring	yes	layers/agent/po-team/src/services/teamCollaboration/index.ts	const stopFollow = follow(PO_EXTENSION_RUNNER_SESSION_CONTRACT, (service) => {
+database	yes	layers/agent/po-user-feedback/src/extensions/(backend)/root.server.ts	const stop = usePoDb(scope, {
+registry	yes	layers/agent/po-user-feedback/src/extensions/(backend)/root.server.ts	followChart: (blockers) => scope.follow(PO_POSITIONS_CONTRACT, (chart) => blockers.follow(chart)),
+observer	yes	layers/agent/po-user-feedback/src/extensions/workspaces/sessions/(backend)/root.server.ts	: scope.follow(FEEDBACK_ROOT_SERVICE, attach);
+observer	yes	layers/agent/po-user-feedback/src/extensions/workspaces/sessions/(backend)/root.server.ts	? scope.followDeferredDestructive(FEEDBACK_ROOT_SERVICE, attach)
+registry	yes	layers/agent/po-user-feedback/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopNamespace = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	layers/agent/po-user-feedback/src/services/blockerDesk/index.ts	const stopDuty = duty.follow(followed);
+database	yes	layers/automation/po-calendar/src/extensions/(backend)/root.server.ts	const stop = usePoDb(scope, {
+observer	yes	layers/automation/po-calendar/src/services/calendarRoot/index.ts	const federationProvider = serverScope.follow(FEDERATION_CLIENT, (bound) => {
+observer	yes	layers/automation/po-calendar/src/services/calendarRoot/index.ts	const outcomesProvider = serverScope.follow(PO_WORKFLOW_OUTCOME_CONTRACT, (bound) => {
+observer	yes	layers/automation/po-calendar/src/services/calendarRoot/index.ts	const pairProvider = serverScope.follow(CALENDAR_HOST_PAIR, (bound) => {
+registry	yes	layers/automation/po-calendar/src/services/calendarSession/index.ts	scope.follow(PO_AUDIT_RESOURCE_CONTRACT, (registry) =>
+observer	yes	layers/automation/po-calendar/src/services/calendarSession/index.ts	scope.follow(PO_AUDIT_TRAIL_CONTRACT, (bound) => {
+registry	yes	layers/automation/po-calendar/src/services/calendarSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	layers/automation/po-calendar/src/services/calendarSession/index.ts	scope.follow(PO_CONFIG_CONTRACT, (config) => {
+registry	yes	layers/automation/po-calendar/src/services/calendarSession/index.ts	scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+registry	yes	layers/automation/po-calendar/src/services/calendarSession/index.ts	scope.follow(PO_WAKE_RECORDS_CONTRACT, (records) => records.register(wakeProvider)),
+observer	yes	layers/automation/po-calendar/src/services/calendarSession/index.ts	scope.follow(PROFILE_RUNTIME, (bound) => {
+observer	yes	layers/automation/po-workflow/src/extensions/(backend)/root.server.ts	scope.follow(PO_DB_SCOPED_CONTRACT, () => {
+registry	yes	layers/automation/po-workflow/src/extensions/(backend)/root.server.ts	scope.follow(PO_HOST_SERVICES_CONTRACT, (services) =>
+registry	yes	layers/automation/po-workflow/src/extensions/(backend)/root.server.ts	scope.follow(SCAFFOLD_REGISTRY_CONTRACT, (registry) => {
+registry	yes	layers/automation/po-workflow/src/extensions/(backend)/root.server.ts	scope.follow(WORKFLOW_ARTIFACT_CONTRACT, (storage) =>
+database	yes	layers/automation/po-workflow/src/extensions/(backend)/root.server.ts	usePoDb(scope, {
+observer	yes	layers/automation/po-workflow/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_DB_SCOPED_CONTRACT, () => {
+observer	yes	layers/automation/po-workflow/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_ENVIRONMENT_CONTRACT, (service) => {
+observer	yes	layers/automation/po-workflow/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_WORKFLOW_STORE_CONTRACT, (binding) => {
+observer	yes	layers/automation/po-workflow/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_WORKSPACE_CONFIG_CONTRACT, (source) => {
+database	yes	layers/automation/po-workflow/src/extensions/workspaces/sessions/(backend)/root.server.ts	usePoDb(scope, {
+registry	yes	layers/automation/po-workflow/src/services/backgroundWork/index.ts	const stop = scope.follow(PO_BACKGROUND_WORK_CONTRACT, (service) => {
+registry	yes	layers/automation/po-workflow/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+observer	yes	layers/automation/po-workflow/src/services/serverRuntime/index.ts	scope.follow(APPROVAL_ROOT_SERVICE, (root) => {
+registry	yes	layers/automation/po-workflow/src/services/serverRuntime/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	layers/automation/po-workflow/src/services/serverRuntime/index.ts	scope.follow(PO_NARRATION_CONTRACT, (service) => {
+observer	yes	layers/automation/po-workflow/src/services/serverRuntime/index.ts	scope.follow(PO_READINESS_CONTRACT, (service) => {
+registry	yes	layers/automation/po-workflow/src/services/serverRuntime/index.ts	scope.follow(PO_WORKFLOW_DEFINITION_SOURCES_CONTRACT, (sources) => {
+registry	yes	layers/automation/po-workflow/src/services/serverRuntime/index.ts	scope.follow(WORKFLOW_ARTIFACT_CONTRACT, (storage) => {
+observer	yes	layers/automation/po-workflow/src/services/serverRuntime/index.ts	scope.follow(WORKFLOW_REGISTRY_OBSERVER_CONTRACT, (observer) => {
+registry	yes	layers/automation/po-workflow/src/services/workflowTracker/index.ts	mount.scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	layers/dev/po-git/src/extensions/workspaces/sessions/(backend)/_lib/gitSession.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	layers/dev/po-git/src/extensions/workspaces/sessions/(backend)/_lib/gitSession.ts	scope.follow(PO_RUNNER_LAUNCH_CONTRACT, (runner) => {
+registry	yes	layers/dev/po-git/src/extensions/workspaces/sessions/(backend)/_lib/gitSession.ts	scope.follow(PO_WORKFLOW_ADMISSIONS_CONTRACT, (value) => {
+observer	no	layers/dev/po-git/src/extensions/workspaces/sessions/(backend)/_lib/gitSession.ts	scope.follow(PO_WORKFLOW_RUNS_CONTRACT, (value) => {
+registry	yes	layers/dev/po-git/src/services/intelligenceContribution/index.ts	return parts.scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+mutator	yes	layers/dev/po-git/src/services/workspaceGitEngine/index.ts	const stopShell = scope.follow(PO_SHELL_CONTRACT, (current) => {
+database	yes	layers/dev/po-ios/src/extensions/(backend)/_lib/globalRoot.ts	const stop = usePoDb(scope, {
+registry	yes	layers/dev/po-ios/src/extensions/(backend)/_lib/globalRoot.ts	return scope.follow(PO_HOST_SERVICES_CONTRACT, (registry) =>
+observer	yes	layers/dev/po-ios/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(ARTIFACTS_CONTRACT, (storage) => {
+observer	yes	layers/dev/po-ios/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(IOS_POOL_CONTRACT, (next) => {
+registry	yes	layers/dev/po-ios/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+database	yes	layers/dev/po-ios/src/extensions/workspaces/sessions/(backend)/root.server.ts	usePoDb(scope, {
+registry	yes	layers/dev/po-lint/src/extensions/(backend)/root.server.ts	const stopHostServices = scope.follow(PO_HOST_SERVICES_CONTRACT, (hostServices) => {
+registry	yes	layers/dev/po-lint/src/extensions/(backend)/root.server.ts	owner.follow(PO_REVIEW_SETTINGS_REGISTRY_CONTRACT, (registry) =>
+observer	yes	layers/dev/po-lint/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopChanges = scope.follow(FILE_EDIT_CHANGES_CONTRACT, (binding) => {
+registry	yes	layers/dev/po-lint/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+mutator	yes	layers/dev/po-lint/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopDelegation = scope.follow(PO_DELEGATION_CONTRACT, (service) => {
+observer	yes	layers/dev/po-lint/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopReviewActivity = scope.follow(PO_REVIEW_ACTIVITY_CONTRACT, (activity) => {
+registry	yes	layers/dev/po-lint/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopWork = scope.follow(PO_BACKGROUND_WORK_CONTRACT, (work) => {
+registry	yes	layers/dev/po-lint/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) => catalog.register(LINT_LATENT_SOURCE, lintLatentOffers));
+mutator	yes	layers/dev/po-sandbox/src/extensions/(backend)/_lib/followPlatform.ts	const stopFiles = scope.follow(PO_FS_CONTRACT, (next) => {
+mutator	yes	layers/dev/po-sandbox/src/extensions/(backend)/_lib/followPlatform.ts	const stopShell = scope.follow(PO_SHELL_CONTRACT, (next) => {
+registry	yes	layers/dev/po-style-system/src/extensions/(backend)/root.server.ts	const stop = scope.follow(STYLE_SYSTEM_SCAFFOLD_REGISTRY_CONTRACT, (registry) => {
+registry	yes	layers/dev/po-style-system/src/extensions/(backend)/root.server.ts	const stopHostServices = scope.follow(PO_HOST_SERVICES_CONTRACT, (owners) => {
+registry	yes	layers/dev/po-style-system/src/extensions/(backend)/root.server.ts	owner.follow(PO_REVIEW_SETTINGS_REGISTRY_CONTRACT, (registry) =>
+wiring	yes	layers/dev/po-style-system/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(contract, attach);
+registry	yes	layers/dev/po-style-system/src/services/designNamespace/portable.ts	const stop = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	layers/dev/po-style-system/src/services/storyReview/session.ts	scope.follow(PO_APPROVAL_CONTRACT, () => {
+registry	yes	layers/dev/po-style-system/src/services/storyReview/session.ts	scope.follow(PO_BACKGROUND_WORK_CONTRACT, (work) => {
+observer	yes	layers/dev/po-style-system/src/services/storyReview/session.ts	scope.follow(PO_REVIEW_ACTIVITY_CONTRACT, (activity) => {
+observer	yes	layers/dev/po-style-system/src/services/storyReview/session.ts	scope.follow(PO_REVIEW_CONFIG_CONTRACT, () => {
+observer	yes	layers/dev/po-style-system/src/services/storyReview/session.ts	scope.follow(PO_REVIEW_CONTRACT, () => reviews.cancel),
+observer	yes	layers/dev/po-style-system/src/services/storyReview/session.ts	scope.follow(PO_REVIEW_SETTINGS_REGISTRY_CONTRACT, (registry) =>
+observer	yes	layers/dev/po-style-system/src/services/storyReview/session.ts	scope.follow(STORY_FILE_CHANGES, (feed) => {
+registry	yes	layers/dev/po-video-editor/src/extensions/(backend)/_lib/videoTemplatesRoot.ts	const stop = scope.follow(VIDEO_SCAFFOLD_REGISTRY_CONTRACT, (registry) => {
+registry	yes	layers/dev/po-video-editor/src/extensions/workspaces/sessions/(backend)/_lib/videoEditorRoot.ts	const stopAuthor = scope.follow(PO_AUTHOR_CONTRACT, (author) => {
+registry	yes	layers/dev/po-video-editor/src/extensions/workspaces/sessions/(backend)/_lib/videoEditorRoot.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	layers/platform/po-auth-server/src/extensions/server.ts	const stopSpace = scope.follow(PO_SPACE_CONTRACT, (space) => space.registerProvider(shared));
+mutator	yes	layers/platform/po-auth-server/src/extensions/server.ts	const stopTeam = scope.follow(PO_HOST_TEAM_CONTRACT, (team) => {
+registry	yes	layers/platform/po-gateway/src/services/gatewayRoot/index.ts	const stop = scope.follow(PO_HOST_SERVICES_CONTRACT, (registry) =>
+registry	yes	layers/web/po-browse/src/extensions/(backend)/root.server.ts	const stop = scope.follow(PO_HOST_SERVICES_CONTRACT, (registry) =>
+registry	yes	layers/web/po-browse/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	layers/web/po-browse/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopEnvironment = scope.follow(PO_ENVIRONMENT_CONTRACT, (env) => {
+mutator	yes	layers/web/po-browse/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopManager = scope.follow(BROWSE_MANAGER_CONTRACT, (current) => {
+observer	yes	layers/web/po-browse/src/services/edgeBrowsePlugin/index.ts	const stop = scope.follow(PO_BROWSER_SESSION_CONTRACT, (browser) =>
+observer	yes	layers/web/po-browse/src/services/edgeBrowsePlugin/index.ts	const stopEnvironment = scope.follow(PO_ENVIRONMENT_CONTRACT, (env) => {
+registry	yes	layers/web/po-browse/src/services/edgeBrowsePlugin/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	layers/web/po-image-gen/src/extensions/workspaces/sessions/(backend)/_lib/sessionRoot.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	layers/web/po-image-gen/src/extensions/workspaces/sessions/(backend)/_lib/sessionRoot.ts	const stopProvider = scope.follow(PO_PROVIDER_CAPABILITIES_CONTRACT, (provider) =>
+registry	yes	layers/web/po-spreadsheet/src/extensions/(backend)/root.server.ts	const stop = scope.follow(SPREADSHEET_SCAFFOLD_REGISTRY_CONTRACT, (registry) => {
+registry	yes	layers/web/po-spreadsheet/src/extensions/workspaces/sessions/(backend)/_lib/spreadsheetSessionRoot.ts	scope.follow(PO_AUTHOR_CONTRACT, (author) => {
+registry	yes	layers/web/po-spreadsheet/src/extensions/workspaces/sessions/(backend)/_lib/spreadsheetSessionRoot.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	layers/web/po-web-search/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+wiring	yes	packages/cli/po-cloudflare/src/composition/poOwnerObject.ts	if (shared) scope.follow(PO_SPACE_CONTRACT, (space) => space.registerProvider(shared));
+wiring	yes	packages/cli/po-cloudflare/src/composition/poSessionObject.ts	if (shared) parentScope.follow(PO_SPACE_CONTRACT, (space) => space.registerProvider(shared));
+wiring	no	packages/cli/po-cloudflare/src/composition/poSessionObject.ts	root.follow(PO_CONFIG_CONTRACT, (config) => {
+wiring	no	packages/cli/po-cloudflare/src/composition/poSessionObject.ts	root.follow(PO_CONFIG_CONTRACT, (service) => {
+wiring	no	packages/cli/po-cli/src/builders/server/runtime.ts	const stopSettings = settingsRefresh.follow(
+wiring	yes	packages/cli/po-cli/src/builders/server/runtime.ts	const stopSpaceOwner = hostScope.follow(PO_SPACE_CONTRACT, (space) =>
+wiring	yes	packages/cli/po-cli/src/builders/server/runtime.ts	hostScope.follow(PERSON_PROFILE_CONTRACT, (profiles) =>
+wiring	no	packages/cli/po-cli/src/builders/server/runtime.ts	hostScope.follow(PO_POSITIONS_CONTRACT, (service) => {
+wiring	no	packages/cli/po-cli/src/builders/server/runtime.ts	hostScope.follow(PO_POSITION_RESULTS_CONTRACT, (service) => {
+wiring	yes	packages/cli/po-cli/src/builders/server/runtime.ts	hostScope.own(hostScope.follow(PO_SPACE_CONTRACT, (space) => personalPartitionResolver.setSpaceService(space)));
+wiring	no	packages/cli/po-cli/src/builders/server/runtime.ts	parent.follow(PROFILE_SOURCES_CONTRACT, (registry) => {
+wiring	no	packages/cli/po-cli/src/builders/server/runtime.ts	unsubscribe = parent.follow(PROFILE_SOURCES_CONTRACT, (registry) => {
+wiring	no	packages/cli/po-cli/src/builders/server/sessionSettingsRefresh.ts	return scope.follow(PO_CONFIG_CONTRACT, (service) => {
+wiring	yes	packages/core/po-core/src/server/serverScopeAccess.ts	follow: (contract, attach) => followProjected('follow', contract, attach),
+wiring	yes	packages/core/po-core/src/server/serverScopeAccess.ts	followDeferredDestructive: (contract, attach) => followProjected('followDeferredDestructive', contract, attach),
+wiring	yes	packages/core/po-core/src/server/serverScopeAccess.ts	followLeased: (contract, attach) => followProjected('followLeased', contract, attach),
+wiring	no	packages/core/po-core/src/server/serverScopeAccess.ts	scope.follow({ name, scope: level }, () => () => {
+wiring	no	packages/core/po-core/src/server/serverScopeAccessHost.ts	scope.follow({ name, scope: 'host' }, () => {
+wiring	no	packages/core/po-core/src/server/serverScopeAccess.ts	stop = scope.follow(tag, deliver);
+wiring	no	packages/core/po-core/src/server/serverScopeAccess.ts	stop = scope.followDeferredDestructive(tag, deliver);
+wiring	no	packages/core/po-core/src/server/serverScopeAccess.ts	stop = scope.followLeased === undefined ? scope.follow(tag, deliver) : scope.followLeased(tag, deliver);
+wiring	no	packages/core/po-core/src/server/serverScopeCandidate.ts	follow: observe((tag, deliver) => base.follow(tag, deliver)),
+wiring	no	packages/core/po-core/src/services/optionalPackage/index.ts	if (!stopped) stop = input.scope.follow(input.contract(module), input.attach);
+wiring	yes	packages/core/po-core/src/systems/main/adapters/headlessHost.ts	this.stopApproval = scope.follow(PO_APPROVAL_CONTRACT, (approval) => {
+registry	yes	packages/default/po-edit/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_CODEMODE_FILES_CONTRACT, (files) => {
+registry	yes	packages/default/po-file-edit/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	? scope.follow(PO_AUDIT_RESOURCE_CONTRACT, (registry) =>
+registry	yes	packages/default/po-file-edit/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	const stopHooks = scope.follow(PO_CHILD_SESSION_HOOK_REGISTRY_CONTRACT, (registry) => {
+mutator	yes	packages/default/po-file-edit/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	const stopPresence = scope.follow(PO_EDIT_PRESENCE_CONTRACT, (ledger) => {
+registry	yes	packages/default/po-grep/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_CODEMODE_FILES_CONTRACT, (files) => {
+registry	yes	packages/default/po-log/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	const stop = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/default/po-log/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	const stopIntelligence = scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+registry	yes	packages/default/po-mcp/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.edge.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, attachCodemode);
+mutator	yes	packages/default/po-mcp/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.edge.ts	stopRemote = scope.follow(PO_MCP_REMOTE_SERVERS_CONTRACT, (service) => {
+registry	yes	packages/default/po-mcp/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/default/po-mcp/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	scope.follow(PO_ENVIRONMENT_MCP_CONTRACT, (vault) =>
+observer	yes	packages/default/po-mcp/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	scope.follow(PO_MCP_PROJECTION_RESOLVER_CONTRACT, (bound) => {
+registry	yes	packages/default/po-mcp/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+observer	yes	packages/default/po-mcp/src/services/mcpSession/selection.ts	const release = scope.follow(PO_ENVIRONMENT_CONTRACT, (service) => {
+registry	yes	packages/default/po-read/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_CODEMODE_FILES_CONTRACT, (files) => {
+mutator	yes	packages/default/po-runner/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	const stopBackground = scope.follow(PO_BACKGROUND_WORK_CONTRACT, root.attachBackgroundWork);
+registry	yes	packages/default/po-runner/src/extensions/workspaces/sessions/(backend)/_lib/serverRoot.ts	stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/default/po-space/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopAuditResource = scope.follow(PO_AUDIT_RESOURCE_CONTRACT, (registry) =>
+registry	yes	packages/default/po-space/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopIntelligence = scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+registry	yes	packages/default/po-space/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopNamespace = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+database	yes	packages/foundations/po-approval/src/extensions/(backend)/_lib/globalRoot.ts	const stop = usePoDb(scope, {
+mutator	yes	packages/foundations/po-approval/src/extensions/workspaces/sessions/(backend)/_lib/approvalSession.ts	const stopBinding = scope.follow(APPROVAL_ROOT_CONTRACT, (root) => {
+registry	yes	packages/foundations/po-approval/src/extensions/workspaces/sessions/(backend)/_lib/approvalSession.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-artifact/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopAuditResources = scope.follow(PO_AUDIT_RESOURCE_CONTRACT, (registry) => {
+registry	yes	packages/foundations/po-artifact/src/services/artifactNamespace/index.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/foundations/po-artifact/src/services/artifactNamespace/index.ts	scope.follow(PO_SPACE_CONTRACT, (found) => {
+observer	yes	packages/foundations/po-artifact/src/services/artifactSession/index.ts	const stopFs = scope.follow(PO_FS_CONTRACT, (fs) =>
+observer	no	packages/foundations/po-artifact/src/services/artifactSession/index.ts	runtime.stopDemand = artifactStorage.listDemand?.follow(context.sessionId, (viewed) => {
+registry	yes	packages/foundations/po-artifact/src/services/artifactSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-artifact/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+database	yes	packages/foundations/po-audit-trail/src/services/auditStore/index.ts	usePoDb(scope, {
+registry	yes	packages/foundations/po-audit-trail/src/services/auditTrailNamespace/index.ts	return scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-author/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-autocompact/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	no	packages/foundations/po-autocompact/src/services/admittedModes/index.ts	const stop = scope.follow(PO_CONFIG_CONTRACT, (service) => {
+observer	yes	packages/foundations/po-autocompact/src/services/nativeAutocompact/index.ts	const stopContributions = scope.follow(PO_CONTEXT_CONTRIBUTIONS_CONTRACT, (service) => {
+registry	yes	packages/foundations/po-autocompact/src/services/nativeAutocompact/index.ts	const stopFooter = scope.follow(PO_UI_HUB_CONTRACT, (hub) => {
+registry	yes	packages/foundations/po-autocompact/src/services/nativeAutocompact/index.ts	const stopPrompts = scope.follow(PO_MODEL_PROMPTS_CONTRACT, (service) =>
+registry	yes	packages/foundations/po-builtin-tools/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_CODEMODE_FILES_CONTRACT, (files) => {
+observer	no	packages/foundations/po-cache/src/services/cacheRuntime/index.ts	return scope.follow(PO_MODE_CATALOG_CONTRACT, (catalog) => {
+observer	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	cleanups.push(scope.follow(PO_CONFIG_CONTRACT, (service) => config.bind(() => service.getSnapshot())));
+registry	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_APPROVAL_CONTRACT, (approval) =>
+registry	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_BACKGROUND_WORK_CONTRACT, (coordinator) => {
+registry	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_BROWSER_CONTRACT, (browser) => {
+observer	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_ISOLATE_CONTRACT, () => {
+observer	no	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_REMOTE_ISOLATE_CONTRACT, () => {
+observer	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_SESSION_FILES_CONTRACT, (files) => {
+observer	no	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_SHELL_CONTRACT, () => {
+observer	no	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_SUPERVISED_SHELL_CONTRACT, () => {
+mutator	yes	packages/foundations/po-config/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopFs = scope.follow(PO_FS_CONTRACT, () => () => void runtime.dispose());
+observer	yes	packages/foundations/po-config/src/services/configStore/index.ts	if (options.follow) return options.follow(listener);
+observer	no	packages/foundations/po-db/src/extensions/(backend)/root.server.ts	Effect.sync(() => sources.value.follow(readiness.apply)),
+database	yes	packages/foundations/po-db/src/services/usePoDb/index.ts	const stopDb = scope.follow(PO_DB_SCOPED_CONTRACT, (admission) => {
+observer	no	packages/foundations/po-db/src/services/usePoDb/index.ts	const stopStatus = scope.follow(PO_DB_STATUS_CONTRACT, (status) => {
+registry	yes	packages/foundations/po-domain/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_CODEMODE_CONTRACT, (service) => {
+registry	yes	packages/foundations/po-domain/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+registry	yes	packages/foundations/po-domain/src/services/pluginNamespace/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+mutator	yes	packages/foundations/po-environment/src/extensions/(backend)/_lib/hostOffer.ts	(attach) => scope.follow(PO_VAULT_BROKER_CONTRACT, attach),
+registry	yes	packages/foundations/po-environment/src/extensions/(backend)/_lib/hostOffer.ts	const stop = scope.follow(PO_HOST_SERVICES_CONTRACT, (contributions) =>
+database	yes	packages/foundations/po-environment/src/extensions/(backend)/_lib/hostOffer.ts	const stop = usePoDb(scope, {
+observer	no	packages/foundations/po-environment/src/extensions/(backend)/channel/environment-session.server.ts	scope.follow(PO_ENVIRONMENT_CATALOG_CONTRACT, (catalog) => {
+mutator	yes	packages/foundations/po-environment/src/extensions/workspaces/sessions/(backend)/root.server.ts	(attach) => scope.follow(PO_VAULT_BROKER_CONTRACT, attach),
+registry	yes	packages/foundations/po-environment/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/foundations/po-environment/src/extensions/workspaces/sessions/(backend)/root.server.ts	followCatalog: (attach) => scope.follow(PO_ENVIRONMENT_CATALOG_CONTRACT, attach),
+mutator	yes	packages/foundations/po-environment/src/services/environmentService/index.ts	const stop = follow((broker) => {
+registry	yes	packages/foundations/po-environment/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+registry	yes	packages/foundations/po-infinite-canvas/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_AUTHOR_CONTRACT, (current) => {
+registry	yes	packages/foundations/po-infinite-canvas/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/foundations/po-infinite-canvas/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_ELECTRON_CONTRACT, (current) => {
+observer	yes	packages/foundations/po-infinite-canvas/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_PAGE_CAPTURE_CONTRACT, (current) => {
+registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/foundations/po-blocker/src/services/blockerHost/index.ts	const stop = scope.follow(PO_LEGACY_BLOCKER_SOURCE_CONTRACT, binding.bind);
+database	yes	packages/foundations/po-blocker/src/services/blockerHost/index.ts	return usePoDb(scope, {
+registry	yes	packages/foundations/po-blocker/src/extensions/(backend)/channel/_lib/blockers.ts	const stop = scope.follow(PO_OPERATIONAL_BLOCKERS_CONTRACT, (service) => {
+registry	yes	packages/foundations/po-intelligence/src/extensions/workspaces/sessions/(backend)/_lib/intelligenceRuntime.ts	const stopAuthority = scope.follow(PO_INTELLIGENCE_AUTHORITY_CONTRACT, (authorityService) => {
+registry	yes	packages/foundations/po-intelligence/src/services/operationalHealth/home.ts	const stopBook = scope.follow(OBJECTIVE_BOOK_CONTRACT, (current) => {
+registry	yes	packages/foundations/po-intelligence/src/services/operationalHealth/home.ts	const stopChart = scope.follow(PO_POSITIONS_CONTRACT, (current) => {
+registry	yes	packages/foundations/po-intelligence/src/extensions/workspaces/sessions/(backend)/_lib/intelligenceRuntime.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode: PoCodemodeService) => {
+registry	yes	packages/foundations/po-intelligence/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+observer	yes	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopChart = scope.follow(PO_POSITIONS_CONTRACT, (current) => {
+observer	yes	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopBlockers = scope.follow(PO_POSITION_BLOCKERS_CONTRACT, (current) => {
+observer	no	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopWake = scope.follow(HOLDER_WAKE_CONTRACT, (current) => {
+registry	yes	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopChecking = scope.follow(PO_POSITIONS_CONTRACT, (chart) => checkDuty.follow(chart));
+registry	yes	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopFollowing = scope.follow(PO_POSITIONS_CONTRACT, (chart) => duty.follow(chart));
+database	yes	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	return usePoDb(scope, {
+observer	no	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopAlerted = scope.follow(PO_POSITION_BLOCKERS_CONTRACT, (blockers) => alertDuty.follow(blockers));
+observer	no	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopCharted = scope.follow(PO_POSITION_BLOCKERS_CONTRACT, (blockers) => chartResults.follow(blockers));
+observer	no	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopAlerting = scope.follow(PO_POSITIONS_CONTRACT, (chart) => alertDuty.follow(chart));
+observer	no	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopCharting = scope.follow(PO_POSITIONS_CONTRACT, (chart) => chartResults.follow(chart));
+registry	yes	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopReviewing = scope.follow(PO_POSITIONS_CONTRACT, (chart) => reviewDuty.follow(chart));
+registry	yes	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopReporting = scope.follow(PO_POSITIONS_CONTRACT, (chart) => reportDuty.follow(chart));
+registry	yes	packages/foundations/po-intelligence/src/services/objectiveBook/open.ts	const stopClosing = scope.follow(PO_POSITION_BLOCKERS_CONTRACT, (blockers) => {
+registry	yes	packages/foundations/po-intelligence/src/services/objectiveIntelligence/index.ts	return parts.scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+observer	no	packages/foundations/po-intelligence/src/services/objectives/surface.ts	dispose.push(scope.follow(OBJECTIVE_BOOK_ADMIN_CONTRACT, () => receiptImport.request()));
+observer	no	packages/foundations/po-intelligence/src/services/objectives/surface.ts	return scope.follow(OBJECTIVE_REGISTRY, (registry) => {
+registry	yes	packages/foundations/po-intelligence/src/services/objectives/surface.ts	return scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	no	packages/foundations/po-intelligence/src/services/objectives/surface.ts	scope.follow(OBJECTIVE_BOOK_ADMIN_CONTRACT, (current) => current.onChanged(listener)),
+registry	yes	packages/foundations/po-intelligence/src/services/objectives/surface.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	no	packages/foundations/po-intelligence/src/services/objectives/surface.ts	scope.follow(PO_POSITIONS_CONTRACT, (chart) => {
+registry	yes	packages/foundations/po-intelligence/src/services/objectives/surface.ts	scope.follow(PO_WAKE_RECORDS_CONTRACT, (wake) => {
+observer	no	packages/foundations/po-intelligence/src/services/objectives/surface.ts	const stopBook = scope.follow(OBJECTIVE_BOOK_ADMIN_CONTRACT, ({ reviews, corrections }) => {
+registry	yes	packages/foundations/po-intelligence/src/services/spaceArtifactLinks/index.ts	return scope.follow<SpaceArtifactLinkRegistry>(SPACE_ARTIFACT_LINKS_REGISTRY_CONTRACT, (registry) => {
+registry	yes	packages/foundations/po-mode/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+database	yes	packages/foundations/po-network/src/services/networkDatabase/index.ts	close = usePoDb(scope, {
+registry	yes	packages/foundations/po-network/src/services/intelligenceContribution/index.ts	return parts.scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+registry	yes	packages/foundations/po-network/src/services/sessionSurface/index.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) =>
+observer	no	packages/foundations/po-network/src/services/sessionSurface/index.ts	const stopPositions = scope.follow(PO_POSITIONS_CONTRACT, (service) => {
+observer	yes	packages/foundations/po-network/src/services/sessionSurface/index.ts	const stopReporting = scope.follow(PO_CHILD_REPORT_CONTRACT, (resolved) =>
+observer	no	packages/foundations/po-notification/src/extensions/workspaces/sessions/(backend)/_lib/notificationRoot.ts	const stopConfig = scope.follow(PO_CONFIG_CONTRACT, (service) => {
+registry	yes	packages/foundations/po-notification/src/extensions/workspaces/sessions/(backend)/_lib/notificationRoot.ts	const stopHelp = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-notification/src/extensions/workspaces/sessions/(backend)/_lib/notificationRoot.ts	const stopWork = scope.follow(PO_BACKGROUND_WORK_CONTRACT, (backgroundWork) => {
+registry	yes	packages/foundations/po-preset/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/foundations/po-preset/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopModes = scope.follow(PO_MODE_CATALOG_CONTRACT, (catalog) =>
+registry	yes	packages/foundations/po-preset/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-preset/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+database	yes	packages/foundations/po-profile/src/extensions/(backend)/_lib/profileHostRoot.ts	const stop = usePoDb(scope, {
+mutator	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	: serverScope.follow(PROFILE_ACTIVITY_CONTRACT, attachActivity),
+mutator	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	? serverScope.followDeferredDestructive(PROFILE_ACTIVITY_CONTRACT, attachActivity)
+registry	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PO_CODEMODE_CONTRACT, (codemode) =>
+registry	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PO_CODEMODE_CONTRACT, (codemode) =>
+registry	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+mutator	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PO_PERSON_TIME_ZONE_CONTRACT, (bound) => {
+observer	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PO_SESSION_FILES_CONTRACT, (files) => {
+registry	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PO_SESSION_LIFECYCLE_CONTRACT, (lifecycle) => {
+observer	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PROFILE_ENVIRONMENT_CONTRACT, (provider) => {
+registry	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PROFILE_MEMORY_STORE_CONTRACT, (store) => {
+registry	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PROFILE_SCRIPT_STORE_CONTRACT, (store) => {
+observer	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PROFILE_SESSION_ENVIRONMENT_CONTRACT, (provider) => {
+mutator	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PROFILE_SKILL_STORE_CONTRACT, (store) => {
+observer	no	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/_lib/profileSessionRoot.ts	serverScope.follow(PROFILE_SOURCES_CONTRACT, () => {
+observer	yes	packages/foundations/po-profile/src/extensions/workspaces/sessions/(backend)/hook/agentSettled.server.ts	const stopConfig = scope.follow(PROFILE_CONFIG_CONTRACT, (binding) => {
+registry	yes	packages/foundations/po-profile/src/services/profileEnrichment/index.ts	const stop = scope.follow(contracts[scope.level], (registry) => {
+observer	yes	packages/foundations/po-profile/src/services/profileEnrichment/index.ts	const stop = scope.follow(contracts[level], (registry) => {
+observer	yes	packages/foundations/po-profile/src/services/sessionProfileIdentity/index.ts	const stopFollowing = root.follow(PROFILE_SOURCES_CONTRACT, (sources) => {
+registry	yes	packages/foundations/po-review/src/extensions/workspaces/sessions/(backend)/_lib/reviewRuntime.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/foundations/po-review/src/extensions/workspaces/sessions/(backend)/_lib/reviewRuntime.ts	const stopConfig = scope.follow(PO_CONFIG_CONTRACT, (config) => {
+observer	yes	packages/foundations/po-review/src/extensions/workspaces/sessions/(backend)/_lib/reviewRuntime.ts	const stopShared = scope.follow(PO_REVIEW_CONFIG_CONTRACT, (service) => {
+registry	yes	packages/foundations/po-review/src/extensions/workspaces/sessions/(backend)/_lib/reviewRuntime.ts	const stopPrompts = scope.follow(PO_MODEL_PROMPTS_CONTRACT, (prompts) => prompts.register(REVIEW_PROMPTS));
+registry	yes	packages/foundations/po-review/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+observer	yes	packages/foundations/po-scaffold/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_FS_CONTRACT, (fs) =>
+registry	yes	packages/foundations/po-scaffold/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-scaffold/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+wiring	no	packages/foundations/po-scaffold/src/services/scaffoldRegistry/type.ts	* Register from a host root with `scope.follow(SCAFFOLD_REGISTRY_CONTRACT, ...)` and
+registry	yes	packages/foundations/po-skill/src/extensions/workspaces/sessions/(backend)/root.server.ts	const services = [defineService(MCP_SKILLS_CONTRACT, buildMcpSkills)] as const;
+observer	yes	packages/foundations/po-skill/src/services/skillNamespace/index.ts	const stop = scope.follow(PO_ISOLATE_CONTRACT, (isolate) =>
+registry	yes	packages/foundations/po-skill/src/services/skillNamespace/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/foundations/po-vault/src/extensions/(backend)/_lib/vaultRoot.ts	const stopDb = usePoDb(scope, {
+observer	yes	packages/foundations/po-vault/src/extensions/(backend)/_lib/vaultRoot.ts	const stopFollow = scope.follow(PO_VAULT_ACCOUNT_CONTRACT, (bound) => {
+observer	yes	packages/foundations/po-vault/src/extensions/(backend)/_lib/vaultRoot.ts	const stopMember = scope.follow(PO_VAULT_MEMBER_CONTRACT, (transport) => {
+observer	yes	packages/foundations/po-vault/src/services/vaultBroker/pluginVault.ts	const stop = scope.follow(PO_VAULT_ENVIRONMENTS_CONTRACT, attach);
+registry	yes	packages/foundations/po-wake/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+mutator	yes	packages/foundations/po-wake/src/services/wakeAlarm/index.edge.ts	const stop = scope.follow(PO_WAKE_ALARM_CONTRACT, (alarm) => {
+database	yes	packages/foundations/po-wake/src/services/wakeRoot/index.ts	const stop = usePoDb(scope, {
+observer	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	const stopAdmission = scope.follow(WAKE_ADMISSION_CONTRACT, (bound) => {
+observer	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	const stopFork = scope.follow(PO_EPHEMERAL_FORK_CONTRACT, (bound) => {
+observer	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	const stopIntelligenceAuthority = scope.follow(PO_INTELLIGENCE_AUTHORITY_CONTRACT, (bound) => {
+observer	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	const stopIntelligenceEngine = scope.follow(PO_INTELLIGENCE_ENGINE_CONTRACT, (bound) => {
+registry	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	return scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	const stopModelTiers = scope.follow(PO_MODEL_TIERS_CONTRACT, (bound) => {
+observer	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	scope.follow(PO_SELF_IMPROVE_CONTRACT, (service: PoSelfImprove) => {
+observer	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	scope.follow(PROFILE_RUNTIME_CONTRACT, (runtime: ProfileRuntime) => {
+registry	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	const stopModelPrompts = scope.follow(PO_MODEL_PROMPTS_CONTRACT, (bound) => {
+registry	yes	packages/foundations/po-wake/src/services/wakeSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/modes/po-computer-use/src/services/computerUseServer/index.ts	scope.follow(COMPUTER_USE_ARTIFACTS_CONTRACT, (storage) => {
+observer	yes	packages/modes/po-computer-use/src/services/computerUseServer/index.ts	scope.follow(COMPUTER_USE_PROFILE_RUNTIME_CONTRACT, (profile) => {
+registry	yes	packages/modes/po-computer-use/src/services/computerUseServer/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/modes/po-computer-use/src/services/computerUseServer/index.ts	scope.follow(PO_FS_CONTRACT, (fs) => {
+registry	yes	packages/modes/po-computer-use/src/services/computerUseServer/index.ts	scope.follow(PO_MODE_CATALOG_CONTRACT, (catalog) => {
+mutator	yes	packages/modes/po-computer-use/src/services/computerUseServer/index.ts	scope.follow(PO_APPROVAL_CONTRACT, (service) => {
+registry	yes	packages/modes/po-computer-use/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+mutator	yes	packages/modes/po-computer-use/src/services/liveDesktop/index.ts	const unfollowApproval = scope.follow(PO_APPROVAL_CONTRACT, (service) => {
+observer	no	packages/modes/po-computer-use/src/services/liveDesktop/index.ts	const unfollowContext = scope.follow(LIVE_ACTIVATION_CONTEXT_CONTRACT, (service) => {
+registry	yes	packages/modes/po-goal/src/extensions/(backend)/root.server.ts	const stop = scope.follow(PO_REVIEW_SETTINGS_REGISTRY_CONTRACT, (registry) =>
+registry	yes	packages/modes/po-goal/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopIntelligence = scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+registry	yes	packages/modes/po-goal/src/services/goalAdmin/index.ts	return scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/modes/po-goal/src/services/goalInspection/index.ts	return scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+observer	yes	packages/modes/po-goal/src/services/goalServer/index.ts	bound.follow(PO_APPROVAL_CONTRACT, (approval) => {
+observer	yes	packages/modes/po-goal/src/services/goalServer/index.ts	bound.follow(PO_REVIEW_ACTIVITY_CONTRACT, (activity) => {
+observer	yes	packages/modes/po-goal/src/services/goalServer/index.ts	const stopFollow = bound.follow(PO_BACKGROUND_WORK_CONTRACT, (service) => {
+registry	yes	packages/modes/po-goal/src/services/goalServer/index.ts	bound.follow(PO_MODEL_PROMPTS_CONTRACT, (prompts) => prompts.register(GOAL_PROMPTS)),
+registry	yes	packages/modes/po-goal/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+observer	yes	packages/modes/po-help/src/extensions/(backend)/root.server.ts	const stopDb = usePoDb(scope, {
+registry	yes	packages/modes/po-help/src/services/helpServerSession/index.ts	return scope.follow(PO_SELF_IMPROVE_CONTRACT, (service) => {
+registry	yes	packages/modes/po-help/src/services/helpServerSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, () => {
+registry	yes	packages/modes/po-help/src/services/helpServerSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/modes/po-help/src/services/helpServerSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/modes/po-help/src/services/helpServerSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/modes/po-help/src/services/helpServerSession/index.ts	return scope.follow(SessionAdminHost, (service) => mountSessionAdmin(codemode, service));
+registry	yes	packages/modes/po-help/src/services/latentCatalog/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+registry	yes	packages/modes/po-help/src/services/latentCatalog/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+registry	yes	packages/modes/po-help/src/services/piHelpTools/index.ts	const stopHelp = scope.follow(PO_HELP_CONTRACT, (help) => {
+registry	yes	packages/modes/po-help/src/services/piHelpTools/index.ts	scope.follow(PO_TOOL_SURFACE_CONTRACT, (current) => {
+registry	yes	packages/modes/po-plan/src/services/latentOffers/index.ts	return scope.follow(PO_LATENT_CATALOG_CONTRACT, (catalog) =>
+registry	yes	packages/modes/po-plan/src/services/planAdminNamespace/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/modes/po-plan/src/services/planServerSession/index.ts	scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+registry	yes	packages/modes/po-plan/src/services/planServerSession/index.ts	scope.follow(PO_CONTEXT_CONTRIBUTIONS_CONTRACT, (broker) => {
+registry	yes	packages/modes/po-plan/src/services/planServerSession/index.ts	scope.follow(PO_MODE_CATALOG_CONTRACT, (catalog) => registerServerModes(host, catalog, [owner], PLAN_PACKAGE));
+registry	yes	packages/modes/po-plan/src/services/planServerSession/index.ts	scope.follow(PO_SUBAGENT_POLICY_CONTRACT, (service) => {
+observer	yes	packages/modes/po-voice/src/extensions/workspaces/sessions/(backend)/_lib/session.ts	const stop = scope.follow(PO_CONFIG_CONTRACT, (config) => {
+registry	yes	packages/modes/po-voice/src/extensions/workspaces/sessions/(backend)/_lib/session.ts	return scope.follow(PO_MODE_CATALOG_CONTRACT, (catalog) => {
+mutator	yes	packages/modes/po-voice/src/services/voiceServer/index.ts	scope.follow(VOICE_LIVE_CONTRACT, (companion) => {
+observer	yes	packages/modes/po-voice/src/services/voiceServer/index.ts	const stopFast = scope.follow(COMPUTER_CONTROL_CONTRACT, (service) => {
+registry	yes	packages/modes/po-voice/src/services/voiceServer/index.ts	const stopLiveCall = scope.follow(PO_BACKGROUND_WORK_CONTRACT, (service) => {
+registry	yes	packages/modes/po-voice/src/services/voiceServer/index.ts	const stopModelPrompts = scope.follow(PO_MODEL_PROMPTS_CONTRACT, (service) =>
+registry	yes	packages/modes/po-voice/src/services/voiceServer/index.ts	const stopVoiceNamespace = scope.follow(PO_CODEMODE_CONTRACT, (service) => {
+database	yes	packages/foundations/po-intelligence/src/services/operationalGraph/index.ts	const stop = usePoDb(scope, {
+registry	yes	packages/foundations/po-wake/src/services/wakeRoot/index.ts	const stopRecovery = timer?.recoveryScope?.follow(PO_WAKE_RECOVERY_CONTRACT, (source) => {
+registry	yes	packages/foundations/po-intelligence/src/extensions/workspaces/sessions/(backend)/_lib/intelligenceRuntime.ts	const stopContext = scope.follow(PO_CONTEXT_CONTRIBUTIONS_CONTRACT, (contributions) => {
+database	yes	layers/agent/po-task/src/extensions/(backend)/root.server.ts	const stop = usePoDb(scope, {
+registry	yes	layers/agent/po-task/src/extensions/(backend)/root.server.ts	const unfollow = scope.follow(PO_MEASUREMENT_SOURCE_CONTRACT, (registry) => {
+registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(TaskCredits, (credits) => {
+registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopWake = scope.follow(PO_WAKE_RECORDS_CONTRACT, (wake) => {
+registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_OPERATIONAL_BLOCKERS_CONTRACT, (service) =>
+registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopSignals = scope.follow(PO_INTELLIGENCE_CONTRACT, (engine) => {

@@ -1,0 +1,11 @@
+{
+  "name": "blog-writing",
+  "license": "FSL-1.1-MIT",
+  "version": "0.1.0",
+  "description": "Research, outline, draft, and review a source-backed blog post.",
+  "author": {
+    "name": "Po Contributors"
+  },
+  "keywords": ["blog", "research", "writing", "editing"],
+  "skills": "./skills/"
+}

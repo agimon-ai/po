@@ -1,0 +1,5 @@
+# Po Bamboo Backdrop
+
+Po's default background for the web client: Po the panda in the bamboo, painted in ink on silk, on the active theme's own surface, behind whichever template is in use.
+
+- [Package guide](README.md): What it draws, how to choose another background or none, and how to replace it with your own.

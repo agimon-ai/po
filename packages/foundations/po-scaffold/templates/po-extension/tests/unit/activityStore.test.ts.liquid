@@ -1,0 +1,26 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  {{ groupName | camelCase }}Activity,
+  {{ groupName | camelCase }}ActivitySource,
+} from '../../src/extensions/workspaces/sessions/(frontend)/_lib/{{ groupName | camelCase }}Activity';
+
+describe('the {{ groupName | kebabCase }} activity source', () => {
+  it('reports each session separately and notifies on change until unsubscribed', () => {
+    {{ groupName | camelCase }}Activity.reset();
+    const listener = vi.fn();
+    const unsubscribe = {{ groupName | camelCase }}ActivitySource.subscribe(listener);
+
+    {{ groupName | camelCase }}Activity.update('s1', (current) => ({ ...current, active: true }));
+
+    expect({{ groupName | camelCase }}ActivitySource.isActive('s1')).toBe(true);
+    expect({{ groupName | camelCase }}ActivitySource.isActive('s2')).toBe(false);
+    expect({{ groupName | camelCase }}ActivitySource.isActive(null)).toBe(false);
+    expect(listener).toHaveBeenCalled();
+    unsubscribe();
+    listener.mockClear();
+    {{ groupName | camelCase }}Activity.update('s1', (current) => ({ ...current, active: false }));
+    expect(listener).not.toHaveBeenCalled();
+    {{ groupName | camelCase }}Activity.reset();
+  });
+});

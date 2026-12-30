@@ -1,0 +1,110 @@
+{
+  "name": "@agimon-ai/po-style-system-tooling",
+  "version": "0.2.14-alpha.345",
+  "description": "MCP server for exploring themes, Tailwind CSS classes, and UI components from Storybook with standalone component rendering capabilities",
+  "keywords": [
+    "design-system",
+    "mcp",
+    "model-context-protocol",
+    "storybook",
+    "tailwind",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/tooling/style-system"
+  },
+  "bin": {
+    "po-style-system-tooling": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./cli": {
+      "import": "./dist/cli.mjs",
+      "require": "./dist/cli.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/foundation-validator": "0.27.14",
+    "@modelcontextprotocol/node": "2.1.1",
+    "@modelcontextprotocol/server": "2.3.1",
+    "@tailwindcss/vite": "4.3.3",
+    "@vitejs/plugin-react": "6.1.2",
+    "chalk": "5.6.2",
+    "commander": "15.1.0",
+    "effect": "4.2.1",
+    "glob": "14.0.6",
+    "js-yaml": "5.5.0",
+    "pino": "10.4.0",
+    "playwright": "^1.64.1",
+    "postcss": "8.5.30",
+    "sharp": "0.35.5",
+    "storybook": "10.6.2",
+    "tailwindcss": "4.3.3",
+    "vite": "8.4.3",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@babel/parser": "8.0.7",
+    "@babel/traverse": "8.0.7",
+    "@babel/types": "8.0.6",
+    "@modelcontextprotocol/client": "2.5.0",
+    "@types/babel__traverse": "7.28.0",
+    "@types/node": "25.9.9",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "4.1.12",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native-web": "0.21.4",
+    "tsdown": "0.23.1",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12",
+    "zod": "4.6.6"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0",
+    "react-dom": "^18.2.0 || ^19.0.0",
+    "react-native-web": "^0.19.0 || ^0.20.0 || ^0.21.0",
+    "zod": "^4.4.3"
+  },
+  "peerDependenciesMeta": {
+    "react-native-web": {
+      "optional": true
+    }
+  }
+}

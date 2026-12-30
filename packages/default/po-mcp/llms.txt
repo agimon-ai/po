@@ -1,0 +1,10 @@
+# Po MCP
+
+## Resources
+
+- [Package README](./README.md): Server configuration, domain selection, commands, credentials, trust, and public API.
+
+## How to use
+
+- [codemode-how-to-mcp](./src/prompts/codemode-how-to-mcp/SKILL.md): Call tools on configured MCP servers from code mode, with the live server and tool names.
+- [help-how-to-mcp](./src/prompts/help-how-to-mcp/SKILL.md): Inspect domain-scoped servers, authenticate, reload configuration, and troubleshoot tool availability.

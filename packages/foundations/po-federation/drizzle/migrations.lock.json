@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-federation",
+  "prefix": "agimon_ai_po_federat_aa09b3d2",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "80a80084-424a-1279-a4b2-707df3b18f13",
+        "checksum": "0aab439854b4dc1c5ff21da018a6f07d0d592812379f6cfa73d5a4ac879f294a",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "0edbfc5a-2865-bfd4-b3d3-60c23db44d02",
+        "checksum": "9733abd127c9bfeb94c509d2f3a2f51e281ff70f21304ab65fb84ab2fa51d99a",
+        "extensions": []
+      }
+    ]
+  }
+}

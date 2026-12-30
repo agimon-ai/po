@@ -1,0 +1,13 @@
+export { COMPUTER_USE_GUIDANCE, COMPUTER_USE_TOOL_NAMES } from '../constants/computerUse';
+export { createComputerUseSessionClient } from '../services/sessionApiClient';
+export type { ComputerUseSessionClient } from '../services/sessionApiClient';
+export { COMPUTER_USE_SCRIPT_PATHS_ENV, createComputerUseDependencies } from '../services/dependencies';
+export { ComputerScriptRunner } from '../services/computerScriptRunner';
+export { DefaultComputerUseExtensionService } from '../services/extensionService';
+export { initialComputerUseState, reduceComputerUseState } from '../models/computerUseState';
+export { redactComputerUseTrace } from '../services/traceRedaction';
+export type * from '../types/computerScript';
+export type * from '../types/computerUse';
+export type * from '../types/computerUseApi';
+export type * from '../types/extension';
+export { createComputerUseChannel } from '../services/webComputerUseChannel';

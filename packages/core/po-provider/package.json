@@ -1,0 +1,89 @@
+{
+  "name": "@agimon-ai/po-provider",
+  "version": "0.0.0-alpha.363",
+  "description": "Po model provider contracts: portable gateway schemas, JSON wire helpers, shared provider shapes and definePoProvider; ./piRuntime holds the Pi-typed half.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "po",
+    "provider",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-provider"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.mts",
+  "imports": {
+    "#interop/*": "./dist/interop/*.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./chatgptAuth": {
+      "types": "./dist/chatgptAuth.d.mts",
+      "import": "./dist/chatgptAuth.mjs",
+      "require": "./dist/chatgptAuth.cjs"
+    },
+    "./codex": {
+      "types": "./dist/codex.d.mts",
+      "import": "./dist/codex.mjs",
+      "require": "./dist/codex.cjs"
+    },
+    "./piRuntime": {
+      "types": "./dist/piRuntime.d.mts",
+      "import": "./dist/piRuntime.mjs",
+      "require": "./dist/piRuntime.cjs"
+    },
+    "./wire": {
+      "types": "./dist/wire.d.mts",
+      "import": "./dist/wire.mjs",
+      "require": "./dist/wire.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

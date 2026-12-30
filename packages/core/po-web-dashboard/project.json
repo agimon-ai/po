@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-web-dashboard",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/core/po-web-dashboard/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-core"
+}

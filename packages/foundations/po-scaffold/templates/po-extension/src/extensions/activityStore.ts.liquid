@@ -1,0 +1,20 @@
+import { defineSessionStore } from '@agimon-ai/po-core/web';
+
+export interface {{ groupName | pascalCase }}Activity {
+  /** True while the session has {{ groupName | kebabCase }} work in the background. */
+  active: boolean;
+  summary: string;
+}
+
+/** Per-session activity state. Update it from a channel reducer with `update(sessionId, ...)`. */
+export const {{ groupName | camelCase }}Activity = defineSessionStore<{{ groupName | pascalCase }}Activity>({ active: false, summary: '' });
+
+/** Keeps the group visible while idle and marks background work while `active`. */
+export const {{ groupName | camelCase }}ActivitySource = {
+  subscribe(listener: () => void): () => void {
+    const subscription = {{ groupName | camelCase }}Activity.store.subscribe(listener);
+    return () => subscription.unsubscribe();
+  },
+  isActive: (sessionId: string | null): boolean =>
+    {{ groupName | camelCase }}Activity.select({{ groupName | camelCase }}Activity.store.state, sessionId).active,
+};

@@ -1,0 +1,387 @@
+{
+  "name": "@agimon-ai/po-intelligence",
+  "version": "0.0.1-alpha.72",
+  "description": "Session-scoped proactive intelligence foundation for Po: lifecycle-safe contributor registry and clean seams for authority isolation, bounded collection, ranking, and steering packets.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "intelligence",
+    "pi-coding-agent",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-intelligence"
+  },
+  "files": [
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./extensions/migrations.postgres": {
+      "types": "./dist/extensions/migrations.postgres.d.mts",
+      "default": "./dist/extensions/migrations.postgres.mjs"
+    },
+    "./extensions/migrations.sqlite": {
+      "types": "./dist/extensions/migrations.sqlite.d.mts",
+      "default": "./dist/extensions/migrations.sqlite.mjs"
+    },
+    "./extensions/models.postgres": {
+      "types": "./dist/extensions/models.postgres.d.mts",
+      "default": "./dist/extensions/models.postgres.mjs"
+    },
+    "./extensions/models.sqlite": {
+      "types": "./dist/extensions/models.sqlite.d.mts",
+      "default": "./dist/extensions/models.sqlite.mjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./objectiveEvaluation": {
+      "types": "./dist/objectiveEvaluation.d.mts",
+      "import": "./dist/objectiveEvaluation.mjs",
+      "require": "./dist/objectiveEvaluation.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-wake": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "intelligence",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "objectives",
+          "slot": "dashboard-tiles",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "objectives",
+          "slot": "page",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "operational-health",
+          "slot": "dashboard-tiles",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "operational-health",
+          "slot": "home",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "Objectives",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "operational_health"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_intelli_d161da7b",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "intelligence",
+          "contract": "b6b9b46407add674eef006a5ec685ce12a08628f969733184094cb4e373616c4"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "dd64a0f6fb0fd5caf760973516517f02138d2473faabf259fae4c7c5082f6fb5"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "111b40f39917b68d3096f21f776aece7b7f5f9dc0223091a7e2e54df3a284913"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/intelligence-preparation",
+            "description": "Prepare suppressed and correlated intelligence items for ranking."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/intelligence",
+            "description": "Register and describe plugin-contributed proactive intelligence."
+          },
+          {
+            "name": "po/intelligence-engine",
+            "description": "Collect bounded steering packets, revalidate evidence references, and inspect admitted evidence."
+          },
+          {
+            "name": "po/objective-evaluation",
+            "description": "Read cached objective evaluation status, unmet gaps, and invalidation notifications for this session."
+          },
+          {
+            "name": "po/operational-graph",
+            "description": "Read visible operational relationships and source coverage."
+          }
+        ],
+        "host": [
+          {
+            "name": "po/operational-graph-source",
+            "description": "Register host-owned read projections for operational intelligence."
+          },
+          {
+            "name": "po/intelligence-host-limiter",
+            "description": "Share the host-scoped intelligence collection concurrency budget across sessions."
+          },
+          {
+            "name": "po/objective-registry",
+            "description": "Follow host-owned representative trusted assistant designation by workspace and session."
+          },
+          {
+            "name": "po/objective-book",
+            "description": "Read objectives of the organization, workspaces and positions, with their proven numbers. Cannot write."
+          },
+          {
+            "name": "po-intelligence/objective-book-admin",
+            "description": "Approved objective writes, used only inside po-intelligence."
+          },
+          {
+            "name": "po/objective-link",
+            "description": "Verify current objective revision and holder authority for a blocker link."
+          },
+          {
+            "name": "po/measurement-source",
+            "description": "Register a source of measured numbers for objectives. The owner approves each number it may share. Guide: help-how-to-create-plugin."
+          },
+          {
+            "name": "po/position-results",
+            "description": "Read the objective, proven number and health of each org chart position, for the host owner."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/intelligence-preparation"
+      ],
+      "session": [
+        "po/intelligence",
+        "po/intelligence-engine",
+        "po/objective-evaluation",
+        "po/operational-graph"
+      ],
+      "host": [
+        "po/operational-graph-source",
+        "po/intelligence-host-limiter",
+        "po/objective-registry",
+        "po/objective-book",
+        "po-intelligence/objective-book-admin",
+        "po/objective-link",
+        "po/measurement-source",
+        "po/position-results"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/server-host",
+        "po/server-scope"
+      ],
+      "workspace": [
+        "po/server-host",
+        "po/server-scope"
+      ],
+      "session": [
+        "po/server-host",
+        "po/server-scope",
+        "po/intelligence-preparation"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "intelligence",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "objectives",
+          "slot": "dashboard-tiles",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "objectives",
+          "slot": "page",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "operational-health",
+          "slot": "dashboard-tiles",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "operational-health",
+          "slot": "home",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "Objectives",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "operational_health"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  }
+}

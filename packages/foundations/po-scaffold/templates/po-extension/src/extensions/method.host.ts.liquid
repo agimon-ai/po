@@ -1,0 +1,8 @@
+import { defineMethod } from '@agimon-ai/po-core/pluginAbi';
+import { defineServerMethod } from '@agimon-ai/po-core/serverPlugin';
+
+import { {{ methodName | camelCase }}Method } from '../../../schemas/{{ methodName | camelCase }}Method';
+
+export default defineMethod(
+  defineServerMethod({{ methodName | camelCase }}Method, async ({ value }) => ({ value })),
+);

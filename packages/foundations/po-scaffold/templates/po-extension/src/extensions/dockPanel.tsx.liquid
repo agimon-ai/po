@@ -1,0 +1,10 @@
+import type { WebPluginSlotProps } from '@agimon-ai/po-core/web';
+
+/** The {{ dockLabel }} face for the focused session. Replace the placeholder. */
+export function {{ dockName | pascalCase }}DockPanel({ sessionId }: WebPluginSlotProps) {
+  return (
+    <div data-testid="{{ dockName | kebabCase }}-dock" className="text-po-text">
+      {sessionId ? '{{ dockLabel }}' : 'Open a session to see {{ dockLabel }}.'}
+    </div>
+  );
+}

@@ -1,0 +1,176 @@
+{
+  "name": "@agimon-ai/po-contract",
+  "version": "0.0.0-alpha.363",
+  "description": "Pure Po contracts, Effect host capability tags, portable execution context, JSON helpers, delta algebra, and pure SQLite/Env contract types.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "contracts",
+    "developer-tools",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-contract"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./context": {
+      "types": "./dist/context.d.ts",
+      "import": "./dist/context.js",
+      "require": "./dist/context.cjs"
+    },
+    "./json": {
+      "types": "./dist/json.d.ts",
+      "import": "./dist/json.js",
+      "require": "./dist/json.cjs"
+    },
+    "./registry": {
+      "types": "./dist/registry.d.ts",
+      "import": "./dist/registry.js",
+      "require": "./dist/registry.cjs"
+    },
+    "./db": {
+      "types": "./dist/db.d.ts",
+      "import": "./dist/db.js",
+      "require": "./dist/db.cjs"
+    },
+    "./delta": {
+      "types": "./dist/delta.d.ts",
+      "import": "./dist/delta.js",
+      "require": "./dist/delta.cjs"
+    },
+    "./sqlite": {
+      "types": "./dist/sqlite.d.ts",
+      "import": "./dist/sqlite.js",
+      "require": "./dist/sqlite.cjs"
+    },
+    "./env": {
+      "types": "./dist/env.d.ts",
+      "import": "./dist/env.js",
+      "require": "./dist/env.cjs"
+    },
+    "./package.json": "./package.json",
+    "./mcpProjection": {
+      "types": "./dist/mcpProjection.d.ts",
+      "import": "./dist/mcpProjection.js",
+      "require": "./dist/mcpProjection.cjs"
+    },
+    "./mcpSession": {
+      "types": "./dist/mcpSession.d.ts",
+      "import": "./dist/mcpSession.js",
+      "require": "./dist/mcpSession.cjs"
+    },
+    "./mcpTypes": {
+      "types": "./dist/mcpTypes.d.ts",
+      "import": "./dist/mcpTypes.js",
+      "require": "./dist/mcpTypes.cjs"
+    },
+    "./sessionMcpRoutePaths": {
+      "types": "./dist/sessionMcpRoutePaths.d.ts",
+      "import": "./dist/sessionMcpRoutePaths.js",
+      "require": "./dist/sessionMcpRoutePaths.cjs"
+    },
+    "./poPackage": {
+      "types": "./dist/poPackage.d.ts",
+      "import": "./dist/poPackage.js",
+      "require": "./dist/poPackage.cjs"
+    },
+    "./locale": {
+      "types": "./dist/locale.d.ts",
+      "import": "./dist/locale.js",
+      "require": "./dist/locale.cjs"
+    },
+    "./piSettings": {
+      "types": "./dist/piSettings.d.ts",
+      "import": "./dist/piSettings.js",
+      "require": "./dist/piSettings.cjs"
+    },
+    "./webCompositions": {
+      "types": "./dist/webCompositions.d.ts",
+      "import": "./dist/webCompositions.js",
+      "require": "./dist/webCompositions.cjs"
+    },
+    "./moduleResolution": {
+      "types": "./dist/moduleResolution.d.ts",
+      "import": "./dist/moduleResolution.js",
+      "require": "./dist/moduleResolution.cjs"
+    },
+    "./logging": {
+      "types": "./dist/logging.d.ts",
+      "import": "./dist/logging.js",
+      "require": "./dist/logging.cjs"
+    },
+    "./observability": {
+      "types": "./dist/observability.d.ts",
+      "import": "./dist/observability.js",
+      "require": "./dist/observability.cjs"
+    },
+    "./serverContract": {
+      "types": "./dist/serverContract.d.ts",
+      "import": "./dist/serverContract.js",
+      "require": "./dist/serverContract.cjs"
+    },
+    "./serviceInvocation": {
+      "types": "./dist/serviceInvocation.d.ts",
+      "import": "./dist/serviceInvocation.js",
+      "require": "./dist/serviceInvocation.cjs"
+    },
+    "./sessionFiles": {
+      "types": "./dist/sessionFiles.d.ts",
+      "import": "./dist/sessionFiles.js",
+      "require": "./dist/sessionFiles.cjs"
+    },
+    "./destination": {
+      "types": "./dist/destination.d.ts",
+      "import": "./dist/destination.js",
+      "require": "./dist/destination.cjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@noble/hashes": "2.4.0",
+    "effect": "4.2.1",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

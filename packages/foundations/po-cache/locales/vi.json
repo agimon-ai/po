@@ -1,0 +1,5 @@
+{
+  "cache.status.summary": "Bộ nhớ đệm {provider}: token đã lưu {tokenPercent} ({cached}/{total}) · yêu cầu trúng bộ nhớ đệm {requestPercent} ({hits}/{requests}){write}",
+  "cache.status.unavailable": "không có",
+  "cache.status.write": "·ghi {tokens}"
+}

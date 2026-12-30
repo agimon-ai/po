@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-workflow",
+  "prefix": "agimon_ai_po_workflo_032657d5",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "87c39e16-217b-7608-be4f-b2bc420af72d",
+        "checksum": "1567e1d8be510fbd61dd62d4e9992ed038d5be2bed89959878d2845b03f6a123",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "f917fcb2-3543-646b-3164-c470d51beab0",
+        "checksum": "ab5c0b82fed985c183ef7ba5188e1437d5025870550683f68f32563ef63770a6",
+        "extensions": []
+      }
+    ]
+  }
+}

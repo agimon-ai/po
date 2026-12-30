@@ -1,0 +1,11 @@
+import { type Static, Type } from 'typebox';
+
+/** The tool's input, closed and bounded. Replace the example field with the real parameters. */
+export const {{ toolName | pascalCase }}ParamsSchema = Type.Object(
+  {
+    text: Type.String({ minLength: 1, maxLength: 20_000, description: 'The text to work on.' }),
+  },
+  { additionalProperties: false },
+);
+
+export type {{ toolName | pascalCase }}Params = Static<typeof {{ toolName | pascalCase }}ParamsSchema>;

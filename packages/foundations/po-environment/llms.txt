@@ -1,0 +1,8 @@
+# po-environment
+
+Environment profiles (development, production, user-defined) with a global default and a per-session override. Other plugins resolve the active profile through the `po/environment` Effect contract.
+
+- [Help guide](src/prompts/help-how-to-environment/SKILL.md): maintain the store, contract, Settings panel, session switch and the read-only `environment.status()` namespace.
+- [Contract](README.md#session-contract): `PO_ENVIRONMENT_CONTRACT`, `EffectiveEnvironment`, `EnvironmentSnapshot`.
+- [Read session status](src/prompts/codemode-how-to-environment/SKILL.md)
+- [Help administration](src/prompts/codemode-how-to-environment-admin/SKILL.md)

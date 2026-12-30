@@ -1,0 +1,32 @@
+import type { ComponentProps } from 'react';
+
+import { LoaderIcon } from '../icons/icons';
+import { cn } from '../lib/cn';
+
+export interface SpinnerProps extends ComponentProps<'svg'> {
+  /**
+   * What the wait is for. Given one, the spinner announces itself as a live
+   * status instead of staying silent, which is the difference between a
+   * screen reader saying "loading providers" and saying nothing at all.
+   */
+  label?: string;
+}
+
+/** A turning loader in the current text colour; decorative unless it is given a label. */
+export function Spinner({ className, label, ...props }: SpinnerProps) {
+  const icon = (
+    <LoaderIcon
+      data-slot="spinner"
+      aria-hidden
+      className={cn('h-3 w-3 animate-spin motion-reduce:animate-none', className)}
+      {...props}
+    />
+  );
+  if (label === undefined) return icon;
+  return (
+    <output data-slot="spinner-status" className="inline-flex items-center">
+      {icon}
+      <span className="sr-only">{label}</span>
+    </output>
+  );
+}

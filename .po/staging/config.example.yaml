@@ -1,0 +1,10 @@
+# Copy to config.yaml, which stays private, and set the staging origin.
+marketplace:
+  url: https://staging.example.com
+web:
+  port: 7833
+  headlessPort: 7834
+  template: po-template-elegant
+models:
+  default: claude-bridge/claude-opus-5-5
+  thinking: medium

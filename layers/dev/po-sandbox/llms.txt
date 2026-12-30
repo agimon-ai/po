@@ -1,0 +1,11 @@
+# @agimon-ai/po-sandbox
+
+Package-owned guidance for the Po sandbox layer: registers the `container` sandbox provider, runs one container per sandboxed workspace, and reports whether a session runs inside a container.
+
+## How to use
+
+- [Set up and troubleshoot sandbox containers](./src/prompts/help-how-to-sandbox/SKILL.md): Prerequisites, switching a workspace on, checking a session with `/po-sandbox`, and troubleshooting container failures.
+
+## Resources
+
+- [Package README](./README.md): Installation, current status, the `/po-sandbox` command, and development commands.

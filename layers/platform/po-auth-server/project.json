@@ -1,0 +1,6 @@
+{
+  "name": "@agimon-ai/po-auth-server",
+  "sourceRoot": "layers/platform/po-auth-server/src",
+  "projectType": "library",
+  "sourceTemplate": "po-core"
+}

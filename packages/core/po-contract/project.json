@@ -1,0 +1,27 @@
+{
+  "name": "@agimon-ai/po-contract",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/core/po-contract/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "production",
+        "{projectRoot}/package.json",
+        "^manifest",
+        "{workspaceRoot}/packages/core/po-build/src/services/contentProvenance/index.ts"
+      ],
+      "dependsOn": ["^build"],
+      "options": {
+        "parallel": false,
+        "commands": [
+          "cd packages/core/po-contract && pnpm exec tsdown",
+          "node --input-type=module -e \"import('./packages/core/po-build/src/services/contentProvenance/index.ts').then(({ writeContentProvenance }) => writeContentProvenance('packages/core/po-contract'))\""
+        ]
+      }
+    }
+  }
+}

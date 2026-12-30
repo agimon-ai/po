@@ -1,0 +1,382 @@
+import type { PoChildSessionHandle } from '@agimon-ai/po-core/childSession';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { AsyncJobTracker } from '../../src/services/asyncJobTracker';
+import {
+  EXTERNAL_IPC_CHANNEL,
+  EXTERNAL_IPC_VERSION,
+  type ExternalProcessEndpoint,
+  ExternalProcessIpc,
+  type ExternalControlMessage,
+  type ExternalRunProjection,
+} from '../../src/services/externalProcessIpc';
+import { ManagementActions } from '../../src/services/managementActions';
+import { type NativeRunCoordinatorContract, parseRunIdentity } from '../../src/services/nativeRunCoordinator';
+import { createSessionScope, type SessionScope } from '../../src/services/sessionPaths';
+import { TEST_SESSION_SCOPE } from '../support/sessionScope';
+
+const trackers: AsyncJobTracker[] = [];
+const externalIpcs: ExternalProcessIpc[] = [];
+
+afterEach(() => {
+  for (const tracker of trackers.splice(0)) tracker.stop();
+  for (const ipc of externalIpcs.splice(0)) ipc.close();
+});
+
+function makeActions(
+  scope: SessionScope = TEST_SESSION_SCOPE,
+  tracker = new AsyncJobTracker(),
+  nativeRuns?: NativeRunCoordinatorContract,
+  externalProcesses?: ExternalProcessIpc,
+) {
+  trackers.push(tracker);
+  const actions = new ManagementActions(tracker, nativeRuns, externalProcesses);
+  actions.bindSessionScope(scope);
+  return { actions, tracker };
+}
+
+function externalProjection(runId: string, state = 'running'): ExternalRunProjection {
+  return {
+    runId,
+    agent: 'worker',
+    task: 'inspect',
+    cwd: '/work',
+    runtime: 'claude',
+    state,
+    startedAt: 10,
+    updatedAt: 20,
+  };
+}
+
+function nativeProjection(runId: string, status = 'running') {
+  return {
+    runId,
+    agent: 'worker',
+    task: 'inspect',
+    cwd: '/work',
+    runtime: 'pi',
+    status,
+    startedAt: 10,
+    updatedAt: 20,
+  } as const;
+}
+
+function fakeNativeRuns(activeRunId = 'native-run') {
+  const native = {
+    start: vi.fn(),
+    restore: vi.fn(),
+    get: vi.fn((_sessionId: string, runId: string): PoChildSessionHandle | undefined =>
+      runId === activeRunId ? ({} as PoChildSessionHandle) : undefined,
+    ),
+    status: vi.fn(),
+    steer: vi.fn(async (_sessionId: string, _runId: string, _message: string, _signal?: AbortSignal) => undefined),
+    stop: vi.fn(async (_sessionId: string, _runId: string, _reason?: string) => undefined),
+    close: vi.fn(async () => undefined),
+  } satisfies NativeRunCoordinatorContract;
+  return native;
+}
+
+function fakeExternalEndpoint(runId: string, scope: SessionScope) {
+  const sent: object[] = [];
+  let receive: ((message: unknown) => void) | undefined;
+  const endpoint: ExternalProcessEndpoint = {
+    onMessage(handler) {
+      receive = handler;
+      return () => {
+        receive = undefined;
+      };
+    },
+    onExit() {
+      return () => undefined;
+    },
+    send: vi.fn(async (message: object) => {
+      sent.push(message);
+      const control = message as Partial<ExternalControlMessage>;
+      if (control.command === 'steer' && control.requestId) {
+        receive?.({
+          channel: EXTERNAL_IPC_CHANNEL,
+          version: EXTERNAL_IPC_VERSION,
+          direction: 'runner',
+          kind: 'ack',
+          runId,
+          scopeKey: scope.scopeKey,
+          requestId: control.requestId,
+          command: 'steer',
+          state: 'delivered',
+          message: 'External child accepted the steer request.',
+        });
+      }
+    }),
+    disconnect: vi.fn(),
+  };
+  return { endpoint, sent };
+}
+
+describe('ManagementActions', () => {
+  it('resolves exact and unique prefixes from current-session projections', () => {
+    const { actions, tracker } = makeActions();
+    tracker.upsertExternal(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, externalProjection('run-123'));
+
+    expect(actions.status('run-123').runId).toBe('run-123');
+    expect(actions.status('run-1').runId).toBe('run-123');
+    expect(actions.status('run-1').status).toMatchObject({ state: 'running', runtime: 'claude' });
+  });
+
+  it('prefers an exact run over a matching prefix and rejects ambiguous prefixes', () => {
+    const { actions, tracker } = makeActions();
+    tracker.upsertExternal(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, externalProjection('run-1'));
+    tracker.upsertExternal(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, externalProjection('run-123'));
+
+    expect(actions.status('run-1').runId).toBe('run-1');
+    expect(() => actions.status('run-')).toThrow(/Multiple current-session runs match 'run-'/);
+  });
+
+  it('keeps status and list projections isolated by session scope', () => {
+    const otherScope = createSessionScope('other-session');
+    const tracker = new AsyncJobTracker();
+    const { actions } = makeActions(TEST_SESSION_SCOPE, tracker);
+    const { actions: otherActions } = makeActions(otherScope, tracker);
+    tracker.upsertExternal(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, externalProjection('owned-run'));
+    tracker.upsertExternal(otherScope.rootSessionId, otherScope, externalProjection('foreign-run'));
+
+    expect(actions.list().runs.map((run) => run.runId)).toEqual(['owned-run']);
+    expect(actions.status('foreign-run')).toEqual({
+      runId: 'foreign-run',
+      runDir: undefined,
+      resultPath: undefined,
+      claimed: false,
+      status: undefined,
+    });
+    expect(otherActions.status('foreign-run').status).toMatchObject({ runId: 'foreign-run' });
+  });
+
+  it('projects native status and routes stop and steer through the typed coordinator', async () => {
+    const native = fakeNativeRuns();
+    const { actions, tracker } = makeActions(TEST_SESSION_SCOPE, new AsyncJobTracker(), native);
+    tracker.upsertNative(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, nativeProjection('native-run'));
+
+    expect(actions.status('native-run').status).toMatchObject({
+      runId: 'native-run',
+      state: 'running',
+      runtime: 'pi',
+      startedAt: 10,
+      lastUpdate: 20,
+    });
+
+    const stop = await actions.stop('native-run', 'no longer needed');
+    const signal = new AbortController().signal;
+    const steer = await actions.steer('native-run', 'continue', 2, signal);
+
+    expect(stop).toEqual({ requestId: expect.any(String) });
+    expect(steer).toMatchObject({
+      requestId: expect.any(String),
+      index: 2,
+      state: 'delivered',
+      message: 'Native child accepted the steer request.',
+    });
+    expect(native.stop).toHaveBeenCalledWith(TEST_SESSION_SCOPE.rootSessionId, 'native-run', 'no longer needed');
+    expect(native.steer).toHaveBeenCalledWith(TEST_SESSION_SCOPE.rootSessionId, 'native-run', 'continue', signal);
+  });
+
+  it('reads a reported run the tracker no longer holds from its stored outcome', async () => {
+    const native = {
+      ...fakeNativeRuns(),
+      reported: vi.fn(async (runId: string) =>
+        runId === 'done-run' ? { agent: 'writer', task: 'draft', state: 'completed' as const } : undefined,
+      ),
+    };
+    const { actions } = makeActions(TEST_SESSION_SCOPE, new AsyncJobTracker(), native);
+
+    expect((await actions.statusAsync('done-run')).status).toMatchObject({
+      runId: 'done-run',
+      agent: 'writer',
+      task: 'draft',
+      state: 'completed',
+    });
+    expect((await actions.statusAsync('unknown')).status).toBeUndefined();
+  });
+
+  it('keeps a finished awaited run out of background resume even after tracker eviction', async () => {
+    const resume = vi.fn(async () => ({}) as PoChildSessionHandle);
+    const reported = vi.fn(async () => ({
+      state: 'stopped' as const,
+      meta: { identity: 'inline-1', inline: true, awaited: true },
+    }));
+    const createNativeChildIntercom = vi.fn(() => undefined);
+    const tracker = new AsyncJobTracker();
+    trackers.push(tracker);
+    const actions = new ManagementActions(tracker, { ...fakeNativeRuns(), resume, reported }, undefined, {
+      createNativeChildIntercom,
+    });
+    actions.bindSessionScope(TEST_SESSION_SCOPE);
+    await expect(actions.steerOrResume('inline-run', 'continue')).rejects.toThrow(
+      'team.run({ resumeRunId: "inline-run"',
+    );
+    expect(createNativeChildIntercom).not.toHaveBeenCalled();
+    expect(resume).not.toHaveBeenCalled();
+  });
+
+  it('resumes a background review without joining the roster after tracker eviction', async () => {
+    const resume = vi.fn(async () => ({}) as PoChildSessionHandle);
+    const meta = { identity: 'reviewer', inline: true, purpose: 'background-review' };
+    const reported = async () => ({ state: 'stopped' as const, meta });
+    const createNativeChildIntercom = vi.fn(() => undefined);
+    const tracker = new AsyncJobTracker();
+    trackers.push(tracker);
+    const actions = new ManagementActions(tracker, { ...fakeNativeRuns(), resume, reported }, undefined, {
+      createNativeChildIntercom,
+    });
+    actions.bindSessionScope(TEST_SESSION_SCOPE);
+    await actions.steerOrResume('review-run', 'continue');
+    expect(createNativeChildIntercom).not.toHaveBeenCalled();
+    expect(resume).toHaveBeenCalledWith(
+      TEST_SESSION_SCOPE.rootSessionId,
+      TEST_SESSION_SCOPE,
+      expect.anything(),
+      'continue',
+      meta,
+      undefined,
+    );
+  });
+
+  it('resumes a finished native run on steerOrResume, never on a plain steer', async () => {
+    const resume = vi.fn(async () => ({}) as PoChildSessionHandle);
+    const reported = vi.fn(async (runId: string) =>
+      runId === 'forgotten-run'
+        ? { agent: 'writer', task: 'draft', state: 'stopped' as const }
+        : runId === 'timed-out-run'
+          ? {
+              state: 'stopped' as const,
+              meta: { identity: 'ada-worker-1', teamTask: { id: '7', subject: 'Fix lint' } },
+            }
+          : undefined,
+    );
+    const observe = vi.fn();
+    const native = { ...fakeNativeRuns(), resume, reported };
+    const createNativeChildIntercom = vi.fn(() => undefined);
+    const tracker = new AsyncJobTracker();
+    trackers.push(tracker);
+    const actions = new ManagementActions(tracker, native, undefined, { createNativeChildIntercom }, observe);
+    actions.bindSessionScope(TEST_SESSION_SCOPE);
+    tracker.upsertNative(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, {
+      ...nativeProjection('timed-out-run', 'stopped'),
+      identity: 'ada-worker-1',
+      inline: false,
+    });
+
+    // Po's own notices steer; they must never revive a finished run.
+    await expect(actions.steer('timed-out-run', 'wrap up')).rejects.toThrow(/no longer active/);
+    expect(resume).not.toHaveBeenCalled();
+
+    // A resumed delegated run keeps its po-task link and reminds the caller to update that task.
+    const resumed = await actions.steerOrResume('timed-out-run', 'keep going');
+    expect(resumed).toMatchObject({ state: 'resumed' });
+    expect(resumed.message).toContain('task #7 (Fix lint)');
+    expect(resume).toHaveBeenCalledWith(
+      TEST_SESSION_SCOPE.rootSessionId,
+      TEST_SESSION_SCOPE,
+      { runId: 'timed-out-run', agent: 'worker', task: 'inspect', cwd: '/work' },
+      'keep going',
+      { identity: 'ada-worker-1', inline: false, teamTask: { id: '7', subject: 'Fix lint' } },
+      undefined,
+    );
+    expect(createNativeChildIntercom).toHaveBeenCalledWith(
+      expect.objectContaining({ runId: 'timed-out-run', identity: 'ada-worker-1' }),
+    );
+
+    // A run the tracker already forgot still resumes from its stored outcome.
+    await expect(actions.steerOrResume('forgotten-run', 'continue')).resolves.toMatchObject({ state: 'resumed' });
+    expect(resume).toHaveBeenLastCalledWith(
+      TEST_SESSION_SCOPE.rootSessionId,
+      TEST_SESSION_SCOPE,
+      { runId: 'forgotten-run', agent: 'writer', task: 'draft', cwd: '' },
+      'continue',
+      undefined,
+      undefined,
+    );
+
+    // A live run is steered as before.
+    tracker.upsertNative(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, nativeProjection('native-run'));
+    await expect(actions.steerOrResume('native-run', 'continue')).resolves.toMatchObject({ state: 'delivered' });
+    expect(resume).toHaveBeenCalledTimes(2);
+    expect(observe.mock.calls).toEqual([
+      ['po_team.steer', { outcome: 'resumed' }],
+      ['po_team.steer', { outcome: 'resumed' }],
+      ['po_team.steer', { outcome: 'delivered' }],
+    ]);
+  });
+  it('routes external stop and acknowledged steer through ExternalProcessIpc', async () => {
+    const ipc = new ExternalProcessIpc();
+    externalIpcs.push(ipc);
+    const { endpoint, sent } = fakeExternalEndpoint('external-run', TEST_SESSION_SCOPE);
+    ipc.register(TEST_SESSION_SCOPE, 'external-run', endpoint);
+    const { actions, tracker } = makeActions(TEST_SESSION_SCOPE, new AsyncJobTracker(), undefined, ipc);
+    tracker.upsertExternal(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, externalProjection('external-run'));
+
+    const stop = await actions.stop('external-run', 'cancelled');
+    const steer = await actions.steer('external-run', 'try another path', 1);
+
+    expect(stop.requestId).toEqual(expect.any(String));
+    expect(sent[0]).toMatchObject({
+      kind: 'control',
+      command: 'stop',
+      runId: 'external-run',
+      reason: 'cancelled',
+      requestId: stop.requestId,
+    });
+    expect(steer).toMatchObject({
+      requestId: expect.any(String),
+      index: 1,
+      state: 'delivered',
+      message: 'External child accepted the steer request.',
+    });
+    expect(sent[1]).toMatchObject({
+      kind: 'control',
+      command: 'steer',
+      message: 'try another path',
+      targetIndex: 1,
+      requestId: steer.requestId,
+    });
+  });
+
+  it('resolves a unique prefix for external control', async () => {
+    const ipc = new ExternalProcessIpc();
+    externalIpcs.push(ipc);
+    const { endpoint, sent } = fakeExternalEndpoint('external-prefix-run', TEST_SESSION_SCOPE);
+    ipc.register(TEST_SESSION_SCOPE, 'external-prefix-run', endpoint);
+    const { actions, tracker } = makeActions(TEST_SESSION_SCOPE, new AsyncJobTracker(), undefined, ipc);
+    tracker.upsertExternal(
+      TEST_SESSION_SCOPE.rootSessionId,
+      TEST_SESSION_SCOPE,
+      externalProjection('external-prefix-run'),
+    );
+
+    await actions.stop('external-prefix', 'prefix control');
+
+    expect(sent[0]).toMatchObject({ runId: 'external-prefix-run', command: 'stop' });
+  });
+
+  it('reports missing projections and controls without touching a filesystem channel', async () => {
+    const native = fakeNativeRuns('different-run');
+    const ipc = new ExternalProcessIpc();
+    externalIpcs.push(ipc);
+    const { actions, tracker } = makeActions(TEST_SESSION_SCOPE, new AsyncJobTracker(), native, ipc);
+
+    await expect(actions.stop('missing-run')).rejects.toThrow(/\[run_not_found\].*No active run matches 'missing-run'/);
+    await expect(actions.steer('missing-run', 'continue')).rejects.toThrow(/\[run_not_found\]/);
+
+    tracker.upsertNative(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, nativeProjection('native-gone'));
+    await expect(actions.stop('native-gone')).rejects.toThrow(/Native run 'native-gone' is no longer active/);
+
+    tracker.upsertExternal(TEST_SESSION_SCOPE.rootSessionId, TEST_SESSION_SCOPE, externalProjection('external-gone'));
+    await expect(actions.stop('external-gone')).rejects.toThrow(/External run 'external-gone' is no longer active/);
+  });
+});
+
+describe('parseRunIdentity', () => {
+  it('keeps a well-formed Team task and drops a malformed one', () => {
+    const teamTask = { id: '7', subject: 'Fix lint' };
+    expect(parseRunIdentity({ identity: 'alan-worker-1', teamTask })?.teamTask).toEqual(teamTask);
+    expect(parseRunIdentity({ identity: 'alan-worker-1', teamTask: { id: 7 } })).not.toHaveProperty('teamTask');
+  });
+});

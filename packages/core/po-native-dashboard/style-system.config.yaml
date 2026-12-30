@@ -1,0 +1,3 @@
+extends: native-app
+role: library
+nativeStoryHost: packages/clients/po-native

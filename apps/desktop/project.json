@@ -1,0 +1,56 @@
+{
+  "name": "po-desktop-app",
+  "sourceRoot": "apps/desktop/src",
+  "projectType": "application",
+  "tags": ["stage:experimental", "private-app"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": ["production", "^production", "{projectRoot}/package.json", { "env": "PO_DESKTOP_CLOUD_SIGN_IN" }],
+      "outputs": ["{projectRoot}/dist", "{projectRoot}/build/native"],
+      "options": {
+        "command": "pnpm run build",
+        "cwd": "apps/desktop",
+        "forwardAllArgs": false
+      }
+    },
+    "package": {
+      "parallelism": false,
+      "configurations": {
+        "test": { "command": "pnpm run package:test" }
+      },
+      "executor": "nx:run-commands",
+      "dependsOn": ["build", "^build"],
+      "cache": false,
+      "options": {
+        "command": "pnpm run package",
+        "cwd": "apps/desktop",
+        "forwardAllArgs": false
+      }
+    },
+    "test": {
+      "dependsOn": ["build", "^build"]
+    },
+    "test-runtime": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build", "^build"],
+      "cache": false,
+      "options": {
+        "commands": ["pnpm run build:runtime", "pnpm exec vitest run --config vitest.runtime.config.ts"],
+        "parallel": false,
+        "cwd": "apps/desktop",
+        "forwardAllArgs": false
+      }
+    },
+    "test:e2e": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "cache": false,
+      "options": {
+        "command": "pnpm run test:e2e",
+        "cwd": "apps/desktop",
+        "forwardAllArgs": false
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+# Po Domain
+
+Domain selection and resource staging for Po sessions.
+
+## How to author
+
+- [Author Po domains](./src/prompts/help-how-to-domain/SKILL.md): Routing and safeguards for editing domain configuration.
+- [`domains.yaml` authoring contract](./src/prompts/help-how-to-domain/references/domains-contract.md): Schemas, source forms, layering, filtering, pinning, and verification.
+
+## How to use
+
+- [Find and turn on a plugin the session has not selected](./src/prompts/codemode-how-to-plugins/SKILL.md): Search the plugin catalog and turn one on for this session, with approval, through the `plugins` code-mode namespace.
+
+## Package reference
+
+- [Package README](./README.md): The `/domains` command and what a domain switch stages.

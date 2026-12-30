@@ -1,0 +1,356 @@
+{
+  "name": "@agimon-ai/po-cli",
+  "version": "0.0.0-alpha.364",
+  "description": "Opinionated, composable agent harness for scoped tools, skills, MCP servers, and developer workflows.",
+  "keywords": [
+    "agent-harness",
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "pi",
+    "pi-coding-agent",
+    "pi-package",
+    "po"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/cli/po-cli"
+  },
+  "bin": {
+    "po": "./dist/bin/cli.mjs",
+    "po-runner": "./dist/bin/poRunner.mjs",
+    "po-server": "./dist/bin/serve.mjs"
+  },
+  "files": [
+    "assets",
+    "dist",
+    "docs/server",
+    "llms.txt",
+    "README.md",
+    "src/prompts",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "import": "./dist/testing.mjs",
+      "require": "./dist/testing.cjs"
+    },
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./bin/cli": {
+      "types": "./dist/bin/cli.d.mts",
+      "import": "./dist/bin/cli.mjs",
+      "require": "./dist/bin/cli.cjs"
+    },
+    "./bin/poRunner": {
+      "types": "./dist/bin/poRunner.d.mts",
+      "import": "./dist/bin/poRunner.mjs",
+      "require": "./dist/bin/poRunner.cjs"
+    },
+    "./cli": {
+      "types": "./dist/cli.d.mts",
+      "import": "./dist/cli.mjs",
+      "require": "./dist/cli.cjs"
+    },
+    "./cliApp": {
+      "types": "./dist/cliApp.d.mts",
+      "import": "./dist/cliApp.mjs",
+      "require": "./dist/cliApp.cjs"
+    },
+    "./help": {
+      "types": "./dist/help.d.mts",
+      "import": "./dist/help.mjs",
+      "require": "./dist/help.cjs"
+    },
+    "./matrixOptions": {
+      "types": "./dist/matrixOptions.d.mts",
+      "import": "./dist/matrixOptions.mjs",
+      "require": "./dist/matrixOptions.cjs"
+    },
+    "./options": {
+      "types": "./dist/options.d.mts",
+      "import": "./dist/options.mjs",
+      "require": "./dist/options.cjs"
+    },
+    "./commands": {
+      "types": "./dist/commands.d.mts",
+      "import": "./dist/commands.mjs",
+      "require": "./dist/commands.cjs"
+    },
+    "./baseCommand": {
+      "types": "./dist/baseCommand.d.mts",
+      "import": "./dist/baseCommand.mjs",
+      "require": "./dist/baseCommand.cjs"
+    },
+    "./emitMcpCommand": {
+      "types": "./dist/emitMcpCommand.d.mts",
+      "import": "./dist/emitMcpCommand.mjs",
+      "require": "./dist/emitMcpCommand.cjs"
+    },
+    "./explainCommand": {
+      "types": "./dist/explainCommand.d.mts",
+      "import": "./dist/explainCommand.mjs",
+      "require": "./dist/explainCommand.cjs"
+    },
+    "./initCommand": {
+      "types": "./dist/initCommand.d.mts",
+      "import": "./dist/initCommand.mjs",
+      "require": "./dist/initCommand.cjs"
+    },
+    "./config": {
+      "types": "./dist/config.d.mts",
+      "import": "./dist/config.mjs",
+      "require": "./dist/config.cjs"
+    },
+    "./harnessState": {
+      "types": "./dist/harnessState.d.mts",
+      "import": "./dist/harnessState.mjs",
+      "require": "./dist/harnessState.cjs"
+    },
+    "./projectTrust": {
+      "types": "./dist/projectTrust.d.mts",
+      "import": "./dist/projectTrust.mjs",
+      "require": "./dist/projectTrust.cjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./services": {
+      "types": "./dist/services.d.mts",
+      "import": "./dist/services.mjs",
+      "require": "./dist/services.cjs"
+    },
+    "./shared": {
+      "types": "./dist/shared.d.mts",
+      "import": "./dist/shared.mjs",
+      "require": "./dist/shared.cjs"
+    },
+    "./harnessContext": {
+      "types": "./dist/harnessContext.d.mts",
+      "import": "./dist/harnessContext.mjs",
+      "require": "./dist/harnessContext.cjs"
+    },
+    "./matrixSwitcher": {
+      "types": "./dist/matrixSwitcher.d.mts",
+      "import": "./dist/matrixSwitcher.mjs",
+      "require": "./dist/matrixSwitcher.cjs"
+    },
+    "./mcpFilter": {
+      "types": "./dist/mcpFilter.d.mts",
+      "import": "./dist/mcpFilter.mjs",
+      "require": "./dist/mcpFilter.cjs"
+    },
+    "./resourceCollector": {
+      "types": "./dist/resourceCollector.d.mts",
+      "import": "./dist/resourceCollector.mjs",
+      "require": "./dist/resourceCollector.cjs"
+    },
+    "./utils": {
+      "types": "./dist/utils.d.mts",
+      "import": "./dist/utils.mjs",
+      "require": "./dist/utils.cjs"
+    },
+    "./repository": {
+      "types": "./dist/repository.d.mts",
+      "import": "./dist/repository.mjs",
+      "require": "./dist/repository.cjs"
+    },
+    "./package.json": "./package.json",
+    "./webBuilder": {
+      "types": "./dist/webBuilder.d.mts",
+      "import": "./dist/webBuilder.mjs",
+      "require": "./dist/webBuilder.cjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./server": {
+      "types": "./dist/server.d.mts",
+      "import": "./dist/server.mjs",
+      "require": "./dist/server.cjs"
+    },
+    "./bin/serve": {
+      "types": "./dist/bin/serve.d.mts",
+      "import": "./dist/bin/serve.mjs",
+      "require": "./dist/bin/serve.cjs"
+    },
+    "./extensionAssembler": {
+      "types": "./dist/builders/cli/extensionAssembler/index.d.mts",
+      "import": "./dist/builders/cli/extensionAssembler/index.mjs",
+      "require": "./dist/builders/cli/extensionAssembler/index.cjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown && { (cd ../../.. && node scripts/po-package-catalog.mjs packages/cli/po-cli catalog.json) || echo 'warning: plugin catalog not refreshed (registry unreachable or versions unpublished); keeping the previous catalog.json'; }",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.app.json",
+    "test-system": "vitest run --config vitest.system.config.ts",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt .",
+    "test:app": "playwright test --config playwright.app.config.ts"
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-approval": "workspace:*",
+    "@agimon-ai/po-artifact": "workspace:*",
+    "@agimon-ai/po-audit-trail": "workspace:*",
+    "@agimon-ai/po-author": "workspace:*",
+    "@agimon-ai/po-autocompact": "workspace:*",
+    "@agimon-ai/po-autostop": "workspace:*",
+    "@agimon-ai/po-blocker": "workspace:*",
+    "@agimon-ai/po-builtin-tools": "workspace:*",
+    "@agimon-ai/po-cache": "workspace:*",
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-domain": "workspace:*",
+    "@agimon-ai/po-environment": "workspace:*",
+    "@agimon-ai/po-federation": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-infinite-canvas": "workspace:*",
+    "@agimon-ai/po-intelligence": "workspace:*",
+    "@agimon-ai/po-lang": "workspace:*",
+    "@agimon-ai/po-logsink": "workspace:*",
+    "@agimon-ai/po-mcp-proxy": "workspace:*",
+    "@agimon-ai/po-mesh": "workspace:*",
+    "@agimon-ai/po-mode": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-network": "workspace:*",
+    "@agimon-ai/po-notification": "workspace:*",
+    "@agimon-ai/po-persist": "workspace:*",
+    "@agimon-ai/po-pi-extension": "workspace:*",
+    "@agimon-ai/po-preset": "workspace:*",
+    "@agimon-ai/po-profile": "workspace:*",
+    "@agimon-ai/po-provider": "workspace:*",
+    "@agimon-ai/po-registry": "workspace:*",
+    "@agimon-ai/po-registry-client": "workspace:*",
+    "@agimon-ai/po-remote": "workspace:*",
+    "@agimon-ai/po-review": "workspace:*",
+    "@agimon-ai/po-scaffold": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-session-mcp": "workspace:*",
+    "@agimon-ai/po-skill": "workspace:*",
+    "@agimon-ai/po-transport": "workspace:*",
+    "@agimon-ai/po-ui": "workspace:*",
+    "@agimon-ai/po-vault": "workspace:*",
+    "@agimon-ai/po-wake": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@hono/node-server": "2.1.12",
+    "@simplewebauthn/server": "^14.2.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-react": "6.3.1",
+    "commander": "15.1.0",
+    "cross-spawn": "8.0.0",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "gpt-tokenizer": "4.1.2",
+    "hono": "4.13.26",
+    "magic-string": "1.5.0",
+    "minimatch": "11.0.25",
+    "protobufjs": "8.8.1",
+    "quickjs-emscripten": "0.32.0",
+    "rolldown": "1.5.0",
+    "tailwindcss": "4.3.5",
+    "typebox": "1.4.9",
+    "vite": "8.4.3",
+    "ws": "8.23.2",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-auth-server": "workspace:*",
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-calendar": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-runner": "workspace:*",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@playwright/test": "^1.66.0",
+    "@types/cross-spawn": "6.0.6",
+    "@types/node": "26.6.12",
+    "@types/ws": "8.18.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "optionalDependencies": {
+    "@agimon-ai/po-db-postgres": "workspace:*"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poApiVersion": 1,
+  "poServer": {
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_cli_a387c28a",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "sessionRemoval",
+          "contract": "5e829b1caf849556f8758fe40a54384e7cc78fd72136a3ab1d997c17fc337a90"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "475692e76c1e655702b709788ac1cc797fd807e57a5748600c70623fb5de2f7f"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "3f0a278b3b06a8ba978733c3d6e03f254b2889366dbe14130d9ce51e41138b68"
+          ]
+        }
+      }
+    },
+    "entry": "./src/extensions/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    }
+  }
+}

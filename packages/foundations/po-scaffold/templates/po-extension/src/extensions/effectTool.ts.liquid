@@ -1,0 +1,47 @@
+import type { PoHeadlessTool } from '@agimon-ai/po-core/headless';
+import { defineServerTool, PoInvocation } from '@agimon-ai/po-core/pluginAbi';
+import { Cause, Effect, Exit, Option } from 'effect';
+
+import {
+  {{ effectServiceName | pascalCase }}ReadParamsSchema,
+  {{ effectServiceName | pascalCase }}Service,
+} from '../../../../../schemas/{{ effectServiceName | camelCase }}Service';
+
+/** Reads the {{ effectServiceName | camelCase }} contract; the build checks the read against this folder scope. */
+export default defineServerTool(
+  Effect.gen(function* () {
+    const service = yield* {{ effectServiceName | pascalCase }}Service;
+    const invocation = yield* PoInvocation;
+    return {
+      name: '{{ effectServiceName | snakeCase }}_read',
+      label: '{{ effectServiceName | snakeCase }}_read',
+      description: 'Read one entry. {{ effectServiceDescription }}',
+      parameters: {{ effectServiceName | pascalCase }}ReadParamsSchema,
+      async execute(_toolCallId, params, signal) {
+        signal?.throwIfAborted();
+        const exit = await invocation.runExit(
+          // A span uses the borrowed tracer, not the default console logger. Keep the read failure out of the span status.
+          Effect.exit(service.read(params.key)).pipe(
+            Effect.withSpan('po.{{ effectServiceName | kebabCase }}.read', undefined, { captureStackTrace: false }),
+            Effect.flatten,
+          ),
+          { signal },
+        );
+        if (Exit.isSuccess(exit)) {
+          return { content: [{ type: 'text', text: exit.value }], details: undefined };
+        }
+        // This program does not self-interrupt. Only the caller or mount can cancel it.
+        if (Cause.hasInterruptsOnly(exit.cause)) {
+          signal?.throwIfAborted();
+          throw new DOMException('The operation was aborted.', 'AbortError');
+        }
+        if (!Cause.hasDies(exit.cause)) {
+          const failure = Cause.findErrorOption(exit.cause);
+          // Keep the native tool's typed rejection. Never use the key in public text.
+          if (Option.isSome(failure) && failure.value instanceof Error) throw failure.value;
+        }
+        throw new Error('The tool failed.');
+      },
+    } satisfies PoHeadlessTool<typeof {{ effectServiceName | pascalCase }}ReadParamsSchema>;
+  }),
+);

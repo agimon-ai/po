@@ -1,0 +1,8 @@
+{
+  "core.notifications.compactionCancelled": "Đã hủy việc rút gọn ngữ cảnh.",
+  "core.notifications.compactionFailed": "Không thể rút gọn ngữ cảnh:",
+  "core.notifications.contextCleared": "Đã xóa ngữ cảnh. Po bắt đầu mới từ đây.",
+  "core.notifications.contextCompacted": "Đã rút gọn ngữ cảnh cuộc trò chuyện.",
+  "core.notifications.nothingToCompact": "Không có nội dung mới để rút gọn.",
+  "core.notifications.retiredSession": "Phiên này được lưu bởi Po phiên bản cũ. Cấu hình sẵn và chế độ chưa được khôi phục. Chọn lại bằng /preset và /mode."
+}

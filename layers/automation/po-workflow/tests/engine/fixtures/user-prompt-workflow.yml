@@ -1,0 +1,16 @@
+name: User Prompt Workflow
+workspace: agiflow
+
+env:
+  CONTEXT_FILE: .workflow/context.md
+
+on:
+  user_prompt: {}
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    context: ${{ env.CONTEXT_FILE }}
+    steps:
+      - name: Echo context
+        run: echo "CONTEXT=$WORKFLOW_CONTEXT"

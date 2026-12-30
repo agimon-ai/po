@@ -1,0 +1,53 @@
+{
+  "name": "@example/po-sample-status",
+  "version": "0.0.0",
+  "private": true,
+  "license": "FSL-1.1-MIT",
+  "type": "module",
+  "main": "./dist/extensions/server.cjs",
+  "module": "./dist/extensions/server.mjs",
+  "types": "./dist/extensions/server.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "brain": {
+      "version": 1,
+      "provides": {}
+    }
+  },
+  "poWeb": {
+    "pluginId": "sample-status",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host"
+    ]
+  }
+}

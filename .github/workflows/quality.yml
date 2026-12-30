@@ -1,0 +1,121 @@
+name: quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, generic, macOS, ARM64]
+    timeout-minutes: 120
+    steps:
+      - name: Check out the workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Po workspace
+        uses: ./.github/actions/setup-monorepo
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
+
+      - name: Verify Runner native payloads
+        run: pnpm runner:check
+
+      - name: Check private references
+        run: node scripts/check-private-references.mjs
+
+      - name: Audit workspace, docs, and proof catalogs
+        shell: bash
+        run: |
+          pnpm audit:workspace
+          pnpm audit:docs
+          node --test scripts/generate-reference-docs.test.mjs scripts/run-po-preflight.test.mjs
+          pnpm proof:check
+          pnpm lint:architecture
+      - name: Validate package translation catalogs
+        run: pnpm --filter @agimon-ai/po-lang extract:check
+
+      - name: Verify release inventory and Earendil pins
+        shell: bash
+        run: |
+          node --test scripts/list-packages.test.mjs scripts/earendil-deps.test.mjs
+          node scripts/earendil-deps.mjs --check
+
+      - name: Verify Native Host API version contract
+        shell: bash
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            base="$PR_BASE"
+          elif [[ -z "$PUSH_BEFORE" || "$PUSH_BEFORE" == 0000000000000000000000000000000000000000 ]]; then
+            base=$(git rev-list --first-parent --max-parents=0 HEAD)
+          else
+            base="$PUSH_BEFORE"
+          fi
+          # The checker uses a three-dot diff. Fail if Git cannot compare the refs.
+          git merge-base "$base" HEAD >/dev/null
+          node packages/clients/po-native/scripts/checkNativeHostApiVersion.mjs --base "$base"
+
+      - name: Check formatting
+        run: pnpm fmt:check
+
+      - name: Build packages
+        run: pnpm build
+
+      - name: Check runtime DI boundaries
+        run: pnpm lint:di
+
+      - name: Verify migration bundles and trusted history
+        env:
+          PO_DB_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node --test scripts/check-db-migrations.test.mjs
+          pnpm db:check
+
+      - name: Verify database upgrades
+        run: pnpm db:test:upgrade
+
+      - name: Verify multi-client PostgreSQL storage
+        run: |
+          set -euo pipefail
+          db=$(docker run -d --rm -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=po_test -e POSTGRES_DB=po_test postgres:16)
+          trap 'docker rm -f "$db"' EXIT
+          for attempt in {1..30}; do
+            docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d po_test && break
+            sleep 2
+          done
+          address=$(docker port "$db" 5432/tcp)
+          PO_TEST_POSTGRES_URL="postgresql://postgres:po_test@$address/po_test" pnpm db:test:postgres
+
+      - name: Verify scaffold templates
+        run: node --test packages/foundations/po-scaffold/templates/po-extension/tests/scaffold.test.mjs
+
+      - name: Lint packages
+        run: pnpm lint
+
+      - name: Type-check packages
+        run: pnpm typecheck
+
+      - name: Run keyless replay tests
+        run: pnpm test:replay
+
+      - name: Run package tests
+        run: pnpm test
+      - name: Check examples
+        run: pnpm examples:check
+
+      - name: Run system tests
+        run: pnpm test:system
+
+      - name: Run po-web browser tests
+        run: pnpm --filter @agimon-ai/po-web test:e2e

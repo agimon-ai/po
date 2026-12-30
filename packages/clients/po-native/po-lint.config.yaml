@@ -1,0 +1,22 @@
+# Standalone native client, not a Pi extension or a web plugin.
+plugins:
+  - core
+  - po-extension
+extends:
+  - core/recommended
+rules:
+  po-assistant-terminology: error
+ignore:
+  - "dist/**"
+  - "generated/**"
+  - "ios/**"
+  - "android/**"
+overrides:
+  # Story files are read by StoriesIndexService, which resolves meta via a default
+  # alias declaration and cannot match re-export syntax (`export { meta as default }`).
+  # Keep the export-shape rules off here while retaining all other rules for stories.
+  - files:
+      - src/**/*.stories.tsx
+    rules:
+      no-default-export: off
+      direct-export-only: off

@@ -1,0 +1,98 @@
+{% raw %}
+import {
+  sessionsStore,
+  setActiveSession,
+  workspacesStore,
+  webTabs,
+  transientTabsStore,
+  findTransientTab,
+  useDashboardRoute,
+  useWebPluginRegistry,
+  webPluginCompositionStore,
+  webPluginMountState,
+} from '@agimon-ai/po-web-dashboard';
+import { createRootRoute, createRoute, useNavigate } from '@tanstack/react-router';
+import { useStore } from '@tanstack/react-store';
+import { useEffect } from 'react';
+
+import { TemplateHost } from '../components/TemplateHost';
+
+function settingsSearch(search: Record<string, unknown>): { workspace?: string } {
+  return typeof search.workspace === 'string' && search.workspace !== '' ? { workspace: search.workspace } : {};
+}
+
+/** Canonical navigation is durable. Templates own everything below the one app boundary. */
+function DashboardRoot() {
+  const route = useDashboardRoute();
+  const { sessionId, tabId } = route;
+  const navigate = useNavigate();
+  useWebPluginRegistry();
+  const sessions = useStore(sessionsStore, (state) => state);
+  const selectedWorkspace = useStore(workspacesStore, (state) => state.selectedId);
+  const workspaceId =
+    route.kind === 'settings'
+      ? route.workspaceId
+      : sessionId === undefined
+        ? (selectedWorkspace ?? undefined)
+        : sessions.byId[sessionId]?.summary.workspaceId;
+  // Applications belong to the workspace; session readiness must not select a fresh copy of its app.
+  const templateMount =
+    workspaceId === undefined ? { scope: 'host' as const } : { scope: 'workspace' as const, workspaceId };
+  const mount =
+    workspaceId !== undefined && sessionId !== undefined
+      ? { scope: 'session' as const, workspaceId, sessionId }
+      : templateMount;
+  const readiness = useStore(webPluginCompositionStore, (state) => webPluginMountState(mount, state).phase);
+  const transient = useStore(transientTabsStore, (state) => findTransientTab(state, sessionId, tabId));
+  const knownTab =
+    tabId === undefined || tabId === 'mcp' || transient !== undefined || webTabs().some((tab) => tab.id === tabId);
+  const { hydrated, order } = sessions;
+  const settings = route.kind === 'settings';
+
+  useEffect(() => {
+    if (!settings) setActiveSession(sessionId ?? null);
+  }, [settings, sessionId]);
+  useEffect(() => {
+    if (settings || !hydrated) return;
+    if (sessionId !== undefined && order.includes(sessionId)) {
+      if (readiness === 'ready' && !knownTab)
+        void navigate({ to: '/session/$sessionId', params: { sessionId }, replace: true });
+      return;
+    }
+    const first = order[0];
+    if (first !== undefined) void navigate({ to: '/session/$sessionId', params: { sessionId: first }, replace: true });
+    else if (sessionId !== undefined) void navigate({ to: '/', replace: true });
+  }, [settings, hydrated, order, sessionId, knownTab, readiness, navigate]);
+
+  return (
+    <TemplateHost
+      mount={mount}
+      templateMount={templateMount}
+      scopeReady={settings || (hydrated && (sessionId === undefined ? order.length === 0 : order.includes(sessionId)))}
+    />
+  );
+}
+
+const rootRoute = createRootRoute({ component: DashboardRoot });
+const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/' });
+const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/session/$sessionId' });
+const sessionTabRoute = createRoute({ getParentRoute: () => rootRoute, path: '/session/$sessionId/$tabId' });
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  validateSearch: settingsSearch,
+});
+const settingsSectionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/$section',
+  validateSearch: settingsSearch,
+});
+
+export const routeTree = rootRoute.addChildren([
+  indexRoute,
+  sessionRoute,
+  sessionTabRoute,
+  settingsRoute,
+  settingsSectionRoute,
+]);
+{% endraw %}

@@ -1,0 +1,75 @@
+name: In-process Smoke
+description: Exercise a run step, an interactive step, a templated agent step and a parallel group when the Po server runs a workflow in-process.
+tags:
+  - example
+  - testing
+
+imports:
+  - commands.yml
+
+run-directory:
+  description: What each step leaves behind.
+  entries:
+    - path: agent.md
+      kind: file
+      description: Written by the agent step.
+      produced-by: [agent]
+
+runConfig:
+  preset: examples
+
+on:
+  workflow_dispatch:
+
+jobs:
+  shell:
+    description: A plain command in its own pane.
+    steps:
+      - name: Print from a run step
+        run: |
+          echo "run step in its own pane: $WORKFLOW_STEP_NAME"
+          sleep 5
+
+  interactive:
+    description: A command that needs a terminal and a person, and completes when it exits.
+    needs: shell
+    steps:
+      - name: Answer an interactive prompt
+        timeout-minutes: 10
+        interactiveRun: |
+          printf 'type a word and press enter: '
+          read -r word
+          echo "typed $word"
+
+  agent:
+    description: An agent step that runs as a child session under the Po server.
+    needs: interactive
+    steps:
+      - name: Agent writes a note
+        timeout-minutes: 10
+        artifacts:
+          - agent.md
+        runConfig:
+          domains: []
+        prompt: |
+          Use one shell command to write the single line "in-process agent step ok" to ${{ env.WORKFLOW_RUN_DIR }}/agent.md.
+          Then record the step as complete. Do nothing else.
+        interactiveRun:
+          - command: po
+
+  checks:
+    description: Two checks side by side, each in its own pane.
+    needs: agent
+    steps:
+      - name: Checks
+        parallel:
+          - name: first check
+            run: |
+              echo "first check running beside the second"
+              sleep 5
+            restart-from: agent
+          - name: second check
+            run: |
+              echo "second check running beside the first"
+              sleep 5
+            restart-from: agent

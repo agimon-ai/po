@@ -1,0 +1,433 @@
+{
+  "name": "@agimon-ai/po-workflow",
+  "version": "0.0.0-alpha.363",
+  "description": "GitHub Actions-style workflow graphs, artifacts, recovery, and asynchronous runs for Po.",
+  "keywords": [
+    "ai",
+    "automation",
+    "coding-agent",
+    "developer-tools",
+    "github-actions",
+    "pi-extension",
+    "pi-package",
+    "po",
+    "workflow",
+    "workflow-orchestration"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/automation/po-workflow"
+  },
+  "files": [
+    "store/icon.png",
+    "LICENSE",
+    "dist",
+    "llms.txt",
+    "README.md",
+    "src/prompts",
+    "src/types/webWorkflows.ts",
+    "src/types/webWorkflowTerminal.ts",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "import": "./dist/testing.mjs"
+    },
+    "./workflowHost": {
+      "types": "./dist/workflowHost.d.mts",
+      "import": "./dist/workflowHost.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "build:guest": "node scripts/buildGuest.mjs",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-approval": "workspace:*",
+    "@agimon-ai/po-artifact": "workspace:*",
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-environment": "workspace:*",
+    "@agimon-ai/po-logsink": "workspace:*",
+    "@agimon-ai/po-scaffold": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-ui": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@mastra/core": "1.89.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@rmux/sdk": "0.6.5",
+    "chalk": "6.0.1",
+    "commander": "15.1.0",
+    "diff": "9.0.0",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "hono": "4.13.26",
+    "js-yaml": "5.6.0",
+    "liquidjs": "10.31.0",
+    "proper-lockfile": "4.1.2",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@babel/core": "7.29.7",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/js-yaml": "4.0.9",
+    "@types/node": "26.6.12",
+    "@types/proper-lockfile": "4.1.4",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "zod": "^4.4.3"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "optionalDependencies": {
+    "@agimon-ai/rmux-darwin-arm64": "0.10.14",
+    "@agimon-ai/rmux-darwin-x64": "0.10.14",
+    "@agimon-ai/rmux-linux-arm64": "0.10.14",
+    "@agimon-ai/rmux-linux-x64": "0.10.14"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "workflows",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.workflows",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "step-parent",
+          "slot": "conversation-strip",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "workflows",
+          "slot": "home",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "workflow-launcher",
+          "slot": "overlay",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "workflows",
+          "slot": "activity.workflows",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "workflows",
+          "slot": "artifacts.source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Workflows",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.workflows: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "dynamic_workflow_runs",
+      "workflow_catalog",
+      "workflow_runs"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "workspace",
+      "session"
+    ]
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_workflo_032657d5",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "workflow",
+          "contract": "59442acc972f67220ca132861d0426cc32e74f1e6701f79fdc5cb62c7f1de26f"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "1567e1d8be510fbd61dd62d4e9992ed038d5be2bed89959878d2845b03f6a123"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "ab5c0b82fed985c183ef7ba5188e1437d5025870550683f68f32563ef63770a6"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/workflow-definition-sources",
+            "description": "Contribute and list the sources workflow definitions are loaded from."
+          },
+          {
+            "name": "po/workflow-definitions",
+            "description": "Parse, validate and discover workflow definitions using caller-provided reads."
+          }
+        ],
+        "host": [
+          {
+            "name": "po/workflow-host",
+            "description": "Process, lock, terminal, and artifact capabilities for workflow execution."
+          },
+          {
+            "name": "po/workflow-outcome",
+            "description": "Report and read the outcomes of finished workflow runs across the host."
+          },
+          {
+            "name": "po/workflow-store",
+            "description": "Persist and query workflow runs, progress events, claims, and artifact versions in Po DB."
+          },
+          {
+            "name": "po/workflow-recovery-settings",
+            "description": "Read and reload host and workspace workflow recovery edit-check settings."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/workflow-admissions",
+            "description": "Admit or refuse workflow runs before they start in a session."
+          },
+          {
+            "name": "po/workflow-host",
+            "description": "Session-scoped process, lock, terminal, and temporary-directory capabilities for workflow execution."
+          },
+          {
+            "name": "po/workflow-launch",
+            "description": "Launch a workflow definition from a session."
+          },
+          {
+            "name": "po/workflow-runs",
+            "description": "List, observe, and control the workflow runs a session can see."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/workflow-definition-sources",
+        "po/workflow-definitions"
+      ],
+      "host": [
+        "po/workflow-host",
+        "po/workflow-outcome",
+        "po/workflow-store",
+        "po/workflow-recovery-settings"
+      ],
+      "session": [
+        "po/workflow-admissions",
+        "po/workflow-host",
+        "po/workflow-launch",
+        "po/workflow-runs"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/fs",
+        "po/host-runtime",
+        "po/host-process"
+      ],
+      "workspace": [
+        "po/fs",
+        "po/host-runtime",
+        "po/host-process"
+      ],
+      "session": [
+        "po/fs",
+        "po/host-runtime",
+        "po/host-process",
+        "po/headless-host",
+        "po/session-files",
+        "po/async-context",
+        "po/workflow-definitions"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "workflows",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.workflows",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "step-parent",
+          "slot": "conversation-strip",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "workflows",
+          "slot": "home",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "workflow-launcher",
+          "slot": "overlay",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "workflows",
+          "slot": "activity.workflows",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "workflows",
+          "slot": "artifacts.source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Workflows",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.workflows: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "dynamic_workflow_runs",
+      "workflow_catalog",
+      "workflow_runs"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "workspace",
+      "session"
+    ]
+  }
+}

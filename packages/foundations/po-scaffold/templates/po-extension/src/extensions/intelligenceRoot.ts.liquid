@@ -1,0 +1,34 @@
+import { PO_INTELLIGENCE_CONTRACT } from '@agimon-ai/po-core/intelligence';
+import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
+import { PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
+import { Effect } from 'effect';
+
+import { create{{ contributorName | pascalCase }}Contributor } from '../../../../services/intelligenceContribution';
+
+/**
+ * Registers the {{ contributorLabel }} intelligence contributor on the session scope.
+ * Uses scope.follow so host rebinding and teardown dispose cleanly.
+ */
+export default defineRoot(
+  Effect.gen(function* () {
+    const scope = yield* PO_SERVER_SCOPE_CONTRACT;
+    const contributor = create{{ contributorName | pascalCase }}Contributor({
+      loadRecords: () => [],
+    });
+
+    const stop = scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
+      const registration = intelligence.register(contributor);
+      return () => {
+        registration.dispose();
+      };
+    });
+
+    yield* Effect.addFinalizer(() => Effect.sync(stop));
+    return undefined;
+  }),
+  {
+    id: '{{ packageName }}/intelligence-contributor',
+    exclusive: true,
+    inject: [PO_SERVER_SCOPE_CONTRACT],
+  },
+);

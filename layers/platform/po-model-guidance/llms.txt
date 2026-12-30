@@ -1,0 +1,11 @@
+# @agimon-ai/po-model-guidance
+
+Per-model system prompt guidance, layered across host and repository scope.
+
+## How to use
+
+- [Use Model Guidance](./src/prompts/help-how-to-model-guidance/SKILL.md): Configure per-model system prompt text and understand how host and repository scopes merge.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, and package-specific usage.

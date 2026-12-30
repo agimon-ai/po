@@ -1,0 +1,103 @@
+default:
+  packages:
+    - "@agimon-ai/po-codemode"
+    - "@agimon-ai/po-help"
+    - "@agimon-ai/po-goal"
+    - "@agimon-ai/po-voice"
+    - "@agimon-ai/po-runner"
+    - "@agimon-ai/po-read"
+    - "@agimon-ai/po-grep"
+    - "@agimon-ai/po-edit"
+    - "@agimon-ai/po-file-edit"
+    - "@agimon-ai/po-space"
+    - "@agimon-ai/po-calendar"
+    - "@agimon-ai/po-plan"
+    - "@agimon-ai/po-workflow"
+    - "@agimon-ai/po-computer-use"
+    - "@agimon-ai/po-log"
+    - "@agimon-ai/po-mcp"
+    - "@agimon-ai/po-prompt"
+    - "@agimon-ai/po-style-system"
+    - "@agimon-ai/po-template-advanced"
+    - "@agimon-ai/po-template-elegant"
+    - "@agimon-ai/po-sandbox"
+layers:
+  team:
+    packages:
+      - "@agimon-ai/po-team"
+  ask-user:
+    packages:
+      - "@agimon-ai/po-user-feedback"
+  task:
+    packages:
+      - "@agimon-ai/po-task"
+      - "@agimon-ai/po-routine"
+  design:
+    packages:
+      - "@agimon-ai/po-style-system"
+  llm:
+    packages:
+      - "@agimon-ai/po-model-guidance"
+      - "@agimon-ai/po-gateway"
+  source-control:
+    packages:
+      - "@agimon-ai/po-git"
+  image-gen:
+    packages:
+      - "@agimon-ai/po-image-gen"
+  spreadsheet:
+    packages:
+      - "@agimon-ai/po-spreadsheet"
+  web-search:
+    packages:
+      - "@agimon-ai/po-web-search"
+  browser:
+    packages:
+      - "@agimon-ai/po-browse"
+  coding:
+    packages:
+      - "@agimon-ai/po-lint"
+  ios:
+    packages:
+      - "@agimon-ai/po-ios"
+  video-editor:
+    packages:
+      - "@agimon-ai/po-video-editor"
+  template:
+    packages:
+      - "@agimon-ai/po-backdrop-bamboo"
+      - "@agimon-ai/po-template-advanced"
+      - "@agimon-ai/po-template-desktop"
+      - "@agimon-ai/po-template-elegant"
+  lang:
+    packages:
+      - "@agimon-ai/po-lang-zh"
+defaultPreset: copilot
+preset:
+  minimal:
+    description: Lean preset with Team delegation and persistent tasks.
+    layers: [team, task, llm]
+  copilot:
+    description: General-purpose coding preset with delegation, persistent tasks,
+      supervised commands, and structured user feedback.
+    layers:
+      [
+        team,
+        ask-user,
+        task,
+        llm,
+        source-control,
+        design,
+        image-gen,
+        spreadsheet,
+        web-search,
+        browser,
+        coding,
+        ios,
+        video-editor,
+        template,
+        lang,
+      ]
+  examples:
+    description: Layer-free base preset for the repository's plugin and workflow examples.
+    layers: []

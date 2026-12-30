@@ -1,0 +1,5 @@
+plugins:
+  - core
+
+extends:
+  - core/recommended

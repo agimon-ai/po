@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-lang-zh",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/default/po-lang-zh/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

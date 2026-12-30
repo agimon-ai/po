@@ -1,0 +1,23 @@
+import { Command, CommanderError, type OutputConfiguration } from 'commander';
+
+export function run(args: readonly string[], version: string, output: OutputConfiguration): number {
+  const command = new Command('{{ packageName }}')
+    .description('{{ packageDescription }}')
+    .exitOverride()
+    .configureOutput({
+      ...output,
+      outputError: (_message, write) => write('error: Unknown option or argument. Use --help for usage.\n'),
+    })
+    .version(version, '-v, --version')
+    .option('-V', 'Show the package version');
+
+  try {
+    command.parse(args, { from: 'user' });
+    if (command.opts().V) output.writeOut?.(version + '\n');
+    else command.outputHelp();
+    return 0;
+  } catch (error) {
+    if (error instanceof CommanderError) return error.exitCode;
+    throw error;
+  }
+}

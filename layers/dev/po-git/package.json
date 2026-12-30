@@ -1,0 +1,288 @@
+{
+  "name": "@agimon-ai/po-git",
+  "version": "0.0.0-alpha.363",
+  "description": "Git worktree sessions for Po: spawn an isolated worktree with its own session and manage it from the parent",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "git-worktree",
+    "pi-coding-agent",
+    "pi-extension",
+    "pi-package",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/dev/po-git"
+  },
+  "files": [
+    "store/icon.png",
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-sparo": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "effect": "4.2.1",
+    "js-yaml": "5.6.0",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@agimon-ai/po-workflow": "workspace:*",
+    "@babel/core": "7.29.7",
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-agent-core": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "git",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.git",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "git-new-session",
+          "slot": "new-session",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "worktrees",
+          "slot": "activity.git",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Worktrees",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.git: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "git_changes",
+      "git_worktrees"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "workspace",
+      "session"
+    ]
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/git-engine",
+            "description": "Checkout engine for worktrees: lists sparse profiles and creates, expands, reapplies and installs checkouts through Git, Rift or Sparo."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/git-engine"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/fs",
+        "po/host-process",
+        "po/host-runtime"
+      ],
+      "workspace": [
+        "po/fs",
+        "po/host-process",
+        "po/host-runtime"
+      ],
+      "session": [
+        "po/fs",
+        "po/host-process",
+        "po/host-runtime",
+        "po/headless-host",
+        "po/package-resource"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "git",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.git",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "git-new-session",
+          "slot": "new-session",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "git-review",
+          "slot": "lint.finding-review",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "worktree-create",
+          "slot": "overlay",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "worktrees",
+          "slot": "activity.git",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Worktrees",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.git: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "git_changes",
+      "git_worktrees"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "workspace",
+      "session"
+    ]
+  }
+}

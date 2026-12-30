@@ -1,0 +1,69 @@
+{% raw %}import { Command, CommanderError } from 'commander';
+
+export interface ServeOptions {
+  port: number;
+  host: string;
+  assetsDir?: string;
+  /** Client-neutral headless HTTP/WebSocket endpoint. Naming one stops the presentation server from starting its own. */
+  headlessUrl?: string;
+  /** Credential forwarded to the headless endpoint. Naming one stops the presentation server from starting its own. */
+  headlessToken?: string;
+  help: boolean;
+  version: boolean;
+}
+
+const DEFAULT_PORT = 7533;
+const DEFAULT_HOST = '127.0.0.1';
+
+function requireValue(flag: string, value: string | undefined): string {
+  if (value === undefined || value === '' || value.startsWith('--')) throw new Error(`${flag} needs a value.`);
+  return value;
+}
+
+function serveCommand(): Command {
+  return new Command('{% endraw %}{{ packageName }}{% raw %}')
+    .description(
+      'Serve browser assets. Start po-server on 127.0.0.1:7534 (or a free port) unless attaching to an existing endpoint.',
+    )
+    .exitOverride()
+    .configureOutput({ writeOut: () => {}, writeErr: () => {} })
+    .helpOption(false)
+    .option('--port <number>', 'HTTP port', String(DEFAULT_PORT))
+    .option('--host <address>', 'Bind address', DEFAULT_HOST)
+    .option('--assets <path>', 'Override the built SPA directory')
+    .option('--headless-url <url>', 'Attach to an existing headless endpoint')
+    .option('--headless-token <token>', 'Credential forwarded to the headless server')
+    .option('-h, --help', 'Show this help')
+    .option('-v, --version', 'Show the package version')
+    .option('-V', 'Show the package version');
+}
+
+export function parseServeOptions(argv: readonly string[]): ServeOptions {
+  const command = serveCommand();
+  try {
+    command.parse(argv, { from: 'user' });
+  } catch (error) {
+    if (!(error instanceof CommanderError)) throw error;
+    if (error.code === 'commander.optionMissingArgument') throw new Error('Option needs a value.');
+    throw new Error('Unknown option or argument. Use --help for usage.');
+  }
+
+  const values = command.opts();
+  const port = Number.parseInt(requireValue('--port', values.port), 10);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('--port expects a port number.');
+  return {
+    port,
+    host: requireValue('--host', values.host),
+    assetsDir: values.assets === undefined ? undefined : requireValue('--assets', values.assets),
+    headlessUrl: values.headlessUrl === undefined ? undefined : requireValue('--headless-url', values.headlessUrl),
+    headlessToken:
+      values.headlessToken === undefined ? undefined : requireValue('--headless-token', values.headlessToken),
+    help: Boolean(values.help),
+    version: Boolean(values.version || values.V),
+  };
+}
+
+export function serveHelp(): string {
+  return serveCommand().helpInformation();
+}
+{% endraw %}

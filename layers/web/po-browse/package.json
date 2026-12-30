@@ -1,0 +1,284 @@
+{
+  "name": "@agimon-ai/po-browse",
+  "version": "0.0.1-alpha.361",
+  "description": "Browser identities for Po sessions, backed by browse-tool",
+  "keywords": [
+    "browser",
+    "coding-agent",
+    "pi-coding-agent",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/web/po-browse"
+  },
+  "files": [
+    "store/icon.png",
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "workerd": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./contract": {
+      "types": "./dist/contract.d.mts",
+      "import": "./dist/contract.mjs",
+      "require": "./dist/contract.cjs"
+    },
+    "./edge": {
+      "types": "./dist/edge.d.mts",
+      "import": "./dist/edge.mjs",
+      "require": "./dist/edge.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "workerd": {
+        "types": "./dist/worker/extensions/server.d.ts",
+        "default": "./dist/worker/extensions/server.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/extensions/server.d.ts",
+        "default": "./dist/worker/extensions/server.mjs"
+      },
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-browse-tool": "workspace:*",
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-environment": "workspace:*",
+    "@agimon-ai/po-reconcile": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@tanstack/react-store": "0.11.4",
+    "effect": "4.2.1",
+    "hono": "4.13.26",
+    "react": "19.3.0",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@babel/core": "7.29.7",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/store": "0.11.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "browse",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.browser",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "browser",
+          "slot": "activity.browser",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "browse",
+          "slot": "artifacts.source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Browser",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.browser: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "browse_activity",
+      "browse_live_frame"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "session": [
+          {
+            "name": "po/browse",
+            "description": "Drive this session's browser through a narrow facade: navigate, snapshot, click, fill, screenshot and download."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "session": [
+        "po/browse"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/server-host",
+        "po/server-scope"
+      ],
+      "session": [
+        "po/server-host",
+        "po/server-scope",
+        "po/headless-host"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "browse",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.browser",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "browser",
+          "slot": "activity.browser",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "browse",
+          "slot": "artifacts.source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Browser",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.browser: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "browse_activity",
+      "browse_live_frame"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  }
+}

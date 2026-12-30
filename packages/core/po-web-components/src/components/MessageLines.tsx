@@ -1,0 +1,53 @@
+import { cva } from 'class-variance-authority';
+import type { ComponentProps } from 'react';
+
+import { cn } from '../lib/cn';
+import type { MessageLineTone as Tone } from '../types/tone';
+
+/** One line of a message body, with the tone the card's pure view logic chose for it. */
+export type MessageLineTone = Tone;
+
+export interface MessageLine {
+  text: string;
+  tone: MessageLineTone;
+  bold?: boolean;
+  indent?: boolean;
+}
+
+export const messageLineVariants = cva('whitespace-pre-wrap break-words', {
+  variants: {
+    tone: {
+      hi: 'text-po-hi',
+      text: 'text-po-text',
+      dim: 'text-po-dim',
+      muted: 'text-po-faint',
+      success: 'text-po-green',
+      error: 'text-po-red',
+      warning: 'text-po-yellow',
+      accent: 'text-po-blue',
+    } satisfies Record<Tone, string>,
+    bold: { true: 'font-bold', false: '' },
+    indent: { true: 'pl-4', false: '' },
+  },
+  defaultVariants: { tone: 'dim', bold: false, indent: false },
+});
+
+export interface MessageLinesProps extends ComponentProps<'div'> {
+  lines: readonly MessageLine[];
+}
+
+/** A body of toned lines: what a card's view helper computed, drawn one line per row. */
+export function MessageLines({ className, lines, ...props }: MessageLinesProps) {
+  return (
+    <div data-slot="message-lines" className={cn('flex flex-col gap-0.5', className)} {...props}>
+      {lines.map((line, index) => (
+        <div
+          key={`${String(index)}-${line.text}`}
+          className={messageLineVariants({ tone: line.tone, bold: line.bold === true, indent: line.indent === true })}
+        >
+          {line.text}
+        </div>
+      ))}
+    </div>
+  );
+}

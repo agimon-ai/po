@@ -1,0 +1,91 @@
+{
+  "name": "@agimon-ai/po-persist",
+  "version": "0.0.0-alpha.363",
+  "description": "Po's session persistence: storage contracts, the po/session-storage key and session identity everywhere, host-neutral SQLite storage and the Cloudflare driver. Node session files live in @agimon-ai/po-host-node.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "persistence",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-persist"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./sqlite": {
+      "types": "./dist/sqlite.d.mts",
+      "import": "./dist/sqlite.mjs",
+      "default": "./dist/sqlite.mjs"
+    },
+    "./sqliteCloudflare": {
+      "types": "./dist/sqliteCloudflare.d.mts",
+      "import": "./dist/sqliteCloudflare.mjs",
+      "default": "./dist/sqliteCloudflare.mjs"
+    },
+    "./package.json": "./package.json",
+    "./history": {
+      "types": "./dist/history.d.mts",
+      "import": "./dist/history.mjs",
+      "default": "./dist/history.mjs"
+    },
+    "./transfer": {
+      "types": "./dist/transfer.d.mts",
+      "import": "./dist/transfer.mjs",
+      "default": "./dist/transfer.mjs"
+    },
+    "./workspaceRecords": {
+      "types": "./dist/workspaceRecords.d.mts",
+      "import": "./dist/workspaceRecords.mjs",
+      "default": "./dist/workspaceRecords.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

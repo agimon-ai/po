@@ -1,0 +1,6 @@
+plugins:
+  - core
+  - po-core
+extends:
+  - core/recommended
+  - po-core/recommended

@@ -1,0 +1,12 @@
+# @agimon-ai/po-lang
+
+Po's language support: the English catalog, the host `po/lang` service and the environment locale resolver.
+
+## How to use
+
+- [Translate Po](./src/prompts/help-how-to-lang/SKILL.md): Write translatable copy, refresh the English catalog, and add a language pack.
+
+## Resources
+
+- [Package README](./README.md): What the package provides and how packs plug in.
+- [English catalog](./locales/en.json): Every translatable key with its English text.

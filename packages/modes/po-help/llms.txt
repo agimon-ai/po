@@ -1,0 +1,23 @@
+# Po Help
+
+Activation-gated, package-owned guidance for Po parent sessions.
+
+## Resources
+
+- [Package README](./README.md): Public entrypoints, activation model, security guarantees, and development commands.
+
+## How to use
+
+- [help-how-to-help](./src/prompts/help-how-to-help/SKILL.md): Activate Help mode, load installed package guidance, and inspect active or degraded contributions with `help_status`.
+- [help-how-to-chatgpt-instructions](./src/prompts/help-how-to-chatgpt-instructions/SKILL.md): Print paste-ready code-mode instructions with all repository rules.
+- [help-how-to-dashboard-extension](./src/prompts/help-how-to-dashboard-extension/SKILL.md): Add Home and Workspace page tiles on web and native, choose scope and navigation, and migrate legacy home-apps cards.
+- [help-how-to-customise-template](./src/prompts/help-how-to-customise-template/SKILL.md): Restyle the template in use from your own package: backdrop, ambient sound, composer and empty-state regions, themes and CSS.
+- [help-how-to-create-template](./src/prompts/help-how-to-create-template/SKILL.md): Build a new web or phone layout in your own package, with a complete starter template.
+- [help-how-to-native-extension](./src/prompts/help-how-to-native-extension/SKILL.md): Add phone UI to a Po package that mirrors the cockpit, then approve and verify it.
+- [help-how-to-db-migrations](./src/prompts/help-how-to-db-migrations/SKILL.md): Scaffold a po/db migration for SQLite and PostgreSQL, author immutable SQL and verify the migration lock with pnpm db:check.
+- [help-how-to-create-plugin](./src/prompts/help-how-to-create-plugin/SKILL.md): Create my own Po plugin without reading Po source. Scaffold, lint, sync and enable a private pnpm plugin with human approval.
+- [help-how-to-codemode-plugin](./src/prompts/help-how-to-codemode-plugin/SKILL.md): Add code-mode support to a Po package: a namespace, the tool it replaces, and the skill that teaches agents to use it.
+- [help-how-to-tool](./src/prompts/help-how-to-tool/SKILL.md): Author direct Po tools with defineServerTool or defineTool, take code-mode contracts from @agimon-ai/po-core/codemode without depending on @agimon-ai/po-codemode, apply single-owner output trimming, and verify with assertToolContract.
+- [codemode-how-to-self-improve](./src/prompts/codemode-how-to-self-improve/SKILL.md): In Help mode, reload Po's own packages after editing them, without restarting Po or reopening the session.
+- [codemode-how-to-session-admin](./src/prompts/codemode-how-to-session-admin/SKILL.md): In Help mode, list authorized workspaces and request human approval to create an independent session or trusted assistant.
+- [codemode-how-to-brain](./src/prompts/codemode-how-to-brain/SKILL.md): Always-on, read-only service, capability, prompt, and slot diagnostics through the `brain` namespace.

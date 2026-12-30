@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-model-guidance",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "layers/platform/po-model-guidance/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

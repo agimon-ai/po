@@ -1,0 +1,140 @@
+{
+  "chordVersion": "1.8.0",
+  "capturedTags": ["H", "R", "a", "b", "c", "f", "h", "r", "s", "x"],
+  "frames": [
+    {
+      "dir": "s2c",
+      "raw": "[\"h\",4,\"01a25e18-d9e7-7103-9fa0-b1ca933b4261\",10000]",
+      "parsed": ["h", 4, "01a25e18-d9e7-7103-9fa0-b1ca933b4261", 10000]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"h\",4,\"01a25e18-d9e9-7103-9fa0-b1cd4bd3b238\",10000]",
+      "parsed": ["h", 4, "01a25e18-d9e9-7103-9fa0-b1cd4bd3b238", 10000]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"H\",0,\"po.test.counter\",1,\"bd4c0a83dd5e9126\",[0,{\"id\":\"a\"}],[\"po.server\",{}]]",
+      "parsed": [
+        "H",
+        0,
+        "po.test.counter",
+        1,
+        "bd4c0a83dd5e9126",
+        [
+          0,
+          {
+            "id": "a"
+          }
+        ],
+        ["po.server", {}]
+      ]
+    },
+    {
+      "dir": "s2c",
+      "raw": "[\"b\",[[0,[],[[0,[0,0]],[1,[0,\"\"]]]]]]",
+      "parsed": [
+        "b",
+        [
+          [
+            0,
+            [],
+            [
+              [0, [0, 0]],
+              [1, [0, ""]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"a\"]",
+      "parsed": ["a"]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"c\",0,0,0,[0,2]]",
+      "parsed": ["c", 0, 0, 0, [0, 2]]
+    },
+    {
+      "dir": "s2c",
+      "raw": "[\"s\",[[0,[[0,[0,[[\"r\",2]]]]]]]]",
+      "parsed": ["s", [[0, [[0, [0, [["r", 2]]]]]]]]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"a\"]",
+      "parsed": ["a"]
+    },
+    {
+      "dir": "s2c",
+      "raw": "[\"r\",0,[0,2]]",
+      "parsed": ["r", 0, [0, 2]]
+    },
+    {
+      "dir": "s2c",
+      "raw": "[\"s\",[[0,[[1,[0,[[\"r\",\"hello world\"]]]]]]]]",
+      "parsed": ["s", [[0, [[1, [0, [["r", "hello world"]]]]]]]]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"a\"]",
+      "parsed": ["a"]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"c\",1,0,1]",
+      "parsed": ["c", 1, 0, 1]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"x\",1]",
+      "parsed": ["x", 1]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"H\",1,\"po.test.counter\",1,\"bd4c0a83dd5e9126\",[0,{\"id\":\"refused\"}],[\"po.server\",{}]]",
+      "parsed": [
+        "H",
+        1,
+        "po.test.counter",
+        1,
+        "bd4c0a83dd5e9126",
+        [
+          0,
+          {
+            "id": "refused"
+          }
+        ],
+        ["po.server", {}]
+      ]
+    },
+    {
+      "dir": "s2c",
+      "raw": "[\"f\",1,\"b\",{\"kind\":\"chord\",\"error\":{\"code\":\"unavailable\",\"message\":\"po.test.counter(refused): No counter refused\"}}]",
+      "parsed": [
+        "f",
+        1,
+        "b",
+        {
+          "kind": "chord",
+          "error": {
+            "code": "unavailable",
+            "message": "po.test.counter(refused): No counter refused"
+          }
+        }
+      ]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"R\",1]",
+      "parsed": ["R", 1]
+    },
+    {
+      "dir": "c2s",
+      "raw": "[\"R\",0]",
+      "parsed": ["R", 0]
+    }
+  ]
+}

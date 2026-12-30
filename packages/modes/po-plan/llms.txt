@@ -1,0 +1,11 @@
+# Po Plan
+
+## Resources
+
+- [Package README](./README.md): Planning flavors, review flow, model configuration, storage, and safety boundaries.
+
+## How to use
+
+- [po-use-plan](./src/prompts/po-use-plan/SKILL.md): Draft reviewable normal or custom plans, persist them, and exit safely.
+- [codemode-how-to-plan](./src/prompts/codemode-how-to-plan/SKILL.md): Save a plan and record plan decisions through the plan code-mode namespace; an approved plan's Goal Definition of Done seeds the Goal (see codemode-how-to-goal) and its steps become tasks (see codemode-how-to-task).
+- [codemode-how-to-plan-admin](./src/prompts/codemode-how-to-plan-admin/SKILL.md): Add, change or remove custom plan modes in Help mode through planAdmin.

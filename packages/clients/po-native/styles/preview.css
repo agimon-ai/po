@@ -1,0 +1,10 @@
+/*
+ * Render entrypoint for native style-system story screenshots (preset
+ * `native-app`). Tailwind keeps the preflight reset the renderer injected before
+ * a project named any cssFiles; the fontsource faces are the brand families the
+ * native theme names, which react-native-web would otherwise draw in a system
+ * fallback. They match the web stylesheet's `@agimon-ai/po-web-components/styles.css`.
+ */
+@import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource-variable/jetbrains-mono';

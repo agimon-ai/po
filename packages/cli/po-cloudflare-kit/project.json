@@ -1,0 +1,15 @@
+{
+  "name": "@agimon-ai/po-cloudflare-kit",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/cli/po-cloudflare-kit",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-cli",
+  "implicitDependencies": ["@agimon-ai/po-cloudflare"],
+  "targets": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production", "^manifest", "{workspaceRoot}/scripts/po-plugin-catalog.json"]
+    }
+  }
+}

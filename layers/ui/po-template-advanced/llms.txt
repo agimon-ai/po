@@ -1,0 +1,5 @@
+# Po Advanced Template
+
+A slot-based, independently installable web and phone layout for the Po client. Bundled as the alternative to Elegant.
+
+- [Package guide](README.md): Installation through presets.yaml, scoped default configuration, and the template contribution contract.

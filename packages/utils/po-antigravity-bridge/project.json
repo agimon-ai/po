@@ -1,0 +1,7 @@
+{
+  "name": "@agimon-ai/po-antigravity-bridge",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/utils/po-antigravity-bridge",
+  "projectType": "library",
+  "tags": ["stage:active"]
+}

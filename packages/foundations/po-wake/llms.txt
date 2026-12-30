@@ -1,0 +1,15 @@
+# @agimon-ai/po-wake
+
+Package-owned guidance for autonomous wake checks: po-wake owns its durable timer, and optional plugins supply standing work.
+
+## How to use
+
+- [Autonomous wake](./src/prompts/help-how-to-wake/SKILL.md): How the wake decides, routine wakes, `/wake`, and host-wide planner model configuration.
+- [Schedule your own wake](./src/prompts/codemode-how-to-wake/SKILL.md): Plan one durable, private nudge with `wake.schedule`.
+- [Model tiers](./src/prompts/codemode-how-to-model-tiers/SKILL.md): Read-only `modelTiers` (host background model tiers, model health, `explain`) and Help-only `modelTierAdmin.set()` with host owner approval.
+- [Prompt overrides](./src/prompts/codemode-how-to-prompt-overrides/SKILL.md): Read-only `prompts` (list, read, validate) and Help-only `promptAdmin` overrides with owner approval.
+- [Wake admin](./src/prompts/codemode-how-to-wake-admin/SKILL.md): Help-only `wakeAdmin`: why a trusted assistant session wakes when it does, the profile wake defaults, and the host-wide planner model and reasoning.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, native server command, and extension-specific usage.

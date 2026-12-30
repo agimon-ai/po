@@ -1,0 +1,353 @@
+{
+  "name": "@agimon-ai/po-mcp",
+  "version": "0.0.0-alpha.363",
+  "description": "Domain-aware MCP server selection and access boundaries for Pi sessions composed with Po.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "mcp",
+    "model-context-protocol",
+    "pi-coding-agent",
+    "pi-extension",
+    "pi-package",
+    "po",
+    "server-selection"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/default/po-mcp"
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "src/prompts",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./localServers": {
+      "types": "./dist/localServers.d.mts",
+      "import": "./dist/localServers.mjs",
+      "require": "./dist/localServers.cjs"
+    },
+    "./mcpToolResolver": {
+      "types": "./dist/mcpToolResolver.d.mts",
+      "import": "./dist/mcpToolResolver.mjs",
+      "require": "./dist/mcpToolResolver.cjs"
+    },
+    "./outbound": {
+      "types": "./dist/outbound.d.mts",
+      "import": "./dist/outbound.mjs",
+      "require": "./dist/outbound.cjs"
+    },
+    "./projection": {
+      "types": "./dist/projection.d.mts",
+      "import": "./dist/projection.mjs",
+      "require": "./dist/projection.cjs"
+    },
+    "./remoteServers": {
+      "types": "./dist/remoteServers.d.mts",
+      "import": "./dist/remoteServers.mjs",
+      "require": "./dist/remoteServers.cjs"
+    },
+    "./sessionServers": {
+      "types": "./dist/sessionServers.d.mts",
+      "import": "./dist/sessionServers.mjs",
+      "require": "./dist/sessionServers.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown && tsdown --config tsdown.mcp.config.ts",
+    "build:mcp": "tsdown --config tsdown.mcp.config.ts",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json && effect-tsgo tsrs --noEmit -p tsconfig.mcp.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-environment": "workspace:*",
+    "@agimon-ai/po-mcp-proxy": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-vault": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@modelcontextprotocol/client": "2.3.1",
+    "@modelcontextprotocol/core": "2.5.0",
+    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "effect": "4.2.1",
+    "gpt-tokenizer": "4.1.2",
+    "open": "11.0.4",
+    "typebox": "1.4.9",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@babel/core": "7.29.7",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poMcp": {
+    "entry": "./generated/mcp.ts",
+    "dist": "./dist/extensions/mcp.mjs",
+    "scopes": [
+      "session"
+    ],
+    "ui": {
+      "entry": "./generated/mcp-ui.ts",
+      "dist": "./dist/extensions/mcp-ui.mjs",
+      "widgets": [
+        "@agimon-ai/po-mcp/mcp_use",
+        "@agimon-ai/po-mcp/session_mcp"
+      ]
+    }
+  },
+  "poNative": {
+    "pluginId": "mcp",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "accounts",
+          "slot": "vault.accounts",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "mcp-auth",
+          "slot": "context",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "MCPservers",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/mcp-engine",
+            "description": "Normalize MCP tool descriptors and schemas and match selectors against supplied tools."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/mcp-connections",
+            "description": "Open and manage the MCP server connections a session uses."
+          },
+          {
+            "name": "po/mcp",
+            "description": "Call MCP servers from a session under the consumer-owned permission and connection lifetime."
+          },
+          {
+            "name": "po/mcp-inspector",
+            "description": "Inspect the outbound MCP servers and tools loaded into a session without secrets."
+          },
+          {
+            "name": "po/mcp-status",
+            "description": "Read and watch the connection status of the MCP servers a session uses."
+          },
+          {
+            "name": "po/mcp-tool-resolver",
+            "description": "Resolve MCP tool names to the session tools that call them."
+          },
+          {
+            "name": "po/mcp-session-tools",
+            "description": "The session's projected upstream MCP tools, with change notifications for MCP facet consumers."
+          },
+          {
+            "name": "po/child-session-mcp-tool",
+            "description": "The MCP tool a child session uses to reach its parent."
+          },
+          {
+            "name": "po/mcp-local-servers",
+            "description": "Attach or detach session-owned local development MCP servers by URL."
+          },
+          {
+            "name": "po/mcp-session-servers",
+            "description": "Register or deregister session-scoped MCP servers with memory-only credentials."
+          },
+          {
+            "name": "po/mcp-headless-tools",
+            "description": "Root-owned MCP headless tools (mcp_use, share_file, save_file) looked up by name by the MCP facet."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/mcp-engine"
+      ],
+      "session": [
+        "po/mcp-connections",
+        "po/mcp",
+        "po/mcp-inspector",
+        "po/mcp-status",
+        "po/mcp-tool-resolver",
+        "po/mcp-session-tools",
+        "po/child-session-mcp-tool",
+        "po/mcp-local-servers",
+        "po/mcp-session-servers",
+        "po/mcp-headless-tools"
+      ]
+    },
+    "injects": {
+      "session": [
+        "po/mcp-engine"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "mcp",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "mcp.session-server-actions",
+          "scope": "session",
+          "description": "Contribute an action item for each outbound MCP server in the session context panel.",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "accounts",
+          "slot": "vault.accounts",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "manage-outbound-mcp",
+          "slot": "help.brain.node-actions",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "mcp-auth",
+          "slot": "context",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "MCPservers",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ]
+  }
+}

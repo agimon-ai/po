@@ -1,0 +1,15 @@
+{
+  "name": "@agimon-ai/po-security-singleton-fixture",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@agimon-ai/po-web-security": "0.0.1-alpha.60"
+  },
+  "poWeb": {
+    "pluginId": "security-singleton-probe",
+    "client": "./src/exports/webClient.ts",
+    "scopes": [
+      "session"
+    ]
+  }
+}

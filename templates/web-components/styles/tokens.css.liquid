@@ -1,0 +1,210 @@
+/*
+ * Po web theme tokens and base styles.
+ *
+ * Import after Tailwind in the host stylesheet:
+ *   @import 'tailwindcss';
+ *   @import '@agimon-ai/{{ packageName }}/styles.css';
+ *
+ * Tokens are plain custom properties on :root (the shipped light theme, so a
+ * page without JavaScript already looks right) mapped inline into Tailwind's
+ * theme, which is what lets applyTheme() swap every utility's colour at
+ * runtime by rewriting the properties. The shadcn semantic names alias the
+ * same tokens so stock component code renders on the Po Gumlight palette untouched.
+ */
+@source "../dist";
+
+:root {
+  color-scheme: light;
+  --po-bg: #f3e9dc;
+  --po-rail: #eaded0;
+  --po-panel: #faf4ec;
+  --po-deep: #e2d3c2;
+  --po-border: #988676;
+  --po-border-soft: #d4c3b0;
+  --po-hi: #241e19;
+  --po-text: #352d26;
+  --po-dim: #584d43;
+  --po-faint: #5c5147;
+  --po-blue: #365f73;
+  --po-green: #455d2d;
+  --po-yellow: #7a5b18;
+  --po-red: #b0252f;
+  --po-magenta: #94432d;
+  --po-violet: #6b5478;
+  --po-cyan: #2e6563;
+  --po-orange: #8c521e;
+  --po-teal: #3d6247;
+  --po-selected: #4b6432;
+  --po-tint-blue: color-mix(in srgb, var(--po-blue) 16%, var(--po-panel));
+  --po-tint-green: color-mix(in srgb, var(--po-green) 16%, var(--po-panel));
+  --po-tint-yellow: color-mix(in srgb, var(--po-yellow) 16%, var(--po-panel));
+  --po-tint-red: color-mix(in srgb, var(--po-red) 16%, var(--po-panel));
+  --po-tint-magenta: color-mix(in srgb, var(--po-magenta) 16%, var(--po-panel));
+  --po-tint-violet: color-mix(in srgb, var(--po-violet) 16%, var(--po-panel));
+  --po-tint-cyan: color-mix(in srgb, var(--po-cyan) 16%, var(--po-panel));
+  --po-tint-orange: color-mix(in srgb, var(--po-orange) 16%, var(--po-panel));
+  --po-tint-teal: color-mix(in srgb, var(--po-teal) 16%, var(--po-panel));
+  --po-edge-blue: color-mix(in srgb, var(--po-blue) 40%, var(--po-border));
+  --po-edge-green: color-mix(in srgb, var(--po-green) 40%, var(--po-border));
+  --po-edge-yellow: color-mix(in srgb, var(--po-yellow) 40%, var(--po-border));
+  --po-edge-red: color-mix(in srgb, var(--po-red) 40%, var(--po-border));
+  --po-edge-magenta: color-mix(in srgb, var(--po-magenta) 40%, var(--po-border));
+  --po-edge-violet: color-mix(in srgb, var(--po-violet) 40%, var(--po-border));
+  --po-edge-cyan: color-mix(in srgb, var(--po-cyan) 40%, var(--po-border));
+  --po-edge-orange: color-mix(in srgb, var(--po-orange) 40%, var(--po-border));
+  --po-edge-teal: color-mix(in srgb, var(--po-teal) 40%, var(--po-border));
+  /* The label on a selected row; a theme with a pale `selected` pins this. */
+  --po-on-selected: #faf4ec;
+  --po-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@theme inline {
+  --color-po-bg: var(--po-bg);
+  --color-po-rail: var(--po-rail);
+  --color-po-panel: var(--po-panel);
+  --color-po-deep: var(--po-deep);
+  --color-po-border: var(--po-border);
+  --color-po-border-soft: var(--po-border-soft);
+  --color-po-hi: var(--po-hi);
+  --color-po-text: var(--po-text);
+  --color-po-dim: var(--po-dim);
+  --color-po-faint: var(--po-faint);
+  --color-po-blue: var(--po-blue);
+  --color-po-green: var(--po-green);
+  --color-po-yellow: var(--po-yellow);
+  --color-po-red: var(--po-red);
+  --color-po-magenta: var(--po-magenta);
+  --color-po-violet: var(--po-violet);
+  --color-po-cyan: var(--po-cyan);
+  --color-po-orange: var(--po-orange);
+  --color-po-teal: var(--po-teal);
+  --color-po-selected: var(--po-selected);
+  --color-po-tint-blue: var(--po-tint-blue);
+  --color-po-tint-green: var(--po-tint-green);
+  --color-po-tint-yellow: var(--po-tint-yellow);
+  --color-po-tint-red: var(--po-tint-red);
+  --color-po-tint-magenta: var(--po-tint-magenta);
+  --color-po-tint-violet: var(--po-tint-violet);
+  --color-po-tint-cyan: var(--po-tint-cyan);
+  --color-po-tint-orange: var(--po-tint-orange);
+  --color-po-tint-teal: var(--po-tint-teal);
+  --color-po-edge-blue: var(--po-edge-blue);
+  --color-po-edge-green: var(--po-edge-green);
+  --color-po-edge-yellow: var(--po-edge-yellow);
+  --color-po-edge-red: var(--po-edge-red);
+  --color-po-edge-magenta: var(--po-edge-magenta);
+  --color-po-edge-violet: var(--po-edge-violet);
+  --color-po-edge-cyan: var(--po-edge-cyan);
+  --color-po-edge-orange: var(--po-edge-orange);
+  --color-po-edge-teal: var(--po-edge-teal);
+  --color-po-on-selected: var(--po-on-selected);
+
+  /* shadcn semantic aliases, so stock component code lands on the palette. */
+  --color-background: var(--po-bg);
+  --color-foreground: var(--po-text);
+  --color-card: var(--po-panel);
+  --color-card-foreground: var(--po-text);
+  --color-popover: var(--po-panel);
+  --color-popover-foreground: var(--po-text);
+  --color-primary: var(--po-blue);
+  --color-primary-foreground: var(--po-rail);
+  --color-secondary: var(--po-deep);
+  --color-secondary-foreground: var(--po-hi);
+  --color-muted: var(--po-deep);
+  --color-muted-foreground: var(--po-dim);
+  --color-accent: var(--po-tint-blue);
+  --color-accent-foreground: var(--po-hi);
+  --color-destructive: var(--po-red);
+  --color-destructive-foreground: var(--po-rail);
+  --color-border: var(--po-border);
+  --color-input: var(--po-border);
+  --color-ring: var(--po-blue);
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: var(--po-font-mono);
+
+  --animate-po-fade: po-fade 140ms ease-out;
+  --animate-po-pop: po-pop 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-po-rise: po-rise 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-po-blink: po-blink 1s steps(2, start) infinite;
+
+  @keyframes po-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes po-pop {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes po-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes po-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--po-bg);
+    color: var(--po-text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--po-font-mono);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--po-border);
+    border-radius: 5px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--po-blue) 35%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

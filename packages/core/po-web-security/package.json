@@ -1,0 +1,101 @@
+{
+  "name": "@agimon-ai/po-web-security",
+  "version": "0.0.0-alpha.363",
+  "description": "Shared security primitives for the Po web cockpit: sealed channels and signed bundle manifests for independently trusted verifiers.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "cryptography",
+    "developer-tools",
+    "pi-package",
+    "po",
+    "security",
+    "typescript",
+    "web"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-web-security"
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.mts",
+      "import": "./dist/browser.mjs",
+      "require": "./dist/browser.cjs"
+    },
+    "./nodeSealedChannel": {
+      "types": "./dist/nodeSealedChannel.d.mts",
+      "import": "./dist/nodeSealedChannel.mjs",
+      "require": "./dist/nodeSealedChannel.cjs"
+    },
+    "./node": {
+      "types": "./dist/node.d.mts",
+      "import": "./dist/node.mjs",
+      "require": "./dist/node.cjs"
+    },
+    "./package.json": "./package.json",
+    "./deviceProof": {
+      "types": "./dist/deviceProof.d.mts",
+      "import": "./dist/deviceProof.mjs",
+      "require": "./dist/deviceProof.cjs"
+    },
+    "./outboundHost": {
+      "types": "./dist/outboundHost.d.mts",
+      "import": "./dist/outboundHost.mjs",
+      "require": "./dist/outboundHost.cjs"
+    },
+    "./bundleAssetPolicy": {
+      "types": "./dist/bundleAssetPolicy.d.mts",
+      "import": "./dist/bundleAssetPolicy.mjs",
+      "require": "./dist/bundleAssetPolicy.cjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "^14.2.0",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@agimon-ai/po-style-system-tooling",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/tooling/style-system/src",
+  "projectType": "application",
+  "tags": ["stage:active"]
+}

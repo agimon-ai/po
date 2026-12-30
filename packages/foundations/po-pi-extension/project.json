@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-pi-extension",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/foundations/po-pi-extension/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

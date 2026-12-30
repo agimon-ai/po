@@ -1,0 +1,41 @@
+plugins:
+  - core
+  - po-extension
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  # A library, not a Pi extension: host entrypoints compose its Layers.
+  po-clean-architecture-boundary:
+    - error
+    - infrastructurePackages:
+        - "@agimon-ai/po-host-node"
+        - "@agimon-ai/po-contract"
+        - "@agimon-ai/po-transport"
+        - "@agimon-ai/po-persist"
+        - "@agimon-ai/po-db-sqlite"
+        - "@agimon-ai/po-agent"
+        - "@agimon-ai/po-web-security"
+      foundationPackages:
+        - "@agimon-ai/po-host-node"
+        - "@agimon-ai/po-contract"
+        - "@agimon-ai/po-transport"
+        - "@agimon-ai/po-persist"
+        - "@agimon-ai/po-db-sqlite"
+        - "@agimon-ai/po-agent"
+        - "@agimon-ai/po-web-security"
+      nonPiPackages:
+        - "@agimon-ai/po-host-node"
+        - "@agimon-ai/po-contract"
+        - "@agimon-ai/po-transport"
+        - "@agimon-ai/po-persist"
+        - "@agimon-ai/po-db-sqlite"
+        - "@agimon-ai/po-agent"
+        - "@agimon-ai/po-web-security"
+  package-layer-order: error
+  # The Node drivers are this package's job, so its services own node: imports.
+  service-boundary: off

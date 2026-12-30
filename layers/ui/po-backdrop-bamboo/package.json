@@ -1,0 +1,112 @@
+{
+  "name": "@agimon-ai/po-backdrop-bamboo",
+  "version": "0.0.0-alpha.223",
+  "description": "Po's default background: Po the panda in the bamboo, painted in ink on silk, on the active theme's own surface.",
+  "keywords": [
+    "backdrop",
+    "pi-package",
+    "po",
+    "template",
+    "web"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/ui/po-backdrop-bamboo"
+  },
+  "files": [
+    "store/icon.png",
+    "dist",
+    "README.md",
+    "LICENSE",
+    "llms.txt",
+    "src/extensions/(frontend)/fill/_lib/assets",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/webClient.cjs",
+  "module": "./dist/webClient.mjs",
+  "types": "./dist/webClient.d.mts",
+  "exports": {
+    "./assets/*": "./src/extensions/(frontend)/fill/_lib/assets/*",
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./inkGeometry": {
+      "types": "./dist/inkGeometry.d.mts",
+      "import": "./dist/inkGeometry.mjs",
+      "require": "./dist/inkGeometry.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poWeb": {
+    "pluginId": "backdrop-bamboo",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "bamboo",
+          "slot": "backdrop",
+          "scope": "host",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host"
+    ]
+  }
+}

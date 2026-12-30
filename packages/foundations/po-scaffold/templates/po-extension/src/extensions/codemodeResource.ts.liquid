@@ -1,0 +1,11 @@
+import { definePackageResource } from '@agimon-ai/po-core/pluginAbi';
+
+/** Code-mode guides are pinned: listed in the system prompt, outside the searchable skill catalog. */
+export default definePackageResource((resources) => ({
+  name: 'codemode-how-to-{{ namespaceName | kebabCase }}',
+  description: '{{ skillDescription }}',
+  kind: 'skill' as const,
+  pinned: true,
+  path: resources.path(import.meta.url, 'src/prompts/codemode-how-to-{{ namespaceName | kebabCase }}/SKILL.md'),
+  read: () => resources.read(import.meta.url, 'src/prompts/codemode-how-to-{{ namespaceName | kebabCase }}/SKILL.md'),
+}));

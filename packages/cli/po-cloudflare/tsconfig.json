@@ -1,0 +1,26 @@
+{
+  "extends": "../../../tsconfig.effect.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2024"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": ["@cloudflare/workers-types", "node"],
+    "moduleSuffixes": [".edge", ""]
+  },
+  "include": [
+    "src",
+    "../../core/po-core/src/services/packageResource/bundle.d.ts",
+    "../../../layers/automation/po-workflow/src/services/workflowHost/worker*.d.ts",
+    "../../../layers/platform/po-auth-server/src/services/workerBindings.d.ts"
+  ]
+}

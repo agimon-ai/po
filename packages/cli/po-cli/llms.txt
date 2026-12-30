@@ -1,0 +1,16 @@
+# Po
+
+Package-owned guidance for using and extending the Po agent harness.
+
+## Inspect before changing a workspace
+
+Use `po --help` and `po <cmd> --help` (for example, `po sync --help`) for the installed command syntax. Read `po version --json` for versions. Run `po doctor` and `po sync --check` before proposing repairs.
+
+## How to author
+
+- [Author a Po extension](./src/prompts/po-author-extension/SKILL.md): Create or update a Po extension inside or outside this monorepo.
+- [Extension authoring contract](./src/prompts/po-author-extension/references/extension-contract.md): Package shape, Effect lifecycle, Help contribution, and verification requirements.
+
+## Package reference
+
+- [Package README](./README.md): Installation, configuration, modes, domains, profiles, and runtime behavior.

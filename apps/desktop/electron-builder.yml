@@ -1,0 +1,98 @@
+appId: ai.agimon.po
+productName: Po
+copyright: Copyright © 2026 Agimon Pty Ltd
+
+directories:
+  output: release
+  buildResources: resources
+
+# The JavaScript runtime is bundled, while the complete child-process artifact
+# stays in Resources as real files so Electron's Node mode and native helpers can
+# execute it without asar extraction.
+asar: true
+files:
+  - dist/**/*
+  - package.json
+  # Main/preload are bundled. Only the explicitly staged child runtime needs dependencies.
+  - "!node_modules{,/**/*}"
+  - "!dist/**/*.map"
+# No app node_modules ship, so @electron/rebuild has nothing to rebuild. It would
+# still walk the workspace's hoisted pnpm links and fail on any dangling one.
+npmRebuild: false
+
+extraResources:
+  - from: LICENSE
+    to: LICENSE
+  - from: NOTICE
+    to: NOTICE
+  - from: build/native
+    to: native
+    filter:
+      - "po-computer-use-helper"
+      - "po-computer-use-sound"
+      - "po-computer-use-recorder"
+  - from: build/runtime
+    to: runtime
+    filter:
+      - "**/*"
+      - "!node_modules{,/**/*}"
+      - "!prebuilt{,/**/*}"
+  # electron-builder excludes node_modules while walking a broader file set.
+  # Copy from inside it so runtime package resolution survives packaging.
+  - from: build/runtime/node_modules
+    to: runtime/node_modules
+    filter:
+      - "**/*"
+
+# Every Mach-O binary unpacked beside the asar must carry a signature or
+# notarization rejects the bundle. This runs at afterPack, before the app
+# bundle itself is signed: signing inner binaries afterwards would invalidate
+# the enclosing signature.
+afterPack: scripts/signHubBinaries.cjs
+
+mac:
+  icon: resources/icon-512.png
+  category: public.app-category.developer-tools
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+  minimumSystemVersion: "15.0"
+  extraResources:
+    - from: build/agent-desktop
+      to: native
+      filter:
+        - "agent-desktop"
+        - "agent-desktop-macos-helper"
+        - "agent-desktop.LICENSE"
+  hardenedRuntime: true
+  sign: scripts/signHubBinaries.cjs
+  # The runtime tree holds tens of thousands of files and electron-osx-sign
+  # signs each one (a timestamped codesign call apiece), which exceeds the build
+  # timeout. afterPack already signed every Mach-O and catalog archive in it, and
+  # the enclosing bundle seals the rest as resources.
+  signIgnore:
+    - "/Contents/Resources/runtime/"
+  gatekeeperAssess: false
+  # The release script passes its verified profile as APPLE_KEYCHAIN_PROFILE.
+  # electron-builder skips this automatically when no identity is available,
+  # so an unsigned local build still produces artifacts.
+  notarize: true
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  extendInfo:
+    NSAccessibilityUsageDescription: Po uses Accessibility only for explicitly approved semantic actions in the selected application window.
+    NSScreenCaptureUsageDescription: Po records only the explicitly approved application window and that application's audio.
+    NSMicrophoneUsageDescription: Po uses the microphone for voice input and to include your voice in computer-use recordings.
+    NSCameraUsageDescription: Po records the screen of an iPhone connected by USB, which macOS treats as a camera, only when you ask for a recording.
+    NSAppleEventsUsageDescription: Po and its agents use Apple Events to open and control the apps you ask them to work with.
+
+linux:
+  category: Development
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
+  maintainer: Agimon Pty Ltd <support@agimon.ai>

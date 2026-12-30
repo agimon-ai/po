@@ -1,0 +1,8 @@
+# @agimon-ai/po-native-components
+
+Package-owned guidance for the Po React Native component library.
+
+## Resources
+
+- [Package README](./README.md): What the library ships, where `PoNativeProvider` goes, each
+  component's web counterpart, and why the API only ever grows.

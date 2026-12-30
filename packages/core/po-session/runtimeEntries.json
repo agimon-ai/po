@@ -1,0 +1,13 @@
+{
+  "index": "src/exports/index.ts",
+  "childProcess": "src/exports/childProcess.ts",
+  "delegation": "src/exports/delegation.ts",
+  "access": "src/exports/access.ts",
+  "attachments": "src/exports/attachments.ts",
+  "history": "src/exports/history.ts",
+  "historyQuery": "src/exports/historyQuery.ts",
+  "legacyContext": "src/exports/legacyContext.ts",
+  "mcpOutbound": "src/exports/mcpOutbound.ts",
+  "narration": "src/exports/narration.ts",
+  "runnerLaunch": "src/exports/runnerLaunch.ts"
+}

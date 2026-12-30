@@ -1,0 +1,10 @@
+{
+  "edit.ui.failed": "thất bại",
+  "edit.ui.mcpChanges": "Thay đổi",
+  "edit.ui.mcpFilerevision": "Bản sửa đổi tệp",
+  "edit.ui.mcpPath": "Đường dẫn",
+  "edit.ui.mcpTitle": "Chỉnh sửa tệp",
+  "edit.ui.oneRange": "{count} phạm vi",
+  "edit.ui.ranges": "{count} phạm vi",
+  "edit.ui.running": "đang chạy"
+}

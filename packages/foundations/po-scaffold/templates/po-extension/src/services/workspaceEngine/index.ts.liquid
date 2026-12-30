@@ -1,0 +1,23 @@
+import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
+import { Effect } from 'effect';
+
+import { Default{{ packageName | replace: "po-", "" | pascalCase }}ExtensionService } from '../extensionService';
+import type { CommandCall, Engine } from './type';
+
+export const WorkspaceEngine = defineServiceContract<Engine>()('po/{{ packageName }}/engine', {
+  scope: 'workspace',
+  description: 'Shared {{ packageName }} implementation.',
+});
+
+// Keep session authority on the stack, never on the shared service.
+export const makeWorkspaceEngine = Effect.sync((): Engine => {
+  const service = new Default{{ packageName | replace: "po-", "" | pascalCase }}ExtensionService();
+  return {
+    async execute(call: CommandCall) {
+      call.signal.throwIfAborted();
+      const { message } = await service.execute();
+      call.signal.throwIfAborted();
+      await call.notify(message);
+    },
+  };
+});

@@ -1,0 +1,1 @@
+export { createDesktopRevocationCoordinator } from './shared';

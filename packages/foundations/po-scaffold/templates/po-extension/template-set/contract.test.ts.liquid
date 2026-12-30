@@ -1,0 +1,23 @@
+import { createScaffoldRegistry } from '@agimon-ai/po-scaffold';
+import { describe, expect, it } from 'vitest';
+
+import { create{{ setId | pascalCase }}TemplateSetSource } from '../../../src/services/scaffoldTemplates';
+
+describe('{{ setId | kebabCase }} template set', () => {
+  it('loads scaffold.yaml and starter template and registers cleanly', async () => {
+    const source = create{{ setId | pascalCase }}TemplateSetSource();
+    const yaml = await source.readTemplate('scaffold.yaml');
+    expect(typeof yaml).toBe('string');
+    expect(yaml).toContain('{{ templateName | kebabCase }}');
+
+    const starter = await source.readTemplate('README.md.liquid');
+    expect(typeof starter).toBe('string');
+    expect(starter).toContain('{% raw %}{{ title }}{% endraw %}');
+
+    const registry = createScaffoldRegistry();
+    const registration = registry.register(source, '{{ packageName }}');
+    expect(registry.list().map((entry) => entry.source.id)).toContain('{{ setId | kebabCase }}');
+    registration.dispose();
+    expect(registry.list()).toEqual([]);
+  });
+});

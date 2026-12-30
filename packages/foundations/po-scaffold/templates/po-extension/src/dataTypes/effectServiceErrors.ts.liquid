@@ -1,0 +1,6 @@
+import { Data } from 'effect';
+
+/** No entry is stored under the key. A typed failure: callers match on `_tag`. */
+export class {{ effectServiceName | pascalCase }}MissingError extends Data.TaggedError('{{ effectServiceName | pascalCase }}MissingError')<{
+  readonly key: string;
+}> {}

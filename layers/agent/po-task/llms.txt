@@ -1,0 +1,12 @@
+# @agimon-ai/po-task
+
+Package-owned guidance for tracking multi-step work as a persistent task graph
+
+## How to use
+
+- [Use Task](./src/prompts/codemode-how-to-task/SKILL.md): The tasks namespace in code mode, status flow, the in-progress and ready frontier with limit and continuation paging, batching rules, and handing ready tasks to background subagents. Links to codemode-how-to-goal and codemode-how-to-plan.
+- [Diagnose the task list](./src/prompts/help-how-to-task/SKILL.md): Help-mode triage for stuck or failed delegations, quarantined stores, lock timeouts, silent reminders, and po_task telemetry.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, behavior, and extension-specific usage.

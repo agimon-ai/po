@@ -1,0 +1,7 @@
+# Expo config plugin for the native client, not a Pi extension or a web plugin.
+plugins:
+  - core
+extends:
+  - core/recommended
+ignore:
+  - "dist/**"

@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Playwright MCP Extension",
+  "version": "0.1.0",
+  "description": "Chrome extension providing bot-detection-free browser automation for browse-tool",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "webRequest",
+    "offscreen",
+    "unlimitedStorage",
+    "debugger",
+    "cookies",
+    "browsingData",
+    "storage",
+    "activeTab",
+    "alarms",
+    "windows",
+    "tabCapture",
+    "desktopCapture"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Playwright MCP"
+  },
+  "commands": {
+    "start-recording-tab": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Start recording the current tab"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["pickerGuard.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    }
+  ]
+}

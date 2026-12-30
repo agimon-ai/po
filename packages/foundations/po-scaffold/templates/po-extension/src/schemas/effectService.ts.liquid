@@ -1,0 +1,20 @@
+import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
+import { type Static, Type } from 'typebox';
+
+import type { {{ effectServiceName | pascalCase }} } from '../services/{{ effectServiceName | camelCase }}/type';
+
+export { {{ effectServiceName | pascalCase }}MissingError } from '../dataTypes/{{ effectServiceName | camelCase }}Errors';
+
+/** {{ effectServiceDescription }} */
+export const {{ effectServiceName | pascalCase }}Service = defineServiceContract<{{ effectServiceName | pascalCase }}>()('po/{{ effectServiceName | kebabCase }}', {
+  scope: '{{ scope }}',
+  description: '{{ effectServiceDescription }}',
+});
+
+/** The read tool input, closed and bounded. */
+export const {{ effectServiceName | pascalCase }}ReadParamsSchema = Type.Object(
+  { key: Type.String({ minLength: 1, maxLength: 200, description: 'The entry key.' }) },
+  { additionalProperties: false },
+);
+
+export type {{ effectServiceName | pascalCase }}ReadParams = Static<typeof {{ effectServiceName | pascalCase }}ReadParamsSchema>;

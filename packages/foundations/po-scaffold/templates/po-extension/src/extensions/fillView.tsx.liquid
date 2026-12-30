@@ -1,0 +1,14 @@
+import type { WebPluginSlotProps } from '@agimon-ai/po-core/web';
+
+/**
+ * What this package places in `{{ slot }}`. A wrap region (backdrop, composer,
+ * empty state) passes the default as `children`: render it to decorate, leave
+ * it out to replace. Replace the placeholder.
+ */
+export function {{ fillName | pascalCase }}Fill({ children }: WebPluginSlotProps) {
+  return (
+    <div data-testid="{{ fillName | kebabCase }}-fill" className="text-po-text">
+      {children ?? '{{ fillName | kebabCase }}'}
+    </div>
+  );
+}

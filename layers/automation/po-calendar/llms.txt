@@ -1,0 +1,15 @@
+# @agimon-ai/po-calendar
+
+Durable scheduled prompts with one-off, interval, and cron events.
+
+## How to use
+
+- [Calendar code mode](./src/prompts/codemode-how-to-calendar/SKILL.md): Schedule prompts, workflows and plugin actions, manage assigned sessions and read durable history.
+
+- [Calendar administration](./src/prompts/codemode-how-to-calendar-admin/SKILL.md): Help only. List, update and cancel this host's events; every write asks the host owner.
+
+- [Use Calendar](./src/prompts/help-how-to-calendar/SKILL.md): Schedule prompts, manage owned events, and understand Loop compatibility.
+
+## Resources
+
+- [Package README](./README.md): Runtime requirements, commands, persistence, compatibility, and design evidence limits. Old in-memory loops must be recreated, not migrated.

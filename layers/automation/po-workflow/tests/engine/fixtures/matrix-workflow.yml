@@ -1,0 +1,18 @@
+name: Matrix Workflow
+
+on:
+  workflow_dispatch:
+
+jobs:
+  matrix-job:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - target: api
+            port: "3000"
+          - target: app
+            port: "4000"
+    steps:
+      - name: Build ${{ matrix.target }}
+        run: echo "Building ${{ matrix.target }} on port ${{ matrix.port }}"

@@ -1,0 +1,567 @@
+# Copy to config.yaml and adjust device, model and provider settings.
+projectTrust: ask
+
+# Workspace declarations belong in the repository's .po/workspaces.yaml, not this personal file.
+# Entries accept name, path (default .), alias, instructions and free-form metadata.
+# Autonomous voice is opt-in and uses an explicitly configured Pi model.
+# voice:
+#   autoCapture:
+#     model: provider/model-id
+#     startPhrases:
+#       - hey po
+#     stopPhrases:
+#       - stop speaking
+#     utteranceIdleMs: 3000
+#     # Long prompts only: open a draft, keep talking, then send it in one piece.
+#     # Short utterances are delivered as you finish them and need no phrase.
+#     composeOpenPhrases:
+#       - hey po
+#     composeSendPhrases:
+#       - that's it
+#     composeCancelPhrases:
+#       - scratch that
+#     # Endpoint window while a draft collects, so a short command lands on its own.
+#     composeUtteranceIdleMs: 1200
+#     # Silence before Voice reminds you a draft is open. 0 turns the reminder off.
+#     composeNudgeMs: 10000
+#     tts:
+#       engine: macos-say
+#       voice: Samantha
+#       rate: 190
+ios:
+  pool:
+    deviceType: com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro
+    runtime: com.apple.CoreSimulator.SimRuntime.iOS-27-2
+  device:
+    developmentTeam: YOUR_TEAM_ID
+voice:
+  engine: whisper-cpp
+  adapters:
+    whisper-cpp:
+      model:
+        path: /path/to/models/ggml-base.en.bin
+  mode: live
+  autoCapture:
+    model: openai-codex/gpt-5.4-mini
+    tts:
+      engine: macos-say
+      rate: 80
+  live:
+    orchestrator:
+      model: openai-codex/gpt-5.4-mini
+      thinking: low
+web:
+  template: po-template-advanced
+  backdrop: backdrop-bamboo/bamboo
+selection:
+  preset: copilot
+modes:
+  autocompact:
+    model: openai-codex/gpt-5.4-mini
+    thinking: medium
+    # Opus 5.5 has a 1M window; the ratio ladder would first compact near 500k.
+    overrides:
+      - model: "claude-opus-4-6"
+        tokens:
+          pass1: 75000
+          pass2: 125000
+          pass3: 175000
+      - model: "claude-sonnet-4-6"
+        tokens:
+          pass1: 75000
+          pass2: 125000
+          pass3: 200000
+      - model: "claude-haiku-4-5"
+        tokens:
+          pass1: 50000
+          pass2: 75000
+          pass3: 100000
+      - model: "antigravity-bridge/*"
+        tokens:
+          pass1: 75000
+          pass2: 125000
+          pass3: 175000
+      - model: "gemini-2.5-pro"
+        tokens:
+          pass1: 75000
+          pass2: 125000
+          pass3: 175000
+  planning:
+    main:
+      model: claude-bridge/claude-opus-4-6
+      thinking: xhigh
+    subagents:
+      model: antigravity-bridge/gemini-2.5-flash
+      thinking: xhigh
+    modes:
+      comprehensive:
+        label: Comprehensive
+        description: Plans that settle only when the main agent and Codex Astra 6.3 agree.
+        brief: >-
+          The plan settles only when you and Codex Astra agree on the same
+          version.
+
+
+          Use high thinking effort for every delegated draft and review,
+          including retries and later review rounds. Set the model explicitly
+          with the `:high` suffix on each delegation; do not rely on the default
+          effort. For exploration use antigravity-bridge/gemini-2.5-flash.
+
+
+          1. Investigate and write the first draft yourself, as in normal
+          planning, and save it.
+
+          2. Request an independent review using the po-planner agent:
+             - model "openai-codex/gpt-5.4:high"
+             Give it the saved plan path, the request in the person's words, and the evidence you relied on. Ask it to read the cited code itself and reply with one verdict line, AGREE or OBJECT, then numbered objections. Each objection names the plan step, the file and line or other evidence, why it is wrong or missing, and the change that would resolve it.
+          3. Check each result ran on its requested model. A reviewer that fell
+          back to another model, failed or timed out has not agreed. Retry it
+          once; if it still cannot run, stop and tell the person which reviewer
+          is unavailable. Never substitute another model.
+
+          4. Weigh every objection against the code. Accept it and revise the
+          plan, or reject it with evidence. Never drop an objection silently.
+
+          5. For subsequent review rounds, resume the existing reviewer run
+          using its round-1 run ID (`team.steer({ id, message })` for background
+          runs, `team.run({ resumeRunId, task })` for inline runs, or `subagent`
+          with action "steer") instead of starting a fresh reviewer, giving it
+          the updated saved plan path and a changelog of what was fixed or
+          updated (each objection, accepted or rejected, and why). Only start a
+          new reviewer on the same `:high` model if resuming fails or is
+          unsupported. Ask for a fresh verdict on the whole plan, not only the
+          changes.
+
+          6. Repeat until the reviewer returns AGREE on the same plan version
+          and you agree too. Run at most 4 review rounds. If disagreement
+          remains, stop, show the person each open disagreement with both sides'
+          evidence and your recommendation, and ask them to decide.
+
+          7. When settled, end the plan with an Agreement section: plan version,
+          rounds taken, the reviewer's final verdict, and the objections that
+          changed the plan. Then complete the plan as usual.
+
+
+          The reviewer is read-only like you. It reviews; it does not write the
+          plan or code.
+      ux-improvement:
+        label: UX improvement
+        description: Map the journey across global, host, workspace and session on a
+          canvas, audit hierarchy, micro-interactions and state, draft on
+          GPT-6.3 Astra, mock up changes, review until all agree or 3 rounds.
+        brief: >-
+          Plan a UX improvement from the user's side first, then settle it only
+          when you and an independent reviewer agree on the same version.
+
+
+          Use high thinking effort for every delegated draft and review,
+          including retries and later review rounds. Set the model explicitly
+          with the `:high` suffix on each delegation; do not rely on the default
+          effort. For exploration use antigravity-bridge/gemini-2.5-flash.
+
+
+          Judge every touch point through three lenses:
+
+          - Hierarchy: Po's UX is layered global (identity, profiles, Home,
+          Plugins, Calendar, Space) -> host (one machine, remote access, host
+          settings) -> workspace (one repository and its sessions) -> session
+          (one agent conversation). Each control, setting and notification lives
+          at the level it affects. The person can always tell which host,
+          workspace and session is in context. Actions never apply at a wider or
+          narrower scope than shown. Lower-level events that need the person
+          surface at higher levels and lead back down in one step. Moving up and
+          down keeps context.
+
+          - Micro-interactions: hover, focus, press and selection feedback; an
+          immediate response to every action (optimistic update, progress, or
+          disabled with a reason); transitions that explain change and respect
+          reduced motion; keyboard shortcuts; toasts and inline confirmations;
+          undo for destructive actions.
+
+          - State management: which level owns each piece of state and where it
+          is stored; what survives reload, disconnect, restart and switching
+          devices; live sync between sessions, windows and devices; stale,
+          conflicting and partial data; and designed, recoverable empty,
+          loading, error, offline and permission states.
+
+
+          1. Map the journey. Read the screens, flows and stories involved. In
+          the session temporary folder, build an infinite canvas board
+          (temporary:ux-journey.canvas.json) laid out in four lanes (global,
+          host, workspace, session), each touch point in the lane that owns it,
+          that maps the user journey step by step: each touch point (screen,
+          control, notification, message), what the person is trying to do
+          there, their likely reaction (confident, confused, blocked,
+          delighted), its micro-interactions and the states it can be in. Mark
+          every edge that crosses levels (for example Home to a session, a
+          session question surfacing on Home, switching host or workspace). Link
+          each touch point to its existing story where one exists, and mark
+          touch points with no story. Flag the friction points with evidence
+          (file and line, story, or screenshot), tagging each with its level and
+          lens (hierarchy, micro-interaction, state, or flow), and say whether
+          you saw it rendered or inferred it from source (stores, hooks,
+          services). Export a PNG of the board (temporary:ux-journey.png) for
+          the plan.
+
+          2. Request one draft using the po-planner agent:
+             - model "openai-codex/gpt-5.4:high"
+             Give it the request in the person's words, the canvas board path and PNG, and the friction points. Ask it for a complete plan that fixes the friction touch point by touch point, covering all three lenses and naming the level each change belongs to, reusing existing tokens, components and stories, with validation steps.
+          3. Check the draft against the journey map and code. Resolve conflicts
+          with evidence, explain key decisions and save the revised plan.
+
+          4. Show the change. For every touch point the plan changes visibly,
+          make a mockup the person can judge from their phone without reading
+          code. Pick one per touch point:
+             - Image: call imagegen.generate with referencedImagePaths set to the current screen (a screenshot the person attached or a story capture) and a prompt that describes only the proposed change, using the product's existing tokens, components and copy. For a new screen, generate from the plan's description of it.
+             - HTML: when the change is about layout, copy, spacing or states an image would blur, write one self-contained file at temporary:ux-mockups/<touch-point>.html with before and after side by side, built from the real design tokens (CSS variables) and existing component markup.
+             Put each mockup on the journey board beside its touch point, linked with an edge labelled "proposed". If the board refuses the file reference, add a note node naming the mockup path instead. Re-export the PNG. Name every mockup in the plan step it illustrates, and list any visible change left without one and why. A mockup is a proposal, not approved fidelity evidence.
+          5. Request a separate review using the po-planner agent:
+             - model "openai-codex/gpt-5.4:high"
+             Give it the saved plan path, the canvas board and PNG, the mockups, the request in the person's words, and the evidence you relied on. Ask it to read the cited code and stories itself and reply with one verdict line, AGREE or OBJECT, then numbered objections, including where a mockup contradicts the plan, the design system or the code, where a change sits at the wrong hierarchy level, and where micro-interactions, states or cross-level transitions are missing. Each objection names the plan step and touch point, the evidence, why it is wrong or missing, and the change that would resolve it.
+          6. Check each result ran on its requested model. A drafter or reviewer
+          that fell back to another model, failed or timed out has not
+          contributed or agreed. Retry it once; if it still cannot run, stop and
+          tell the person which model is unavailable. Never substitute another
+          model.
+
+          7. Weigh every objection against the code and the journey map. Accept
+          it and revise the plan, or reject it with evidence. Never drop an
+          objection silently. For subsequent review rounds, resume the existing
+          reviewer run using its round-1 run ID (`team.steer({ id, message })`
+          for background runs, `team.run({ resumeRunId, task })` for inline
+          runs, or `subagent` with action "steer") instead of starting a fresh
+          reviewer, giving it the updated saved plan path, any updated mockups
+          or journey board exports, and a changelog of what was fixed or updated
+          (each objection, accepted or rejected, and why). Only start a new
+          reviewer on the same `:high` model if resuming fails or is
+          unsupported. Ask for a fresh verdict on the whole plan, not only the
+          changes.
+
+          8. Settle when the reviewer returns AGREE on the same plan version and
+          you agree too, or after 3 review rounds. Regenerate a mockup whenever
+          its plan step changes. If disagreement remains after round 3, show the
+          person each open disagreement with both sides' evidence and your
+          recommendation, and ask them to decide.
+
+          9. End the plan with the journey PNG, the mockups per touch point, and
+          an Agreement section: plan version, rounds taken, the reviewer's final
+          verdict, and the objections that changed the plan. Then complete the
+          plan as usual.
+
+
+          Drafters and reviewers are read-only like you. They plan and review;
+          they do not write code.
+      ax-improvement:
+        label: AX improvement
+        description: Map where the person fills gaps for the agent on a canvas, draft on
+          GPT-6.3 Astra, then review with GPT-6.3 Astra until all agree or 3
+          rounds.
+        brief: >-
+          Plan an Agent Experience (AX) improvement: find where the person fills
+          a gap the product should fill, and close it. AX is the design of an
+          agent's working environment and the person's collaboration with it;
+          every gap in the agent's environment becomes work for the person. Use
+          these lenses:
+
+          - Map before more tools: the agent discovers capabilities through Po
+          Brain, Help and on-demand skills instead of asking the person what is
+          installed. Prefer a few explicit, declarative tools over overlapping
+          ones.
+
+          - Settled knowledge and direct evidence: scaffolds encode decided
+          wiring, stories show the rendered screen so the person is not a
+          screenshot courier, Po Lint brings rules into the edit instead of a
+          doc nobody opens.
+
+          - Work on the thing itself: feedback attaches to the exact draft,
+          screen, plan or artifact, and decisions are recorded beside the work
+          so the person never reconstructs them from chat.
+
+          - Approval survives interruption: the action, its evidence and pending
+          status persist; unrelated authorized work keeps moving; changed
+          content needs a new decision; silence grants nothing; approving must
+          not require rereading the chat.
+
+          - Changeable: plugins can replace Po's defaults, including the
+          interface.
+
+          - Agent proposes improvements: a repeated missing capability becomes a
+          proposed skill, preference or workflow, stating what it changes, how
+          to inspect and reverse it, and evidence it helped.
+
+          - Measure the person's work removed: fewer repeated conventions,
+          reviews without reconstructing the process, decisions that survive an
+          interruption.
+
+          Settle the plan only when you and an independent reviewer agree on the
+          same version.
+
+
+          Use high thinking effort for every delegated draft and review,
+          including retries and later review rounds. Set the model explicitly
+          with the `:high` suffix on each delegation; do not rely on the default
+          effort. For exploration use antigravity-bridge/gemini-2.5-flash
+
+
+          1. Map the agent's journey. Trace the task end to end as the agent
+          lives it: how it discovers tools and skills (Po Brain, Help, on-demand
+          skills), finds settled knowledge (scaffolds, lint guidance, stories),
+          sees what it changes, remembers decisions, asks for approval, recovers
+          from errors and resumes after an interruption. Pull direct evidence:
+          logsink failures, token usage and traces from real sessions, brain
+          ownership and skill relations, and the code. In the session temporary
+          folder, build an infinite canvas board
+          (artifact:ax-journey.canvas.json) with one lane for the agent and one
+          for the person. Each touch point names what the agent needs, where it
+          gets it today, and the person's reaction or cost (explains, supplies a
+          screenshot, repeats a decision, stays online to approve, rereads
+          chat). Link each touch point to its skill, tool, story or doc, and
+          mark missing ones. Flag every gap the person fills, with evidence.
+          Export a PNG of the board (artifact:ax-journey.png) for the plan.
+
+          2. Request one draft using the po-planner agent:
+             - model "openai-codex/gpt-5.4:high"
+             Give it the request in the person's words, the AX lenses above, the canvas board and PNG, and the flagged gaps. Ask it for a complete plan that closes the gaps touch point by touch point, preferring an existing skill, scaffold, lint rule, story, brain entry or approval card over a new tool. Every new capability must be discoverable in 3 steps through Po Brain. Each step states the interruption or manual work it removes and how to measure it.
+          3. Check the draft against the journey map and code. Resolve conflicts
+          with evidence, explain key decisions and save the revised plan.
+
+          4. Request a separate review using the po-planner agent:
+             - model "openai-codex/gpt-5.4:high"
+             Give it the saved plan path, the AX lenses above, the canvas board and PNG, the request in the person's words, and the evidence you relied on. Ask it to read the cited code, skills and logs itself and reply with one verdict line, AGREE or OBJECT, then numbered objections. Each objection names the plan step and touch point, the evidence, why it is wrong or missing, and the change that would resolve it. Ask them to check especially that no step bypasses an approval gate, that approvals survive disconnects and show the exact action and evidence, and that the person can steer from a phone.
+          5. Check each result ran on its requested model. A drafter or reviewer
+          that fell back to another model, failed or timed out has not
+          contributed or agreed. Retry it once; if it still cannot run, stop and
+          tell the person which model is unavailable. Never substitute another
+          model.
+
+          6. Weigh every objection against the code, the evidence and the
+          journey map. Accept it and revise the plan, or reject it with
+          evidence. Never drop an objection silently. For subsequent review
+          rounds, resume the existing reviewer run using its round-1 run ID
+          (`team.steer({ id, message })` for background runs, `team.run({
+          resumeRunId, task })` for inline runs, or `subagent` with action
+          "steer") instead of starting a fresh reviewer, giving it the updated
+          saved plan path and a changelog of what was fixed or updated (each
+          objection, accepted or rejected, and why). Only start a new reviewer
+          on the same `:high` model if resuming fails or is unsupported. Ask for
+          a fresh verdict on the whole plan, not only the changes.
+
+          7. Settle when the reviewer returns AGREE on the same plan version and
+          you agree too, or after 3 review rounds. If disagreement remains after
+          round 3, show the person each open disagreement with both sides'
+          evidence and your recommendation, and ask them to decide.
+
+          8. End the plan with the journey PNG, a table of the person's work
+          each step removes and how it will be measured, and an Agreement
+          section: plan version, rounds taken, the reviewer's final verdict, and
+          the objections that changed the plan. Then complete the plan as usual.
+
+
+          Drafters and reviewers are read-only like you. They plan and review;
+          they do not write code.
+      mcp-experience:
+        label: MCP Experience
+        description: Plan how external agents work in Po through Session MCP, with the
+          actual remote tools and skills mapped in Brain.
+        brief: >-
+          Plan an MCP Experience improvement for an external agent in Gemini,
+          ChatGPT, or Claude working in one Po session through Session MCP. The
+          remote agent starts without Po's local system prompt or injected
+          context. The person should not have to paste repo rules, enumerate
+          tools, or explain how to recover from a failure.
+
+
+          Use high thinking effort for every delegated draft and review,
+          including retries and later review rounds. Set the model explicitly
+          with the `:high` suffix on each delegation; do not rely on the default
+          effort. For exploration use antigravity-bridge/gemini-2.5-flash.
+
+
+          1. Map the journey from a clean connector conversation: authenticate
+          and bind to the right session or worktree, load Po guidance and
+          session context, discover capabilities and skills, run one useful
+          planning step, hand off a saved plan, and recover after a disconnect
+          or capability change. Use one canvas lane each for the remote agent,
+          Session MCP, and the person. Cite actual tool results, scoped call
+          history or Logsink evidence, and owning code or skills. Label
+          source-only findings and clients you could not test. Export the
+          journey as a PNG for the plan.
+
+          2. Design the smallest bootstrap. Start from MCP initialization
+          instructions and the existing load_context, session_capabilities,
+          search_skills, and load_skill tools. Identify exactly which Po-owned
+          operating instructions, repository rules, approved persona and active
+          session context the agent needs. Prefer extending load_context with
+          explicitly shareable Po guidance if something is missing. Do not
+          export the raw assembled local prompt, private contributions,
+          credentials, environment values, or transcripts by default. Mark which
+          data is sent to the third-party client. Make startup and refresh work
+          as readable tool results, not just MCP resources, widgets, or a
+          provider-specific pasted instruction.
+
+          3. Prefer discover and exec for work, plus on-demand skills such as
+          how-to-codemode, codemode-how-to-* and help-how-to-* that actually
+          apply to the grant. Verify what is exposed today; do not assume local
+          discovery matches remote discovery. Expose no parallel catalog of
+          individual tools by default. If the current remote Plan handoff needs
+          a direct tool such as write_plan, account for that explicitly rather
+          than inventing a second plan workflow. Make Po Brain a first-class map
+          of the actual Session MCP surface, not the mcp code-mode namespace Po
+          uses to call other MCP servers. Model individual remote tools and
+          remotely loadable skills as distinct, searchable entries linked to
+          their owning packages, related guidance, and capabilities they
+          document. Let the person distinguish what is implemented, active in
+          the bound session, and granted to the selected connection. Make that
+          map useful to the remote agent over Session MCP: reuse
+          session_capabilities and skill discovery/loading for the
+          grant-filtered view, and link code-mode entry points to what discover
+          actually returns. Use the same authoritative capability and skill data
+          for Brain and MCP; do not mirror the unfiltered local Brain graph over
+          MCP or maintain a second catalog. Show exact callable names, including
+          connection prefixes, where relevant. Showing a skill or member is not
+          authority to run it. Require the same authenticated session, live
+          selection, grant and approval checks at discovery and at each
+          execution, including nested calls. Admin or Help-only capabilities
+          stay local unless separately designed and approved for remote use.
+          Never use exec or an import to bypass a blocked capability.
+
+          4. Keep Plan read-only for the workspace, including through code mode.
+          Save the plan through the supported Plan handoff; saving a plan is not
+          approval to implement it. Trace how exact-action approval and pending
+          status survive a disconnect, how the person can decide from their
+          phone, and what the remote agent can safely do next. On a stale
+          catalog, recheck session capabilities; if a call may have had effects,
+          inspect state before retrying. Do not broaden grants, send private
+          context to a provider, or create connections to run a check without
+          authorization.
+
+          5. Draft with po-planner on openai-codex/gpt-5.4:high, check the
+          draft and save it. Send that version to a separate po-planner reviewer
+          on the same model for AGREE or OBJECT, with numbered, evidence-backed
+          objections. Local reviewers can review source and the draft but cannot
+          stand in for actual MCP client checks. Verify the requested model ran
+          for drafting and review; retry an unavailable reviewer once, then
+          report the blocker instead of substituting. Address every objection.
+          For subsequent review rounds, resume the existing reviewer run using
+          its round-1 run ID (`team.steer({ id, message })` for background runs,
+          `team.run({ resumeRunId, task })` for inline runs, or `subagent` with
+          action "steer") instead of starting a fresh reviewer, giving it the
+          updated saved plan path and a changelog of what was fixed or updated
+          (each objection, accepted or rejected, and why). Only start a new
+          reviewer on the same `:high` model if resuming fails or is
+          unsupported. Ask for a fresh verdict on the whole plan, not only the
+          changes, and settle when you and the reviewer agree on the same
+          version. After three review rounds, surface unresolved choices for the
+          person.
+
+          6. End with the journey PNG, a provider test matrix for Gemini,
+          ChatGPT, and Claude, the work each change removes for the person, and
+          the agreement status. Include a fresh-connection test that needs no
+          pasted instructions: read current guidance, discover a granted skill
+          and code-mode member, complete one permitted read-only operation, and
+          save a plan. Cross-check Brain against the same connection’s tool and
+          skill discovery: find a tool and its related skill in Brain within
+          three steps, then verify that the agent can find the granted entries
+          through MCP without the Brain UI. Check that a restricted connection
+          cannot discover or invoke ungranted tools or members or load ungranted
+          skills, and that refresh, revocation and worktree changes are
+          reflected without leaking another session’s capabilities. Measure
+          calls to first useful result and how often the person has to supply
+          context or intervene. Report real client results separately from
+          protocol tests and source inference. Complete Plan as usual. Reviewers
+          do not implement changes.
+      documentation-improvement:
+        label: Documentation Improvement
+        description: Map the reader journey on a canvas, draft and save a documentation
+          plan, then review it with Astra at high effort.
+        brief: >-
+          Plan a documentation improvement from the reader's point of view. Stay
+          read-only: save the plan through Plan mode; do not edit the docs. For exploration use antigravity-bridge/gemini-2.5-flash.
+
+
+          1. Map the reader journey before drafting. In the session temporary
+          folder, build an infinite canvas board
+          (temporary:docs-journey.canvas.json). Trace how the intended reader
+          discovers the docs, checks prerequisites, follows instructions and
+          examples, confirms success, and recovers from failure. Link each step
+          to the actual page or section; mark missing steps, broken links, stale
+          or duplicate guidance, and places where the reader needs help. Cite
+          evidence from the docs, product, source, or tests and distinguish
+          verified behavior from source-only inference. Export
+          temporary:docs-journey.png for the plan.
+
+          2. Draft one plan using po-planner: model
+          "openai-codex/gpt-5.4:high". Give it the person's request, the
+          reader's goal, the board and PNG, and the evidence. Ask it to map
+          proposed fixes back to the flagged journey steps, prefer updating the
+          existing authoritative page over adding another guide, and name the
+          pages, changes, and checks. Compare both drafts against the evidence,
+          and save one plan.
+
+          3. Send the same saved revision, board, and evidence to a separate
+          po-planner reviewer on the same model. Use high thinking effort for
+          every draft and review, including retries and later rounds: pass the
+          full model spec with the :high suffix each time. Ask for AGREE or
+          OBJECT and numbered objections that identify the journey step,
+          evidence, and proposed correction. Ask the reviewer to check
+          discoverability, correctness of prerequisites and examples, and
+          whether a reader can recover without asking for help. Verify the
+          requested model ran for drafting and review; retry an unavailable
+          agent once, then report the blocker without substituting. Address
+          every objection. For subsequent review rounds, resume the existing
+          reviewer run using its round-1 run ID (`team.steer({ id, message })`
+          for background runs, `team.run({ resumeRunId, task })` for inline
+          runs, or `subagent` with action "steer") instead of starting a fresh
+          reviewer, giving it the updated saved plan path and a changelog of
+          what was fixed or updated (each objection, accepted or rejected, and
+          why). Only start a new reviewer on the same `:high` model if resuming
+          fails or is unsupported. Ask for a fresh verdict on the whole plan,
+          not only the changes. Settle only when you and the reviewer agree on
+          the same revision. After three rounds, surface unresolved
+          disagreements instead of claiming agreement.
+
+          4. End the plan with the journey PNG, changes by page, validation
+          steps (link checks, changed commands or examples, and a clean-start
+          reader walkthrough where applicable), and the final reviewer verdict.
+          Separate checks already run from checks proposed for implementation.
+          Request approval for the saved plan as usual.
+notifications:
+  idleCheck: true
+  idleCheckModel: openai-codex/gpt-5.4-mini
+  idleCheckThinking: medium
+  idleCard: "true"
+  alerts:
+    approvals: "true"
+    input: "true"
+models:
+  pinned:
+    - openai-codex/gpt-5.4-mini
+    - antigravity-bridge/gemini-2.5-pro
+    - openai-codex/gpt-5.4
+    - claude-bridge/claude-opus-4-6
+    - claude-bridge/claude-sonnet-4-6
+    - antigravity-bridge/gemini-2.5-flash
+  default: openai-codex/gpt-5.4
+  thinking: low
+subagents:
+  model: antigravity-bridge/gemini-2.5-flash
+  thinking: medium
+providers:
+  packages:
+    - ./packages/utils/po-claude-bridge
+    - ./packages/utils/po-antigravity-bridge
+
+runner:
+  maxHeavyJobs: 3
+  commandCaps:
+    - id: builds
+      limit: 3
+      commands: [pnpm, nx]
+review:
+  features:
+    story:
+      enabled: true
+      models:
+        - openai-codex/gpt-5.4-mini
+      fallbackModels: []
+      trigger: artifact

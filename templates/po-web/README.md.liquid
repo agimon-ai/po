@@ -1,0 +1,29 @@
+# @agimon-ai/{{ packageName }}
+
+Browser presentation host for Po sessions. It serves the shell and PWA and proxies `/api` HTTP and WebSocket traffic to `po-server`. Agent execution, server plugins, authorization, and durable history remain in that headless process.
+
+## Start
+
+Requires Node.js 24 or newer.
+
+```bash
+npm install -g @agimon-ai/{{ packageName }}
+{{ packageName }}
+```
+
+Open <http://127.0.0.1:7533>. By default the presentation process starts an authenticated headless child on `7534` (or an available port if occupied) and stops that child on exit. Passing `--headless-url` or `--headless-token` instead attaches to an externally managed server. A manually supplied token flag is visible in process arguments; it is never embedded in browser assets.
+
+## Guides
+
+- [Getting started](docs/getting-started.md): startup, upstream options, and development.
+- [Architecture](docs/architecture.md): process and complete-template ownership.
+- [Web plugins](docs/plugins.md): browser contributions and shared runtime.
+- [Package APIs](docs/package-apis.md): headless scope and caller authority.
+- [Web bundling](docs/bundle.md): shared browser builds and serving.
+- [Remote security](docs/security.md): pairing, verification, and execution limits.
+
+For programmatic serving, import `serveWeb` from `@agimon-ai/{{ packageName }}`. There is no public `/bundler` subpath.
+
+## License
+
+Functional Source License 1.1, MIT Future License (FSL-1.1-MIT): free for any purpose except a Competing Use; each version converts to MIT two years after release. See [LICENSE](LICENSE).

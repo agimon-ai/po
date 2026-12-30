@@ -1,0 +1,26 @@
+# Extension boundaries stay unchanged. The story-only frontend targets also
+# use the shared web theme rules and the renderer's required CSF export shape.
+plugins:
+  - core
+  - po-extension
+  - po-web
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  no-raw-theme-color: error
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  public-export-boundary: error
+  no-internal-public-import: error
+  po-layer-boundary: error
+
+overrides:
+  # CSF stories require a bare const meta followed by its default export.
+  - files:
+      - src/extensions/**/*.stories.tsx
+    rules:
+      no-default-export: off
+      direct-export-only: off

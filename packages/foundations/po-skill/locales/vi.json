@@ -1,0 +1,17 @@
+{
+  "skill.guides.howDoIUseASkill": "Làm sao để dùng kỹ năng?",
+  "skill.guides.skills": "Kỹ năng",
+  "skill.guides.whatAreSkills": "Kỹ năng là gì?",
+  "skill.help.about.answer": "Kỹ năng là các hướng dẫn dùng lại được mà Po nạp theo nhu cầu cho từng tác vụ cụ thể.\nPo tự tìm kỹ năng từ plugin đang bật, thư mục dùng chung .claude/skills và thư mục .po/skills của kho mã nguồn.",
+  "skill.help.use.answer": "Gửi /skills để xem tất cả kỹ năng khả dụng trong phiên này.\nGửi /skill:name kèm yêu cầu để gọi một kỹ năng cụ thể, hoặc đơn giản nhờ Po chọn kỹ năng phù hợp cho công việc của bạn.",
+  "skill.mcp.loadSkill": "Tải kỹ năng",
+  "skill.mcp.query": "Truy vấn",
+  "skill.mcp.searchSkills": "Tìm kỹ năng",
+  "skill.mcp.skill": "Kỹ năng",
+  "skill.notification.catalog": "Kỹ năng Po",
+  "skill.ui.allSkills": "tất cả kỹ năng",
+  "skill.ui.moreLines": "thêm {count} dòng",
+  "skill.ui.noSkillsMatch": "Không có kỹ năng phù hợp.",
+  "skill.ui.running": "đang chạy",
+  "skill.ui.showMore": "Hiện thêm"
+}

@@ -1,0 +1,49 @@
+{
+  "name": "@agimon-ai/po-runner-rmux-linux-arm64",
+  "version": "0.0.0-alpha.363",
+  "description": "Prebuilt RMUX runtime for Po Runner on Linux arm64.",
+  "keywords": [
+    "ai",
+    "arm64",
+    "coding-agent",
+    "developer-tools",
+    "linux",
+    "native-runtime",
+    "pi-package",
+    "po",
+    "po-runner",
+    "process-supervision",
+    "rmux"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT OR Apache-2.0",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/utils/po-runner-rmux-linux-arm64"
+  },
+  "files": [
+    "vendor",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "libc": [
+    "glibc"
+  ],
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

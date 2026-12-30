@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vitest/globals"]
+  },
+  "include": [
+    "tests",
+    "../../core/po-core/src/services/packageResource/bundle.d.ts",
+    "../../core/po-core/src/systems/main/adapters/workerAsyncContext.d.ts",
+    "../../../layers/automation/po-workflow/src/services/workflowHost/worker*.d.ts",
+    "../../../layers/platform/po-auth-server/src/services/workerBindings.d.ts",
+    "src/composition/wasm.d.ts",
+    "src/composition/virtualHostEntry.d.ts",
+    "../../../layers/web/po-spreadsheet/src/types/wasm.d.ts",
+    "vitest.config.ts",
+    "edgeBuild.ts",
+    "tsdown.config.ts"
+  ]
+}

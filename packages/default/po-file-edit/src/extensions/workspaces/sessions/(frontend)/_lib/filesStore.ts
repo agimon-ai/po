@@ -1,0 +1,89 @@
+import { defineSessionStore } from '@agimon-ai/po-core/web';
+import type { ReviewComment } from '@agimon-ai/po-web-components';
+
+import type { FileEditsDetailView } from '../../../../../types/fileEditsApi';
+import { filesChannelType, type FilesItemView } from '../../../../../types/webFiles';
+import { parseFilesPayload, type FilesPayload } from './filesModel';
+export type { FilesPayload } from './filesModel';
+
+/**
+ * One session's record: the hub's last report plus whatever this page does with
+ * it. Records are immutable values; the reducer and every action return a new one.
+ *
+ * Detail is cached per file rather than per open tab, because a reader closes a
+ * file and comes back to it, and refetching the same history for the same click
+ * is work the session already did.
+ */
+export interface FilesSession {
+  items: FilesItemView[];
+  /** One file's fetched history, keyed by absolute path. */
+  detail: Readonly<Record<string, FileEditsDetailView>>;
+  /** Paths with a detail request in flight, so a panel can say it is loading. */
+  loading: readonly string[];
+  /** What a failed fetch or a refused save reported, keyed by absolute path. */
+  errors: Readonly<Record<string, string>>;
+  /** Review notes waiting to be sent, in the order they were written. */
+  comments: readonly ReviewComment[];
+}
+
+const empty: FilesSession = { items: [], detail: {}, loading: [], errors: {}, comments: [] };
+
+export const files = defineSessionStore<FilesSession>(empty);
+
+/** The plugin's session data channel: 'file_edits' payloads into the store. */
+export const filesChannel = files.channel<FilesPayload>({
+  channel: filesChannelType,
+  parse: parseFilesPayload,
+  // Only the list is replaced. The cached detail and the pending notes belong
+  // to files a reader opened, not to the list: a file the session deletes stops
+  // being listed, and pruning here would blank the tab still open on it and
+  // then refetch it on the next frame.
+  reduce: (current, { items }) => ({ ...current, items }),
+});
+
+export function markLoading(sessionId: string, filePath: string): void {
+  files.update(sessionId, (current) =>
+    current.loading.includes(filePath)
+      ? current
+      : { ...current, loading: [...current.loading, filePath], errors: withoutKey(current.errors, filePath) },
+  );
+}
+
+export function storeDetail(sessionId: string, detail: FileEditsDetailView): void {
+  files.update(sessionId, (current) => ({
+    ...current,
+    detail: { ...current.detail, [detail.path]: detail },
+    loading: current.loading.filter((path) => path !== detail.path),
+    errors: withoutKey(current.errors, detail.path),
+  }));
+}
+
+export function storeError(sessionId: string, filePath: string, message: string): void {
+  files.update(sessionId, (current) => ({
+    ...current,
+    loading: current.loading.filter((path) => path !== filePath),
+    errors: { ...current.errors, [filePath]: message },
+  }));
+}
+
+export function addComment(sessionId: string, comment: ReviewComment): void {
+  files.update(sessionId, (current) => ({ ...current, comments: [...current.comments, comment] }));
+}
+
+export function removeComment(sessionId: string, id: string): void {
+  files.update(sessionId, (current) => ({
+    ...current,
+    comments: current.comments.filter((comment) => comment.id !== id),
+  }));
+}
+
+export function clearComments(sessionId: string, filePath: string): void {
+  files.update(sessionId, (current) => ({
+    ...current,
+    comments: current.comments.filter((comment) => comment.path !== filePath),
+  }));
+}
+
+function withoutKey(source: Readonly<Record<string, string>>, key: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(source).filter(([entry]) => entry !== key));
+}

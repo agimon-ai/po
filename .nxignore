@@ -1,0 +1,6 @@
+# Runtime state of the local po servers (dev/test/staging homes): SQLite WAL/SHM,
+# locks and session DBs churn constantly and are never Nx inputs.
+/.po/
+
+# Coverage output, including vitest's per-run .tmp JSON files.
+coverage/

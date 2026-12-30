@@ -1,0 +1,24 @@
+plugins:
+  - core
+  - po-extension
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  # A library, not a Pi extension: each SQLite host injects it with its database adapter.
+  po-clean-architecture-boundary:
+    - error
+    - infrastructurePackages:
+        - "@agimon-ai/po-db-sqlite"
+        - "@agimon-ai/po-contract"
+      foundationPackages:
+        - "@agimon-ai/po-db-sqlite"
+        - "@agimon-ai/po-contract"
+      nonPiPackages:
+        - "@agimon-ai/po-db-sqlite"
+        - "@agimon-ai/po-contract"
+  package-layer-order: error

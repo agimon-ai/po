@@ -1,0 +1,9 @@
+plugins:
+  - core
+  - po-extension
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  po-edge-portable: error

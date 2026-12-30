@@ -1,0 +1,9 @@
+import { defineSqliteModel } from '@agimon-ai/po-db-sqlite/schema';
+import { text } from 'drizzle-orm/sqlite-core';
+
+export const schema = defineSqliteModel(({ table }) => ({
+  items: table('{{ storeName }}_items', {
+    id: text('id').primaryKey(),
+    sessionId: text('session_id').notNull(),
+  }),
+}));

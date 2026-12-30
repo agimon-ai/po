@@ -1,0 +1,9 @@
+import type { Effect } from 'effect';
+
+import type { {{ effectServiceName | pascalCase }}MissingError } from '../../dataTypes/{{ effectServiceName | camelCase }}Errors';
+
+/** What {{ effectServiceName | camelCase }} offers its consumers. */
+export interface {{ effectServiceName | pascalCase }} {
+  read(key: string): Effect.Effect<string, {{ effectServiceName | pascalCase }}MissingError>;
+  write(key: string, value: string): void;
+}

@@ -1,0 +1,7 @@
+# @agimon-ai/po-db
+
+Host-scope `po/db` for SQLite and PostgreSQL. For plugin migration contributions load `help-how-to-db-migrations` from `@agimon-ai/po-help`.
+
+## Resources
+
+- [Package README](./README.md): `scaffold-po-database`, per-dialect models, `tx.query`, `q.variant`, parity exceptions, build, `pnpm db:check` and SQLite/PGlite tests.

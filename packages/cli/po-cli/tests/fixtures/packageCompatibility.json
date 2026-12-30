@@ -1,0 +1,6114 @@
+{
+  "@agimon-ai/po-cli": {
+    "exports": {
+      "./testing": "tir",
+      ".": "tir",
+      "./bin/cli": "tir",
+      "./bin/poRunner": "tir",
+      "./cli": "tir",
+      "./cliApp": "tir",
+      "./help": "tir",
+      "./matrixOptions": "tir",
+      "./options": "tir",
+      "./commands": "tir",
+      "./baseCommand": "tir",
+      "./emitMcpCommand": "tir",
+      "./explainCommand": "tir",
+      "./initCommand": "tir",
+      "./config": "tir",
+      "./harnessState": "tir",
+      "./projectTrust": "tir",
+      "./extensions/server": "tir",
+      "./services": "tir",
+      "./shared": "tir",
+      "./harnessContext": "tir",
+      "./matrixSwitcher": "tir",
+      "./mcpFilter": "tir",
+      "./resourceCollector": "tir",
+      "./utils": "tir",
+      "./repository": "tir",
+      "./package.json": "esm",
+      "./webBuilder": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./server": "tir",
+      "./bin/serve": "tir",
+      "./extensionAssembler": "tir"
+    },
+    "exportTargets": {
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./bin/cli": {
+        "types": "./dist/bin/cli.d.mts",
+        "import": "./dist/bin/cli.mjs",
+        "require": "./dist/bin/cli.cjs"
+      },
+      "./bin/poRunner": {
+        "types": "./dist/bin/poRunner.d.mts",
+        "import": "./dist/bin/poRunner.mjs",
+        "require": "./dist/bin/poRunner.cjs"
+      },
+      "./cli": {
+        "types": "./dist/cli.d.mts",
+        "import": "./dist/cli.mjs",
+        "require": "./dist/cli.cjs"
+      },
+      "./cliApp": {
+        "types": "./dist/cliApp.d.mts",
+        "import": "./dist/cliApp.mjs",
+        "require": "./dist/cliApp.cjs"
+      },
+      "./help": {
+        "types": "./dist/help.d.mts",
+        "import": "./dist/help.mjs",
+        "require": "./dist/help.cjs"
+      },
+      "./matrixOptions": {
+        "types": "./dist/matrixOptions.d.mts",
+        "import": "./dist/matrixOptions.mjs",
+        "require": "./dist/matrixOptions.cjs"
+      },
+      "./options": {
+        "types": "./dist/options.d.mts",
+        "import": "./dist/options.mjs",
+        "require": "./dist/options.cjs"
+      },
+      "./commands": {
+        "types": "./dist/commands.d.mts",
+        "import": "./dist/commands.mjs",
+        "require": "./dist/commands.cjs"
+      },
+      "./baseCommand": {
+        "types": "./dist/baseCommand.d.mts",
+        "import": "./dist/baseCommand.mjs",
+        "require": "./dist/baseCommand.cjs"
+      },
+      "./emitMcpCommand": {
+        "types": "./dist/emitMcpCommand.d.mts",
+        "import": "./dist/emitMcpCommand.mjs",
+        "require": "./dist/emitMcpCommand.cjs"
+      },
+      "./explainCommand": {
+        "types": "./dist/explainCommand.d.mts",
+        "import": "./dist/explainCommand.mjs",
+        "require": "./dist/explainCommand.cjs"
+      },
+      "./initCommand": {
+        "types": "./dist/initCommand.d.mts",
+        "import": "./dist/initCommand.mjs",
+        "require": "./dist/initCommand.cjs"
+      },
+      "./config": {
+        "types": "./dist/config.d.mts",
+        "import": "./dist/config.mjs",
+        "require": "./dist/config.cjs"
+      },
+      "./harnessState": {
+        "types": "./dist/harnessState.d.mts",
+        "import": "./dist/harnessState.mjs",
+        "require": "./dist/harnessState.cjs"
+      },
+      "./projectTrust": {
+        "types": "./dist/projectTrust.d.mts",
+        "import": "./dist/projectTrust.mjs",
+        "require": "./dist/projectTrust.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./services": {
+        "types": "./dist/services.d.mts",
+        "import": "./dist/services.mjs",
+        "require": "./dist/services.cjs"
+      },
+      "./shared": {
+        "types": "./dist/shared.d.mts",
+        "import": "./dist/shared.mjs",
+        "require": "./dist/shared.cjs"
+      },
+      "./harnessContext": {
+        "types": "./dist/harnessContext.d.mts",
+        "import": "./dist/harnessContext.mjs",
+        "require": "./dist/harnessContext.cjs"
+      },
+      "./matrixSwitcher": {
+        "types": "./dist/matrixSwitcher.d.mts",
+        "import": "./dist/matrixSwitcher.mjs",
+        "require": "./dist/matrixSwitcher.cjs"
+      },
+      "./mcpFilter": {
+        "types": "./dist/mcpFilter.d.mts",
+        "import": "./dist/mcpFilter.mjs",
+        "require": "./dist/mcpFilter.cjs"
+      },
+      "./resourceCollector": {
+        "types": "./dist/resourceCollector.d.mts",
+        "import": "./dist/resourceCollector.mjs",
+        "require": "./dist/resourceCollector.cjs"
+      },
+      "./utils": {
+        "types": "./dist/utils.d.mts",
+        "import": "./dist/utils.mjs",
+        "require": "./dist/utils.cjs"
+      },
+      "./repository": {
+        "types": "./dist/repository.d.mts",
+        "import": "./dist/repository.mjs",
+        "require": "./dist/repository.cjs"
+      },
+      "./package.json": "./package.json",
+      "./webBuilder": {
+        "types": "./dist/webBuilder.d.mts",
+        "import": "./dist/webBuilder.mjs",
+        "require": "./dist/webBuilder.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./server": {
+        "types": "./dist/server.d.mts",
+        "import": "./dist/server.mjs",
+        "require": "./dist/server.cjs"
+      },
+      "./bin/serve": {
+        "types": "./dist/bin/serve.d.mts",
+        "import": "./dist/bin/serve.mjs",
+        "require": "./dist/bin/serve.cjs"
+      },
+      "./extensionAssembler": {
+        "types": "./dist/builders/cli/extensionAssembler/index.d.mts",
+        "import": "./dist/builders/cli/extensionAssembler/index.mjs",
+        "require": "./dist/builders/cli/extensionAssembler/index.cjs"
+      }
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": null,
+    "bin": {
+      "po-runner": "./dist/bin/poRunner.mjs",
+      "po": "./dist/bin/cli.mjs",
+      "po-server": "./dist/bin/serve.mjs"
+    },
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/po-author-extension/SKILL.md",
+      "./src/prompts/po-author-extension/references/extension-contract.md"
+    ],
+    "files": ["assets", "dist", "docs/server", "llms.txt", "README.md", "src/prompts"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-agent": {
+    "exports": {
+      ".": "tid",
+      "./env": "tid",
+      "./images": "tid",
+      "./images/cloudflare": "tid",
+      "./modelFallback": "tid",
+      "./sessionFiles": "tid",
+      "./sessionFormat": "tid",
+      "./testing": "tid",
+      "./tokenCount": "tid",
+      "./tokenEstimate": "tid",
+      "./package.json": "esm"
+    },
+    "bin": {},
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "default": "./dist/index.mjs"
+      },
+      "./env": {
+        "types": "./dist/env.d.mts",
+        "import": "./dist/env.mjs",
+        "default": "./dist/env.mjs"
+      },
+      "./images": {
+        "types": "./dist/images.d.mts",
+        "import": "./dist/images.mjs",
+        "default": "./dist/images.mjs"
+      },
+      "./images/cloudflare": {
+        "types": "./dist/imagesCloudflare.d.mts",
+        "import": "./dist/imagesCloudflare.mjs",
+        "default": "./dist/imagesCloudflare.mjs"
+      },
+      "./modelFallback": {
+        "types": "./dist/modelFallback.d.mts",
+        "import": "./dist/modelFallback.mjs",
+        "default": "./dist/modelFallback.mjs"
+      },
+      "./sessionFiles": {
+        "types": "./dist/sessionFiles.d.mts",
+        "import": "./dist/sessionFiles.mjs",
+        "default": "./dist/sessionFiles.mjs"
+      },
+      "./sessionFormat": {
+        "types": "./dist/sessionFormat.d.mts",
+        "import": "./dist/sessionFormat.mjs",
+        "default": "./dist/sessionFormat.mjs"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "default": "./dist/testing.mjs"
+      },
+      "./tokenCount": {
+        "types": "./dist/tokenCount.d.mts",
+        "import": "./dist/tokenCount.mjs",
+        "default": "./dist/tokenCount.mjs"
+      },
+      "./tokenEstimate": {
+        "types": "./dist/tokenEstimate.d.mts",
+        "import": "./dist/tokenEstimate.mjs",
+        "default": "./dist/tokenEstimate.mjs"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "@agimon-ai/po-approval": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["approval"]
+  },
+  "@agimon-ai/po-artifact": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./artifactFiles": "tir",
+      "./artifactsApi": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./artifactFiles": {
+        "types": "./dist/artifactFiles.d.mts",
+        "import": "./dist/artifactFiles.mjs",
+        "require": "./dist/artifactFiles.cjs"
+      },
+      "./artifactsApi": {
+        "types": "./dist/artifactsApi.d.mts",
+        "import": "./dist/artifactsApi.mjs",
+        "require": "./dist/artifactsApi.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "LICENSE", "README.md"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-audit-trail": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./src/prompts/codemode-how-to-audit-trail/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["audit_trail"]
+  },
+  "@agimon-ai/po-author": {
+    "exports": {
+      ".": "workerdedgetir",
+      "./authorFacade": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "workerdedgetir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "workerd": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./authorFacade": {
+        "types": "./dist/authorFacade.d.mts",
+        "import": "./dist/authorFacade.mjs",
+        "require": "./dist/authorFacade.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "workerd": {
+          "types": "./dist/worker/extensions/server.d.ts",
+          "default": "./dist/worker/extensions/server.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/extensions/server.d.ts",
+          "default": "./dist/worker/extensions/server.mjs"
+        },
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/po-use-author/SKILL.md",
+      "./src/prompts/codemode-how-to-author/SKILL.md"
+    ],
+    "files": [
+      "dist",
+      "src/types/author.ts",
+      "src/types/authorPreview.ts",
+      "src/types/webAuthor.ts",
+      "src/types/structuredDocuments.ts",
+      "src/prompts",
+      "llms.txt",
+      "README.md",
+      "LICENSE",
+      "package.json"
+    ],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-autocompact": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-autostop": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-builtin-tools": {
+    "exports": {
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "locales"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-cache": {
+    "exports": {
+      ".": "tir",
+      "./env": "tir",
+      "./extensions/server": "tir",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./env": {
+        "types": "./dist/env.d.mts",
+        "import": "./dist/env.mjs",
+        "require": "./dist/env.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/po-use-cache/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-computer-use": {
+    "exports": {
+      "./extensions/native": "i",
+      ".": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/codemode-how-to-computer-use/SKILL.md"],
+    "files": [
+      "dist",
+      "docs",
+      "src/types/computerUse.ts",
+      "src/types/computerUseApi.ts",
+      "src/prompts",
+      "llms.txt",
+      "README.md",
+      "LICENSE",
+      "package.json"
+    ],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-config": {
+    "exports": {
+      ".": "tir",
+      "./agentPluginMcp": "tir",
+      "./apiContracts": "tir",
+      "./atomicJson": "tir",
+      "./config": "tir",
+      "./configSchema": "tir",
+      "./configStore": "tir",
+      "./configWriter": "tir",
+      "./domains": "tir",
+      "./extensions/server": "tir",
+      "./harnessState": "tir",
+      "./harnessStore": "tir",
+      "./init": "tir",
+      "./inputTemplate": "tir",
+      "./layeredConfig": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./modelPrompts": "tir",
+      "./piConfig": "tir",
+      "./piContext": "tir",
+      "./presets": "tir",
+      "./profiles": "tir",
+      "./readiness": "tir",
+      "./selectionSwitch": "tir",
+      "./types": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./agentPluginMcp": {
+        "types": "./dist/agentPluginMcp.d.mts",
+        "import": "./dist/agentPluginMcp.mjs",
+        "require": "./dist/agentPluginMcp.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./atomicJson": {
+        "types": "./dist/atomicJson.d.mts",
+        "import": "./dist/atomicJson.mjs",
+        "require": "./dist/atomicJson.cjs"
+      },
+      "./config": {
+        "types": "./dist/config.d.mts",
+        "import": "./dist/config.mjs",
+        "require": "./dist/config.cjs"
+      },
+      "./configSchema": {
+        "types": "./dist/configSchema.d.mts",
+        "import": "./dist/configSchema.mjs",
+        "require": "./dist/configSchema.cjs"
+      },
+      "./configStore": {
+        "types": "./dist/configStore.d.mts",
+        "import": "./dist/configStore.mjs",
+        "require": "./dist/configStore.cjs"
+      },
+      "./configWriter": {
+        "types": "./dist/configWriter.d.mts",
+        "import": "./dist/configWriter.mjs",
+        "require": "./dist/configWriter.cjs"
+      },
+      "./domains": {
+        "types": "./dist/domains.d.mts",
+        "import": "./dist/domains.mjs",
+        "require": "./dist/domains.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./harnessState": {
+        "types": "./dist/harnessState.d.mts",
+        "import": "./dist/harnessState.mjs",
+        "require": "./dist/harnessState.cjs"
+      },
+      "./harnessStore": {
+        "types": "./dist/harnessStore.d.mts",
+        "import": "./dist/harnessStore.mjs",
+        "require": "./dist/harnessStore.cjs"
+      },
+      "./init": {
+        "types": "./dist/init.d.mts",
+        "import": "./dist/init.mjs",
+        "require": "./dist/init.cjs"
+      },
+      "./inputTemplate": {
+        "types": "./dist/inputTemplate.d.mts",
+        "import": "./dist/inputTemplate.mjs",
+        "require": "./dist/inputTemplate.cjs"
+      },
+      "./layeredConfig": {
+        "types": "./dist/layeredConfig.d.mts",
+        "import": "./dist/layeredConfig.mjs",
+        "require": "./dist/layeredConfig.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./modelPrompts": {
+        "types": "./dist/modelPrompts.d.mts",
+        "import": "./dist/modelPrompts.mjs",
+        "require": "./dist/modelPrompts.cjs"
+      },
+      "./piConfig": {
+        "types": "./dist/piConfig.d.mts",
+        "import": "./dist/piConfig.mjs",
+        "require": "./dist/piConfig.cjs"
+      },
+      "./piContext": {
+        "types": "./dist/piContext.d.mts",
+        "import": "./dist/piContext.mjs",
+        "require": "./dist/piContext.cjs"
+      },
+      "./presets": {
+        "types": "./dist/presets.d.mts",
+        "import": "./dist/presets.mjs",
+        "require": "./dist/presets.cjs"
+      },
+      "./profiles": {
+        "types": "./dist/profiles.d.mts",
+        "import": "./dist/profiles.mjs",
+        "require": "./dist/profiles.cjs"
+      },
+      "./readiness": {
+        "types": "./dist/readiness.d.mts",
+        "import": "./dist/readiness.mjs",
+        "require": "./dist/readiness.cjs"
+      },
+      "./selectionSwitch": {
+        "types": "./dist/selectionSwitch.d.mts",
+        "import": "./dist/selectionSwitch.mjs",
+        "require": "./dist/selectionSwitch.cjs"
+      },
+      "./types": {
+        "types": "./dist/types.d.mts",
+        "import": "./dist/types.mjs",
+        "require": "./dist/types.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/help-how-to-config/SKILL.md",
+      "./src/prompts/help-how-to-config/references/config-contract.md"
+    ],
+    "files": ["dist", "llms.txt", "README.md", "src/prompts"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-core": {
+    "exports": {
+      ".": "tir",
+      "./clientDevices": "tir",
+      "./clientMetadata": "tir",
+      "./cloudOrigin": "tir",
+      "./verifiedArchive": "tir",
+      "./apiContracts": "tir",
+      "./approval": "tir",
+      "./backgroundWork": "tir",
+      "./childRuntime": "tir",
+      "./childSession": "tir",
+      "./codemode": "tir",
+      "./contextApi": "tir",
+      "./contextContributions": "tir",
+      "./contextProjection": "tir",
+      "./extensionRunnerHost": "tir",
+      "./lintReview": "tir",
+      "./lintVerdict": "tir",
+      "./liveDesktop": "tir",
+      "./review": "tir",
+      "./operationHook": "tir",
+      "./promptAdmission": "tir",
+      "./poPackage": "tir",
+      "./pluginAbi": "tir",
+      "./headless": "tir",
+      "./headlessHub": "tir",
+      "./headlessSessionHost": "tir",
+      "./headlessSessionManager": "tir",
+      "./workflow": "tir",
+      "./help": "tir",
+      "./history": "tir",
+      "./hubChannel": "tir",
+      "./mcpFacet": "tir",
+      "./mcpProjection": "tir",
+      "./mcpSession": "tir",
+      "./mcpStatus": "tir",
+      "./modelGateway": "tir",
+      "./modelPrompts": "tir",
+      "./native": "tir",
+      "./notification": "tir",
+      "./packageApi": "tir",
+      "./packageApiServer": "tir",
+      "./piSettings": "tir",
+      "./pluginProtocol": "tir",
+      "./profileIdentity": "tir",
+      "./protocol": "tir",
+      "./protocolTransport": "tir",
+      "./remoteOrigin": "tir",
+      "./sharedModels": "tir",
+      "./runtimeContextApi": "tir",
+      "./runtimeExtensionRunnerHost": "tir",
+      "./runtimeHeadlessSessionManager": "tir",
+      "./runtimeIdentity": "tir",
+      "./runtimePiSettings": "tir",
+      "./runtimeProtocol": "tir",
+      "./sandboxIdentity": "tir",
+      "./server": "tir",
+      "./serverPlugin": "tir",
+      "./serverTelemetry": "tir",
+      "./serverTransaction": "tir",
+      "./sessionFilesApi": "tir",
+      "./sessionMcpContract": "tir",
+      "./sessionProtocol": "tir",
+      "./shell": "tir",
+      "./skills": "tir",
+      "./testing": "tir",
+      "./textRank": "tir",
+      "./toolInventory": "tir",
+      "./toolOutput": "tir",
+      "./toolSurface": "tir",
+      "./userFeedback": "tir",
+      "./voiceTools": "tir",
+      "./web": "tir",
+      "./workspaceRegistry": "tir",
+      "./workspaceSandboxes": "tir",
+      "./piExtensionSupport": "tir",
+      "./package.json": "esm",
+      "./mcpWidget": "tir",
+      "./chatgptAuth": "tir",
+      "./providerAuth": "tir",
+      "./images": "tir",
+      "./intelligence": "tir",
+      "./platform": "tir",
+      "./latentCatalog": "tir",
+      "./personTimeZone": "tir",
+      "./modelTiers": "tir",
+      "./personColorScheme": "tir",
+      "./locale": "tir",
+      "./headlessProtocol": "tir",
+      "./telemetry": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./clientDevices": {
+        "types": "./dist/clientDevices.d.mts",
+        "import": "./dist/clientDevices.mjs",
+        "require": "./dist/clientDevices.cjs"
+      },
+      "./clientMetadata": {
+        "types": "./dist/clientMetadata.d.mts",
+        "import": "./dist/clientMetadata.mjs",
+        "require": "./dist/clientMetadata.cjs"
+      },
+      "./cloudOrigin": {
+        "types": "./dist/cloudOrigin.d.mts",
+        "import": "./dist/cloudOrigin.mjs",
+        "require": "./dist/cloudOrigin.cjs"
+      },
+      "./verifiedArchive": {
+        "types": "./dist/verifiedArchive.d.mts",
+        "import": "./dist/verifiedArchive.mjs",
+        "require": "./dist/verifiedArchive.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./approval": {
+        "types": "./dist/approval.d.mts",
+        "import": "./dist/approval.mjs",
+        "require": "./dist/approval.cjs"
+      },
+      "./backgroundWork": {
+        "types": "./dist/backgroundWork.d.mts",
+        "import": "./dist/backgroundWork.mjs",
+        "require": "./dist/backgroundWork.cjs"
+      },
+      "./childRuntime": {
+        "types": "./dist/childRuntime.d.mts",
+        "import": "./dist/childRuntime.mjs",
+        "require": "./dist/childRuntime.cjs"
+      },
+      "./childSession": {
+        "types": "./dist/childSession.d.mts",
+        "import": "./dist/childSession.mjs",
+        "require": "./dist/childSession.cjs"
+      },
+      "./codemode": {
+        "types": "./dist/codemode.d.mts",
+        "import": "./dist/codemode.mjs",
+        "require": "./dist/codemode.cjs"
+      },
+      "./contextApi": {
+        "types": "./dist/contextApi.d.mts",
+        "import": "./dist/contextApi.mjs",
+        "require": "./dist/contextApi.cjs"
+      },
+      "./contextContributions": {
+        "types": "./dist/contextContributions.d.mts",
+        "import": "./dist/contextContributions.mjs",
+        "require": "./dist/contextContributions.cjs"
+      },
+      "./contextProjection": {
+        "types": "./dist/contextProjection.d.mts",
+        "import": "./dist/contextProjection.mjs",
+        "require": "./dist/contextProjection.cjs"
+      },
+      "./extensionRunnerHost": {
+        "types": "./dist/extensionRunnerHost.d.mts",
+        "import": "./dist/extensionRunnerHost.mjs",
+        "require": "./dist/extensionRunnerHost.cjs"
+      },
+      "./lintReview": {
+        "types": "./dist/lintReview.d.mts",
+        "import": "./dist/lintReview.mjs",
+        "require": "./dist/lintReview.cjs"
+      },
+      "./lintVerdict": {
+        "types": "./dist/lintVerdict.d.mts",
+        "import": "./dist/lintVerdict.mjs",
+        "require": "./dist/lintVerdict.cjs"
+      },
+      "./liveDesktop": {
+        "types": "./dist/liveDesktop.d.mts",
+        "import": "./dist/liveDesktop.mjs",
+        "require": "./dist/liveDesktop.cjs"
+      },
+      "./review": {
+        "types": "./dist/review.d.mts",
+        "import": "./dist/review.mjs",
+        "require": "./dist/review.cjs"
+      },
+      "./operationHook": {
+        "types": "./dist/operationHook.d.mts",
+        "import": "./dist/operationHook.mjs",
+        "require": "./dist/operationHook.cjs"
+      },
+      "./promptAdmission": {
+        "types": "./dist/promptAdmission.d.mts",
+        "import": "./dist/promptAdmission.mjs",
+        "require": "./dist/promptAdmission.cjs"
+      },
+      "./poPackage": {
+        "types": "./dist/poPackage.d.mts",
+        "import": "./dist/poPackage.mjs",
+        "require": "./dist/poPackage.cjs"
+      },
+      "./pluginAbi": {
+        "types": "./dist/pluginAbi.d.mts",
+        "import": "./dist/pluginAbi.mjs",
+        "require": "./dist/pluginAbi.cjs"
+      },
+      "./headless": {
+        "types": "./dist/headless.d.mts",
+        "import": "./dist/headless.mjs",
+        "require": "./dist/headless.cjs"
+      },
+      "./headlessHub": {
+        "types": "./dist/headlessHub.d.mts",
+        "import": "./dist/headlessHub.mjs",
+        "require": "./dist/headlessHub.cjs"
+      },
+      "./headlessSessionHost": {
+        "types": "./dist/headlessSessionHost.d.mts",
+        "import": "./dist/headlessSessionHost.mjs",
+        "require": "./dist/headlessSessionHost.cjs"
+      },
+      "./headlessSessionManager": {
+        "types": "./dist/headlessSessionManager.d.mts",
+        "import": "./dist/headlessSessionManager.mjs",
+        "require": "./dist/headlessSessionManager.cjs"
+      },
+      "./workflow": {
+        "types": "./dist/workflow.d.mts",
+        "import": "./dist/workflow.mjs",
+        "require": "./dist/workflow.cjs"
+      },
+      "./help": {
+        "types": "./dist/help.d.mts",
+        "import": "./dist/help.mjs",
+        "require": "./dist/help.cjs"
+      },
+      "./history": {
+        "types": "./dist/history.d.mts",
+        "import": "./dist/history.mjs",
+        "require": "./dist/history.cjs"
+      },
+      "./hubChannel": {
+        "types": "./dist/hubChannel.d.mts",
+        "import": "./dist/hubChannel.mjs",
+        "require": "./dist/hubChannel.cjs"
+      },
+      "./mcpFacet": {
+        "types": "./dist/mcpFacet.d.mts",
+        "import": "./dist/mcpFacet.mjs",
+        "require": "./dist/mcpFacet.cjs"
+      },
+      "./mcpProjection": {
+        "types": "./dist/mcpProjection.d.mts",
+        "import": "./dist/mcpProjection.mjs",
+        "require": "./dist/mcpProjection.cjs"
+      },
+      "./mcpSession": {
+        "types": "./dist/mcpSession.d.mts",
+        "import": "./dist/mcpSession.mjs",
+        "require": "./dist/mcpSession.cjs"
+      },
+      "./mcpStatus": {
+        "types": "./dist/mcpStatus.d.mts",
+        "import": "./dist/mcpStatus.mjs",
+        "require": "./dist/mcpStatus.cjs"
+      },
+      "./modelGateway": {
+        "types": "./dist/modelGateway.d.mts",
+        "import": "./dist/modelGateway.mjs",
+        "require": "./dist/modelGateway.cjs"
+      },
+      "./modelPrompts": {
+        "types": "./dist/modelPrompts.d.mts",
+        "import": "./dist/modelPrompts.mjs",
+        "require": "./dist/modelPrompts.cjs"
+      },
+      "./native": {
+        "types": "./dist/native.d.mts",
+        "import": "./dist/native.mjs",
+        "require": "./dist/native.cjs"
+      },
+      "./notification": {
+        "types": "./dist/notification.d.mts",
+        "import": "./dist/notification.mjs",
+        "require": "./dist/notification.cjs"
+      },
+      "./packageApi": {
+        "types": "./dist/packageApi.d.mts",
+        "import": "./dist/packageApi.mjs",
+        "require": "./dist/packageApi.cjs"
+      },
+      "./packageApiServer": {
+        "types": "./dist/packageApiServer.d.mts",
+        "import": "./dist/packageApiServer.mjs",
+        "require": "./dist/packageApiServer.cjs"
+      },
+      "./piSettings": {
+        "types": "./dist/piSettings.d.mts",
+        "import": "./dist/piSettings.mjs",
+        "require": "./dist/piSettings.cjs"
+      },
+      "./pluginProtocol": {
+        "types": "./dist/pluginProtocol.d.mts",
+        "import": "./dist/pluginProtocol.mjs",
+        "require": "./dist/pluginProtocol.cjs"
+      },
+      "./profileIdentity": {
+        "types": "./dist/profileIdentity.d.mts",
+        "import": "./dist/profileIdentity.mjs",
+        "require": "./dist/profileIdentity.cjs"
+      },
+      "./protocol": {
+        "types": "./dist/protocol.d.mts",
+        "import": "./dist/protocol.mjs",
+        "require": "./dist/protocol.cjs"
+      },
+      "./protocolTransport": {
+        "types": "./dist/protocolTransport.d.mts",
+        "import": "./dist/protocolTransport.mjs",
+        "require": "./dist/protocolTransport.cjs"
+      },
+      "./remoteOrigin": {
+        "types": "./dist/remoteOrigin.d.mts",
+        "import": "./dist/remoteOrigin.mjs",
+        "require": "./dist/remoteOrigin.cjs"
+      },
+      "./sharedModels": {
+        "types": "./dist/sharedModels.d.mts",
+        "import": "./dist/sharedModels.mjs",
+        "require": "./dist/sharedModels.cjs"
+      },
+      "./runtimeContextApi": {
+        "types": "./dist/runtimeContextApi.d.mts",
+        "import": "./dist/runtimeContextApi.mjs",
+        "require": "./dist/runtimeContextApi.cjs"
+      },
+      "./runtimeExtensionRunnerHost": {
+        "types": "./dist/runtimeExtensionRunnerHost.d.mts",
+        "import": "./dist/runtimeExtensionRunnerHost.mjs",
+        "require": "./dist/runtimeExtensionRunnerHost.cjs"
+      },
+      "./runtimeHeadlessSessionManager": {
+        "types": "./dist/runtimeHeadlessSessionManager.d.mts",
+        "import": "./dist/runtimeHeadlessSessionManager.mjs",
+        "require": "./dist/runtimeHeadlessSessionManager.cjs"
+      },
+      "./runtimeIdentity": {
+        "types": "./dist/runtimeIdentity.d.mts",
+        "import": "./dist/runtimeIdentity.mjs",
+        "require": "./dist/runtimeIdentity.cjs"
+      },
+      "./runtimePiSettings": {
+        "types": "./dist/runtimePiSettings.d.mts",
+        "import": "./dist/runtimePiSettings.mjs",
+        "require": "./dist/runtimePiSettings.cjs"
+      },
+      "./runtimeProtocol": {
+        "types": "./dist/runtimeProtocol.d.mts",
+        "import": "./dist/runtimeProtocol.mjs",
+        "require": "./dist/runtimeProtocol.cjs"
+      },
+      "./sandboxIdentity": {
+        "types": "./dist/sandboxIdentity.d.mts",
+        "import": "./dist/sandboxIdentity.mjs",
+        "require": "./dist/sandboxIdentity.cjs"
+      },
+      "./server": {
+        "types": "./dist/server.d.mts",
+        "import": "./dist/server.mjs",
+        "require": "./dist/server.cjs"
+      },
+      "./serverPlugin": {
+        "types": "./dist/serverPlugin.d.mts",
+        "import": "./dist/serverPlugin.mjs",
+        "require": "./dist/serverPlugin.cjs"
+      },
+      "./serverTelemetry": {
+        "types": "./dist/serverTelemetry.d.mts",
+        "import": "./dist/serverTelemetry.mjs",
+        "require": "./dist/serverTelemetry.cjs"
+      },
+      "./serverTransaction": {
+        "types": "./dist/serverTransaction.d.mts",
+        "import": "./dist/serverTransaction.mjs",
+        "require": "./dist/serverTransaction.cjs"
+      },
+      "./sessionFilesApi": {
+        "types": "./dist/sessionFilesApi.d.mts",
+        "import": "./dist/sessionFilesApi.mjs",
+        "require": "./dist/sessionFilesApi.cjs"
+      },
+      "./sessionMcpContract": {
+        "types": "./dist/sessionMcpContract.d.mts",
+        "import": "./dist/sessionMcpContract.mjs",
+        "require": "./dist/sessionMcpContract.cjs"
+      },
+      "./sessionProtocol": {
+        "types": "./dist/sessionProtocol.d.mts",
+        "import": "./dist/sessionProtocol.mjs",
+        "require": "./dist/sessionProtocol.cjs"
+      },
+      "./shell": {
+        "types": "./dist/shell.d.mts",
+        "import": "./dist/shell.mjs",
+        "require": "./dist/shell.cjs"
+      },
+      "./skills": {
+        "types": "./dist/skills.d.mts",
+        "import": "./dist/skills.mjs",
+        "require": "./dist/skills.cjs"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      "./textRank": {
+        "types": "./dist/textRank.d.mts",
+        "import": "./dist/textRank.mjs",
+        "require": "./dist/textRank.cjs"
+      },
+      "./toolInventory": {
+        "types": "./dist/toolInventory.d.mts",
+        "import": "./dist/toolInventory.mjs",
+        "require": "./dist/toolInventory.cjs"
+      },
+      "./toolOutput": {
+        "types": "./dist/toolOutput.d.mts",
+        "import": "./dist/toolOutput.mjs",
+        "require": "./dist/toolOutput.cjs"
+      },
+      "./toolSurface": {
+        "types": "./dist/toolSurface.d.mts",
+        "import": "./dist/toolSurface.mjs",
+        "require": "./dist/toolSurface.cjs"
+      },
+      "./userFeedback": {
+        "types": "./dist/userFeedback.d.mts",
+        "import": "./dist/userFeedback.mjs",
+        "require": "./dist/userFeedback.cjs"
+      },
+      "./voiceTools": {
+        "types": "./dist/voiceTools.d.mts",
+        "import": "./dist/voiceTools.mjs",
+        "require": "./dist/voiceTools.cjs"
+      },
+      "./web": {
+        "types": "./dist/web.d.mts",
+        "import": "./dist/web.mjs",
+        "require": "./dist/web.cjs"
+      },
+      "./workspaceRegistry": {
+        "types": "./dist/workspaceRegistry.d.mts",
+        "import": "./dist/workspaceRegistry.mjs",
+        "require": "./dist/workspaceRegistry.cjs"
+      },
+      "./workspaceSandboxes": {
+        "types": "./dist/workspaceSandboxes.d.mts",
+        "import": "./dist/workspaceSandboxes.mjs",
+        "require": "./dist/workspaceSandboxes.cjs"
+      },
+      "./piExtensionSupport": {
+        "types": "./dist/piExtensionSupport.d.mts",
+        "import": "./dist/piExtensionSupport.mjs",
+        "require": "./dist/piExtensionSupport.cjs"
+      },
+      "./package.json": "./package.json",
+      "./mcpWidget": {
+        "types": "./dist/mcpWidget.d.mts",
+        "import": "./dist/mcpWidget.mjs",
+        "require": "./dist/mcpWidget.cjs"
+      },
+      "./chatgptAuth": {
+        "types": "./dist/chatgptAuth.d.mts",
+        "import": "./dist/chatgptAuth.mjs",
+        "require": "./dist/chatgptAuth.cjs"
+      },
+      "./providerAuth": {
+        "types": "./dist/providerAuth.d.mts",
+        "import": "./dist/providerAuth.mjs",
+        "require": "./dist/providerAuth.cjs"
+      },
+      "./images": {
+        "types": "./dist/images.d.mts",
+        "import": "./dist/images.mjs",
+        "require": "./dist/images.cjs"
+      },
+      "./intelligence": {
+        "types": "./dist/intelligence.d.mts",
+        "import": "./dist/intelligence.mjs",
+        "require": "./dist/intelligence.cjs"
+      },
+      "./platform": {
+        "types": "./dist/platform.d.mts",
+        "import": "./dist/platform.mjs",
+        "require": "./dist/platform.cjs"
+      },
+      "./latentCatalog": {
+        "types": "./dist/latentCatalog.d.mts",
+        "import": "./dist/latentCatalog.mjs",
+        "require": "./dist/latentCatalog.cjs"
+      },
+      "./personTimeZone": {
+        "types": "./dist/personTimeZone.d.mts",
+        "import": "./dist/personTimeZone.mjs",
+        "require": "./dist/personTimeZone.cjs"
+      },
+      "./modelTiers": {
+        "types": "./dist/modelTiers.d.mts",
+        "import": "./dist/modelTiers.mjs",
+        "require": "./dist/modelTiers.cjs"
+      },
+      "./personColorScheme": {
+        "types": "./dist/personColorScheme.d.mts",
+        "import": "./dist/personColorScheme.mjs",
+        "require": "./dist/personColorScheme.cjs"
+      },
+      "./locale": {
+        "types": "./dist/locale.d.mts",
+        "import": "./dist/locale.mjs",
+        "require": "./dist/locale.cjs"
+      },
+      "./headlessProtocol": {
+        "types": "./dist/headlessProtocol.d.mts",
+        "import": "./dist/headlessProtocol.mjs",
+        "require": "./dist/headlessProtocol.cjs"
+      },
+      "./telemetry": {
+        "types": "./dist/telemetry.d.mts",
+        "import": "./dist/telemetry.mjs",
+        "require": "./dist/telemetry.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "README.md", "NOTICE", "licenses"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-codemode": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./testing": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/how-to-codemode/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-db": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./drizzle": "tir",
+      "./extensions/server": "tir",
+      "./model": "tir",
+      "./testing": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./drizzle": {
+        "types": "./dist/drizzle.d.mts",
+        "import": "./dist/drizzle.mjs",
+        "require": "./dist/drizzle.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./model": {
+        "types": "./dist/model.d.mts",
+        "import": "./dist/model.mjs",
+        "require": "./dist/model.cjs"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-db-postgres": {
+    "exports": {
+      ".": "tid",
+      "./schema": "tid",
+      "./testing": "tid",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "default": "./dist/index.mjs"
+      },
+      "./schema": {
+        "types": "./dist/schema.d.mts",
+        "import": "./dist/schema.mjs",
+        "default": "./dist/schema.mjs"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "default": "./dist/testing.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.mjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "LICENSE", "README.md", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-db-sqlite": {
+    "exports": {
+      ".": "tid",
+      "./schema": "tid",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "default": "./dist/index.mjs"
+      },
+      "./schema": {
+        "types": "./dist/schema.d.mts",
+        "import": "./dist/schema.mjs",
+        "default": "./dist/schema.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.mjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "LICENSE", "README.md", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-vault": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./testing": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-vault/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json", "locales"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["vault"]
+  },
+  "@agimon-ai/po-environment": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./contract": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./contract": {
+        "types": "./dist/contract.d.mts",
+        "import": "./dist/contract.mjs",
+        "require": "./dist/contract.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./src/prompts/help-how-to-environment/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "package.json", "locales"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["environment"]
+  },
+  "@agimon-ai/po-di": {
+    "exports": {
+      ".": "tir",
+      "./graph": "tir",
+      "./lifecycle": "tir",
+      "./readiness": "tir",
+      "./reactive": "tir",
+      "./transaction": "tir",
+      "./testing": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./graph": {
+        "types": "./dist/graph.d.mts",
+        "import": "./dist/graph.mjs",
+        "require": "./dist/graph.cjs"
+      },
+      "./lifecycle": {
+        "types": "./dist/lifecycle.d.mts",
+        "import": "./dist/lifecycle.mjs",
+        "require": "./dist/lifecycle.cjs"
+      },
+      "./readiness": {
+        "types": "./dist/readiness.d.mts",
+        "import": "./dist/readiness.mjs",
+        "require": "./dist/readiness.cjs"
+      },
+      "./reactive": {
+        "types": "./dist/reactive.d.mts",
+        "import": "./dist/reactive.mjs",
+        "require": "./dist/reactive.cjs"
+      },
+      "./transaction": {
+        "types": "./dist/transaction.d.mts",
+        "import": "./dist/transaction.mjs",
+        "require": "./dist/transaction.cjs"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "bin": {},
+    "files": ["dist", "README.md"]
+  },
+  "@agimon-ai/po-domain": {
+    "exports": {
+      "./extensions/native": "i",
+      ".": "workerdedgetir",
+      "./agentArchive": "workerdedgetir",
+      "./apiContracts": "tir",
+      "./apply": "workerdedgetir",
+      "./extensions/server": "workerdedgetir",
+      "./extensions/web": "i",
+      "./mcp": "workerdedgetir",
+      "./plugins": "workerdedgetir",
+      "./resources": "workerdedgetir",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "workerd": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./agentArchive": {
+        "workerd": {
+          "types": "./dist/worker/agentArchive.d.ts",
+          "default": "./dist/worker/agentArchive.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/agentArchive.d.ts",
+          "default": "./dist/worker/agentArchive.mjs"
+        },
+        "types": "./dist/agentArchive.d.mts",
+        "import": "./dist/agentArchive.mjs",
+        "require": "./dist/agentArchive.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./apply": {
+        "workerd": {
+          "types": "./dist/worker/apply.d.ts",
+          "default": "./dist/worker/apply.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/apply.d.ts",
+          "default": "./dist/worker/apply.mjs"
+        },
+        "types": "./dist/apply.d.mts",
+        "import": "./dist/apply.mjs",
+        "require": "./dist/apply.cjs"
+      },
+      "./extensions/server": {
+        "workerd": {
+          "types": "./dist/worker/extensions/server.d.ts",
+          "default": "./dist/worker/extensions/server.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/extensions/server.d.ts",
+          "default": "./dist/worker/extensions/server.mjs"
+        },
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./mcp": {
+        "workerd": {
+          "types": "./dist/worker/mcp.d.ts",
+          "default": "./dist/worker/mcp.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/mcp.d.ts",
+          "default": "./dist/worker/mcp.mjs"
+        },
+        "types": "./dist/mcp.d.mts",
+        "import": "./dist/mcp.mjs",
+        "require": "./dist/mcp.cjs"
+      },
+      "./plugins": {
+        "workerd": {
+          "types": "./dist/worker/plugins.d.ts",
+          "default": "./dist/worker/plugins.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/plugins.d.ts",
+          "default": "./dist/worker/plugins.mjs"
+        },
+        "types": "./dist/plugins.d.mts",
+        "import": "./dist/plugins.mjs",
+        "require": "./dist/plugins.cjs"
+      },
+      "./resources": {
+        "workerd": {
+          "types": "./dist/worker/resources.d.ts",
+          "default": "./dist/worker/resources.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/resources.d.ts",
+          "default": "./dist/worker/resources.mjs"
+        },
+        "types": "./dist/resources.d.mts",
+        "import": "./dist/resources.mjs",
+        "require": "./dist/resources.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/help-how-to-domain/SKILL.md",
+      "./src/prompts/help-how-to-domain/references/domains-contract.md"
+    ],
+    "files": ["dist", "llms.txt", "src/prompts", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-edit": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-file-edit": {
+    "exports": {
+      "./extensions/native": "i",
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "LICENSE"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-git": {
+    "exports": {
+      "./extensions/native": "i",
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/codemode-how-to-git/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-goal": {
+    "exports": {
+      "./extensions/native": "i",
+      ".": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/codemode-how-to-goal/SKILL.md",
+      "./src/prompts/codemode-how-to-goal-admin/SKILL.md",
+      "./src/prompts/help-how-to-goal/SKILL.md"
+    ],
+    "files": [
+      "dist",
+      "llms.txt",
+      "src/prompts",
+      "src/types/goalView.ts",
+      "src/types/goal.ts",
+      "README.md",
+      "LICENSE",
+      "package.json"
+    ],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-grep": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-mcp-proxy": {
+    "exports": {
+      ".": "ir",
+      "./cli": "ir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./cli": {
+        "import": "./dist/cli.mjs",
+        "require": "./dist/cli.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.cts",
+    "jsnextMain": null,
+    "bin": {
+      "po-mcp-proxy": "./dist/cli.mjs"
+    },
+    "pi": {},
+    "assets": ["./README.md", "./LICENSE"],
+    "files": ["dist", "README.md", "LICENSE"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-hashline": {
+    "exports": {
+      ".": "tir",
+      "./files": "tir",
+      "./truncate": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./files": {
+        "types": "./dist/files.d.mts",
+        "import": "./dist/files.mjs",
+        "require": "./dist/files.cjs"
+      },
+      "./truncate": {
+        "types": "./dist/truncate.d.mts",
+        "import": "./dist/truncate.mjs",
+        "require": "./dist/truncate.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-help": {
+    "migrationPrefixes": ["po_help"],
+    "exports": {
+      ".": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./node": "tir"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./node": {
+        "types": "./dist/node.d.mts",
+        "import": "./dist/node.mjs",
+        "require": "./dist/node.cjs"
+      }
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/help-how-to-help/SKILL.md",
+      "./src/prompts/help-how-to-chatgpt-instructions/SKILL.md",
+      "./src/prompts/help-how-to-native-extension/SKILL.md",
+      "./src/prompts/help-how-to-codemode-plugin/SKILL.md"
+    ],
+    "files": ["dist", "llms.txt", "src/prompts", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-infinite-canvas": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/codemode-how-to-infinite-canvas/SKILL.md",
+      "./src/prompts/help-how-to-infinite-canvas/SKILL.md"
+    ],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-intelligence": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./objectiveEvaluation": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./objectiveEvaluation": {
+        "types": "./dist/objectiveEvaluation.d.mts",
+        "import": "./dist/objectiveEvaluation.mjs",
+        "require": "./dist/objectiveEvaluation.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/codemode-how-to-intelligence/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["objective_book", "operational_graph"]
+  },
+  "@agimon-ai/po-lang": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-lang/SKILL.md"],
+    "files": ["dist", "locales", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-log": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./metrics": "tir",
+      "./metricsSource": "tir",
+      "./metricsStore": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./metrics": {
+        "types": "./dist/metrics.d.mts",
+        "import": "./dist/metrics.mjs",
+        "require": "./dist/metrics.cjs"
+      },
+      "./metricsSource": {
+        "types": "./dist/metricsSource.d.mts",
+        "import": "./dist/metricsSource.mjs",
+        "require": "./dist/metricsSource.cjs"
+      },
+      "./metricsStore": {
+        "types": "./dist/metricsStore.d.mts",
+        "import": "./dist/metricsStore.mjs",
+        "require": "./dist/metricsStore.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./src/prompts/help-how-to-log/SKILL.md"],
+    "files": ["dist", "llms.txt", "src/prompts"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["po_log"]
+  },
+  "@agimon-ai/po-preset": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/help-how-to-preset/SKILL.md",
+      "./src/prompts/help-how-to-preset/references/presets-contract.md"
+    ],
+    "files": ["dist", "llms.txt", "src/prompts", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-mcp": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./localServers": "tir",
+      "./mcpToolResolver": "tir",
+      "./outbound": "tir",
+      "./projection": "tir",
+      "./remoteServers": "tir",
+      "./sessionServers": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./localServers": {
+        "types": "./dist/localServers.d.mts",
+        "import": "./dist/localServers.mjs",
+        "require": "./dist/localServers.cjs"
+      },
+      "./mcpToolResolver": {
+        "types": "./dist/mcpToolResolver.d.mts",
+        "import": "./dist/mcpToolResolver.mjs",
+        "require": "./dist/mcpToolResolver.cjs"
+      },
+      "./outbound": {
+        "types": "./dist/outbound.d.mts",
+        "import": "./dist/outbound.mjs",
+        "require": "./dist/outbound.cjs"
+      },
+      "./projection": {
+        "types": "./dist/projection.d.mts",
+        "import": "./dist/projection.mjs",
+        "require": "./dist/projection.cjs"
+      },
+      "./remoteServers": {
+        "types": "./dist/remoteServers.d.mts",
+        "import": "./dist/remoteServers.mjs",
+        "require": "./dist/remoteServers.cjs"
+      },
+      "./sessionServers": {
+        "types": "./dist/sessionServers.d.mts",
+        "import": "./dist/sessionServers.mjs",
+        "require": "./dist/sessionServers.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-mcp/SKILL.md"],
+    "files": ["dist", "llms.txt", "src/prompts", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-mode": {
+    "exports": {
+      ".": "tir",
+      "./catalog": "tir",
+      "./command": "tir",
+      "./extensions/server": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./mode": "tir",
+      "./modeDefinition": "tir",
+      "./owner": "tir",
+      "./projection": "tir",
+      "./reloadHandoff": "tir",
+      "./runtimeTransition": "tir",
+      "./transition": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./catalog": {
+        "types": "./dist/catalog.d.mts",
+        "import": "./dist/catalog.mjs",
+        "require": "./dist/catalog.cjs"
+      },
+      "./command": {
+        "types": "./dist/command.d.mts",
+        "import": "./dist/command.mjs",
+        "require": "./dist/command.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./mode": {
+        "types": "./dist/mode.d.mts",
+        "import": "./dist/mode.mjs",
+        "require": "./dist/mode.cjs"
+      },
+      "./modeDefinition": {
+        "types": "./dist/modeDefinition.d.mts",
+        "import": "./dist/modeDefinition.mjs",
+        "require": "./dist/modeDefinition.cjs"
+      },
+      "./owner": {
+        "types": "./dist/owner.d.mts",
+        "import": "./dist/owner.mjs",
+        "require": "./dist/owner.cjs"
+      },
+      "./projection": {
+        "types": "./dist/projection.d.mts",
+        "import": "./dist/projection.mjs",
+        "require": "./dist/projection.cjs"
+      },
+      "./reloadHandoff": {
+        "types": "./dist/reloadHandoff.d.mts",
+        "import": "./dist/reloadHandoff.mjs",
+        "require": "./dist/reloadHandoff.cjs"
+      },
+      "./runtimeTransition": {
+        "types": "./dist/runtimeTransition.d.mts",
+        "import": "./dist/runtimeTransition.mjs",
+        "require": "./dist/runtimeTransition.cjs"
+      },
+      "./transition": {
+        "types": "./dist/transition.d.mts",
+        "import": "./dist/transition.mjs",
+        "require": "./dist/transition.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "llms.txt", "src/prompts", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-gateway": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-model-guidance": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-model-guidance/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-notification": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-persist": {
+    "exports": {
+      ".": "tid",
+      "./sqlite": "tid",
+      "./sqliteCloudflare": "tid",
+      "./package.json": "esm",
+      "./history": "tid",
+      "./workspaceRecords": "tid",
+      "./transfer": "tid"
+    },
+    "bin": {},
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "default": "./dist/index.mjs"
+      },
+      "./sqlite": {
+        "types": "./dist/sqlite.d.mts",
+        "import": "./dist/sqlite.mjs",
+        "default": "./dist/sqlite.mjs"
+      },
+      "./sqliteCloudflare": {
+        "types": "./dist/sqliteCloudflare.d.mts",
+        "import": "./dist/sqliteCloudflare.mjs",
+        "default": "./dist/sqliteCloudflare.mjs"
+      },
+      "./package.json": "./package.json",
+      "./history": {
+        "types": "./dist/history.d.mts",
+        "import": "./dist/history.mjs",
+        "default": "./dist/history.mjs"
+      },
+      "./workspaceRecords": {
+        "types": "./dist/workspaceRecords.d.mts",
+        "import": "./dist/workspaceRecords.mjs",
+        "default": "./dist/workspaceRecords.mjs"
+      },
+      "./transfer": {
+        "types": "./dist/transfer.d.mts",
+        "import": "./dist/transfer.mjs",
+        "default": "./dist/transfer.mjs"
+      }
+    }
+  },
+  "@agimon-ai/po-host-node": {
+    "exports": {
+      ".": "tid",
+      "./runtimeEnvironment": "tid",
+      "./package.json": "esm",
+      "./runtimeIdentity": "tid",
+      "./poPackage": "tid",
+      "./piSettings": "tid",
+      "./workspaceRegistry": "tid",
+      "./executionBudget": "tid",
+      "./restartPolicy": "tid",
+      "./webCompositions": "tid",
+      "./bundlePublicationWorker": "tid",
+      "./moduleResolution": "tid",
+      "./runtimePackages": "tid",
+      "./packageResource": "tid",
+      "./bundleSigner": "tid",
+      "./codexOAuth": "tid"
+    },
+    "bin": {},
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "default": "./dist/index.mjs"
+      },
+      "./runtimeEnvironment": {
+        "types": "./dist/runtimeEnvironment.d.mts",
+        "import": "./dist/runtimeEnvironment.mjs",
+        "default": "./dist/runtimeEnvironment.mjs"
+      },
+      "./package.json": "./package.json",
+      "./runtimeIdentity": {
+        "types": "./dist/runtimeIdentity.d.mts",
+        "import": "./dist/runtimeIdentity.mjs",
+        "default": "./dist/runtimeIdentity.mjs"
+      },
+      "./poPackage": {
+        "types": "./dist/poPackage.d.mts",
+        "import": "./dist/poPackage.mjs",
+        "default": "./dist/poPackage.mjs"
+      },
+      "./piSettings": {
+        "types": "./dist/piSettings.d.mts",
+        "import": "./dist/piSettings.mjs",
+        "default": "./dist/piSettings.mjs"
+      },
+      "./workspaceRegistry": {
+        "types": "./dist/workspaceRegistry.d.mts",
+        "import": "./dist/workspaceRegistry.mjs",
+        "default": "./dist/workspaceRegistry.mjs"
+      },
+      "./executionBudget": {
+        "types": "./dist/executionBudget.d.mts",
+        "import": "./dist/executionBudget.mjs",
+        "default": "./dist/executionBudget.mjs"
+      },
+      "./restartPolicy": {
+        "types": "./dist/restartPolicy.d.mts",
+        "import": "./dist/restartPolicy.mjs",
+        "default": "./dist/restartPolicy.mjs"
+      },
+      "./webCompositions": {
+        "types": "./dist/webCompositions.d.mts",
+        "import": "./dist/webCompositions.mjs",
+        "default": "./dist/webCompositions.mjs"
+      },
+      "./bundlePublicationWorker": {
+        "types": "./dist/bundlePublicationWorker.d.mts",
+        "import": "./dist/bundlePublicationWorker.mjs",
+        "default": "./dist/bundlePublicationWorker.mjs"
+      },
+      "./moduleResolution": {
+        "types": "./dist/moduleResolution.d.mts",
+        "import": "./dist/moduleResolution.mjs",
+        "default": "./dist/moduleResolution.mjs"
+      },
+      "./runtimePackages": {
+        "types": "./dist/runtimePackages.d.mts",
+        "import": "./dist/runtimePackages.mjs",
+        "default": "./dist/runtimePackages.mjs"
+      },
+      "./packageResource": {
+        "types": "./dist/packageResource.d.mts",
+        "import": "./dist/packageResource.mjs",
+        "default": "./dist/packageResource.mjs"
+      },
+      "./bundleSigner": {
+        "types": "./dist/bundleSigner.d.mts",
+        "import": "./dist/bundleSigner.mjs",
+        "default": "./dist/bundleSigner.mjs"
+      },
+      "./codexOAuth": {
+        "types": "./dist/codexOAuth.d.mts",
+        "import": "./dist/codexOAuth.mjs",
+        "default": "./dist/codexOAuth.mjs"
+      }
+    }
+  },
+  "@agimon-ai/po-pi-extension": {
+    "exports": {
+      ".": "tir",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "bin": {},
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "@agimon-ai/po-plan": {
+    "exports": {
+      "./extensions/native": "i",
+      ".": "tir",
+      "./config": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./logSinkTelemetry": "tir",
+      "./planConfig": "tir",
+      "./prompts": "tir",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./config": {
+        "types": "./dist/config.d.mts",
+        "import": "./dist/config.mjs",
+        "require": "./dist/config.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./logSinkTelemetry": {
+        "types": "./dist/logSinkTelemetry.d.mts",
+        "import": "./dist/logSinkTelemetry.mjs",
+        "require": "./dist/logSinkTelemetry.cjs"
+      },
+      "./planConfig": {
+        "types": "./dist/planConfig.d.mts",
+        "import": "./dist/planConfig.mjs",
+        "require": "./dist/planConfig.cjs"
+      },
+      "./prompts": {
+        "types": "./dist/prompts.d.mts",
+        "import": "./dist/prompts.mjs",
+        "require": "./dist/prompts.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/po-use-plan/SKILL.md"],
+    "files": [
+      "dist",
+      "llms.txt",
+      "src/prompts",
+      "src/types/planApi.ts",
+      "src/types/planSettings.ts",
+      "README.md",
+      "LICENSE",
+      "package.json"
+    ],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-profile": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/help-how-to-profile/SKILL.md",
+      "./src/prompts/help-how-to-profile/references/profiles-contract.md"
+    ],
+    "files": ["dist", "llms.txt", "README.md", "src/prompts", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["profile"]
+  },
+  "@agimon-ai/po-prompt": {
+    "exports": {
+      "./extensions/native": "i",
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-prompt/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-provider": {
+    "exports": {
+      ".": "tir",
+      "./chatgptAuth": "tir",
+      "./codex": "tir",
+      "./piRuntime": "tir",
+      "./wire": "tir",
+      "./package.json": "esm"
+    },
+    "bin": {},
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./chatgptAuth": {
+        "types": "./dist/chatgptAuth.d.mts",
+        "import": "./dist/chatgptAuth.mjs",
+        "require": "./dist/chatgptAuth.cjs"
+      },
+      "./codex": {
+        "types": "./dist/codex.d.mts",
+        "import": "./dist/codex.mjs",
+        "require": "./dist/codex.cjs"
+      },
+      "./piRuntime": {
+        "types": "./dist/piRuntime.d.mts",
+        "import": "./dist/piRuntime.mjs",
+        "require": "./dist/piRuntime.cjs"
+      },
+      "./wire": {
+        "types": "./dist/wire.d.mts",
+        "import": "./dist/wire.mjs",
+        "require": "./dist/wire.cjs"
+      },
+      "./package.json": "./package.json"
+    }
+  },
+  "@agimon-ai/po-read": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-routine": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-runner": {
+    "exports": {
+      "./extensions/native": "i",
+      ".": "tir",
+      "./ansiScrub": "tir",
+      "./bashRunService": "tir",
+      "./bashSchema": "tir",
+      "./bashTool": "tir",
+      "./bin/cli": "tir",
+      "./bin/logSink": "tir",
+      "./bin/runnerHost": "tir",
+      "./cliApp": "tir",
+      "./clock": "tir",
+      "./compaction": "tir",
+      "./config": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./launch": "tir",
+      "./launcher": "tir",
+      "./lifeline": "tir",
+      "./logFile": "tir",
+      "./logReader": "tir",
+      "./processControl": "tir",
+      "./ptyHost": "tir",
+      "./ptySpawner": "tir",
+      "./reconcile": "tir",
+      "./responseEnvelope": "tir",
+      "./rmuxBackend": "tir",
+      "./rtkProcessor": "tir",
+      "./runnerDependencies": "tir",
+      "./runnerNamer": "tir",
+      "./runnerPaths": "tir",
+      "./runnerRegistry": "tir",
+      "./session": "tir",
+      "./skills/po-runner/SKILL.md": "esm",
+      "./spawner": "tir",
+      "./types": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./ansiScrub": {
+        "types": "./dist/ansiScrub.d.mts",
+        "import": "./dist/ansiScrub.mjs",
+        "require": "./dist/ansiScrub.cjs"
+      },
+      "./bashRunService": {
+        "types": "./dist/bashRunService.d.mts",
+        "import": "./dist/bashRunService.mjs",
+        "require": "./dist/bashRunService.cjs"
+      },
+      "./bashSchema": {
+        "types": "./dist/bashSchema.d.mts",
+        "import": "./dist/bashSchema.mjs",
+        "require": "./dist/bashSchema.cjs"
+      },
+      "./bashTool": {
+        "types": "./dist/bashTool.d.mts",
+        "import": "./dist/bashTool.mjs",
+        "require": "./dist/bashTool.cjs"
+      },
+      "./bin/cli": {
+        "types": "./dist/bin/cli.d.mts",
+        "import": "./dist/bin/cli.mjs",
+        "require": "./dist/bin/cli.cjs"
+      },
+      "./bin/logSink": {
+        "types": "./dist/bin/logSink.d.mts",
+        "import": "./dist/bin/logSink.mjs",
+        "require": "./dist/bin/logSink.cjs"
+      },
+      "./bin/runnerHost": {
+        "types": "./dist/bin/runnerHost.d.mts",
+        "import": "./dist/bin/runnerHost.mjs",
+        "require": "./dist/bin/runnerHost.cjs"
+      },
+      "./cliApp": {
+        "types": "./dist/cliApp.d.mts",
+        "import": "./dist/cliApp.mjs",
+        "require": "./dist/cliApp.cjs"
+      },
+      "./clock": {
+        "types": "./dist/clock.d.mts",
+        "import": "./dist/clock.mjs",
+        "require": "./dist/clock.cjs"
+      },
+      "./compaction": {
+        "types": "./dist/compaction.d.mts",
+        "import": "./dist/compaction.mjs",
+        "require": "./dist/compaction.cjs"
+      },
+      "./config": {
+        "types": "./dist/config.d.mts",
+        "import": "./dist/config.mjs",
+        "require": "./dist/config.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./launch": {
+        "types": "./dist/launch.d.mts",
+        "import": "./dist/launch.mjs",
+        "require": "./dist/launch.cjs"
+      },
+      "./launcher": {
+        "types": "./dist/launcher.d.mts",
+        "import": "./dist/launcher.mjs",
+        "require": "./dist/launcher.cjs"
+      },
+      "./lifeline": {
+        "types": "./dist/lifeline.d.mts",
+        "import": "./dist/lifeline.mjs",
+        "require": "./dist/lifeline.cjs"
+      },
+      "./logFile": {
+        "types": "./dist/logFile.d.mts",
+        "import": "./dist/logFile.mjs",
+        "require": "./dist/logFile.cjs"
+      },
+      "./logReader": {
+        "types": "./dist/logReader.d.mts",
+        "import": "./dist/logReader.mjs",
+        "require": "./dist/logReader.cjs"
+      },
+      "./processControl": {
+        "types": "./dist/processControl.d.mts",
+        "import": "./dist/processControl.mjs",
+        "require": "./dist/processControl.cjs"
+      },
+      "./ptyHost": {
+        "types": "./dist/ptyHost.d.mts",
+        "import": "./dist/ptyHost.mjs",
+        "require": "./dist/ptyHost.cjs"
+      },
+      "./ptySpawner": {
+        "types": "./dist/ptySpawner.d.mts",
+        "import": "./dist/ptySpawner.mjs",
+        "require": "./dist/ptySpawner.cjs"
+      },
+      "./reconcile": {
+        "types": "./dist/reconcile.d.mts",
+        "import": "./dist/reconcile.mjs",
+        "require": "./dist/reconcile.cjs"
+      },
+      "./responseEnvelope": {
+        "types": "./dist/responseEnvelope.d.mts",
+        "import": "./dist/responseEnvelope.mjs",
+        "require": "./dist/responseEnvelope.cjs"
+      },
+      "./rmuxBackend": {
+        "types": "./dist/rmuxBackend.d.mts",
+        "import": "./dist/rmuxBackend.mjs",
+        "require": "./dist/rmuxBackend.cjs"
+      },
+      "./rtkProcessor": {
+        "types": "./dist/rtkProcessor.d.mts",
+        "import": "./dist/rtkProcessor.mjs",
+        "require": "./dist/rtkProcessor.cjs"
+      },
+      "./runnerDependencies": {
+        "types": "./dist/runnerDependencies.d.mts",
+        "import": "./dist/runnerDependencies.mjs",
+        "require": "./dist/runnerDependencies.cjs"
+      },
+      "./runnerNamer": {
+        "types": "./dist/runnerNamer.d.mts",
+        "import": "./dist/runnerNamer.mjs",
+        "require": "./dist/runnerNamer.cjs"
+      },
+      "./runnerPaths": {
+        "types": "./dist/runnerPaths.d.mts",
+        "import": "./dist/runnerPaths.mjs",
+        "require": "./dist/runnerPaths.cjs"
+      },
+      "./runnerRegistry": {
+        "types": "./dist/runnerRegistry.d.mts",
+        "import": "./dist/runnerRegistry.mjs",
+        "require": "./dist/runnerRegistry.cjs"
+      },
+      "./session": {
+        "types": "./dist/session.d.mts",
+        "import": "./dist/session.mjs",
+        "require": "./dist/session.cjs"
+      },
+      "./skills/po-runner/SKILL.md": "./skills/po-runner/SKILL.md",
+      "./spawner": {
+        "types": "./dist/spawner.d.mts",
+        "import": "./dist/spawner.mjs",
+        "require": "./dist/spawner.cjs"
+      },
+      "./types": {
+        "types": "./dist/types.d.mts",
+        "import": "./dist/types.mjs",
+        "require": "./dist/types.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./skills/po-runner/SKILL.md", "./src/prompts/help-how-to-runner/SKILL.md"],
+    "files": ["dist", "skills", "llms.txt", "src/prompts", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-runner-rmux-darwin-arm64": {
+    "exports": {
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      "./package.json": "./package.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["vendor", "LICENSE-MIT", "LICENSE-APACHE"],
+    "os": ["darwin"],
+    "cpu": ["arm64"]
+  },
+  "@agimon-ai/po-runner-rmux-darwin-x64": {
+    "exports": {
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      "./package.json": "./package.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["vendor", "LICENSE-MIT", "LICENSE-APACHE"],
+    "os": ["darwin"],
+    "cpu": ["x64"]
+  },
+  "@agimon-ai/po-runner-rmux-linux-arm64": {
+    "exports": {
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      "./package.json": "./package.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["vendor", "LICENSE-MIT", "LICENSE-APACHE"],
+    "os": ["linux"],
+    "cpu": ["arm64"]
+  },
+  "@agimon-ai/po-runner-rmux-linux-x64": {
+    "exports": {
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      "./package.json": "./package.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["vendor", "LICENSE-MIT", "LICENSE-APACHE"],
+    "os": ["linux"],
+    "cpu": ["x64"]
+  },
+  "@agimon-ai/po-runner-rtk-darwin-arm64": {
+    "exports": {
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      "./package.json": "./package.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["vendor", "LICENSE-APACHE"],
+    "os": ["darwin"],
+    "cpu": ["arm64"]
+  },
+  "@agimon-ai/po-runner-rtk-darwin-x64": {
+    "exports": {
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      "./package.json": "./package.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["vendor", "LICENSE-APACHE"],
+    "os": ["darwin"],
+    "cpu": ["x64"]
+  },
+  "@agimon-ai/po-runner-rtk-linux-arm64": {
+    "exports": {
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      "./package.json": "./package.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["vendor", "LICENSE-APACHE"],
+    "os": ["linux"],
+    "cpu": ["arm64"]
+  },
+  "@agimon-ai/po-runner-rtk-linux-x64": {
+    "exports": {
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      "./package.json": "./package.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["vendor", "LICENSE-APACHE"],
+    "os": ["linux"],
+    "cpu": ["x64"]
+  },
+  "@agimon-ai/po-sandbox": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-sandbox/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-scaffold": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/codemode-how-to-scaffold/SKILL.md",
+      "./src/prompts/codemode-how-to-scaffold-author/SKILL.md",
+      "./templates/po-extension/scaffold.yaml"
+    ],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "templates", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-session": {
+    "exports": {
+      ".": "workerdedgetir",
+      "./childProcess": "tir",
+      "./delegation": "tir",
+      "./mcpOutbound": "tir",
+      "./narration": "tir",
+      "./runnerLaunch": "tir",
+      "./package.json": "esm",
+      "./access": "tir",
+      "./attachments": "workerdedgetir",
+      "./history": "workerdedgetir",
+      "./legacyContext": "tir",
+      "./historyQuery": "tir"
+    },
+    "exportTargets": {
+      ".": {
+        "workerd": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./childProcess": {
+        "types": "./dist/childProcess.d.mts",
+        "import": "./dist/childProcess.mjs",
+        "require": "./dist/childProcess.cjs"
+      },
+      "./delegation": {
+        "types": "./dist/delegation.d.mts",
+        "import": "./dist/delegation.mjs",
+        "require": "./dist/delegation.cjs"
+      },
+      "./mcpOutbound": {
+        "types": "./dist/mcpOutbound.d.mts",
+        "import": "./dist/mcpOutbound.mjs",
+        "require": "./dist/mcpOutbound.cjs"
+      },
+      "./narration": {
+        "types": "./dist/narration.d.mts",
+        "import": "./dist/narration.mjs",
+        "require": "./dist/narration.cjs"
+      },
+      "./runnerLaunch": {
+        "types": "./dist/runnerLaunch.d.mts",
+        "import": "./dist/runnerLaunch.mjs",
+        "require": "./dist/runnerLaunch.cjs"
+      },
+      "./package.json": "./package.json",
+      "./access": {
+        "types": "./dist/access.d.mts",
+        "import": "./dist/access.mjs",
+        "require": "./dist/access.cjs"
+      },
+      "./attachments": {
+        "workerd": {
+          "types": "./dist/worker/attachments.d.ts",
+          "default": "./dist/worker/attachments.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/attachments.d.ts",
+          "default": "./dist/worker/attachments.mjs"
+        },
+        "types": "./dist/attachments.d.mts",
+        "import": "./dist/attachments.mjs",
+        "require": "./dist/attachments.cjs"
+      },
+      "./history": {
+        "workerd": {
+          "types": "./dist/worker/history.d.ts",
+          "default": "./dist/worker/history.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/history.d.ts",
+          "default": "./dist/worker/history.mjs"
+        },
+        "types": "./dist/history.d.mts",
+        "import": "./dist/history.mjs",
+        "require": "./dist/history.cjs"
+      },
+      "./legacyContext": {
+        "types": "./dist/legacyContext.d.mts",
+        "import": "./dist/legacyContext.mjs",
+        "require": "./dist/legacyContext.cjs"
+      },
+      "./historyQuery": {
+        "types": "./dist/historyQuery.d.mts",
+        "import": "./dist/historyQuery.mjs",
+        "require": "./dist/historyQuery.cjs"
+      }
+    },
+    "bin": {},
+    "files": ["dist", "README.md"]
+  },
+  "@agimon-ai/po-session-mcp": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./host": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./host": {
+        "types": "./dist/host.d.mts",
+        "import": "./dist/host.mjs",
+        "require": "./dist/host.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-session-mcp/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["session_mcp"]
+  },
+  "@agimon-ai/po-space": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-skill": {
+    "exports": {
+      ".": "workerdedgetir",
+      "./apiContracts": "tir",
+      "./catalog": "workerdedgetir",
+      "./extensions/native": "i",
+      "./extensions/server": "workerdedgetir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./skillSources": "tir"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      ".": {
+        "workerd": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./catalog": {
+        "workerd": {
+          "types": "./dist/worker/catalog.d.ts",
+          "default": "./dist/worker/catalog.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/catalog.d.ts",
+          "default": "./dist/worker/catalog.mjs"
+        },
+        "types": "./dist/catalog.d.mts",
+        "import": "./dist/catalog.mjs",
+        "require": "./dist/catalog.cjs"
+      },
+      "./extensions/server": {
+        "workerd": {
+          "types": "./dist/worker/extensions/server.d.ts",
+          "default": "./dist/worker/extensions/server.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/extensions/server.d.ts",
+          "default": "./dist/worker/extensions/server.mjs"
+        },
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./skillSources": {
+        "types": "./dist/skillSources.d.mts",
+        "import": "./dist/skillSources.mjs",
+        "require": "./dist/skillSources.cjs"
+      }
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/help-how-to-author-skill/SKILL.md",
+      "./src/prompts/help-how-to-skill/SKILL.md"
+    ],
+    "files": ["dist", "llms.txt", "README.md", "src/prompts", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-style-system": {
+    "exports": {
+      "./extensions/native": "i",
+      ".": "tir",
+      "./cli": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./portable": "tir"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./cli": {
+        "types": "./dist/cli.d.mts",
+        "import": "./dist/cli.mjs",
+        "require": "./dist/cli.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./portable": {
+        "types": "./dist/portable.d.mts",
+        "import": "./dist/portable.mjs",
+        "require": "./dist/portable.cjs"
+      }
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {
+      "po-style-system": "./dist/cli.mjs",
+      "po-design": "./dist/cli.mjs"
+    },
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/codemode-how-to-style-system/SKILL.md",
+      "./src/prompts/help-how-to-style-system/SKILL.md"
+    ],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-task": {
+    "exports": {
+      ".": "tir",
+      "./config": "tir",
+      "./delegationManager": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./logSinkTelemetry": "tir",
+      "./storeInvariants": "tir",
+      "./storePaths": "tir",
+      "./storeProcessLiveness": "tir",
+      "./storeReconcile": "tir",
+      "./storeReducer": "tir",
+      "./storeTaskGraph": "tir",
+      "./storeTaskStore": "tir",
+      "./storeTypes": "tir",
+      "./taskService": "tir",
+      "./toolPromptGuidelines": "tir",
+      "./toolResponseEnvelope": "tir",
+      "./toolSchema": "tir",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./config": {
+        "types": "./dist/config.d.mts",
+        "import": "./dist/config.mjs",
+        "require": "./dist/config.cjs"
+      },
+      "./delegationManager": {
+        "types": "./dist/delegationManager.d.mts",
+        "import": "./dist/delegationManager.mjs",
+        "require": "./dist/delegationManager.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./logSinkTelemetry": {
+        "types": "./dist/logSinkTelemetry.d.mts",
+        "import": "./dist/logSinkTelemetry.mjs",
+        "require": "./dist/logSinkTelemetry.cjs"
+      },
+      "./storeInvariants": {
+        "types": "./dist/storeInvariants.d.mts",
+        "import": "./dist/storeInvariants.mjs",
+        "require": "./dist/storeInvariants.cjs"
+      },
+      "./storePaths": {
+        "types": "./dist/storePaths.d.mts",
+        "import": "./dist/storePaths.mjs",
+        "require": "./dist/storePaths.cjs"
+      },
+      "./storeProcessLiveness": {
+        "types": "./dist/storeProcessLiveness.d.mts",
+        "import": "./dist/storeProcessLiveness.mjs",
+        "require": "./dist/storeProcessLiveness.cjs"
+      },
+      "./storeReconcile": {
+        "types": "./dist/storeReconcile.d.mts",
+        "import": "./dist/storeReconcile.mjs",
+        "require": "./dist/storeReconcile.cjs"
+      },
+      "./storeReducer": {
+        "types": "./dist/storeReducer.d.mts",
+        "import": "./dist/storeReducer.mjs",
+        "require": "./dist/storeReducer.cjs"
+      },
+      "./storeTaskGraph": {
+        "types": "./dist/storeTaskGraph.d.mts",
+        "import": "./dist/storeTaskGraph.mjs",
+        "require": "./dist/storeTaskGraph.cjs"
+      },
+      "./storeTaskStore": {
+        "types": "./dist/storeTaskStore.d.mts",
+        "import": "./dist/storeTaskStore.mjs",
+        "require": "./dist/storeTaskStore.cjs"
+      },
+      "./storeTypes": {
+        "types": "./dist/storeTypes.d.mts",
+        "import": "./dist/storeTypes.mjs",
+        "require": "./dist/storeTypes.cjs"
+      },
+      "./taskService": {
+        "types": "./dist/taskService.d.mts",
+        "import": "./dist/taskService.mjs",
+        "require": "./dist/taskService.cjs"
+      },
+      "./toolPromptGuidelines": {
+        "types": "./dist/toolPromptGuidelines.d.mts",
+        "import": "./dist/toolPromptGuidelines.mjs",
+        "require": "./dist/toolPromptGuidelines.cjs"
+      },
+      "./toolResponseEnvelope": {
+        "types": "./dist/toolResponseEnvelope.d.mts",
+        "import": "./dist/toolResponseEnvelope.mjs",
+        "require": "./dist/toolResponseEnvelope.cjs"
+      },
+      "./toolSchema": {
+        "types": "./dist/toolSchema.d.mts",
+        "import": "./dist/toolSchema.mjs",
+        "require": "./dist/toolSchema.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "llms.txt", "src/prompts", "src/types/webTasks.ts", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["task_credits"]
+  },
+  "@agimon-ai/po-team": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./capabilityCeiling": "tir",
+      "./coordinatorSessions": "tir",
+      "./delegation": "tir",
+      "./delegationApi": "tir",
+      "./env": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./runtimeSubagentPolicy": "tir",
+      "./runtimeSubagentTool": "tir",
+      "./subagentPolicy": "tir",
+      "./subagentTool": "tir",
+      "./teamSnapshot": "tir",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./capabilityCeiling": {
+        "types": "./dist/capabilityCeiling.d.mts",
+        "import": "./dist/capabilityCeiling.mjs",
+        "require": "./dist/capabilityCeiling.cjs"
+      },
+      "./coordinatorSessions": {
+        "types": "./dist/coordinatorSessions.d.mts",
+        "import": "./dist/coordinatorSessions.mjs",
+        "require": "./dist/coordinatorSessions.cjs"
+      },
+      "./delegation": {
+        "types": "./dist/delegation.d.mts",
+        "import": "./dist/delegation.mjs",
+        "require": "./dist/delegation.cjs"
+      },
+      "./delegationApi": {
+        "types": "./dist/delegationApi.d.mts",
+        "import": "./dist/delegationApi.mjs",
+        "require": "./dist/delegationApi.cjs"
+      },
+      "./env": {
+        "types": "./dist/env.d.mts",
+        "import": "./dist/env.mjs",
+        "require": "./dist/env.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./runtimeSubagentPolicy": {
+        "types": "./dist/runtimeSubagentPolicy.d.mts",
+        "import": "./dist/runtimeSubagentPolicy.mjs",
+        "require": "./dist/runtimeSubagentPolicy.cjs"
+      },
+      "./runtimeSubagentTool": {
+        "types": "./dist/runtimeSubagentTool.d.mts",
+        "import": "./dist/runtimeSubagentTool.mjs",
+        "require": "./dist/runtimeSubagentTool.cjs"
+      },
+      "./subagentPolicy": {
+        "types": "./dist/subagentPolicy.d.mts",
+        "import": "./dist/subagentPolicy.mjs",
+        "require": "./dist/subagentPolicy.cjs"
+      },
+      "./subagentTool": {
+        "types": "./dist/subagentTool.d.mts",
+        "import": "./dist/subagentTool.mjs",
+        "require": "./dist/subagentTool.cjs"
+      },
+      "./teamSnapshot": {
+        "types": "./dist/teamSnapshot.d.mts",
+        "import": "./dist/teamSnapshot.mjs",
+        "require": "./dist/teamSnapshot.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "llms.txt", "src/prompts"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-transport": {
+    "exports": {
+      ".": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "bin": {}
+  },
+  "@agimon-ai/po-contract": {
+    "exports": {
+      ".": "tir",
+      "./context": "tir",
+      "./json": "tir",
+      "./registry": "tir",
+      "./db": "tir",
+      "./delta": "tir",
+      "./sqlite": "tir",
+      "./env": "tir",
+      "./package.json": "esm",
+      "./mcpProjection": "tir",
+      "./mcpSession": "tir",
+      "./mcpTypes": "tir",
+      "./sessionMcpRoutePaths": "tir",
+      "./poPackage": "tir",
+      "./locale": "tir",
+      "./piSettings": "tir",
+      "./webCompositions": "tir",
+      "./moduleResolution": "tir",
+      "./logging": "tir",
+      "./observability": "tir",
+      "./serverContract": "tir",
+      "./serviceInvocation": "tir",
+      "./sessionFiles": "tir",
+      "./destination": "tir"
+    },
+    "bin": {},
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js",
+        "require": "./dist/index.cjs"
+      },
+      "./context": {
+        "types": "./dist/context.d.ts",
+        "import": "./dist/context.js",
+        "require": "./dist/context.cjs"
+      },
+      "./json": {
+        "types": "./dist/json.d.ts",
+        "import": "./dist/json.js",
+        "require": "./dist/json.cjs"
+      },
+      "./registry": {
+        "types": "./dist/registry.d.ts",
+        "import": "./dist/registry.js",
+        "require": "./dist/registry.cjs"
+      },
+      "./db": {
+        "types": "./dist/db.d.ts",
+        "import": "./dist/db.js",
+        "require": "./dist/db.cjs"
+      },
+      "./delta": {
+        "types": "./dist/delta.d.ts",
+        "import": "./dist/delta.js",
+        "require": "./dist/delta.cjs"
+      },
+      "./sqlite": {
+        "types": "./dist/sqlite.d.ts",
+        "import": "./dist/sqlite.js",
+        "require": "./dist/sqlite.cjs"
+      },
+      "./env": {
+        "types": "./dist/env.d.ts",
+        "import": "./dist/env.js",
+        "require": "./dist/env.cjs"
+      },
+      "./package.json": "./package.json",
+      "./mcpProjection": {
+        "types": "./dist/mcpProjection.d.ts",
+        "import": "./dist/mcpProjection.js",
+        "require": "./dist/mcpProjection.cjs"
+      },
+      "./mcpSession": {
+        "types": "./dist/mcpSession.d.ts",
+        "import": "./dist/mcpSession.js",
+        "require": "./dist/mcpSession.cjs"
+      },
+      "./mcpTypes": {
+        "types": "./dist/mcpTypes.d.ts",
+        "import": "./dist/mcpTypes.js",
+        "require": "./dist/mcpTypes.cjs"
+      },
+      "./sessionMcpRoutePaths": {
+        "types": "./dist/sessionMcpRoutePaths.d.ts",
+        "import": "./dist/sessionMcpRoutePaths.js",
+        "require": "./dist/sessionMcpRoutePaths.cjs"
+      },
+      "./poPackage": {
+        "types": "./dist/poPackage.d.ts",
+        "import": "./dist/poPackage.js",
+        "require": "./dist/poPackage.cjs"
+      },
+      "./locale": {
+        "types": "./dist/locale.d.ts",
+        "import": "./dist/locale.js",
+        "require": "./dist/locale.cjs"
+      },
+      "./piSettings": {
+        "types": "./dist/piSettings.d.ts",
+        "import": "./dist/piSettings.js",
+        "require": "./dist/piSettings.cjs"
+      },
+      "./webCompositions": {
+        "types": "./dist/webCompositions.d.ts",
+        "import": "./dist/webCompositions.js",
+        "require": "./dist/webCompositions.cjs"
+      },
+      "./moduleResolution": {
+        "types": "./dist/moduleResolution.d.ts",
+        "import": "./dist/moduleResolution.js",
+        "require": "./dist/moduleResolution.cjs"
+      },
+      "./logging": {
+        "types": "./dist/logging.d.ts",
+        "import": "./dist/logging.js",
+        "require": "./dist/logging.cjs"
+      },
+      "./observability": {
+        "types": "./dist/observability.d.ts",
+        "import": "./dist/observability.js",
+        "require": "./dist/observability.cjs"
+      },
+      "./serverContract": {
+        "types": "./dist/serverContract.d.ts",
+        "import": "./dist/serverContract.js",
+        "require": "./dist/serverContract.cjs"
+      },
+      "./serviceInvocation": {
+        "types": "./dist/serviceInvocation.d.ts",
+        "import": "./dist/serviceInvocation.js",
+        "require": "./dist/serviceInvocation.cjs"
+      },
+      "./sessionFiles": {
+        "types": "./dist/sessionFiles.d.ts",
+        "import": "./dist/sessionFiles.js",
+        "require": "./dist/sessionFiles.cjs"
+      },
+      "./destination": {
+        "types": "./dist/destination.d.ts",
+        "import": "./dist/destination.js",
+        "require": "./dist/destination.cjs"
+      }
+    }
+  },
+  "@agimon-ai/po-ui": {
+    "exports": {
+      ".": "tir",
+      "./config": "tir",
+      "./extensions/server": "tir",
+      "./footer": "tir",
+      "./harnessMetadata": "tir",
+      "./leader": "tir",
+      "./leaderRegistry": "tir",
+      "./logSinkTelemetry": "tir",
+      "./theme": "tir",
+      "./themes/po-dark.json": "esm",
+      "./uiHub": "tir",
+      "./uiState": "tir",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./config": {
+        "types": "./dist/config.d.mts",
+        "import": "./dist/config.mjs",
+        "require": "./dist/config.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./footer": {
+        "types": "./dist/footer.d.mts",
+        "import": "./dist/footer.mjs",
+        "require": "./dist/footer.cjs"
+      },
+      "./harnessMetadata": {
+        "types": "./dist/harnessMetadata.d.mts",
+        "import": "./dist/harnessMetadata.mjs",
+        "require": "./dist/harnessMetadata.cjs"
+      },
+      "./leader": {
+        "types": "./dist/leader.d.mts",
+        "import": "./dist/leader.mjs",
+        "require": "./dist/leader.cjs"
+      },
+      "./leaderRegistry": {
+        "types": "./dist/leaderRegistry.d.mts",
+        "import": "./dist/leaderRegistry.mjs",
+        "require": "./dist/leaderRegistry.cjs"
+      },
+      "./logSinkTelemetry": {
+        "types": "./dist/logSinkTelemetry.d.mts",
+        "import": "./dist/logSinkTelemetry.mjs",
+        "require": "./dist/logSinkTelemetry.cjs"
+      },
+      "./theme": {
+        "types": "./dist/theme.d.mts",
+        "import": "./dist/theme.mjs",
+        "require": "./dist/theme.cjs"
+      },
+      "./themes/po-dark.json": "./themes/po-dark.json",
+      "./uiHub": {
+        "types": "./dist/uiHub.d.mts",
+        "import": "./dist/uiHub.mjs",
+        "require": "./dist/uiHub.cjs"
+      },
+      "./uiState": {
+        "types": "./dist/uiState.d.mts",
+        "import": "./dist/uiState.mjs",
+        "require": "./dist/uiState.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./themes/po-dark.json"],
+    "files": ["dist", "themes"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-user-feedback": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./testing": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "README.md", "LICENSE", "package.json", "src/prompts", "llms.txt"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["feedback"]
+  },
+  "@agimon-ai/po-lint": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./contracts": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./testing": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./contracts": {
+        "types": "./dist/contracts.d.mts",
+        "import": "./dist/contracts.mjs",
+        "require": "./dist/contracts.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/codemode-how-to-lint/SKILL.md",
+      "./src/prompts/help-how-to-lint/SKILL.md"
+    ],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-review": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./codeLint": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./reviewPrompts": "tir",
+      "./reviewSettings": "tir",
+      "./package.json": "esm",
+      "./extensions/native": "i"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./codeLint": {
+        "types": "./dist/codeLint.d.mts",
+        "import": "./dist/codeLint.mjs",
+        "require": "./dist/codeLint.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./reviewPrompts": {
+        "types": "./dist/reviewPrompts.d.mts",
+        "import": "./dist/reviewPrompts.mjs",
+        "require": "./dist/reviewPrompts.cjs"
+      },
+      "./reviewSettings": {
+        "types": "./dist/reviewSettings.d.mts",
+        "import": "./dist/reviewSettings.mjs",
+        "require": "./dist/reviewSettings.cjs"
+      },
+      "./package.json": "./package.json",
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      }
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/codemode-how-to-review/SKILL.md",
+      "./src/prompts/help-how-to-review/SKILL.md"
+    ],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json", "locales"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-voice": {
+    "exports": {
+      ".": "tir",
+      "./clientMedia": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./narration": "tir",
+      "./voiceReloadHandoff": "tir",
+      "./voiceSpeech": "tir",
+      "./voiceTools": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./clientMedia": {
+        "types": "./dist/clientMedia.d.mts",
+        "import": "./dist/clientMedia.mjs",
+        "require": "./dist/clientMedia.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./narration": {
+        "types": "./dist/narration.d.mts",
+        "import": "./dist/narration.mjs",
+        "require": "./dist/narration.cjs"
+      },
+      "./voiceReloadHandoff": {
+        "types": "./dist/voiceReloadHandoff.d.mts",
+        "import": "./dist/voiceReloadHandoff.mjs",
+        "require": "./dist/voiceReloadHandoff.cjs"
+      },
+      "./voiceSpeech": {
+        "types": "./dist/voiceSpeech.d.mts",
+        "import": "./dist/voiceSpeech.mjs",
+        "require": "./dist/voiceSpeech.cjs"
+      },
+      "./voiceTools": {
+        "types": "./dist/voiceTools.d.mts",
+        "import": "./dist/voiceTools.mjs",
+        "require": "./dist/voiceTools.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/po-use-voice/SKILL.md"],
+    "files": [
+      "dist",
+      "llms.txt",
+      "src/prompts",
+      "src/types/clientMedia.ts",
+      "src/types/voiceOwnership.ts",
+      "src/types/clientCaptureActivity.ts",
+      "src/types/manualTranscription.ts",
+      "src/types/realtime.ts",
+      "src/extensions/workspaces/sessions/(frontend)/lifecycle/_lib/models/SILERO-LICENSE",
+      "src/extensions/workspaces/sessions/(frontend)/lifecycle/_lib/models/README.md",
+      "licenses",
+      "NOTICE",
+      "README.md",
+      "LICENSE",
+      "package.json"
+    ],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-native-components": {
+    "exports": {
+      ".": "td",
+      "./shell": "td",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./surfaceActivity": "td"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "./shell": {
+        "types": "./dist/shell.d.mts",
+        "default": "./dist/shell.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./surfaceActivity": {
+        "types": "./dist/surfaceActivity.d.mts",
+        "default": "./dist/surfaceActivity.mjs"
+      }
+    },
+    "main": null,
+    "types": "./dist/index.d.mts",
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "llms.txt", "README.md", "LICENSE"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-web-components": {
+    "exports": {
+      "./text": "tir",
+      ".": "tir",
+      "./mcpAppHost": "tir",
+      "./mcpWidget": "tir",
+      "./markdownMediaSlot": "tir",
+      "./mcp.css": "esm",
+      "./styles.css": "esm",
+      "./themes/*.json": "esm",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./icons": "tir",
+      "./qrMatrix": "tir"
+    },
+    "exportTargets": {
+      "./text": {
+        "types": "./dist/text.d.mts",
+        "import": "./dist/text.mjs",
+        "require": "./dist/text.cjs"
+      },
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./mcpAppHost": {
+        "types": "./dist/mcpAppHost.d.mts",
+        "import": "./dist/mcpAppHost.mjs",
+        "require": "./dist/mcpAppHost.cjs"
+      },
+      "./mcpWidget": {
+        "types": "./dist/mcpWidget.d.mts",
+        "import": "./dist/mcpWidget.mjs",
+        "require": "./dist/mcpWidget.cjs"
+      },
+      "./markdownMediaSlot": {
+        "types": "./dist/markdownMediaSlot.d.mts",
+        "import": "./dist/markdownMediaSlot.mjs",
+        "require": "./dist/markdownMediaSlot.cjs"
+      },
+      "./mcp.css": "./styles/mcp.css",
+      "./styles.css": "./styles/tokens.css",
+      "./themes/*.json": "./themes/*.json",
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./icons": {
+        "types": "./dist/icons.d.mts",
+        "import": "./dist/icons.mjs",
+        "require": "./dist/icons.cjs"
+      },
+      "./qrMatrix": {
+        "types": "./dist/qrMatrix.d.mts",
+        "import": "./dist/qrMatrix.mjs",
+        "require": "./dist/qrMatrix.cjs"
+      }
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": ["dist", "styles", "themes", "llms.txt", "README.md", "LICENSE"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-web-dashboard": {
+    "exports": {
+      ".": "tir",
+      "./core": "tir",
+      "./views": "tir",
+      "./types": "tir",
+      "./testing": "tir",
+      "./styles.css": "esm",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./core": {
+        "types": "./dist/core.d.mts",
+        "import": "./dist/core.mjs",
+        "require": "./dist/core.cjs"
+      },
+      "./views": {
+        "types": "./dist/views.d.mts",
+        "import": "./dist/views.mjs",
+        "require": "./dist/views.cjs"
+      },
+      "./types": {
+        "types": "./dist/types.d.mts",
+        "import": "./dist/types.mjs",
+        "require": "./dist/types.cjs"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs",
+        "require": "./dist/testing.cjs"
+      },
+      "./styles.css": "./styles/dashboard.css",
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./styles/dashboard.css"],
+    "files": ["dist", "styles", "README.md", "llms.txt", "LICENSE"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-web-security": {
+    "exports": {
+      ".": "tir",
+      "./browser": "tir",
+      "./nodeSealedChannel": "tir",
+      "./node": "tir",
+      "./package.json": "esm",
+      "./deviceProof": "tir",
+      "./outboundHost": "tir",
+      "./bundleAssetPolicy": "tir"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./browser": {
+        "types": "./dist/browser.d.mts",
+        "import": "./dist/browser.mjs",
+        "require": "./dist/browser.cjs"
+      },
+      "./nodeSealedChannel": {
+        "types": "./dist/nodeSealedChannel.d.mts",
+        "import": "./dist/nodeSealedChannel.mjs",
+        "require": "./dist/nodeSealedChannel.cjs"
+      },
+      "./node": {
+        "types": "./dist/node.d.mts",
+        "import": "./dist/node.mjs",
+        "require": "./dist/node.cjs"
+      },
+      "./package.json": "./package.json",
+      "./deviceProof": {
+        "types": "./dist/deviceProof.d.mts",
+        "import": "./dist/deviceProof.mjs",
+        "require": "./dist/deviceProof.cjs"
+      },
+      "./outboundHost": {
+        "types": "./dist/outboundHost.d.mts",
+        "import": "./dist/outboundHost.mjs",
+        "require": "./dist/outboundHost.cjs"
+      },
+      "./bundleAssetPolicy": {
+        "types": "./dist/bundleAssetPolicy.d.mts",
+        "import": "./dist/bundleAssetPolicy.mjs",
+        "require": "./dist/bundleAssetPolicy.cjs"
+      }
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-workflow": {
+    "exports": {
+      ".": "tir",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./testing": "ti",
+      "./workflowHost": "ti",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./testing": {
+        "types": "./dist/testing.d.mts",
+        "import": "./dist/testing.mjs"
+      },
+      "./workflowHost": {
+        "types": "./dist/workflowHost.d.mts",
+        "import": "./dist/workflowHost.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/codemode-how-to-workflow/SKILL.md",
+      "./src/prompts/help-how-to-workflow/SKILL.md"
+    ],
+    "files": [
+      "dist",
+      "llms.txt",
+      "README.md",
+      "src/prompts",
+      "src/types/webWorkflows.ts",
+      "src/types/webWorkflowTerminal.ts"
+    ],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["workflow"]
+  },
+  "@agimon-ai/po-template-3d": {
+    "exports": {
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      ".": "tir",
+      "./webClient": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      ".": {
+        "types": "./dist/webClient.d.mts",
+        "import": "./dist/webClient.mjs",
+        "require": "./dist/webClient.cjs"
+      },
+      "./webClient": {
+        "types": "./dist/webClient.d.mts",
+        "import": "./dist/webClient.mjs",
+        "require": "./dist/webClient.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/webClient.cjs",
+    "types": "./dist/webClient.d.mts",
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "README.md", "LICENSE", "llms.txt", "locales"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-template-advanced": {
+    "exports": {
+      "./extensions/native": "i",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      ".": "tir",
+      "./webClient": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      ".": {
+        "types": "./dist/webClient.d.mts",
+        "import": "./dist/webClient.mjs",
+        "require": "./dist/webClient.cjs"
+      },
+      "./webClient": {
+        "types": "./dist/webClient.d.mts",
+        "import": "./dist/webClient.mjs",
+        "require": "./dist/webClient.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/webClient.cjs",
+    "types": "./dist/webClient.d.mts",
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "README.md", "LICENSE", "llms.txt"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-template-desktop": {
+    "exports": {
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      ".": "tir",
+      "./webClient": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      ".": {
+        "types": "./dist/webClient.d.mts",
+        "import": "./dist/webClient.mjs",
+        "require": "./dist/webClient.cjs"
+      },
+      "./webClient": {
+        "types": "./dist/webClient.d.mts",
+        "import": "./dist/webClient.mjs",
+        "require": "./dist/webClient.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/webClient.cjs",
+    "types": "./dist/webClient.d.mts",
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "README.md", "LICENSE", "llms.txt"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-template-elegant": {
+    "exports": {
+      ".": "tir",
+      "./extensions/native": "i",
+      "./extensions/web": "i",
+      "./webClient": "tir",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/webClient.d.mts",
+        "import": "./dist/webClient.mjs",
+        "require": "./dist/webClient.cjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./webClient": {
+        "types": "./dist/webClient.d.mts",
+        "import": "./dist/webClient.mjs",
+        "require": "./dist/webClient.cjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md"],
+    "files": ["dist", "README.md", "LICENSE", "llms.txt"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-calendar": {
+    "exports": {
+      ".": "workerdedgetir",
+      "./extensions/server": "workerdedgetir",
+      "./extensions/web": "i",
+      "./extensions/native": "i",
+      "./loopLaunchers": "tir",
+      "./package.json": "esm",
+      "./apiContracts": "tir",
+      "./calendarEvents": "tir",
+      "./edge": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "workerd": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/index.d.ts",
+          "default": "./dist/worker/index.mjs"
+        },
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./extensions/server": {
+        "workerd": {
+          "types": "./dist/worker/extensions/server.d.ts",
+          "default": "./dist/worker/extensions/server.mjs"
+        },
+        "edge": {
+          "types": "./dist/worker/extensions/server.d.ts",
+          "default": "./dist/worker/extensions/server.mjs"
+        },
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./loopLaunchers": {
+        "types": "./dist/loopLaunchers.d.mts",
+        "import": "./dist/loopLaunchers.mjs",
+        "require": "./dist/loopLaunchers.cjs"
+      },
+      "./package.json": "./package.json",
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./calendarEvents": {
+        "types": "./dist/calendarEvents.d.mts",
+        "import": "./dist/calendarEvents.mjs",
+        "require": "./dist/calendarEvents.cjs"
+      },
+      "./edge": {
+        "types": "./dist/edge.d.mts",
+        "import": "./dist/edge.mjs",
+        "require": "./dist/edge.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [
+      "./llms.txt",
+      "./README.md",
+      "./src/prompts/codemode-how-to-calendar/SKILL.md",
+      "./src/prompts/help-how-to-calendar/SKILL.md"
+    ],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["calendar"]
+  },
+  "@agimon-ai/po-wake": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/server": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./wakeRecords": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./wakeRecords": {
+        "types": "./dist/wakeRecords.d.mts",
+        "import": "./dist/wakeRecords.mjs",
+        "require": "./dist/wakeRecords.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-wake/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["po_wake"]
+  },
+  "@agimon-ai/po-identity": {
+    "exports": {
+      "./package.json": "esm",
+      "./extensions/native": "td",
+      "./account": "tir",
+      "./desktopAccount": "tir",
+      "./phone": "tir",
+      "./team": "tir",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      "./package.json": "./package.json",
+      "./extensions/native": {
+        "types": "./dist/extensions/native.d.mts",
+        "default": "./dist/extensions/native.mjs"
+      },
+      "./account": {
+        "types": "./dist/account.d.mts",
+        "import": "./dist/account.mjs",
+        "require": "./dist/account.cjs"
+      },
+      "./desktopAccount": {
+        "types": "./dist/desktopAccount.d.mts",
+        "import": "./dist/desktopAccount.mjs",
+        "require": "./dist/desktopAccount.cjs"
+      },
+      "./phone": {
+        "types": "./dist/phone.d.mts",
+        "import": "./dist/phone.mjs",
+        "require": "./dist/phone.cjs"
+      },
+      "./team": {
+        "types": "./dist/team.d.mts",
+        "import": "./dist/team.mjs",
+        "require": "./dist/team.cjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "bin": {},
+    "files": ["dist", "README.md"]
+  },
+  "@agimon-ai/po-auth-server": {
+    "exports": {
+      ".": "tir",
+      "./package.json": "esm",
+      "./extensions/server": "ti",
+      "./apiContracts": "ti",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./package.json": "./package.json",
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json"
+    },
+    "bin": {},
+    "files": ["dist", "README.md"]
+  },
+  "@agimon-ai/po-mesh": {
+    "exports": {
+      ".": "tir",
+      "./rosterPeerLink": "tir",
+      "./package.json": "esm",
+      "./federation": "tir"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./rosterPeerLink": {
+        "types": "./dist/rosterPeerLink.d.mts",
+        "import": "./dist/rosterPeerLink.mjs",
+        "require": "./dist/rosterPeerLink.cjs"
+      },
+      "./package.json": "./package.json",
+      "./federation": {
+        "types": "./dist/federation.d.mts",
+        "import": "./dist/federation.mjs",
+        "require": "./dist/federation.cjs"
+      }
+    },
+    "bin": {},
+    "files": ["dist", "README.md"]
+  },
+  "@agimon-ai/po-network": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/codemode-how-to-session/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json", "locales"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["child_reports", "org_position", "peer_request", "session_delivery", "session_group"]
+  },
+  "@agimon-ai/po-federation": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-federation/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["po_federation"]
+  },
+  "@agimon-ai/po-reconcile": {
+    "exports": {
+      ".": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js",
+        "require": "./dist/index.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "bin": {}
+  },
+  "@agimon-ai/po-remote": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./pairingPage": "tir",
+      "./remoteContract": "tir"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json",
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./pairingPage": {
+        "types": "./dist/pairingPage.d.mts",
+        "import": "./dist/pairingPage.mjs",
+        "require": "./dist/pairingPage.cjs"
+      },
+      "./remoteContract": {
+        "types": "./dist/remoteContract.d.mts",
+        "import": "./dist/remoteContract.mjs",
+        "require": "./dist/remoteContract.cjs"
+      }
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/help-how-to-remote/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-theme": {
+    "exports": {
+      ".": "tir",
+      "./themes/*.json": "esm",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./themes/*.json": "./themes/*.json",
+      "./package.json": "./package.json"
+    },
+    "main": null,
+    "types": null,
+    "jsnextMain": null,
+    "bin": {},
+    "pi": {},
+    "assets": ["./README.md"],
+    "files": ["dist", "themes", "README.md", "LICENSE"],
+    "os": [],
+    "cpu": []
+  },
+  "@agimon-ai/po-ios": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./locales/vi.json": "esm",
+      "./locales/zh-CN.json": "esm",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./locales/vi.json": "./locales/vi.json",
+      "./locales/zh-CN.json": "./locales/zh-CN.json",
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": [],
+    "files": [
+      "dist",
+      "native/sim-helper/Package.swift",
+      "native/sim-helper/PRIVATE_APIS.md",
+      "native/sim-helper/Sources",
+      "native/sim-helper/Tests",
+      "native/device-runner/PoRunnerUITests/Runner.swift",
+      "native/device-runner/PoRunner.xcodeproj/project.pbxproj",
+      "native/device-runner/PoRunner.xcodeproj/xcshareddata/xcschemes/PoRunner.xcscheme",
+      "src/prompts",
+      "llms.txt",
+      "README.md",
+      "LICENSE",
+      "package.json",
+      "locales"
+    ],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["ios", "ios_builds"]
+  },
+  "@agimon-ai/po-blocker": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
+      "./extensions/server": "tir",
+      "./extensions/web": "i",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/codemode-how-to-blocker/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["blocker"]
+  },
+  "@agimon-ai/po-registry": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "bin": {}
+  },
+  "@agimon-ai/po-registry-client": {
+    "exports": {
+      ".": "tir",
+      "./package.json": "esm",
+      "./node": "tir"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./package.json": "./package.json",
+      "./node": {
+        "types": "./dist/node.d.mts",
+        "import": "./dist/node.mjs",
+        "require": "./dist/node.cjs"
+      }
+    },
+    "bin": {}
+  }
+}

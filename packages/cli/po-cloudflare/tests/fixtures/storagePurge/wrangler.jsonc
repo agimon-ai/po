@@ -1,0 +1,11 @@
+{
+  "name": "po-storage-purge-test",
+  "main": "entry.ts",
+  "compatibility_date": "2026-10-01",
+  "r2_buckets": [
+    { "binding": "PO_ARTIFACTS", "bucket_name": "local-purge-artifacts" },
+    { "binding": "PO_REGISTRIES", "bucket_name": "local-purge-registries" },
+  ],
+  "durable_objects": { "bindings": [{ "name": "TEST", "class_name": "PurgeProbe" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PurgeProbe"] }],
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-blocker",
+  "prefix": "agimon_ai_po_blocker_f4f95ed7",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "70b61bfb-1c66-cd22-7854-d38679cf823a",
+        "checksum": "3bdc37b90140651e6616226873425139f222ef26962cb6f0647ad49691695696",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "ef62c3d4-46a9-2f7a-478e-88925fecbbfd",
+        "checksum": "47fee5aed4e7593e211054d6d5d2ae0d5178556ffd3badb5f54228aa23ca8efa",
+        "extensions": []
+      }
+    ]
+  }
+}

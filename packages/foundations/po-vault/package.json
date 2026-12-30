@@ -1,0 +1,294 @@
+{
+  "name": "@agimon-ai/po-vault",
+  "version": "0.0.0-alpha.363",
+  "description": "The one place Po keeps secrets: encrypted entries in the shared Po database",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "credentials",
+    "developer-tools",
+    "po",
+    "secrets",
+    "typescript",
+    "vault"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-vault"
+  },
+  "files": [
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./extensions/migrations.postgres": {
+      "types": "./dist/extensions/migrations.postgres.d.mts",
+      "default": "./dist/extensions/migrations.postgres.mjs"
+    },
+    "./extensions/migrations.sqlite": {
+      "types": "./dist/extensions/migrations.sqlite.d.mts",
+      "default": "./dist/extensions/migrations.sqlite.mjs"
+    },
+    "./extensions/models.postgres": {
+      "types": "./dist/extensions/models.postgres.d.mts",
+      "default": "./dist/extensions/models.postgres.mjs"
+    },
+    "./extensions/models.sqlite": {
+      "types": "./dist/extensions/models.sqlite.d.mts",
+      "default": "./dist/extensions/models.sqlite.mjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "import": "./dist/testing.mjs",
+      "require": "./dist/testing.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-db": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@napi-rs/keyring": "2.1.3",
+    "drizzle-orm": "0.45.4",
+    "effect": "4.2.1",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-db-postgres": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "vault",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "vault.accounts",
+          "scope": "host",
+          "description": "Show sign-ins for the originating workspace and selected Vault environment.",
+          "kind": "component"
+        },
+        {
+          "name": "vault.environment",
+          "scope": "host",
+          "description": "Browse environments and manage their settings in Vault without switching sessions.",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "secret",
+          "slot": "composer-menu",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Secrets",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "migrations": {
+      "version": 2,
+      "namespaces": [
+        {
+          "prefix": "agimon_ai_po_vault_9233afdd",
+          "dialects": [
+            "sqlite",
+            "postgres"
+          ]
+        }
+      ],
+      "models": [
+        {
+          "name": "vault",
+          "contract": "1e7c78727278d47435c7396730d0daa4715a72a593f757851ee8aceb0929a63d"
+        }
+      ],
+      "dialects": {
+        "sqlite": {
+          "models": "./dist/extensions/models.sqlite.mjs",
+          "migrations": "./dist/extensions/migrations.sqlite.mjs",
+          "checksums": [
+            "81b6c3cc15884fcaa4531ad999d6adab1a9fcd91e1aa51b72d63f8c8cce02ad2"
+          ]
+        },
+        "postgres": {
+          "models": "./dist/extensions/models.postgres.mjs",
+          "migrations": "./dist/extensions/migrations.postgres.mjs",
+          "checksums": [
+            "0b26c22007e6a10c10e1a37fab18ad85bb32d252446b8714526c182dd640c67e"
+          ]
+        }
+      }
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "host": [
+          {
+            "name": "po/plugin-vault",
+            "description": "Private storage for the verified plugin, shared across environments."
+          },
+          {
+            "name": "po/plugin-environment-vault",
+            "description": "Private storage for the verified plugin in the host or session environment."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "host": [
+        "po/plugin-vault",
+        "po/plugin-environment-vault"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/server-scope",
+        "po/host-crypto"
+      ],
+      "session": [
+        "po/server-scope",
+        "po/host-crypto"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "vault",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "vault.accounts",
+          "scope": "host",
+          "description": "Show sign-ins for the originating workspace and selected Vault environment.",
+          "kind": "component"
+        },
+        {
+          "name": "vault.environment",
+          "scope": "host",
+          "description": "Browse environments and manage their settings in Vault without switching sessions.",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "secret",
+          "slot": "composer-menu",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "secret-dialog",
+          "slot": "overlay",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Secrets",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  }
+}

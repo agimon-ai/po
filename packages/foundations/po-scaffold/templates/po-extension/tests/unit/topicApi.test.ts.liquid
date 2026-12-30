@@ -1,0 +1,42 @@
+import { mountPackageApi } from '@agimon-ai/po-core/testing';
+import { describe, expect, it } from 'vitest';
+
+import { api, create{{ topic | pascalCase }}Api } from '../../src/services/{{ topic | camelCase }}Api';
+import { routes } from '../../src/types/apiRoutes';
+
+const itemPath = (id: string) => `${routes.item.path}?${new URLSearchParams({ id }).toString()}`;
+
+describe('the {{ pluginId }} API', () => {
+  it('answers the declared route, relative to its own mount', async () => {
+    const response = await create{{ topic | pascalCase }}Api({ sessionId: 's1' }).fetch(new Request(`http://host${itemPath('a/b')}`));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id: 'a/b', sessionId: 's1' });
+  });
+
+  it('refuses a request without an id, and reports no session above session scope', async () => {
+    const app = create{{ topic | pascalCase }}Api();
+
+    expect((await app.fetch(new Request(`http://host${routes.item.path}`))).status).toBe(400);
+    expect(await (await app.fetch(new Request(`http://host${itemPath('x')}`))).json()).toMatchObject({ sessionId: null });
+  });
+});
+
+/**
+ * The same route reached the way a browser reaches it: through the mount the
+ * host strips. Calling the app directly proves the routes and not the mount, so
+ * an API written with absolute paths passes the block above and answers nothing
+ * in a running cockpit.
+ */
+describe('the {{ pluginId }} API as a host mounts it', () => {
+  it('answers on the full path, and refuses one outside its mount', async () => {
+    const mounted = mountPackageApi(api, { scope: 'session', sessionId: 's1', cwd: '/repo' });
+
+    const response = await mounted.fetch(`${mounted.mountPath}${itemPath('item-1')}`);
+
+    expect(mounted.mountPath.endsWith(`/${api.basePath}`)).toBe(true);
+    expect(response.status).toBe(200);
+    expect((await mounted.fetch(`${mounted.mountPath}-elsewhere${routes.item.path}`)).status).toBe(404);
+    mounted.close();
+  });
+});

@@ -1,0 +1,22 @@
+import type { SettingsSectionContribution } from '@agimon-ai/po-core/web';
+
+/**
+ * {{ settingLabel }} settings, as the cockpit's settings page renders them.
+ * Each field's keyPath is the Po config key it reads and writes, at the scope
+ * the person picks. Replace the example field with the package's real keys.
+ */
+export const {{ settingName | camelCase }}SettingsSection: SettingsSectionContribution = {
+  id: '{{ settingName | kebabCase }}',
+  label: '{{ settingLabel }}',
+  detail: '{{ settingDetail }}',
+  order: 100,
+  fields: [
+    {
+      id: 'enabled',
+      label: 'Enabled',
+      kind: 'toggle',
+      keyPath: ['{{ settingName | camelCase }}', 'enabled'],
+      detail: 'Turn {{ settingLabel }} on for new sessions.',
+    },
+  ],
+};

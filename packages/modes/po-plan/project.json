@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-plan",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/modes/po-plan/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

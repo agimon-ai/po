@@ -1,0 +1,181 @@
+boilerplate:
+  - name: scaffold-po-web
+    targetFolder: packages/clients
+    description: |-
+      Create a publishable Po browser client: a browser runtime host that serves verified assets, mounts complete dashboard applications, and proxies `/api` HTTP and WebSocket traffic to a client-neutral headless process.
+
+      The generated package owns browser assets, PWA delivery, verified composition loading, authentication, routing, and runtime lifetimes. Dashboard UI belongs to template packages; shared browser state and optional views come from `@agimon-ai/po-web-dashboard`. Sessions, authorization, history, and server APIs stay in `po-server`, which may be launched as a child process without importing its implementation.
+    variables_schema:
+      type: object
+      properties:
+        packageName:
+          type: string
+          description: Unscoped npm package name, also the executable name
+          pattern: "^po-[a-z0-9]+(-[a-z0-9]+)*$"
+          minLength: 8
+          maxLength: 58
+          example: po-web
+        packageDescription:
+          type: string
+          description: Public npm package description; quotes, backslashes, and newlines are rejected so generated JSON stays valid
+          pattern: "^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$"
+          minLength: 1
+          maxLength: 240
+          example: Web cockpit for Po sessions
+        packageKeyword:
+          type: string
+          description: Lowercase capability-specific npm search keyword
+          pattern: "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          minLength: 2
+          maxLength: 40
+          example: session-console
+        author:
+          type: string
+          description: Package author and copyright holder
+          pattern: "^[A-Za-z0-9][A-Za-z0-9 .,'()-]*$"
+          minLength: 1
+          maxLength: 120
+          default: Vuong Ngo
+          example: Vuong Ngo
+        copyrightYear:
+          type: string
+          description: Year recorded in the LICENSE copyright line
+          pattern: "^[0-9]{4}$"
+          default: "2026"
+          example: "2026"
+      required:
+        - packageName
+        - packageDescription
+        - packageKeyword
+      additionalProperties: false
+    includes:
+      - .oxlintrc.json
+      - LICENSE
+      - README.md
+      - docs/architecture.md
+      - docs/bundle.md
+      - docs/getting-started.md
+      - docs/package-apis.md
+      - docs/plugins.md
+      - docs/security.md
+      - llms.txt
+      - package.json
+      - project.json
+      - src/adapters/headlessProcess.ts
+      - src/adapters/httpServer.ts
+      - src/adapters/packageVersion.ts
+      - src/bin/serve.ts
+      - src/exports/index.ts
+      - src/pwa/bundleCache.ts
+      - src/pwa/index.html
+      - src/pwa/main.ts
+      - src/pwa/networkPaths.ts
+      - src/pwa/public/icon-192.png
+      - src/pwa/public/icon-512.png
+      - src/pwa/public/manifest.webmanifest
+      - src/pwa/qrScanner.ts
+      - src/pwa/serviceWorker.ts
+      - src/pwa/workerClient.ts
+      - src/services/headlessLaunch.ts
+      - src/services/serveOptions.ts
+      - src/services/staticAssets.ts
+      - src/types/auth.ts
+      - src/types/bridge.ts
+      - src/types/bundle.ts
+      - src/types/devProxy.ts
+      - src/types/hub.ts
+      - src/types/media.ts
+      - src/types/notification.ts
+      - src/types/remoteAccess.ts
+      - src/types/session.ts
+      - src/types/sessionMcp.ts
+      - src/types/settings.ts
+      - src/web/app/Providers.tsx
+      - src/web/app/protocolRuntime.ts
+      - src/web/app/sessionRuntime.ts
+      - src/web/app/sessionTranscriptWatch.ts
+      - src/web/app/webPlugins.generated.ts
+      - src/web/components/TemplateHost.stories.tsx
+      - src/web/components/TemplateHost.tsx
+      - src/web/index.html
+      - src/web/lib/installStaleChunkRecovery.ts
+      - src/web/lib/pluginRuntime.ts
+      - src/web/lib/verifiedDevComposition.ts
+      - src/web/main.tsx
+      - src/web/public/apple-touch-icon.png
+      - src/web/public/favicon-16.png
+      - src/web/public/favicon-32.png
+      - src/web/public/favicon.ico
+      - src/web/public/favicon.svg
+      - src/web/public/icon-512.png
+      - src/web/routes/routeTree.tsx
+      - src/web/styles/app.css
+      - src/web/styles/webPluginSources.generated.css
+      - src/web/vite-env.d.ts
+      - tests/contract/apiContracts.test.ts
+      - tests/contract/packageShape.test.ts
+      - tests/contract/webPluginRegistry.test.ts
+      - tests/contract/workspaceWebPlugins.test.ts
+      - tests/fixtures/crash-plugin/package.json
+      - tests/fixtures/crash-plugin/src/exports/webClient.ts
+      - tests/fixtures/crash-plugin/src/extension.ts
+      - tests/fixtures/crash-plugin/src/web/index.tsx
+      - tests/fixtures/security-singleton-plugin/package.json
+      - tests/fixtures/security-singleton-plugin/src/exports/webClient.ts
+      - tests/fixtures/template-plugin/client.mjs
+      - tests/fixtures/template-plugin/package.json
+      - tests/fixtures/template-plugin/pi.mjs
+      - tests/integration/headlessProcess.test.ts
+      - tests/integration/httpServer.test.ts
+      - tests/integration/webBundler.test.ts
+      - tests/support/bundleSetup.ts
+      - tests/support/cockpit.ts
+      - tests/support/fakeAuthRuntime.ts
+      - tests/support/headlessSession.ts
+      - tests/support/performanceFixture.ts
+      - tests/support/pluginRoots.ts
+      - tests/support/runnerRuns.ts
+      - tests/support/subagentRuns.ts
+      - tests/support/vitestEnv.ts
+      - tests/support/workflowRuns.ts
+      - tests/unit/bundleAssetPolicy.test.ts
+      - tests/unit/bundleAssetPolicyBuild.test.ts
+      - tests/unit/bundleMessage.test.ts
+      - tests/unit/headlessLaunch.test.ts
+      - tests/unit/installStaleChunkRecovery.test.ts
+      - tests/unit/lifecycleOwnership.test.ts
+      - tests/unit/packageVersion.test.ts
+      - tests/unit/performanceFixture.test.ts
+      - tests/unit/pluginRuntime.test.ts
+      - tests/unit/protocolCodec.test.ts
+      - tests/unit/protocolRuntime.test.ts
+      - tests/unit/qrScanner.test.ts
+      - tests/unit/serveHelp.test.ts
+      - tests/unit/serveOptions.test.ts
+      - tests/unit/serverServices.test.ts
+      - tests/unit/serviceWorkerAssets.test.ts
+      - tests/unit/serviceWorkerPaths.test.ts
+      - tests/unit/sessionRuntime.test.ts
+      - tests/unit/verifiedDevComposition.test.ts
+      - tests/unit/webDevRoots.test.ts
+      - tests/unit/webPluginManifest.test.ts
+      - tests/unit/webPluginVite.test.ts
+      - tests/unit/workerClient.test.ts
+      - tsconfig.json
+      - tsconfig.pwa.json
+      - tsdown.config.ts
+      - po-lint.config.yaml
+      - vite.config.ts
+      - vite.pwa.config.ts
+      - vitest.config.ts
+    instruction: |-
+      Verify the generated package with its native build, typecheck, lint, and test targets. Build the server before the Vite bundles because tsdown cleans dist.
+
+      The browser host owns authentication, verified composition loading, transport and session lifetimes, routing, and emergency recovery. It mounts one contractVersion: 2 template app. Do not put normal dashboard pages, layouts, dialogs, or UI slots in this host.
+
+      Put dashboard applications under layers/template and reusable state, actions, and optional views in @agimon-ai/po-web-dashboard. Consume public exports only. Dashboard and router imports must share the host runtime singleton; template changes must not reset stores, reconnect transports, or resend pending operations.
+
+      Keep server access under src/adapters. Browser plugins use poWeb.client; server plugins use poServer and remain in the headless process. @agimon-ai/po-cli/webBuilder owns browser composition and bundling.
+
+# Normal dashboard feature scaffolds belong to template/library packages, not this host.
+feature: []

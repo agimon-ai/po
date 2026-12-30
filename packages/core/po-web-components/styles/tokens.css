@@ -1,0 +1,15 @@
+/*
+ * The consumer stylesheet (`./styles.css`): the bundled brand fonts, then the
+ * theme tokens and base styles in theme.css.
+ *
+ * Import after Tailwind in the host stylesheet:
+ *   @import 'tailwindcss';
+ *   @import '@agimon-ai/po-web-components/styles.css';
+ *
+ * The fonts sit here rather than in theme.css so mcp.css can take the tokens
+ * without them: an MCP app builds to one self-contained file, and its host
+ * supplies the fonts.
+ */
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource-variable/jetbrains-mono';
+@import './theme.css';

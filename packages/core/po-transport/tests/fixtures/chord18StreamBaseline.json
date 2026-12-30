@@ -1,0 +1,9 @@
+{
+  "chordVersion": "1.8.0",
+  "payloadBytes": 10200,
+  "chunks": 200,
+  "s2cFrames": 60,
+  "c2sFrames": 60,
+  "s2cBytes": 311840,
+  "totalBytes": 312140
+}

@@ -1,0 +1,8 @@
+name: Max Workflows Test
+max-workflows: 1
+
+jobs:
+  echo-job:
+    steps:
+      - name: Echo
+        run: echo "hello"

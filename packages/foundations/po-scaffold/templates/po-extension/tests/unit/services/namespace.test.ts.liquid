@@ -1,0 +1,53 @@
+import { assertCodemodeContract } from '@agimon-ai/po-codemode/testing';
+import type { PoCodemodeRun } from '@agimon-ai/po-core/codemode';
+import { describe, expect, it, vi } from 'vitest';
+
+import { create{{ namespaceName | pascalCase }}Namespace } from '../../../src/services/{{ namespaceName | camelCase }}Namespace';
+
+function bind(sessionId = 's1', assertAvailable = vi.fn()) {
+  const disposers: (() => void)[] = [];
+  const controller = new AbortController();
+  const run: PoCodemodeRun = {
+    sessionId,
+    signal: controller.signal,
+    onDispose: (dispose: () => void) => disposers.push(dispose),
+  };
+  const namespace = create{{ namespaceName | pascalCase }}Namespace({ sessionId: 's1', assertAvailable });
+  const members = namespace.bind(run) as {
+    echo(input: unknown): Promise<unknown>;
+  };
+  return { namespace, run, members, controller, dispose: () => disposers.forEach((dispose) => dispose()) };
+}
+
+describe('the {{ namespaceName | camelCase }} namespace', () => {
+  it('keeps discovery in sync with the bound members', async () => {
+    const { namespace, run, members } = bind();
+    assertCodemodeContract({
+      namespace,
+      run,
+      examples: `
+        const _echoed: { text: string; length: number } = await {{ namespaceName | camelCase }}.echo({ text: 'hi' });
+        // @ts-expect-error text is required
+        {{ namespaceName | camelCase }}.echo({});
+      `,
+      fixtures: [{ member: 'echo', result: await members.echo({ text: 'hi' }) }],
+    });
+  });
+
+  it('answers valid input and refuses anything else', async () => {
+    const { members } = bind();
+    await expect(members.echo({ text: 'hi' })).resolves.toEqual({ text: 'hi', length: 2 });
+    await expect(members.echo({ text: 'hi', extra: 1 })).rejects.toThrow(TypeError);
+    await expect(members.echo('hi')).rejects.toThrow(TypeError);
+  });
+
+  it('refuses another session, an aborted run and a disposed run', async () => {
+    expect(() => bind('other')).toThrow('another session');
+    const aborted = bind();
+    aborted.controller.abort();
+    await expect(aborted.members.echo({ text: 'hi' })).rejects.toThrow();
+    const disposed = bind();
+    disposed.dispose();
+    await expect(disposed.members.echo({ text: 'hi' })).rejects.toThrow('disposed');
+  });
+});

@@ -1,0 +1,1148 @@
+{
+  "version": "6",
+  "dialect": "sqlite",
+  "tables": {
+    "agimon_ai_po_network_32181186_outbox": {
+      "name": "agimon_ai_po_network_32181186_outbox",
+      "columns": {
+        "entry_seq": {
+          "name": "entry_seq",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "session_key": {
+          "name": "session_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "delivery_id": {
+          "name": "delivery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recipient_key": {
+          "name": "recipient_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prompt": {
+          "name": "prompt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "delivery_mode": {
+          "name": "delivery_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "metadata_json": {
+          "name": "metadata_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recipient_state": {
+          "name": "recipient_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "held_at_admission": {
+          "name": "held_at_admission",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "acknowledged_at": {
+          "name": "acknowledged_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_network_32181186_outbox_delivery": {
+          "name": "agimon_ai_po_network_32181186_outbox_delivery",
+          "columns": [
+            "session_key",
+            "delivery_id"
+          ],
+          "isUnique": true
+        },
+        "agimon_ai_po_network_32181186_outbox_kind_created": {
+          "name": "agimon_ai_po_network_32181186_outbox_kind_created",
+          "columns": [
+            "session_key",
+            "kind",
+            "created_at DESC",
+            "delivery_id DESC"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_network_32181186_outbox_sequence": {
+          "name": "agimon_ai_po_network_32181186_outbox_sequence",
+          "columns": [
+            "session_key",
+            "entry_seq"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_network_32181186_outbox_history": {
+          "name": "agimon_ai_po_network_32181186_outbox_history",
+          "columns": [
+            "session_key",
+            "created_at",
+            "delivery_id"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_network_32181186_outbox_unsettled": {
+          "name": "agimon_ai_po_network_32181186_outbox_unsettled",
+          "columns": [
+            "session_key",
+            "entry_seq"
+          ],
+          "isUnique": false,
+          "where": "state != 'revoked' AND (recipient_state IS NULL OR recipient_state NOT IN ('admitted','recovery_required','revoked'))"
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_network_32181186_inbox": {
+      "name": "agimon_ai_po_network_32181186_inbox",
+      "columns": {
+        "entry_seq": {
+          "name": "entry_seq",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "session_key": {
+          "name": "session_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "delivery_id": {
+          "name": "delivery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sender_key": {
+          "name": "sender_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recipient_key": {
+          "name": "recipient_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "prompt": {
+          "name": "prompt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "delivery_mode": {
+          "name": "delivery_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "metadata_json": {
+          "name": "metadata_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "held_at_admission": {
+          "name": "held_at_admission",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "consumed_at": {
+          "name": "consumed_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_network_32181186_inbox_delivery": {
+          "name": "agimon_ai_po_network_32181186_inbox_delivery",
+          "columns": [
+            "session_key",
+            "delivery_id"
+          ],
+          "isUnique": true
+        },
+        "agimon_ai_po_network_32181186_inbox_sequence": {
+          "name": "agimon_ai_po_network_32181186_inbox_sequence",
+          "columns": [
+            "session_key",
+            "entry_seq"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_network_32181186_inbox_state": {
+          "name": "agimon_ai_po_network_32181186_inbox_state",
+          "columns": [
+            "session_key",
+            "state",
+            "entry_seq"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_network_32181186_inbox_history": {
+          "name": "agimon_ai_po_network_32181186_inbox_history",
+          "columns": [
+            "session_key",
+            "created_at",
+            "delivery_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_network_32181186_reports": {
+      "name": "agimon_ai_po_network_32181186_reports",
+      "columns": {
+        "entry_seq": {
+          "name": "entry_seq",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "report_key": {
+          "name": "report_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "child_session_id": {
+          "name": "child_session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "episode": {
+          "name": "episode",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "parent_session_id": {
+          "name": "parent_session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "steers": {
+          "name": "steers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "context_json": {
+          "name": "context_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "revived_parent": {
+          "name": "revived_parent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "admit_failures": {
+          "name": "admit_failures",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "delivery_id": {
+          "name": "delivery_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "host_key": {
+          "name": "host_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "host_payload": {
+          "name": "host_payload",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reported_at": {
+          "name": "reported_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_network_32181186_report_key": {
+          "name": "agimon_ai_po_network_32181186_report_key",
+          "columns": [
+            "report_key"
+          ],
+          "isUnique": true
+        },
+        "agimon_ai_po_network_32181186_reports_child": {
+          "name": "agimon_ai_po_network_32181186_reports_child",
+          "columns": [
+            "child_session_id",
+            "episode"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_network_32181186_reports_parent": {
+          "name": "agimon_ai_po_network_32181186_reports_parent",
+          "columns": [
+            "parent_session_id",
+            "state"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_network_32181186_reports_host": {
+          "name": "agimon_ai_po_network_32181186_reports_host",
+          "columns": [
+            "host_key"
+          ],
+          "isUnique": true,
+          "where": "host_key IS NOT NULL"
+        },
+        "agimon_ai_po_network_32181186_reports_pending": {
+          "name": "agimon_ai_po_network_32181186_reports_pending",
+          "columns": [
+            "parent_session_id",
+            "(delivery_id IS NULL)",
+            "delivery_id",
+            "reported_at",
+            "entry_seq"
+          ],
+          "isUnique": false,
+          "where": "state='reported'"
+        },
+        "agimon_ai_po_network_32181186_reports_revived": {
+          "name": "agimon_ai_po_network_32181186_reports_revived",
+          "columns": [
+            "revived_parent",
+            "parent_session_id"
+          ],
+          "isUnique": false,
+          "where": "state='reported'"
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_network_32181186_groups": {
+      "name": "agimon_ai_po_network_32181186_groups",
+      "columns": {
+        "group_id": {
+          "name": "group_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "owner_authority": {
+          "name": "owner_authority",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_network_32181186_enrollments": {
+      "name": "agimon_ai_po_network_32181186_enrollments",
+      "columns": {
+        "group_id": {
+          "name": "group_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "member_reference": {
+          "name": "member_reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agimon_ai_po_network_32181186_enrollments_group_id_agi_bcb4ffb7": {
+          "name": "agimon_ai_po_network_32181186_enrollments_group_id_agi_bcb4ffb7",
+          "tableFrom": "agimon_ai_po_network_32181186_enrollments",
+          "tableTo": "agimon_ai_po_network_32181186_groups",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "group_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "agimon_ai_po_network_32181186_enrollments_pk": {
+          "columns": [
+            "group_id",
+            "member_reference"
+          ],
+          "name": "agimon_ai_po_network_32181186_enrollments_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_network_32181186_adoptions": {
+      "name": "agimon_ai_po_network_32181186_adoptions",
+      "columns": {
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_network_32181186_positions": {
+      "name": "agimon_ai_po_network_32181186_positions",
+      "columns": {
+        "position_id": {
+          "name": "position_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "responsibility": {
+          "name": "responsibility",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reports_to": {
+          "name": "reports_to",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "line_suspended": {
+          "name": "line_suspended",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "holder_session_id": {
+          "name": "holder_session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tenure": {
+          "name": "tenure",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "tenure_open": {
+          "name": "tenure_open",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "retired_at": {
+          "name": "retired_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_network_32181186_one_lead": {
+          "name": "agimon_ai_po_network_32181186_one_lead",
+          "columns": [
+            "workspace_id"
+          ],
+          "isUnique": true,
+          "where": "role='lead' AND retired_at IS NULL"
+        },
+        "agimon_ai_po_network_32181186_one_seat": {
+          "name": "agimon_ai_po_network_32181186_one_seat",
+          "columns": [
+            "holder_session_id"
+          ],
+          "isUnique": true,
+          "where": "holder_session_id IS NOT NULL AND retired_at IS NULL"
+        }
+      },
+      "foreignKeys": {
+        "agimon_ai_po_network_32181186_positions_reports_to_agi_6c4951b0": {
+          "name": "agimon_ai_po_network_32181186_positions_reports_to_agi_6c4951b0",
+          "tableFrom": "agimon_ai_po_network_32181186_positions",
+          "tableTo": "agimon_ai_po_network_32181186_positions",
+          "columnsFrom": [
+            "reports_to"
+          ],
+          "columnsTo": [
+            "position_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "agimon_ai_po_network_32181186_positions_role": {
+          "name": "agimon_ai_po_network_32181186_positions_role",
+          "value": "role IN ('lead', 'member')"
+        },
+        "agimon_ai_po_network_32181186_positions_line_suspended": {
+          "name": "agimon_ai_po_network_32181186_positions_line_suspended",
+          "value": "line_suspended IN (0, 1)"
+        },
+        "agimon_ai_po_network_32181186_positions_tenure_open": {
+          "name": "agimon_ai_po_network_32181186_positions_tenure_open",
+          "value": "tenure_open IN (0, 1)"
+        }
+      }
+    },
+    "agimon_ai_po_network_32181186_tenures": {
+      "name": "agimon_ai_po_network_32181186_tenures",
+      "columns": {
+        "position_id": {
+          "name": "position_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tenure": {
+          "name": "tenure",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "end_reason": {
+          "name": "end_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agimon_ai_po_network_32181186_tenures_position_id_agim_6093ae0a": {
+          "name": "agimon_ai_po_network_32181186_tenures_position_id_agim_6093ae0a",
+          "tableFrom": "agimon_ai_po_network_32181186_tenures",
+          "tableTo": "agimon_ai_po_network_32181186_positions",
+          "columnsFrom": [
+            "position_id"
+          ],
+          "columnsTo": [
+            "position_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "agimon_ai_po_network_32181186_tenures_pk": {
+          "columns": [
+            "position_id",
+            "tenure"
+          ],
+          "name": "agimon_ai_po_network_32181186_tenures_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "agimon_ai_po_network_32181186_tenures_end_reason": {
+          "name": "agimon_ai_po_network_32181186_tenures_end_reason",
+          "value": "end_reason IN ('replaced', 'untrusted', 'removed', 'retired')"
+        }
+      }
+    },
+    "agimon_ai_po_network_32181186_chart": {
+      "name": "agimon_ai_po_network_32181186_chart",
+      "columns": {
+        "chart_id": {
+          "name": "chart_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "agimon_ai_po_network_32181186_chart_chart_id": {
+          "name": "agimon_ai_po_network_32181186_chart_chart_id",
+          "value": "chart_id = 1"
+        }
+      }
+    },
+    "agimon_ai_po_network_32181186_intents": {
+      "name": "agimon_ai_po_network_32181186_intents",
+      "columns": {
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "attempt_id": {
+          "name": "attempt_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "digest": {
+          "name": "digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "network_id": {
+          "name": "network_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "host_id": {
+          "name": "host_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "receipt": {
+          "name": "receipt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "generation": {
+          "name": "generation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "delegation_id": {
+          "name": "delegation_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "parent_generation": {
+          "name": "parent_generation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cancelled": {
+          "name": "cancelled",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "cursor": {
+          "name": "cursor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_network_32181186_placement_quota": {
+          "name": "agimon_ai_po_network_32181186_placement_quota",
+          "columns": [
+            "scope",
+            "kind",
+            "created_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "agimon_ai_po_network_32181186_intents_pk": {
+          "columns": [
+            "scope",
+            "attempt_id"
+          ],
+          "name": "agimon_ai_po_network_32181186_intents_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_network_32181186_controls": {
+      "name": "agimon_ai_po_network_32181186_controls",
+      "columns": {
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "control_id": {
+          "name": "control_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "digest": {
+          "name": "digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "applied": {
+          "name": "applied",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "agimon_ai_po_network_32181186_controls_pk": {
+          "columns": [
+            "scope",
+            "control_id"
+          ],
+          "name": "agimon_ai_po_network_32181186_controls_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_network_32181186_replays": {
+      "name": "agimon_ai_po_network_32181186_replays",
+      "columns": {
+        "signature": {
+          "name": "signature",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "host_id": {
+          "name": "host_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_network_32181186_replay_expiry": {
+          "name": "agimon_ai_po_network_32181186_replay_expiry",
+          "columns": [
+            "expires_at",
+            "signature"
+          ],
+          "isUnique": false
+        },
+        "agimon_ai_po_network_32181186_replay_host_expiry": {
+          "name": "agimon_ai_po_network_32181186_replay_host_expiry",
+          "columns": [
+            "host_id",
+            "expires_at"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "agimon_ai_po_network_32181186_replay_meta": {
+      "name": "agimon_ai_po_network_32181186_replay_meta",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "total": {
+          "name": "total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {
+      "agimon_ai_po_network_32181186_outbox_kind_created": {
+        "columns": {
+          "created_at DESC": {
+            "isExpression": true
+          },
+          "delivery_id DESC": {
+            "isExpression": true
+          }
+        }
+      },
+      "agimon_ai_po_network_32181186_reports_pending": {
+        "columns": {
+          "(delivery_id IS NULL)": {
+            "isExpression": true
+          }
+        }
+      }
+    }
+  },
+  "id": "48de7a6d-2b86-9b72-8c14-682bba593baf",
+  "prevId": "50c79f83-de5c-10d3-e45e-beff4ac40cad"
+}

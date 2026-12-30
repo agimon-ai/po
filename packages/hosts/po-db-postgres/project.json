@@ -1,0 +1,26 @@
+{
+  "name": "@agimon-ai/po-db-postgres",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/hosts/po-db-postgres/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "^build",
+        {
+          "projects": ["@agimon-ai/po-build"],
+          "target": "build"
+        }
+      ],
+      "options": {
+        "parallel": false,
+        "commands": [
+          "cd packages/hosts/po-db-postgres && pnpm exec tsdown",
+          "node --input-type=module -e \"import('./packages/core/po-build/dist/tsdown.mjs').then(({ writeContentProvenance }) => writeContentProvenance('packages/hosts/po-db-postgres'))\""
+        ]
+      }
+    }
+  }
+}

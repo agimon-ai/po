@@ -1,0 +1,42 @@
+boilerplate:
+  - name: component
+    description: Create a React component.
+    destinations: [workspace]
+    variables_schema:
+      type: object
+      properties:
+        name: &component_name
+          type: string
+          description: PascalCase component name, matching the exported identifier and filename
+          pattern: "^[A-Z][A-Za-z0-9]*$"
+          maxLength: 80
+          example: StatusBadge
+      required: [name]
+      additionalProperties: false
+    includes:
+      - component.tsx->{{ name }}.tsx
+    instruction: Add the story feature next to {{ name }}.tsx to discover it in Design.
+features:
+  - name: story
+    description: Add a story next to an existing React component with a matching named export.
+    destinations: [workspace]
+    patterns: ["*.stories.tsx"]
+    variables_schema:
+      type: object
+      properties:
+        name: *component_name
+        approvedProduction:
+          type: boolean
+          default: false
+          description: Only for approved production stories with verified acceptance.
+      required: [name]
+      additionalProperties: false
+    includes:
+      - story.stories.tsx->{{ name }}.stories.tsx
+    instruction: |
+      Keep {{ name }}.stories.tsx beside {{ name }}.tsx and customize the Playground args.
+      Never overwrite style-system.config.yaml. Propose merging this example into the owning project if needed:
+      subsystem:
+        id: example
+        review:
+          rubricMode: extend

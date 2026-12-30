@@ -1,0 +1,9 @@
+plugins:
+  - po-extension
+
+extends:
+  - po-extension/recommended
+
+rules:
+  # This smoke-test package is private and must not be published.
+  po-package-shape: off

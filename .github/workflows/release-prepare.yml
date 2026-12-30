@@ -1,0 +1,189 @@
+name: Release Prepare
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: po-release-prepare-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  prepare-candidate:
+    runs-on: [self-hosted, generic, macOS, ARM64]
+    timeout-minutes: 120
+    env:
+      NX_DAEMON: "false"
+      NPM_REGISTRY: https://registry.npmjs.org
+    steps:
+      - name: Set candidate directory
+        run: printf 'CANDIDATE_DIR=%s/candidate-bundle\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Require main or release tag
+        run: |
+          set -euo pipefail
+          case "${GITHUB_REF}" in
+            refs/heads/main|refs/tags/release/*) ;;
+            *)
+              echo "::error::Release prepare must run on refs/heads/main or refs/tags/release/* (got ${GITHUB_REF})."
+              exit 1
+              ;;
+          esac
+
+      - name: Check out frozen release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require commit is ancestor of origin/main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' fetch --quiet origin refs/heads/main
+          git merge-base --is-ancestor "${GITHUB_SHA}" FETCH_HEAD
+
+      - name: Set up Po workspace
+        uses: ./.github/actions/setup-monorepo
+
+      - name: Validate package translation catalogs
+        run: pnpm --filter @agimon-ai/po-lang extract:check
+
+      - name: Verify the publication inventory matches the alpha group
+        run: node --test scripts/list-packages.test.mjs
+
+      - name: Verify every @earendil-works pin is the root version
+        run: |
+          node --test scripts/earendil-deps.test.mjs
+          node scripts/earendil-deps.mjs --check
+
+      - name: Verify Runner native payloads
+        run: pnpm runner:check
+
+      - name: Verify Native Host API version contract
+        run: |
+          set -euo pipefail
+          native_tags="$(git tag --merged HEAD --list '@agimon-ai/po-native@*' --sort=-creatordate)"
+          last_native_tag="${native_tags%%$'\n'*}"
+          base_ref="${last_native_tag:-$(git rev-list --first-parent --max-parents=0 HEAD)}"
+          node packages/clients/po-native/scripts/checkNativeHostApiVersion.mjs --base "${base_ref}"
+
+      - name: Build packages for publication
+        run: pnpm build
+
+      - name: Verify migration bundles and trusted history
+        run: |
+          # The release preceding the initial lock catalog has no SQLite allowlist.
+          # @agimon-ai/po releases with every CLI release and carries the tags from before the CLI became po-cli.
+          published="$(git tag --merged HEAD --list '@agimon-ai/po@*' --sort=-version:refname)"
+          export PO_DB_BASE="${published%%$'\n'*}"
+          allowlist=packages/tooling/vibe-lint-plugin-po-extension/src/rules/poDbRawSqliteAllowlist.json
+          if [[ -z "$PO_DB_BASE" ]] || ! git cat-file -e "$PO_DB_BASE:$allowlist"; then
+            PO_DB_BASE="$(git log -1 --format=%H --diff-filter=A -- "$allowlist")"
+            test -n "$PO_DB_BASE"
+          fi
+          node --test scripts/check-db-migrations.test.mjs
+          pnpm db:check
+
+      - name: Verify database upgrades
+        run: pnpm db:test:upgrade
+
+      - name: Verify multi-client PostgreSQL storage
+        run: |
+          set -euo pipefail
+          db=$(docker run -d --rm -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=po_test -e POSTGRES_DB=po_test postgres:16)
+          trap 'docker rm -f "$db"' EXIT
+          for attempt in {1..30}; do
+            docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d po_test && break
+            sleep 2
+          done
+          address=$(docker port "$db" 5432/tcp)
+          PO_TEST_POSTGRES_URL="postgresql://postgres:po_test@$address/po_test" pnpm db:test:postgres
+
+      - name: Type-check packages
+        run: pnpm typecheck
+
+      - name: Lint packages
+        run: pnpm lint
+
+      - name: Read remote release tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' ls-remote --tags origin > "${RUNNER_TEMP}/po-release-tags.txt"
+
+      - name: Prepare immutable candidate bundle
+        run: |
+          set -euo pipefail
+          summary="$(node scripts/release-candidate.mjs prepare --out-dir "${CANDIDATE_DIR}" --commit "${GITHUB_SHA}" --remote-tags-file "${RUNNER_TEMP}/po-release-tags.txt")"
+          echo "${summary}"
+          manifest_sha="$(node -e 'console.log(JSON.parse(process.argv[1]).manifestSha256)' "${summary}")"
+          echo "MANIFEST_SHA256=${manifest_sha}" >> "${GITHUB_ENV}"
+
+      - name: Require a new Po CLI version when the catalogue changes
+        run: |
+          set -euo pipefail
+          readonly CATALOG="packages/cli/po-cli/dist/catalog/index.json"
+          version="$(node -p 'require("./packages/cli/po-cli/package.json").version')"
+          status="$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "${NPM_REGISTRY}/@agimon-ai/po-cli/${version}")"
+          case "${status}" in
+            200) ;;
+            404)
+              echo "@agimon-ai/po-cli@${version} is new and ships the current catalogue."
+              exit 0
+              ;;
+            *)
+              echo "::error::npm registry returned HTTP ${status} for @agimon-ai/po-cli@${version}."
+              exit 1
+              ;;
+          esac
+
+          work="$(mktemp -d)"
+          npm pack "@agimon-ai/po-cli@${version}" --pack-destination "${work}" > /dev/null
+          tar -xzf "${work}"/*.tgz -C "${work}" package/dist/catalog/index.json
+          if ! cmp -s "${CATALOG}" "${work}/package/dist/catalog/index.json"; then
+            echo "::error::@agimon-ai/po-cli@${version} is already published with a different package catalogue. Bump @agimon-ai/po-cli so the release ships the current pins."
+            diff "${work}/package/dist/catalog/index.json" "${CATALOG}" || true
+            exit 1
+          fi
+          echo "@agimon-ai/po-cli@${version} already ships the current catalogue."
+
+      - name: Verify candidate bundle integrity before upload
+        run: |
+          set -euo pipefail
+          node scripts/release-candidate.mjs verify \
+            --bundle-dir "${CANDIDATE_DIR}" \
+            --expected-commit "${GITHUB_SHA}" \
+            --expected-manifest-sha256 "${MANIFEST_SHA256}"
+
+      - name: Run packed-install system tests
+        run: node scripts/run-clean-tests.mjs pnpm nx run-many -t test-system --exclude=tag:private-app --excludeTaskDependencies --parallel=1
+
+      - name: Upload verified candidate bundle
+        id: upload_candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-bundle-${{ github.sha }}
+          path: ${{ env.CANDIDATE_DIR }}
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Print out-of-band approval tuple
+        run: |
+          set -euo pipefail
+          node -e '
+            console.log(JSON.stringify({
+              prepareRunId: process.env.GITHUB_RUN_ID,
+              prepareWorkflowRef: ".github/workflows/release-prepare.yml",
+              releaseCommitSha: process.env.GITHUB_SHA,
+              artifactId: process.env.ARTIFACT_ID,
+              artifactDigest: process.env.ARTIFACT_DIGEST,
+              manifestSha256: process.env.MANIFEST_SHA256,
+            }, null, 2));
+          '
+        env:
+          ARTIFACT_ID: ${{ steps.upload_candidate.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload_candidate.outputs.artifact-digest }}

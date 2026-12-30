@@ -1,0 +1,26 @@
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+import { expect, test } from 'vitest';
+
+const { version } = createRequire(import.meta.url)('../package.json');
+
+function invoke(...args: string[]) {
+  return spawnSync(process.execPath, ['dist/bin/cli.mjs', ...args], { encoding: 'utf8' });
+}
+
+test.each(['-h', '--help'])('shows help for %s', (flag) => {
+  expect(invoke(flag)).toMatchObject({
+    status: 0,
+    stdout: expect.stringContaining('Usage: {{ packageName }} [options]'),
+    stderr: '',
+  });
+});
+
+test.each(['-v', '-V', '--version'])('prints the manifest version for %s', (flag) => {
+  expect(invoke(flag)).toMatchObject({ status: 0, stdout: version + '\n', stderr: '' });
+});
+
+test.each(['missing', '--missing'])('rejects %s', (arg) => {
+  expect(invoke(arg)).toMatchObject({ status: 1, stdout: '', stderr: expect.stringContaining('error:') });
+});

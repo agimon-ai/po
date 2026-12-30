@@ -1,0 +1,317 @@
+{
+  "name": "@agimon-ai/po-author",
+  "version": "0.0.0-alpha.363",
+  "description": "Visual steering workspace for focused document review and bounded authoring",
+  "keywords": [
+    "ai",
+    "authoring",
+    "coding-agent",
+    "developer-tools",
+    "pi-coding-agent",
+    "pi-extension",
+    "pi-package",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-author"
+  },
+  "files": [
+    "dist",
+    "src/types/author.ts",
+    "src/types/authorPreview.ts",
+    "src/types/authorPreviewRender.ts",
+    "src/types/webAuthor.ts",
+    "src/types/structuredDocuments.ts",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "workerd": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./authorFacade": {
+      "types": "./dist/authorFacade.d.mts",
+      "import": "./dist/authorFacade.mjs",
+      "require": "./dist/authorFacade.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "workerd": {
+        "types": "./dist/worker/extensions/server.d.ts",
+        "default": "./dist/worker/extensions/server.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/extensions/server.d.ts",
+        "default": "./dist/worker/extensions/server.mjs"
+      },
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-artifact": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@zip.js/zip.js": "2.28.0",
+    "csv-parse": "7.0.3",
+    "effect": "4.2.1",
+    "hono": "4.13.26",
+    "saxes": "6.0.0",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.3.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "author",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "author.canvas-type",
+          "scope": "session",
+          "kind": "data"
+        },
+        {
+          "name": "author.open-source",
+          "scope": "session",
+          "kind": "data"
+        },
+        {
+          "name": "author.preview-action",
+          "scope": "session",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "author",
+          "slot": "author.open-source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Author",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "author",
+          "slot": "message-context-card",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "author_webmcp"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "session": [
+          {
+            "name": "po/author",
+            "description": "Author canvases: open, describe, call, and canvas types other plugins add."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "session": [
+        "po/author"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "author",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "author.canvas-type",
+          "scope": "session",
+          "description": "Add browser tools, and optionally a default view, for a canvas type a plugin registers through po/author.",
+          "kind": "data"
+        },
+        {
+          "name": "author.image-feedback",
+          "scope": "session",
+          "description": "Provide an annotation and feedback panel for an image artifact admitted by Author.",
+          "kind": "data"
+        },
+        {
+          "name": "author.media-review",
+          "scope": "session",
+          "description": "Provide the viewer action that opens an image or diagram from Markdown for annotation and feedback.",
+          "kind": "data"
+        },
+        {
+          "name": "author.open-source",
+          "scope": "session",
+          "description": "Offer an action that opens a source file in an Author canvas or transient tab.",
+          "kind": "data"
+        },
+        {
+          "name": "author.preview-action",
+          "scope": "session",
+          "description": "Offer preview launchers or embedded preview panels for Author's focused source.",
+          "kind": "data"
+        },
+        {
+          "name": "author.preview-provider",
+          "scope": "session",
+          "description": "Render preview launch controls in Author. The provider owns its preview tab and lifecycle.",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "author",
+          "slot": "author.open-source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Author",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "image-feedback",
+          "slot": "author.image-feedback",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "media-review",
+          "slot": "author.media-review",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "author",
+          "slot": "message-context-card",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [
+      "author_webmcp"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "session"
+    ]
+  }
+}

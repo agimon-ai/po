@@ -1,0 +1,12 @@
+{
+  "grep.ui.failed": "失败",
+  "grep.ui.ignoreCase": "忽略大小写",
+  "grep.ui.matches": "{count} 个匹配项",
+  "grep.ui.mcpGlob": "通配模式",
+  "grep.ui.mcpIgnorecase": "忽略大小写",
+  "grep.ui.mcpLimit": "上限",
+  "grep.ui.mcpPath": "路径",
+  "grep.ui.mcpPattern": "模式",
+  "grep.ui.mcpTitle": "搜索文件内容",
+  "grep.ui.running": "运行中"
+}

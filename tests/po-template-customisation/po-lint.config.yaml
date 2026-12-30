@@ -1,0 +1,16 @@
+plugins:
+  - core
+  - po-extension
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  # A repository test package, private so it is never released, unlike a publishable extension.
+  po-package-shape: off
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  public-export-boundary: error
+  no-internal-public-import: error
+  po-layer-boundary: error

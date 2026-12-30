@@ -1,0 +1,5 @@
+# Po Desktop Template
+
+A web-only desktop layout for the Po web client (floating session windows, a Po menu, Activity widgets), bundled next to Elegant and Advanced.
+
+- [Package guide](README.md): Selecting the template, scoped default configuration, and the template contribution contract.

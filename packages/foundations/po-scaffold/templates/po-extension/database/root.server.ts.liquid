@@ -1,0 +1,12 @@
+import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
+import { PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
+import { Effect } from 'effect';
+
+import { bindStore } from '../../services/{{ storeName | camelCase }}Store';
+
+export default defineRoot(
+  Effect.gen(function* () {
+    return bindStore(yield* PO_SERVER_SCOPE_CONTRACT);
+  }),
+  { exclusive: true, inject: [PO_SERVER_SCOPE_CONTRACT] },
+);

@@ -1,0 +1,193 @@
+/**
+ * Filesystem roots for every artifact this package writes outside the project.
+ *
+ * DESIGN PATTERNS:
+ * - One root, derived subdirectories. Nothing else in the package joins
+ *   the host's temporary directory directly, so the whole tree can be relocated from here
+ * - The root is scoped per operating-system user. A shared `/tmp` on a
+ *   multi-user host would otherwise let one user read another's run state, and
+ *   worse, let two users collide on the same run id
+ *
+ * The root is named for this package, not for its predecessor. That is what
+ * keeps a po-team parent and a po-subagents parent from reading each
+ * other's channels while both are installed during cutover.
+ *
+ * AVOID:
+ * - Joining the temporary directory anywhere else
+ * - Putting a user-supplied string into a path segment without sanitizing it
+ */
+import { sha256 } from '@agimon-ai/po-core/runtimeIdentity';
+import type { Path } from 'effect';
+
+import { SUBAGENT_ROOT_SESSION_ENV } from '../../types/environment';
+import { getUserId } from '../codingAgentHost/path';
+
+const TEMP_ROOT_PREFIX = 'po-team';
+const UNKNOWN_SCOPE_SEGMENT = 'unknown';
+const SHARED_SCOPE_ID = 'shared';
+const SCOPE_ENV_KEYS = ['USERNAME', 'USER', 'LOGNAME'] as const;
+
+/** Reduce a value to a single safe path segment. */
+function sanitizeTempScopeSegment(value: string): string {
+  const sanitized = value
+    .trim()
+    .replace(/[^A-Za-z0-9._-]+/gu, '-')
+    .replace(/^-+|-+$/gu, '');
+  return sanitized || UNKNOWN_SCOPE_SEGMENT;
+}
+
+/** The identity sources used to scope the temp root, in preference order. */
+export interface TempScopeSources {
+  env?: Readonly<Record<string, string | undefined>>;
+  getuid?: (() => number) | undefined;
+  userInfo?: (() => { username?: string | null }) | undefined;
+  homedir?: (() => string) | undefined;
+}
+
+/** Explicit host inputs required to derive temp-root directories without ambient globals. */
+export interface TempRootOptions extends TempScopeSources {
+  readonly temporaryDirectory: string;
+}
+
+/**
+ * Identify the current user for temp-root scoping.
+ *
+ * The uid is preferred because it cannot be spoofed by the environment. The
+ * remaining sources are progressively weaker fallbacks for platforms that do
+ * not expose one; `shared` is the last resort and is deliberately reachable, so
+ * a run never fails purely because the user could not be identified.
+ */
+export function resolveTempScopeId(options?: TempScopeSources): string {
+  const env = options?.env ?? {};
+  const getuid = options && Object.hasOwn(options, 'getuid') ? options.getuid : getUserId;
+  if (typeof getuid === 'function') return `uid-${getuid()}`;
+
+  for (const key of SCOPE_ENV_KEYS) {
+    const value = env[key];
+    if (value) return `user-${sanitizeTempScopeSegment(value)}`;
+  }
+
+  const userInfo = options?.userInfo;
+  try {
+    const username = userInfo?.().username;
+    if (username) return `user-${sanitizeTempScopeSegment(username)}`;
+  } catch {
+    // A userInfo source throws when the uid has no passwd entry; scope by home instead.
+  }
+
+  const homedir = env.USERPROFILE ?? env.HOME;
+  if (homedir) return `home-${sanitizeTempScopeSegment(homedir)}`;
+
+  const resolveHomedir = options && Object.hasOwn(options, 'homedir') ? options.homedir : undefined;
+  try {
+    const fallbackHomedir = resolveHomedir?.();
+    if (fallbackHomedir) return `home-${sanitizeTempScopeSegment(fallbackHomedir)}`;
+  } catch {
+    // Every identity source failed; fall back to the shared scope.
+  }
+
+  return SHARED_SCOPE_ID;
+}
+
+/** Root of this package's out-of-project state, scoped to the current user. */
+export const tempRootDir = (path: Path.Path, options: TempRootOptions): string =>
+  path.join(options.temporaryDirectory, `${TEMP_ROOT_PREFIX}-${resolveTempScopeId(options)}`);
+
+/** Artifacts produced by runs whose artifact preference resolves to `temp`. */
+export const tempArtifactsDir = (path: Path.Path, options: TempRootOptions): string =>
+  path.join(tempRootDir(path, options), 'artifacts');
+
+// ============================================================================
+// Session scope
+// ============================================================================
+
+/**
+ * Everything a session owns lives under one directory named for that session.
+ *
+ * WHY THIS EXISTS:
+ * These paths used to be flat constants under `TEMP_ROOT_DIR`, shared by every
+ * concurrent session of the same user. That is not merely untidy: with one
+ * shared `run-results/`, a session could win `ResultWatcher`'s atomic-rename
+ * claim on a run it did not own, and then never deliver it, because the
+ * consumer's "not mine" answer is the same `false` that means "retry later".
+ * `tests/unit/sessionIsolation.test.ts` reproduces exactly that. Scoping the
+ * read paths removes the race by construction rather than by teaching the
+ * consumer to distinguish two meanings of `false`.
+ *
+ * THE KEY IS THE ROOT SESSION, NOT THIS PROCESS'S SESSION:
+ * A spawned child has its own Pi session id, so it cannot derive the tree from
+ * `SessionManager.getSessionId()` - it would land in a directory of its own and
+ * see none of its parent's state. The ROOT session id travels down by
+ * environment instead, which is the same thing `nativeTeamChannel.ts` already
+ * does for team membership.
+ *
+ * AVOID:
+ * - Reading another scope's tree for anything except reaping. Cross-scope reads
+ *   are what this whole layout exists to prevent
+ */
+export interface SessionScope {
+  /** Pi's session id for the session at the top of this process tree. */
+  rootSessionId: string;
+  /** `rootSessionId` reduced to one safe path segment. */
+  scopeKey: string;
+}
+
+const SESSIONS_DIR_NAME = 'sessions';
+const SCOPE_KEY_HASH_LENGTH = 16;
+
+/** All scopes. Only a reaping sweep may read across this; never a delivery path. */
+export const sessionsRootDir = (path: Path.Path, options: TempRootOptions): string =>
+  path.join(tempRootDir(path, options), SESSIONS_DIR_NAME);
+
+/**
+ * Hashed rather than sanitized: a Pi session id is a uuidv7 today, but the id
+ * is also settable by a caller (`SessionManager.newSession({ id })`), and a
+ * hash is the only derivation that cannot collide two different ids onto one
+ * directory after sanitizing away their differing characters.
+ */
+export function sessionScopeKey(rootSessionId: string): string {
+  return sha256(rootSessionId).slice(0, SCOPE_KEY_HASH_LENGTH);
+}
+
+export function createSessionScope(rootSessionId: string): SessionScope {
+  const trimmed = rootSessionId.trim();
+  if (!trimmed) throw new Error('A session scope requires a non-empty root session id.');
+  return { rootSessionId: trimmed, scopeKey: sessionScopeKey(trimmed) };
+}
+
+/** `sessions/<scopeKey>`. Every other scoped path derives from this one. */
+export function sessionScopeDir(path: Path.Path, scope: SessionScope, options: TempRootOptions): string {
+  return path.join(sessionsRootDir(path, options), scope.scopeKey);
+}
+
+/** Terminal run results, written once by the runner and read by this scope's parent only. */
+export function scopeResultsDir(path: Path.Path, scope: SessionScope, options: TempRootOptions): string {
+  return path.join(sessionScopeDir(path, scope, options), 'run-results');
+}
+
+/** Per-run durable output state: status snapshots and transcripts. */
+export function scopeRunsDir(path: Path.Path, scope: SessionScope, options: TempRootOptions): string {
+  return path.join(sessionScopeDir(path, scope, options), 'runs');
+}
+
+/** Private scratch space for a native child's generated prompt and tool plan. */
+export function scopeChildLaunchTempDir(path: Path.Path, scope: SessionScope, options: TempRootOptions): string {
+  return path.join(sessionScopeDir(path, scope, options), 'child-launch');
+}
+
+/** Resolve an explicitly supplied child environment without consulting ambient state. */
+export function resolveSessionScopeFromEnv(
+  env: Readonly<Record<string, string | undefined>>,
+): SessionScope | undefined {
+  const rootSessionId = env[SUBAGENT_ROOT_SESSION_ENV]?.trim();
+  return rootSessionId ? createSessionScope(rootSessionId) : undefined;
+}
+
+export function adoptSessionScopeFromEnv(env: Readonly<Record<string, string | undefined>>): SessionScope | undefined {
+  return resolveSessionScopeFromEnv(env);
+}
+
+/** Folded into a spawned child's environment so it resolves the same tree. */
+export function sessionScopeEnvironment(scope: SessionScope): Record<string, string> {
+  return { [SUBAGENT_ROOT_SESSION_ENV]: scope.rootSessionId };
+}

@@ -1,0 +1,1294 @@
+boilerplate:
+  - name: scaffold-po-extension
+    targetFolder: packages/default
+    description: Create a publishable Po extension using named routed surfaces, host-neutral services, and automatic lifecycle ownership.
+    variables_schema:
+      type: object
+      properties:
+        packageName:
+          type: string
+          description: Publishable package folder/name without the @agimon-ai scope (po-* in kebab-case)
+          pattern: ^po-[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 58
+          example: po-log
+        packageDescription:
+          type: string
+          description: Public npm package description; quotes, backslashes, and newlines are rejected so generated JSON stays valid
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Session metrics for Po
+        packageKeyword:
+          type: string
+          description: Lowercase capability-specific npm search keyword
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          minLength: 2
+          maxLength: 40
+          example: session-metrics
+        commandName:
+          type: string
+          description: Native server command name without the leading slash
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          example: po-log
+        commandDescription:
+          type: string
+          description: Command help text and default service response
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          example: Show session metrics
+        author:
+          type: string
+          description: Package author and copyright holder
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,'()-]*$
+          minLength: 1
+          maxLength: 120
+          default: Vuong Ngo
+          example: Vuong Ngo
+        workspaceBacked:
+          type: boolean
+          description: Share an engine per workspace and project it into sessions with per-call capabilities.
+          default: false
+          example: false
+        database:
+          type: boolean
+          description: Include dependencies and host scope for scaffold-po-database.
+          default: false
+          example: false
+        sqliteOnly:
+          type: boolean
+          description: Use SQLite only. Set the same value on the extension and database scaffolds.
+          default: false
+          example: false
+        copyrightYear:
+          type: string
+          description: Year recorded in the LICENSE copyright line
+          pattern: ^[0-9]{4}$
+          default: "2026"
+          example: "2026"
+      required:
+        - packageName
+        - packageDescription
+        - packageKeyword
+        - commandName
+        - commandDescription
+      additionalProperties: false
+    includes:
+      - .oxlintrc.json
+      - LICENSE
+      - README.md
+      - llms.txt
+      - package.json
+      - project.json
+      - tsconfig.json
+      - tsdown.config.ts
+      - vitest.config.ts
+      - po-lint.config.yaml
+      - src/exports/index.ts
+      - src/extensions/workspaceContract.ts->src/extensions/workspaces/(backend)/contract/workspace-engine.server.ts?workspaceBacked=true
+      - src/extensions/projectionContract.ts->src/extensions/workspaces/sessions/(backend)/contract/session-projection.server.ts?workspaceBacked=true
+      - src/extensions/workspaceRoot.server.ts->src/extensions/workspaces/(backend)/root.server.ts?workspaceBacked=true
+      - src/extensions/sessionProjection.server.ts->src/extensions/workspaces/sessions/(backend)/root.server.ts?workspaceBacked=true
+      - src/services/workspaceEngine/index.ts?workspaceBacked=true
+      - src/services/workspaceEngine/type.ts?workspaceBacked=true
+      - src/services/sessionProjection/index.ts?workspaceBacked=true
+      - src/services/extensionService/type.ts
+      - src/services/extensionService/index.ts
+      - src/constants/command.ts->src/constants/{{ commandName | camelCase }}.ts
+      - 'src/prompts/use/SKILL.md->src/prompts/help-how-to-{{ packageName | replace: "po-", "" | kebabCase }}/SKILL.md'
+      - tests/unit/services/extensionService.test.ts
+      - 'src/extensions/workspaces/sessions/(backend)/resource/resource.server.ts->src/extensions/workspaces/sessions/(backend)/resource/help-how-to-{{ packageName | replace: "po-", "" | kebabCase }}.server.ts'
+      - tests/integration/extensions/server.test.ts
+      - tests/contract/packageShape.test.ts
+      - .gitignore
+      - "src/extensions/workspaces/sessions/(backend)/command/command.server.ts->src/extensions/workspaces/sessions/(backend)/command/{{ commandName | kebabCase }}.server.ts"
+    instruction: |-
+      The path declares the contribution. Folder nesting supplies scope (root for host, workspaces, sessions), a (backend) or (frontend) group selects the build side, and the next folder and filename supply surface and identity. Never hand-write server.ts, web.ts or mcp.ts; the build generates native entries into generated/, which the package gitignores.
+
+      For queued session work, subscribe with session.onAdmissionReady?.(drain) and run the returned unsubscribe in a scope finalizer. Never wait for readiness during startup or poll. Never add local retry or polling loops, or call imperative registerHook/registerApi in routed files. For automatic revival use sessions.revive(sessionId, { automatic: true }); respect pauses. Keep a stable requestId per logical admission and never retry side effects.
+
+      Backend contributions use .server.ts and frontend contributions use .web.ts or .web.tsx. Files inside a _folder are private and not routed. A server command uses defineCommand and takes its name from the path.
+
+      A routed file default-exports one define* declaration from @agimon-ai/po-core/pluginAbi on the backend or @agimon-ai/po-core/web on the frontend. Pass an Effect that builds the declaration when it needs mount-local state or a service. Omit identity already supplied by the path.
+
+      Services under src/services/{serviceName}/ own host-neutral logic, including filesystem and network work. Routed files delegate to services. Keep browser components and stores beside their routes in private _components or _lib folders. The two sides never import each other; only types, constants, dataTypes, schemas and generated API contracts cross.
+
+      Lifecycle: each scope root.server.ts is an Effect built once per mount; it acquires state with Effect.acquireRelease or Effect.addFinalizer, and its scope closes on unmount or reload. The framework manages dispatch, hook/API registration, and readiness: declare required contracts in inject, readiness prerequisites in readiness with defineReadinessContract, and shared services through services: [defineService(contract, build)]. Surfaces beneath a root read it with yield* root.tag. Use Effect.acquireRelease for resources and Effect.forkScoped for workers. Pass the caller signal to PoInvocation.runExit per operation. Resolve optional dependencies with scope.resolve at use time or return per-binding cleanup from scope.follow. Keep lightweight typed authoring helpers in dedicated src/exports subpaths with no host/runtime imports.
+
+      Prompts remain published resources under src/prompts, indexed by llms.txt and declared through named resource/*.server.ts routes using definePackageResource. Run pnpm fixcode, lint, typecheck, tests, build, VibeLint preflight, and npm pack --dry-run.
+  - name: scaffold-po-user-plugin
+    description: Create a private Po plugin for your own workspace, with a starter session command and standalone build and lint configuration.
+    variables_schema:
+      type: object
+      properties:
+        packageName:
+          type: string
+          description: Unscoped package and folder name in kebab-case
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 64
+          example: my-po-plugin
+        packageDescription:
+          type: string
+          description: One-line description of the plugin and its starter command
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          maxLength: 240
+          example: Show session metrics
+        commandName:
+          type: string
+          description: Starter session command name without the leading slash
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: session-metrics
+        poVersion:
+          type: string
+          description: Exact installed Po release version, without a leading v
+          pattern: '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          example: "0.1.0"
+        pnpmVersion:
+          type: string
+          description: Exact pnpm version reported by pnpm --version
+          pattern: '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+          example: "12.15.0"
+      required:
+        - packageName
+        - packageDescription
+        - commandName
+        - poVersion
+        - pnpmVersion
+      additionalProperties: false
+    includes:
+      - user/package.json->package.json
+      - user/.oxlintrc.json->.oxlintrc.json
+      - user/po-lint.config.yaml->po-lint.config.yaml
+      - user/tsconfig.json->tsconfig.json
+      - tsdown.config.ts
+      - user/.gitignore->.gitignore
+      - "user/command.server.ts->src/extensions/workspaces/sessions/(backend)/command/{{ commandName }}.server.ts"
+    instruction: |-
+      Follow @skill:help-how-to-create-plugin to lint, install with pnpm install --ignore-scripts, declare an unselected layer, sync in a trusted workspace, request activation approval, and verify the plugin. Let po sync build the plugin; do not run the build manually.
+features:
+  - name: scaffold-po-database
+    description: Add a host po/db model, Drizzle store and SQLite plus PGlite tests.
+    variables_schema:
+      type: object
+      properties:
+        packageName:
+          type: string
+          pattern: ^po-[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          example: po-notes
+        storeName:
+          type: string
+          pattern: ^[a-z][a-z0-9]*(_[a-z0-9]+)*$
+          maxLength: 48
+          example: notes
+        sqliteOnly:
+          type: boolean
+          description: Use SQLite only. Set the same value on the extension and database scaffolds.
+          default: false
+          example: false
+        sessionPurge:
+          type: boolean
+          description: Delete this store's session rows on confirmed session purge.
+          example: true
+      required: [packageName, storeName, sessionPurge]
+      additionalProperties: false
+    includes:
+      - database/model.ts->src/services/{{ storeName | camelCase }}Store/model.ts
+      - database/schema.sqlite.ts->src/services/{{ storeName | camelCase }}Store/schema.sqlite.ts
+      - database/schema.postgres.ts->src/services/{{ storeName | camelCase }}Store/schema.postgres.ts?sqliteOnly=false
+      - database/index.ts->src/services/{{ storeName | camelCase }}Store/index.ts
+      - database/model.sqlite.server.ts->src/extensions/(backend)/model/{{ storeName | kebabCase }}.sqlite.server.ts
+      - database/model.postgres.server.ts->src/extensions/(backend)/model/{{ storeName | kebabCase }}.postgres.server.ts?sqliteOnly=false
+      - database/root.server.ts->src/extensions/(backend)/root.server.ts
+      - database/store.test.ts->tests/integration/{{ storeName | camelCase }}Store.test.ts
+    instruction: |-
+      Use database=true on scaffold-po-extension for dependencies. Merge any skipped host root binding. Build the package to generate the selected dialects, review and commit drizzle/ history, then run package tests and pnpm db:check. See help-how-to-db-migrations.
+  - name: scaffold-po-plugin-method
+    description: Add one exact-scope typed browser-to-server method to an extension that already has a server plugin and web plugin.
+    variables_schema:
+      type: object
+      properties:
+        methodName:
+          type: string
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          example: readSelection
+        serviceName:
+          type: string
+          pattern: ^[a-z][a-z0-9.]*$
+          example: document.selection
+        scope:
+          type: string
+          enum:
+            - host
+            - workspace
+          example: workspace
+      required:
+        - methodName
+        - serviceName
+        - scope
+      additionalProperties: false
+    includes:
+      - src/types/pluginMethod.ts->src/types/{{ methodName | camelCase }}Protocol.ts
+      - src/schemas/pluginMethod.ts->src/schemas/{{ methodName | camelCase }}Method.ts
+      - "src/extensions/method.host.ts->src/extensions/(backend)/method/{{ methodName | kebabCase }}.server.ts?scope=host"
+      - "src/extensions/method.workspace.ts->src/extensions/workspaces/(backend)/method/{{ methodName | kebabCase }}.server.ts?scope=workspace"
+      - "src/extensions/webPluginMethod.ts->src/extensions/workspaces/sessions/(frontend)/_lib/{{ methodName | camelCase }}.ts"
+    instruction: Replace example JSON shapes with the package contract. The generated named method route owns the exact {{ scope }} server contribution. The browser helper stays private beside routed frontend contributions and calls the typed method through WebPluginRuntime. Use HTTP for binary transfers. Test request and response validation.
+    patterns:
+      - src/types/**/*.ts
+      - src/schemas/**/*.ts
+      - src/extensions/**/(backend)/method/*.server.ts
+      - src/extensions/**/(frontend)/_lib/*.ts
+  - name: scaffold-po-prompt
+    description: Add one package-owned skill under src/prompts with its named resource route, either a Help-mode maintenance guide or a pinned code-mode guide.
+    variables_schema:
+      type: object
+      properties:
+        promptName:
+          type: string
+          description: help-how-to-<plugin> for a Help-mode maintenance guide, codemode-how-to-<plugin> for a pinned code-mode guide
+          pattern: ^(help|codemode)-how-to-[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 64
+          example: help-how-to-fixture-extra
+        promptDescription:
+          type: string
+          description: Concise discovery description explaining what the prompt helps with and when it applies
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/@-]*$
+          minLength: 1
+          maxLength: 480
+          example: Use Po Log to inspect structured session diagnostics
+      required:
+        - promptName
+        - promptDescription
+      additionalProperties: false
+    includes:
+      - src/prompts/prompt/SKILL.md->src/prompts/{{ promptName | kebabCase }}/SKILL.md
+      - "src/extensions/promptResource.ts->src/extensions/workspaces/sessions/(backend)/resource/{{ promptName | kebabCase }}.server.ts"
+    instruction: Write the skill and link it from llms.txt. The resource route registers it; a help-how-to guide is gated on Help mode and a codemode-how-to guide is pinned. The server lifecycle owns registration and disposal. Publish src/prompts, never export Markdown or copy it into dist. Run package contract and integration tests.
+    patterns:
+      - src/prompts/**/*.md
+  - name: scaffold-po-service
+    description: Add one host-neutral service under src/services with its unit test.
+    variables_schema:
+      type: object
+      properties:
+        serviceName:
+          type: string
+          description: camelCase service module and function name
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: idlePolicy
+        serviceDescription:
+          type: string
+          description: What the service decides or derives, in one line
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Decide whether an idle session should stop
+      required:
+        - serviceName
+        - serviceDescription
+      additionalProperties: false
+    includes:
+      - src/services/service/index.ts->src/services/{{ serviceName | camelCase }}/index.ts
+      - src/services/service/type.ts->src/services/{{ serviceName | camelCase }}/type.ts
+      - tests/unit/services/service.test.ts->tests/unit/services/{{ serviceName | camelCase }}.test.ts
+    instruction: Implement package logic under src/services/{{ serviceName | camelCase }}/. Keep its input/result contracts in type.ts and import the directory without /index or .ts. Services may use platform APIs when needed but must not import extension entries. Models own shared state. Publish selected service interfaces through flat src/exports modules only when other packages consume them. Replace placeholder behavior and verify meaningful unit tests.
+    patterns:
+      - src/services/*/index.ts
+      - src/services/*/type.ts
+  - name: scaffold-po-tool-restriction
+    description: Add a Po tool-surface restriction that hides tools while the package is active, with its typed lifecycle contribution and unit test.
+    variables_schema:
+      type: object
+      properties:
+        restrictionName:
+          type: string
+          description: camelCase name of the state that hides tools, used for the module and function names
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: voiceMode
+        restrictionDescription:
+          type: string
+          description: Which tools this hides and while what is true, in one line
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Hide file writes while voice mode is speaking
+        packageName:
+          type: string
+          description: This package's npm name, used as the restriction owner label
+          pattern: ^@[a-z0-9-]+/[a-z0-9-]+$
+          maxLength: 64
+          example: "@agimon-ai/po-voice"
+      required:
+        - restrictionName
+        - restrictionDescription
+        - packageName
+      additionalProperties: false
+    includes:
+      - src/services/toolRestriction/index.ts->src/services/{{ restrictionName | camelCase }}Tools/index.ts
+      - src/services/toolRestriction/type.ts->src/services/{{ restrictionName | camelCase }}Tools/type.ts
+      - src/constants/toolRestriction.ts->src/constants/{{ restrictionName | camelCase }}Tools.ts
+      - tests/unit/services/toolRestriction.test.ts->tests/unit/services/{{ restrictionName | camelCase }}Tools.test.ts
+    instruction: Replace placeholder restricted tool names with the feature policy. Include create{{ restrictionName | pascalCase }}ToolSurface(state) in toolRestrictions. State exposes isActive and subscribe; the helper owns subscription and registration disposal. Restrictions only remove incoming tools. Never replace the active tool list directly or manually retain registrar handles. Test state changes and composition with other restrictions.
+    patterns:
+      - src/services/*Tools/index.ts
+      - src/services/*Tools/type.ts
+      - src/constants/**/*.ts
+  - name: scaffold-po-server-plugin
+    description: Add one routed backend API contribution at an explicit extension scope.
+    variables_schema:
+      type: object
+      properties:
+        apiName:
+          type: string
+          description: camelCase prefix used by the package feature
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: runner
+        apiModule:
+          type: string
+          description: Extensionless import from the generated named API route to the API declaration
+          pattern: ^\.\.?/[A-Za-z0-9_./-]+$
+          maxLength: 120
+          example: ../../../../../services/runnerApi
+        scope:
+          type: string
+          description: Exact host scope that owns the API
+          enum:
+            - host
+            - workspace
+            - session
+          example: session
+        scopeReason:
+          type: string
+          description: Why the API belongs to that scope, in one line and lower case
+          pattern: ^[a-z][A-Za-z0-9 .,;:!?()/'-]*$
+          minLength: 1
+          maxLength: 200
+          example: the runner log belongs to the session that owns the runners
+      required:
+        - apiName
+        - apiModule
+        - scope
+        - scopeReason
+      additionalProperties: false
+    includes:
+      - "src/extensions/apiMount.ts->src/extensions/(backend)/api/{{ apiName | kebabCase }}/route.server.ts?scope=host"
+      - "src/extensions/apiMount.ts->src/extensions/workspaces/(backend)/api/{{ apiName | kebabCase }}/route.server.ts?scope=workspace"
+      - "src/extensions/apiMount.ts->src/extensions/workspaces/sessions/(backend)/api/{{ apiName | kebabCase }}/route.server.ts?scope=session"
+      - tests/unit/extensions/server.test.ts
+    instruction: |-
+      The generated route.server.ts exports one API declaration. Its routed path supplies the scope and poExtension generates the server plugin and manifest metadata. Keep apiModule relative to the selected routed file.
+
+      Only add lifecycle hooks to a scoped root when work exists. Roots build shared state in an Effect and release it with Effect.acquireRelease or Effect.addFinalizer when the mount closes. Never hand-write src/extensions/server.ts or a catch-all contribution.
+    patterns:
+      - src/extensions/**/(backend)/**/*.ts
+      - src/extensions/**/(backend)/api/**/route.server.ts
+  - name: scaffold-po-command
+    description: Add one named native server command route and its integration test.
+    variables_schema:
+      type: object
+      properties:
+        commandName:
+          type: string
+          description: Native server command name without the leading slash
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: po-log
+        commandDescription:
+          type: string
+          description: Command help text shown in the server command list
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Show session metrics
+      required:
+        - commandName
+        - commandDescription
+      additionalProperties: false
+    includes:
+      - src/constants/featureCommand.ts->src/constants/{{ commandName | camelCase }}.ts
+      - "src/extensions/featureCommand.server.ts->src/extensions/workspaces/sessions/(backend)/command/{{ commandName | kebabCase }}.server.ts"
+      - tests/integration/extensions/featureCommand.test.ts->tests/integration/extensions/{{ commandName | camelCase }}Command.test.ts
+    instruction: Declare one native server command through defineCommand in its named routed file. Its execute handler delegates to a service when behavior is nontrivial and uses execution.notify. Metadata lives in constants and host-neutral behavior lives in services. Document the command and test its result.
+    patterns:
+      - src/extensions/**/(backend)/command/*.ts
+  - name: scaffold-po-provider
+    description: Add one provider service and its contract, which a scope root implements through defineService for other extensions to read.
+    variables_schema:
+      type: object
+      properties:
+        providerName:
+          type: string
+          description: kebab-case capability name, used for the class name and the po/ service key
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: session-metrics
+        providerDescription:
+          type: string
+          description: What the provider publishes for other extensions to consume
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Publish session metrics for other extensions to read
+      required:
+        - providerName
+        - providerDescription
+      additionalProperties: false
+    includes:
+      - src/services/provider/index.ts->src/services/{{ providerName | camelCase }}/index.ts
+      - src/services/provider/type.ts->src/services/{{ providerName | camelCase }}/type.ts
+      - src/constants/provider.ts->src/constants/{{ providerName | camelCase }}.ts
+    instruction: Implement the provider as a plain object in its service directory and implement its contract with defineService({{ providerName | snakeCase | upper }}_CONTRACT, make{{ providerName | pascalCase }}(source)) in a scope root's services list. The root scope owns its lifetime. Model providers use native server provider contributions. Keep the shared service contract in type.ts and key in constants. Consumers require the service through a declared dependency. Do not create a ManagedRuntime, call Effect.runPromise, or bind contracts by hand in extension entries.
+    patterns:
+      - src/services/*/index.ts
+      - src/services/*/type.ts
+      - src/constants/**/*.ts
+  - name: scaffold-po-service-implementation
+    description: Add a service implementation and its colocated interface with a unit test.
+    variables_schema:
+      type: object
+      properties:
+        capabilityName:
+          type: string
+          description: camelCase capability the port names, in the package's own vocabulary
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: clock
+        implementationName:
+          type: string
+          description: Technology name used to distinguish this implementation
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: node
+        capabilityDescription:
+          type: string
+          description: What the capability provides, in one line
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Read the current wall clock time
+      required:
+        - capabilityName
+        - implementationName
+        - capabilityDescription
+      additionalProperties: false
+    includes:
+      - src/services/implementation/type.ts->src/services/{{ capabilityName | camelCase }}/type.ts
+      - src/services/implementation/index.ts->src/services/{{ capabilityName | camelCase }}/index.ts
+      - tests/unit/services/implementation.test.ts->tests/unit/services/{{ capabilityName | camelCase }}.test.ts
+    instruction: Put the capability contract in src/services/{{ capabilityName | camelCase }}/type.ts and its implementation in index.ts. Reuse an existing contract when present. Construct dependencies in the per-mount extension root and pass them to routed contributions and services. No adapters or container directories. Keep effects in the service and start long-lived work through root lifecycle hooks.
+    patterns:
+      - src/services/*/index.ts
+      - src/services/*/type.ts
+  - name: scaffold-po-package-api
+    description: Add this package's HTTP API, served by the session's own po-server, by the cockpit hub, or by both, with its shared route vocabulary and a unit test.
+    variables_schema:
+      type: object
+      properties:
+        pluginId:
+          type: string
+          description: The kebab-case base path the API is mounted under, /api/plugin/<pluginId>; unique across every installed package
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: runner
+        topic:
+          type: string
+          description: camelCase stem for the adapter, the route vocabulary module, and the view types
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: runner
+        savedSession:
+          type: boolean
+          description: Allow the verified host proxy to read the item GET without starting a live session.
+          default: false
+          example: false
+      required:
+        - pluginId
+        - topic
+      additionalProperties: false
+    includes:
+      - src/types/topicApi.ts->src/types/{{ topic | camelCase }}Api.ts
+      - src/types/apiRoutes.ts
+      - src/services/topicApi/index.ts->src/services/{{ topic | camelCase }}Api/index.ts
+      - "src/extensions/topicApiRoute.ts->src/extensions/workspaces/sessions/(backend)/api/{{ pluginId | kebabCase }}/route.server.ts"
+      - src/exports/sessionApi.ts
+      - src/schemas/apiContracts.ts?savedSession=true
+      - src/exports/apiContracts.ts?savedSession=true
+      - tests/unit/topicApi.test.ts->tests/unit/{{ topic | camelCase }}Api.test.ts
+    instruction: >-
+      For savedSession=true, set poServer.contracts in package.json to {"entry":"./src/exports/apiContracts.ts","dist":"./dist/apiContracts.mjs"}.
+      Use the verified host proxy, never trust caller headers or start a session. Keep saved reads GET-only and lazy,
+      using injected files, cwd, homeDirectory and environment for persisted data. See po-task, po-artifact and po-plan.
+      Leave savedSession off for live-only APIs.
+      Declare routes as data in src/types/apiRoutes.ts; the build reads the base path and scopes off the api/ folder and generates generated/client.ts, so frontend files call api.session(sessionId).item(...) and never spell a URL. The generated client imports @agimon-ai/po-web-security, so add "@agimon-ai/po-web-security" with "workspace:*" to dependencies in package.json; this feature does not edit an existing package.json. Put request handling in src/services/{{ topic | camelCase }}Api, using the declared paths, and keep the routed file a thin declarative export default defineRoute(api) declaration so the framework manages registration and dispatch. Do not call imperative registerApi or add local retry or polling loops. src/exports/sessionApi.ts should exist only when external consumers need it. Test requests through the API harness.
+    patterns:
+      - src/types/*Api.ts
+      - src/services/*Api/**/*.ts
+      - src/extensions/**/(backend)/api/**/route.server.ts
+      - src/exports/sessionApi.ts
+      - src/schemas/apiContracts.ts
+      - src/exports/apiContracts.ts
+  - name: scaffold-po-web-plugin
+    description: Add a routed per-session cockpit plugin contribution with its store, view types, and component tests.
+    variables_schema:
+      type: object
+      properties:
+        pluginId:
+          type: string
+          description: The kebab-case web plugin id, unique across installed plugins
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: runners
+        topic:
+          type: string
+          description: camelCase stem for the store, panel, view types, and channel module names
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: runners
+        channelName:
+          type: string
+          description: The snake_case wire frame type the plugin claims
+          pattern: ^[a-z][a-z0-9]*(_[a-z0-9]+)*$
+          maxLength: 48
+          example: runner_runs
+      required:
+        - pluginId
+        - topic
+        - channelName
+      additionalProperties: false
+    includes:
+      - "src/extensions/webTab.tsx->src/extensions/workspaces/sessions/(frontend)/tab/{{ pluginId | kebabCase }}.web.tsx"
+      - "src/extensions/webChannel.ts->src/extensions/workspaces/sessions/(frontend)/channel/{{ channelName | kebabCase }}.web.ts"
+      - "src/extensions/webTopicStore.ts->src/extensions/workspaces/sessions/(frontend)/_lib/{{ topic | camelCase }}Store.ts"
+      - "src/extensions/webTopicPanel.tsx->src/extensions/workspaces/sessions/(frontend)/_components/{{ topic | pascalCase }}Panel.tsx"
+      - tsconfig.web.json
+      - src/types/webTopic.ts->src/types/web{{ topic | pascalCase }}.ts
+      - tests/unit/webTopicStore.test.ts->tests/unit/web{{ topic | pascalCase }}Store.test.ts
+      - tests/web/topicPanel.test.ts->tests/web/{{ topic | camelCase }}Panel.test.ts
+    instruction: |-
+      Named tab and channel routes export one session contribution each. Keep private components and stores in sibling _components and _lib folders, which the scanner ignores. Shared wire view types remain in src/types.
+
+      Set pluginId through poExtension({ pluginId }) when it differs from the package-derived id. The build emits dist/extensions/web.mjs and synchronizes poWeb. Use the root tsconfig.web.json and typecheck both Node and browser projects. Tests belong under tests/web and tests/unit.
+    patterns:
+      - src/extensions/**/(frontend)/**
+      - src/types/web*.ts
+  - name: scaffold-po-web-tool-card
+    description: Add the cockpit timeline item for one native tool this package registers, a message renderer on the shared MessageItem shell, with its pure view module and a unit test.
+    variables_schema:
+      type: object
+      properties:
+        toolName:
+          type: string
+          description: The tool name exactly as the backend contribution names it, snake_case
+          pattern: ^[a-z][a-z0-9]*(_[a-z0-9]+)*$
+          maxLength: 48
+          example: write_report
+        toolSummary:
+          type: string
+          description: What the tool does, in one line, for the card's doc comment
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Write the session report
+      required:
+        - toolName
+        - toolSummary
+      additionalProperties: false
+    includes:
+      - "src/extensions/webToolCard.tsx->src/extensions/workspaces/sessions/(frontend)/_components/{{ toolName | pascalCase }}ToolCard.tsx"
+      - "src/extensions/webToolRender.ts->src/extensions/workspaces/sessions/(frontend)/_lib/{{ toolName | camelCase }}ToolRender.ts"
+      - "src/extensions/webToolRenderer.tsx->src/extensions/workspaces/sessions/(frontend)/tool/{{ toolName | kebabCase }}.web.tsx"
+      - tests/unit/webToolRender.test.ts->tests/unit/web{{ toolName | pascalCase }}ToolRender.test.ts
+    instruction: |-
+      Generate a timeline item in the routed frontend contribution's private _components folder and its pure view logic in sibling _lib. Compose the card from the shared MessageItem shell.
+
+      The routed tool/{{ toolName | kebabCase }}.web.tsx registers the renderer; its filename joins it to the backend tool of the same name. Run lint, both typechecks, tests, and scoped Vibe-Lint preflight.
+    patterns:
+      - src/extensions/**/(frontend)/**
+  - name: scaffold-po-root
+    description: Add a scope's root.server.ts, the per-mount state every routed file beneath it reads with yield* root.tag, with its service and unit test.
+    variables_schema:
+      type: object
+      properties:
+        scope:
+          type: string
+          description: The scope the root builds once per mount
+          enum:
+            - host
+            - workspace
+            - session
+          example: session
+        rootName:
+          type: string
+          description: camelCase name of the state the root builds, used for the service folder and factory
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: sessionCounters
+        rootDescription:
+          type: string
+          description: What the root's state holds, in one line
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Counts tool calls per kind for this session
+      required:
+        - scope
+        - rootName
+        - rootDescription
+      additionalProperties: false
+    includes:
+      - "src/extensions/root.server.ts->src/extensions/(backend)/root.server.ts?scope=host"
+      - "src/extensions/root.server.ts->src/extensions/workspaces/(backend)/root.server.ts?scope=workspace"
+      - "src/extensions/root.server.ts->src/extensions/workspaces/sessions/(backend)/root.server.ts?scope=session"
+      - src/services/root/type.ts->src/services/{{ rootName | camelCase }}/type.ts
+      - src/services/root/index.ts->src/services/{{ rootName | camelCase }}/index.ts
+      - tests/unit/services/root.test.ts->tests/unit/services/{{ rootName | camelCase }}.test.ts
+    instruction: |-
+      One root per scope and side; an existing root is skipped, so add the state to it by hand. The root is an Effect that builds mount-local state with no module singleton and releases it in a finalizer. Routed files beneath the folder read it with yield* root.tag or Effect.map(root.tag, ...). Publish a reusable service with a scaffold-po-contract implemented by defineService(contract, build) in the root's services list. Let the framework manage hook/API registration, dispatch, and readiness: declare required dependencies in inject and readiness prerequisites in readiness with defineReadinessContract instead of imperative registerHook/registerApi calls or local retry/polling loops. Use Effect.acquireRelease for resources and Effect.forkScoped for workers. Pass the caller signal to PoInvocation.runExit per operation. Resolve optional dependencies with scope.resolve at use time or return per-binding cleanup from scope.follow. {% if scope == 'session' %}For queued session work, subscribe with session.onAdmissionReady?.(drain) and run the returned unsubscribe in a scope finalizer. Never wait for readiness during startup or poll. For automatic revival use sessions.revive(sessionId, { automatic: true }); respect pauses. Keep a stable requestId per logical admission and never retry side effects.{% endif %}
+    patterns:
+      - src/extensions/**/(backend)/root.server.ts
+      - src/services/*/index.ts
+      - src/services/*/type.ts
+  - name: scaffold-po-tool
+    description: Add one native agent tool, a routed tool/<name>.server.ts over a host-neutral service with a closed TypeBox schema, and its unit test.
+    variables_schema:
+      type: object
+      properties:
+        toolName:
+          type: string
+          description: The tool name the agent calls, snake_case; the routed filename is its kebab-case form
+          pattern: ^[a-z][a-z0-9]*(_[a-z0-9]+)*$
+          maxLength: 48
+          example: write_report
+        toolDescription:
+          type: string
+          description: What the tool does and when the agent should call it, as the model reads it
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 480
+          example: Write the session report. Use when the person asks for a summary of the work so far.
+      required:
+        - toolName
+        - toolDescription
+      additionalProperties: false
+    includes:
+      - "src/extensions/serverTool.ts->src/extensions/workspaces/sessions/(backend)/tool/{{ toolName | kebabCase }}.server.ts"
+      - src/constants/tool.ts->src/constants/{{ toolName | camelCase }}Tool.ts
+      - src/schemas/tool.ts->src/schemas/{{ toolName | camelCase }}Tool.ts
+      - src/services/tool/type.ts->src/services/{{ toolName | camelCase }}Tool/type.ts
+      - src/services/tool/index.ts->src/services/{{ toolName | camelCase }}Tool/index.ts
+      - tests/unit/services/tool.test.ts->tests/unit/services/{{ toolName | camelCase }}Tool.test.ts
+    instruction: Replace the example parameter and run{{ toolName | pascalCase }} with the real work; keep the schema closed and bounded. Keep forModel(context) + boundToolText for model-only trimming (never authorization) and keep the assertToolContract test in sync. The routed file stays a one-line defineServerTool. Add its cockpit card with scaffold-po-web-tool-card using the same toolName. When a code-mode namespace covers the tool, withdraw it with agent.registerToolRestriction while code mode is bound.
+    patterns:
+      - src/extensions/**/(backend)/tool/*.server.ts
+      - src/services/*Tool/index.ts
+      - src/services/*Tool/type.ts
+      - src/schemas/**/*.ts
+  - name: scaffold-po-hook
+    description: Add one session hook, a routed hook/<event>.server.ts that delegates to a host-neutral service, with its unit test.
+    variables_schema:
+      type: object
+      properties:
+        eventName:
+          type: string
+          description: The agent event the hook handles; the routed filename is its kebab-case form
+          enum:
+            - session_start
+            - session_shutdown
+            - before_agent_start
+            - agent_start
+            - agent_end
+            - agent_settled
+            - turn_start
+            - turn_end
+            - context
+            - message_end
+            - operation_before
+            - operation_after
+            - model_select
+          example: agent_settled
+        hookName:
+          type: string
+          description: Stable kebab-case identity for this hook, independent of its event
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 64
+          example: record-session-metrics
+        hookDescription:
+          type: string
+          description: What this hook does, in one line; use plain text without quotes or backslashes
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Record session metrics after the agent settles
+      required:
+        - eventName
+        - hookName
+        - hookDescription
+      additionalProperties: false
+    includes:
+      - "src/extensions/hook.ts->src/extensions/workspaces/sessions/(backend)/hook/{{ eventName | kebabCase }}.server.ts"
+      - src/services/hook/type.ts->src/services/{{ eventName | camelCase }}Hook/type.ts
+      - src/services/hook/index.ts->src/services/{{ eventName | camelCase }}Hook/index.ts
+      - tests/unit/services/hook.test.ts->tests/unit/services/{{ eventName | camelCase }}Hook.test.ts
+    instruction: Supply a stable hookName and a one-line hookDescription explaining its purpose. Register routed hooks declaratively with export default defineHook(...) and an explicit nonblank event literal (or omit event to inherit the routed filename); never call imperative registerHook(...) or add local retry or polling loops. The framework manages hook dispatch and readiness. The routed filename and service stay event-based. One hook per event per package. Leave ordering unannotated by default (stage 'normal', serial). When an invariant requires ordering, declare event-local stage ('guard', 'prepare', 'normal', 'settle', or 'finalize') for unconditional lifecycle barriers and optional same-event before/after kebab-case arrays for soft same-stage edges (absent targets are ignored and edges cannot override stage boundaries). Transforms, inline decision events, session_start, and operation_after stay serial; concurrent is observer-only. failure 'block' is valid only on operation_before and cannot combine with bestEffort. Ordering never grants capabilities, waits for detached work, or replaces holds or readiness gates. Use operation_before and operation_after for direct tools and code-mode effects. Copy only the facts the handler needs out of the host context and keep the work in the service. Return nothing to leave the event unchanged; a hook that rewrites the event returns that event's result shape. Hooks of one event stack across scopes and packages. To use another package's service, name its contract in the session root's inject list and read it in the handler with context.service?.(contract); a contract the package did not declare throws.
+    patterns:
+      - src/extensions/**/(backend)/hook/*.server.ts
+      - src/services/*Hook/index.ts
+      - src/services/*Hook/type.ts
+  - name: scaffold-po-channel
+    description: Add one backend hub channel, a routed channel/<frame>.server.ts that publishes a session payload, with its unit test. Pairs with the web channel of the same name.
+    variables_schema:
+      type: object
+      properties:
+        channelName:
+          type: string
+          description: The snake_case frame type; the routed filename is its kebab-case form
+          pattern: ^[a-z][a-z0-9]*(_[a-z0-9]+)*$
+          maxLength: 48
+          example: runner_runs
+        topic:
+          type: string
+          description: camelCase stem for the channel service and payload type
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: runners
+      required:
+        - channelName
+        - topic
+      additionalProperties: false
+    includes:
+      - "src/extensions/serverChannel.ts->src/extensions/workspaces/sessions/(backend)/channel/{{ channelName | kebabCase }}.server.ts"
+      - src/services/channel/type.ts->src/services/{{ topic | camelCase }}Channel/type.ts
+      - src/services/channel/index.ts->src/services/{{ topic | camelCase }}Channel/index.ts
+      - tests/unit/services/channel.test.ts->tests/unit/services/{{ topic | camelCase }}Channel.test.ts
+    instruction: The filename is the frame type, so the backend and frontend channel files share one name. Replace the read function with the package's state and push changes with host.publish(sessionId, payload) from start. Add the cockpit side with scaffold-po-web-plugin using the same channelName.
+    patterns:
+      - src/extensions/**/(backend)/channel/*.server.ts
+      - src/services/*Channel/index.ts
+      - src/services/*Channel/type.ts
+  - name: scaffold-po-settings-section
+    description: Add a settings page made of config fields the host renders and writes, at host (General tab) or workspace (Workspaces tab) scope.
+    variables_schema:
+      type: object
+      properties:
+        settingName:
+          type: string
+          description: kebab-case page id, the /settings/<id> segment; unique across plugins
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: report-options
+        scope:
+          type: string
+          description: host for machine-wide settings, workspace for repository settings
+          enum:
+            - host
+            - workspace
+          example: host
+        settingLabel:
+          type: string
+          description: The menu label
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 48
+          example: Reports
+        settingDetail:
+          type: string
+          description: One line under the label
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: How Po writes session reports
+      required:
+        - settingName
+        - scope
+        - settingLabel
+        - settingDetail
+      additionalProperties: false
+    includes:
+      - "src/extensions/settingSection.ts->src/extensions/(frontend)/setting/{{ settingName | kebabCase }}.web.ts?scope=host"
+      - "src/extensions/settingSectionFields.ts->src/extensions/(frontend)/_lib/{{ settingName | camelCase }}Settings.ts?scope=host"
+      - "src/extensions/settingSection.ts->src/extensions/workspaces/(frontend)/setting/{{ settingName | kebabCase }}.web.ts?scope=workspace"
+      - "src/extensions/settingSectionFields.ts->src/extensions/workspaces/(frontend)/_lib/{{ settingName | camelCase }}Settings.ts?scope=workspace"
+    instruction: Fields are data; the host owns rendering, the scope switch and the config writes. Replace the example toggle with the package's real config keys and read the same keys from po/config on the server. Use scaffold-po-settings-panel instead when the page needs content fields cannot shape.
+    patterns:
+      - src/extensions/**/(frontend)/**
+  - name: scaffold-po-settings-panel
+    description: Add a host settings page the package draws itself, a routed setting/<name>.panel.web.tsx with its component.
+    variables_schema:
+      type: object
+      properties:
+        panelName:
+          type: string
+          description: kebab-case page id, the /settings/<id> segment; unique across plugins
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: report-library
+        panelLabel:
+          type: string
+          description: The menu label and page title
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 48
+          example: Report library
+        panelDetail:
+          type: string
+          description: One line under the label
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: The report templates Po can use
+      required:
+        - panelName
+        - panelLabel
+        - panelDetail
+      additionalProperties: false
+    includes:
+      - "src/extensions/settingPanel.tsx->src/extensions/(frontend)/setting/{{ panelName | kebabCase }}.panel.web.tsx"
+      - "src/extensions/settingPanelView.tsx->src/extensions/(frontend)/setting/_components/{{ panelName | pascalCase }}SettingsPanel.tsx"
+    instruction: The panel owns its own reads and writes through the host transport it receives; use requestWithStepUp for writes that change what agents may do. Build from the shared Settings components and add a colocated story before visual work. Use scaffold-po-settings-section when config fields are enough.
+    patterns:
+      - src/extensions/**/(frontend)/**
+  - name: scaffold-po-repository-settings-panel
+    description: Add a package panel below the host's repository picker on the Workspaces settings tab.
+    variables_schema:
+      type: object
+      properties:
+        panelName:
+          type: string
+          description: kebab-case panel name
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: report-sources
+        panelLabel:
+          type: string
+          description: The panel heading
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 48
+          example: Report sources
+        panelDetail:
+          type: string
+          description: One line under the heading
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Where the reports for this repository come from
+      required:
+        - panelName
+        - panelLabel
+        - panelDetail
+      additionalProperties: false
+    includes:
+      - "src/extensions/repositoryPanel.tsx->src/extensions/workspaces/(frontend)/repository-settings-panel/{{ panelName | kebabCase }}.web.tsx"
+      - "src/extensions/repositoryPanelView.tsx->src/extensions/workspaces/(frontend)/repository-settings-panel/_components/{{ panelName | pascalCase }}RepositoryPanel.tsx"
+    instruction: The panel receives the picked repository, or null, and the host transport. Address package APIs with repository.id, never the display path. Write through requestWithStepUp.
+    patterns:
+      - src/extensions/**/(frontend)/**
+  - name: scaffold-po-activity
+    description: Add an activity-dock group for the session with its per-session store, its fill, and a unit test.
+    variables_schema:
+      type: object
+      properties:
+        groupName:
+          type: string
+          description: kebab-case group name; also the activity.<name> slot its fill targets
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: reports
+        groupKeys:
+          type: string
+          description: Leader Space key path, space separated single letters or digits
+          pattern: ^[a-z0-9]( [a-z0-9])*$
+          example: r p
+      required:
+        - groupName
+        - groupKeys
+      additionalProperties: false
+    includes:
+      - "src/extensions/activityGroup.ts->src/extensions/workspaces/sessions/(frontend)/activity-group/{{ groupName | kebabCase }}.web.ts"
+      - "src/extensions/activityStore.ts->src/extensions/workspaces/sessions/(frontend)/_lib/{{ groupName | camelCase }}Activity.ts"
+      - "src/extensions/activityFill.tsx->src/extensions/workspaces/sessions/(frontend)/fill/{{ groupName | pascalCase }}.activity.{{ groupName | kebabCase }}.web.tsx"
+      - "src/extensions/activitySection.tsx->src/extensions/workspaces/sessions/(frontend)/fill/_components/{{ groupName | pascalCase }}ActivitySection.tsx"
+      - tests/unit/activityStore.test.ts->tests/unit/web{{ groupName | pascalCase }}Activity.test.ts
+    instruction: The group's activeSource keeps it visible while idle and marks background work while active. Feed the store from a session channel reducer (scaffold-po-web-plugin) rather than polling. Add an icon from @agimon-ai/po-web-components when the group has one.
+    patterns:
+      - src/extensions/**/(frontend)/**
+  - name: scaffold-po-fill
+    description: Add one slot fill, a component placed into a host region or another plugin's slot, at host, workspace or session scope.
+    variables_schema:
+      type: object
+      properties:
+        fillName:
+          type: string
+          description: kebab-case fill id; the routed filename uses its PascalCase form
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: report-badge
+        slot:
+          type: string
+          description: The slot it fills, such as rail, page, home-apps, composer-actions, session-menu, or another plugin's <pluginId>.<name>
+          pattern: ^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$
+          maxLength: 64
+          example: rail
+        scope:
+          type: string
+          enum:
+            - host
+            - workspace
+            - session
+          example: host
+      required:
+        - fillName
+        - slot
+        - scope
+      additionalProperties: false
+    includes:
+      - "src/extensions/fill.tsx->src/extensions/(frontend)/fill/{{ fillName | pascalCase }}.{{ slot }}.web.tsx?scope=host"
+      - "src/extensions/fillView.tsx->src/extensions/(frontend)/fill/_components/{{ fillName | pascalCase }}Fill.tsx?scope=host"
+      - "src/extensions/fill.tsx->src/extensions/workspaces/(frontend)/fill/{{ fillName | pascalCase }}.{{ slot }}.web.tsx?scope=workspace"
+      - "src/extensions/fillView.tsx->src/extensions/workspaces/(frontend)/fill/_components/{{ fillName | pascalCase }}Fill.tsx?scope=workspace"
+      - "src/extensions/fill.tsx->src/extensions/workspaces/sessions/(frontend)/fill/{{ fillName | pascalCase }}.{{ slot }}.web.tsx?scope=session"
+      - "src/extensions/fillView.tsx->src/extensions/workspaces/sessions/(frontend)/fill/_components/{{ fillName | pascalCase }}Fill.tsx?scope=session"
+    instruction: The filename is <FillId>.<slot>.web.tsx; the build needs no list of slot names, and a fill naming no installed slot is an install diagnostic. A data fill passes data instead of component. Wrap regions hand the default as children.
+    patterns:
+      - src/extensions/**/(frontend)/**
+  - name: scaffold-po-dock
+    description: Add a face to the session's right dock beside Activity and Context, with its panel component.
+    variables_schema:
+      type: object
+      properties:
+        dockName:
+          type: string
+          description: kebab-case face id; unique across plugins, activity and context are reserved
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: reports
+        dockLabel:
+          type: string
+          description: The tab label
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 32
+          example: Reports
+      required:
+        - dockName
+        - dockLabel
+      additionalProperties: false
+    includes:
+      - "src/extensions/dock.tsx->src/extensions/workspaces/sessions/(frontend)/dock/{{ dockName | kebabCase }}.web.tsx"
+      - "src/extensions/dockPanel.tsx->src/extensions/workspaces/sessions/(frontend)/dock/_components/{{ dockName | pascalCase }}DockPanel.tsx"
+    instruction: A face never selects itself; add visibility or badge only when they carry real state. Read session state through a store, not through polling in the component.
+    patterns:
+      - src/extensions/**/(frontend)/**
+  - name: scaffold-po-contract
+    description: Declare a typed service contract that a scope root implements and other levels or packages inject.
+    variables_schema:
+      type: object
+      properties:
+        contractName:
+          type: string
+          description: kebab-case service name; the contract id is po/<name>
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 48
+          example: report-index
+        scope:
+          type: string
+          description: The level whose root provides it; every narrower level sees it
+          enum:
+            - host
+            - workspace
+            - session
+          example: host
+        contractDescription:
+          type: string
+          description: What consumers get, in one line
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: List the report templates this host knows
+      required:
+        - contractName
+        - scope
+        - contractDescription
+      additionalProperties: false
+    includes:
+      - "src/extensions/contract.ts->src/extensions/(backend)/contract/{{ contractName | kebabCase }}.server.ts?scope=host"
+      - "src/extensions/contract.ts->src/extensions/workspaces/(backend)/contract/{{ contractName | kebabCase }}.server.ts?scope=workspace"
+      - "src/extensions/contract.ts->src/extensions/workspaces/sessions/(backend)/contract/{{ contractName | kebabCase }}.server.ts?scope=session"
+      - src/constants/contract.ts->src/constants/{{ contractName | camelCase }}Contract.ts
+      - src/types/contract.ts->src/types/{{ contractName | camelCase }}Contract.ts
+    instruction: |-
+      The contract file only declares; the {{ scope }} root implements it with services: [defineService(contract, build)], and the root scope releases it. Consumers name it in defineRoot(build, { inject: [contract] }) and read it with yield*, or use scope.resolve at each use for optional dependencies. For subscriptions use scope.follow and return cleanup for each binding. Export the type and the contract from src/exports so other packages can inject it. A contract cannot sit under a mode gate.
+    patterns:
+      - src/extensions/**/(backend)/contract/*.server.ts
+      - src/types/**/*.ts
+      - src/constants/**/*.ts
+  - name: scaffold-po-effect-service
+    description: Add an Effect service contract on the Effect plugin runtime, with the tag and typed error in schemas, the scope root that implements it through defineService, a session tool that reads it, and a unit test.
+    variables_schema:
+      type: object
+      properties:
+        effectServiceName:
+          type: string
+          description: camelCase service name; the tag id is po/<kebab-case name>
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: reportIndex
+        scope:
+          type: string
+          description: The level whose root implements it; every narrower level can read it
+          enum:
+            - host
+            - workspace
+            - session
+          example: host
+        effectServiceDescription:
+          type: string
+          description: What consumers get, in one line
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Keep the report templates this host knows
+      required:
+        - effectServiceName
+        - scope
+        - effectServiceDescription
+      additionalProperties: false
+    includes:
+      - "src/extensions/effectContract.ts->src/extensions/(backend)/contract/{{ effectServiceName | kebabCase }}.server.ts?scope=host"
+      - "src/extensions/effectContract.ts->src/extensions/workspaces/(backend)/contract/{{ effectServiceName | kebabCase }}.server.ts?scope=workspace"
+      - "src/extensions/effectContract.ts->src/extensions/workspaces/sessions/(backend)/contract/{{ effectServiceName | kebabCase }}.server.ts?scope=session"
+      - "src/extensions/effectRoot.server.ts->src/extensions/(backend)/root.server.ts?scope=host"
+      - "src/extensions/effectRoot.server.ts->src/extensions/workspaces/(backend)/root.server.ts?scope=workspace"
+      - "src/extensions/effectRoot.server.ts->src/extensions/workspaces/sessions/(backend)/root.server.ts?scope=session"
+      - "src/extensions/effectTool.ts->src/extensions/workspaces/sessions/(backend)/tool/{{ effectServiceName | kebabCase }}-read.server.ts"
+      - src/dataTypes/effectServiceErrors.ts->src/dataTypes/{{ effectServiceName | camelCase }}Errors.ts
+      - src/schemas/effectService.ts->src/schemas/{{ effectServiceName | camelCase }}Service.ts
+      - src/services/effectService/type.ts->src/services/{{ effectServiceName | camelCase }}/type.ts
+      - src/services/effectService/index.ts->src/services/{{ effectServiceName | camelCase }}/index.ts
+      - tests/unit/services/effectService.test.ts->tests/unit/services/{{ effectServiceName | camelCase }}.test.ts
+    instruction: |-
+      Every routed backend file uses the @agimon-ai/po-core/pluginAbi helpers with a plain declaration or an Effect that builds it: defineTool, defineServerCommand, defineHook, defineRoute. The service contract tag and TypeBox schemas live in src/schemas and its Data.TaggedError failures live in src/dataTypes; the service is an Effect that acquires mount-local state and releases it with a finalizer, so there is no manual dispose and no module singleton. Surfaces read services with yield* Tag inside Effect.gen; the generated entry rejects a read the folder scope or the root inject list does not grant. Declare readiness prerequisites in the root's readiness list with defineReadinessContract so the framework manages readiness and dispatch; never add local retries or polling or call imperative registerHook/registerApi. Never create a ManagedRuntime or call Effect.runPromise in src; the host owns the runtime. An existing root is skipped, so add the defineService entry to it by hand. Export the tag from a flat src/exports module so other packages can inject it. Use Effect.acquireRelease for resources and Effect.forkScoped for workers. Pass the caller signal to PoInvocation.runExit per operation. Resolve optional dependencies with scope.resolve at use time or return per-binding cleanup from scope.follow. {% if scope == 'session' %}For queued session work, subscribe with session.onAdmissionReady?.(drain) and run the returned unsubscribe in a scope finalizer. Never wait for readiness during startup or poll. For automatic revival use sessions.revive(sessionId, { automatic: true }); respect pauses. Keep a stable requestId per logical admission and never retry side effects.{% endif %}
+    patterns:
+      - src/extensions/**/(backend)/contract/*.server.ts
+      - src/extensions/**/(backend)/root.server.ts
+      - src/extensions/**/(backend)/tool/*.server.ts
+      - src/dataTypes/*Errors.ts
+      - src/schemas/**/*.ts
+      - src/services/*/index.ts
+      - src/services/*/type.ts
+  - name: scaffold-po-codemode
+    description: Add a code-mode namespace for the session, with its session root registration, pinned codemode-how-to skill, resource route and unit test.
+    variables_schema:
+      type: object
+      properties:
+        namespaceName:
+          type: string
+          description: camelCase global the agent's scripts call; the skill is codemode-how-to-<kebab form>
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 32
+          example: reports
+        namespaceSummary:
+          type: string
+          description: One line the namespace list shows agents
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Write and list session reports.
+        skillDescription:
+          type: string
+          description: Skill description, what it teaches and when to load it
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 480
+          example: Write and list session reports through the reports namespace. Use when the person asks for a report.
+        packageName:
+          type: string
+          description: This package's npm name, the registration source
+          pattern: ^@[a-z0-9-]+/[a-z0-9-]+$
+          maxLength: 64
+          example: "@agimon-ai/po-fixture"
+        supersededTools:
+          type: string
+          description: Optional comma-separated snake_case direct tool names withdrawn while code mode is bound; leave empty when not superseding a direct tool
+          pattern: ^$|^[a-z][a-z0-9]*(_[a-z0-9]+)*(,\s*[a-z][a-z0-9]*(_[a-z0-9]+)*)*$
+          maxLength: 240
+          default: ""
+          example: ""
+      required:
+        - namespaceName
+        - namespaceSummary
+        - skillDescription
+        - packageName
+      additionalProperties: false
+    includes:
+      - src/services/namespace/type.ts->src/services/{{ namespaceName | camelCase }}Namespace/type.ts
+      - src/services/namespace/index.ts->src/services/{{ namespaceName | camelCase }}Namespace/index.ts
+      - "src/extensions/codemodeRoot.ts->src/extensions/workspaces/sessions/(backend)/root.server.ts"
+      - "src/extensions/codemodeResource.ts->src/extensions/workspaces/sessions/(backend)/resource/codemode-how-to-{{ namespaceName | kebabCase }}.server.ts"
+      - src/prompts/codemode/SKILL.md->src/prompts/codemode-how-to-{{ namespaceName | kebabCase }}/SKILL.md
+      - tests/unit/services/namespace.test.ts->tests/unit/services/{{ namespaceName | camelCase }}Namespace.test.ts
+    instruction: |-
+      Import code-mode contracts from @agimon-ai/po-core/codemode (shell contracts from @agimon-ai/po-core/shell, codemodeToolContext from @agimon-ai/po-core/toolOutput) and never import @agimon-ai/po-codemode in src/**; keep it in devDependencies for assertCodemodeContract tests only, never runtime dependencies. Keep the assertCodemodeContract examples and fixtures in sync with the real members. When the session root already exists it is skipped; register the namespace there inside scope.follow(PO_CODEMODE_CONTRACT, ...) as the generated root shows. Prefer small typed members returning JSON, and share their implementation with any direct tool; when the namespace supersedes a direct tool, pass supersededTools or withdraw it with agent.registerToolRestriction({ excludedTools }) in the same follow. Link the skill from llms.txt and fill it with judgement, not signatures. Set mainAgentOnly on direct tools that need the person.
+    patterns:
+      - src/services/*Namespace/index.ts
+      - src/services/*Namespace/type.ts
+      - src/extensions/**/(backend)/**/*.ts
+      - src/prompts/codemode-how-to-*/SKILL.md
+  - name: scaffold-po-constants
+    description: Add shared command metadata in the lowest dependency layer.
+    variables_schema:
+      type: object
+      properties:
+        commandName:
+          type: string
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+        commandDescription:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+      required:
+        - commandName
+        - commandDescription
+      additionalProperties: false
+    includes:
+      - src/constants/featureCommand.ts->src/constants/{{ commandName | camelCase }}.ts
+    instruction: Put names, descriptions, and shared guidance in src/constants. Constants contain data only and may import only constants. Routed contributions, services, schemas, types, dataTypes, models, and browser code consume these values rather than duplicate them.
+    patterns:
+      - src/constants/**/*.ts
+  - name: scaffold-po-data-type
+    description: Add an Effect data type or error class in the browser-safe src/dataTypes layer.
+    variables_schema:
+      type: object
+      properties:
+        dataTypeName:
+          type: string
+          description: camelCase file and base symbol name for the data type
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: reportMissing
+        dataTypeDescription:
+          type: string
+          description: One-line description of what this data type or error represents
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Raised when a requested report cannot be found
+      required:
+        - dataTypeName
+        - dataTypeDescription
+      additionalProperties: false
+    includes:
+      - src/dataTypes/dataType.ts->src/dataTypes/{{ dataTypeName | camelCase }}.ts
+    instruction: |-
+      Put Effect data types (Data.TaggedError, Schema.TaggedError/ErrorClass/TaggedErrorClass, Data.TaggedEnum, Data.Class/TaggedClass/Error, and Brand) in src/dataTypes. Every error class is an Effect tagged error: extend Data.TaggedError (or Schema.TaggedError when a schema exists) with one props object, never Error or another builtin error class directly; a local error family uses a Data.Error parent with a _tag union. Keep src/dataTypes flat with no index.ts barrel, no .edge/.native/.server variants, and camelCase.ts filenames (PascalCase.ts only for a single-class file matching the exported symbol). It sits alongside constants, types, schemas, and models without replacing them; Schema.Class, Schema.brand, TypeBox codecs, and service contracts stay in src/schemas or src/services. Allowed runtime imports: effect, src/constants, src/types, src/dataTypes, and browser-safe package exports (import type from schemas or external packages is allowed). Never import node:*, Buffer, src/services, src/schemas, src/models, src/extensions, or React/DOM at runtime, and never import src/dataTypes from src/types.
+    patterns:
+      - src/dataTypes/*.ts
+  - name: scaffold-po-template-set
+    description: Contribute a standalone or extending template set from a Po plugin package, with host-gated registration and a contract test.
+    variables_schema:
+      type: object
+      properties:
+        setId:
+          type: string
+          description: kebab-case template set id
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 64
+          example: fixture-templates
+        setLabel:
+          type: string
+          description: Short human-readable label for the template set
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 80
+          example: Fixture templates
+        setDescription:
+          type: string
+          description: One-line description of what the template set generates
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Starter templates contributed by the fixture plugin
+        templateName:
+          type: string
+          description: kebab-case name of the starter boilerplate template
+          pattern: ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 64
+          example: starter-note
+        extendsSet:
+          type: string
+          description: Optional base set id to extend (for example po-extension or documents); leave empty for a standalone set
+          pattern: ^$|^[a-z][a-z0-9]*(-[a-z0-9]+)*$
+          maxLength: 64
+          default: ""
+          example: ""
+        packageName:
+          type: string
+          description: This package's npm name, used as the registration owner
+          pattern: ^(@[a-z0-9-]+/)?[a-z0-9-]+$
+          maxLength: 64
+          example: "@agimon-ai/po-fixture"
+      required:
+        - setId
+        - setLabel
+        - setDescription
+        - templateName
+        - packageName
+      additionalProperties: false
+    includes:
+      - template-set/scaffold.yaml->templates/{{ setId | kebabCase }}/scaffold.yaml
+      - template-set/starter.md->templates/{{ setId | kebabCase }}/README.md.liquid
+      - template-set/service.ts->src/services/scaffoldTemplates/index.ts
+      - "template-set/root.server.ts->src/extensions/(backend)/root.server.ts"
+      - template-set/contract.test.ts->tests/unit/services/scaffoldTemplates.test.ts
+    instruction: "Add 'templates' to package.json files so packed installs ship templates/{{ setId | kebabCase }}/. For a user-authored plugin, declare '@agimon-ai/po-scaffold': '^...' in peerDependencies or dependencies. For a workspace monorepo package, declare '@agimon-ai/po-scaffold': 'workspace:*' and register the package in Cloudflare GLOBAL_PACKAGES / ownerPackages when hosted parity is needed. Registration must stay gated on host.scope === 'host' and dispose on teardown; if src/extensions/(backend)/root.server.ts already exists and was skipped, follow SCAFFOLD_REGISTRY_CONTRACT with scope.follow in that root and return a disposer for each registration. Keep Liquid confined (no include, render, or layout tags) and run the generated contract test."
+    patterns:
+      - templates/*/scaffold.yaml
+      - templates/**/*.liquid
+  - name: scaffold-po-intelligence-contributor
+    description: Add a typed proactive intelligence contributor with session-root registration, scoped disposal, and unit tests for freshness, suppression, authorization, cancellation, and bounded output.
+    variables_schema:
+      type: object
+      properties:
+        contributorName:
+          type: string
+          description: camelCase contributor name used for IDs, factory, and types
+          pattern: ^[a-z][a-zA-Z0-9]*$
+          maxLength: 48
+          example: projectSignals
+        contributorLabel:
+          type: string
+          description: Short human-readable label for Po Brain and diagnostics
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 80
+          example: Project signals
+        contributorDescription:
+          type: string
+          description: One-line summary of what detached signals this contributor emits
+          pattern: ^[A-Za-z0-9][A-Za-z0-9 .,;:!?()/-]*$
+          minLength: 1
+          maxLength: 240
+          example: Emits bounded project readiness signals for the authorized session partition.
+        packageName:
+          type: string
+          description: This package npm name used as the contributor owner prefix
+          pattern: ^(@[a-z0-9-]+/)?[a-z0-9-]+$
+          maxLength: 64
+          example: "@agimon-ai/po-fixture"
+      required:
+        - contributorName
+        - contributorLabel
+        - contributorDescription
+        - packageName
+      additionalProperties: false
+    includes:
+      - src/services/intelligenceContribution/index.ts->src/services/intelligenceContribution/index.ts
+      - "src/extensions/intelligenceRoot.ts->src/extensions/workspaces/sessions/(backend)/root.server.ts"
+      - tests/unit/intelligenceContribution.test.ts->tests/unit/intelligenceContribution.test.ts
+    instruction: "Depend only on @agimon-ai/po-core/intelligence for contributor contracts; never depend on @agimon-ai/po-intelligence or @agimon-ai/po-help unless needed. When src/extensions/workspaces/sessions/(backend)/root.server.ts already exists and was skipped, register the contributor there inside scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => { const reg = intelligence.register(contributor); return () => reg.dispose(); }). When exposing a read-only codemode inspection namespace, declare it in contributor.inspections and ship a pinned codemode-how-to-* skill linked from llms.txt. Keep all emitted items bounded, fresh, authorized to the caller partition, and responsive to AbortSignal. Never expose private evidence or raw signals in PublicContributorDescriptor metadata."
+    patterns:
+      - src/services/intelligenceContribution/index.ts
+      - src/extensions/workspaces/sessions/(backend)/root.server.ts
+      - tests/unit/intelligenceContribution.test.ts

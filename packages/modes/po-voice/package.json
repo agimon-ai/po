@@ -1,0 +1,365 @@
+{
+  "name": "@agimon-ai/po-voice",
+  "version": "0.0.0-alpha.363",
+  "description": "Client audio capture, host transcription, and autonomous narration for Pi agents.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "macos",
+    "pi-extension",
+    "pi-package",
+    "po",
+    "speech-to-text",
+    "text-to-speech",
+    "voice"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/modes/po-voice"
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "src/prompts",
+    "src/types/clientMedia.ts",
+    "src/types/voiceOwnership.ts",
+    "src/types/clientCaptureActivity.ts",
+    "src/types/manualTranscription.ts",
+    "src/types/realtime.ts",
+    "src/extensions/workspaces/sessions/(frontend)/lifecycle/_lib/models/SILERO-LICENSE",
+    "src/extensions/workspaces/sessions/(frontend)/lifecycle/_lib/models/README.md",
+    "licenses",
+    "NOTICE",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./clientMedia": {
+      "types": "./dist/clientMedia.d.mts",
+      "import": "./dist/clientMedia.mjs",
+      "require": "./dist/clientMedia.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./narration": {
+      "types": "./dist/narration.d.mts",
+      "import": "./dist/narration.mjs",
+      "require": "./dist/narration.cjs"
+    },
+    "./voiceReloadHandoff": {
+      "types": "./dist/voiceReloadHandoff.d.mts",
+      "import": "./dist/voiceReloadHandoff.mjs",
+      "require": "./dist/voiceReloadHandoff.cjs"
+    },
+    "./voiceSpeech": {
+      "types": "./dist/voiceSpeech.d.mts",
+      "import": "./dist/voiceSpeech.mjs",
+      "require": "./dist/voiceSpeech.cjs"
+    },
+    "./voiceTools": {
+      "types": "./dist/voiceTools.d.mts",
+      "import": "./dist/voiceTools.mjs",
+      "require": "./dist/voiceTools.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-mode": "workspace:*",
+    "@agimon-ai/po-network": "workspace:*",
+    "@agimon-ai/po-notification": "workspace:*",
+    "@agimon-ai/po-reconcile": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-ui": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "effect": "4.2.1",
+    "onnxruntime-web": "1.31.1",
+    "sherpa-onnx-node": "2.0.4",
+    "typebox": "1.4.9",
+    "xstate": "5.33.5"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "^3.5.3"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-native-components": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-unistyles": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "voice",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.voice",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component",
+          "description": "Session voice activity and Live connection status. Live Desktop requires separate host-owner approval."
+        }
+      ],
+      "fills": [
+        {
+          "id": "approval-voice-hint",
+          "slot": "approval.voice-hint",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "voice",
+          "slot": "activity.voice",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "voice",
+          "slot": "composer-actions",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "voice",
+          "slot": "composer-region",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Voice",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.voice: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "voice_dictation",
+      "voice_media_wake",
+      "voice_ownership",
+      "voice_receipt"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "host": [
+          {
+            "name": "po/voice-live",
+            "description": "Route Live voice requests to the selected agent. Live Desktop requires separate host-owner approval."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/live-activation-context",
+            "description": "Read the local Live voice route and billing identity for Desktop consent and revocation."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "host": [
+        "po/voice-live"
+      ],
+      "session": [
+        "po/live-activation-context"
+      ]
+    },
+    "injects": {
+      "host": [
+        "po/host-crypto",
+        "po/host-runtime",
+        "po/host-media-release",
+        "po/desktop-revocation"
+      ],
+      "workspace": [
+        "po/host-crypto",
+        "po/host-runtime",
+        "po/host-media-release",
+        "po/desktop-revocation"
+      ],
+      "session": [
+        "po/host-crypto",
+        "po/host-runtime",
+        "po/host-media-release",
+        "po/desktop-revocation",
+        "po/headless-host",
+        "po/worker-threads"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "voice",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.voice",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component",
+          "description": "Session voice activity and Live connection status. Live Desktop requires separate host-owner approval."
+        }
+      ],
+      "fills": [
+        {
+          "id": "voice-global-live",
+          "slot": "activity",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "approval-voice-hint",
+          "slot": "approval.voice-hint",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "autonomous",
+          "slot": "outback.voice",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "spoken-replies",
+          "slot": "composer-menu",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "voice",
+          "slot": "activity.voice",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "voice",
+          "slot": "composer-actions",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Voice",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "voice",
+          "slot": "overlay",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.voice: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "voice_dictation",
+      "voice_media_wake",
+      "voice_ownership",
+      "voice_receipt"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
+  }
+}

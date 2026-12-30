@@ -1,0 +1,725 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.agimon_ai_po_blocker_f4f95ed7_items": {
+      "name": "agimon_ai_po_blocker_f4f95ed7_items",
+      "schema": "",
+      "columns": {
+        "blocker_id": {
+          "name": "blocker_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "authority_partition": {
+          "name": "authority_partition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origin_session_id": {
+          "name": "origin_session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position_id": {
+          "name": "position_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tenure_id": {
+          "name": "tenure_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "impact": {
+          "name": "impact",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decision": {
+          "name": "decision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "policy_id": {
+          "name": "policy_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "escalated_at": {
+          "name": "escalated_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "next_retry_at": {
+          "name": "next_retry_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "next_escalation_at": {
+          "name": "next_escalation_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "purged_at": {
+          "name": "purged_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_blocker_f4f95ed7_partition": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_partition",
+          "columns": [
+            {
+              "expression": "authority_partition",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "blocker_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agimon_ai_po_blocker_f4f95ed7_retry": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_retry",
+          "columns": [
+            {
+              "expression": "next_retry_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agimon_ai_po_blocker_f4f95ed7_escalation": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_escalation",
+          "columns": [
+            {
+              "expression": "next_escalation_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agimon_ai_po_blocker_f4f95ed7_items_uq0": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_items_uq0",
+          "nullsNotDistinct": false,
+          "columns": [
+            "origin_session_id",
+            "request_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "agimon_ai_po_blocker_f4f95ed7_items_check1": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_items_check1",
+          "value": "((\"agimon_ai_po_blocker_f4f95ed7_items\".\"position_id\" IS NULL) = (\"agimon_ai_po_blocker_f4f95ed7_items\".\"tenure_id\" IS NULL))"
+        },
+        "agimon_ai_po_blocker_f4f95ed7_items_check2": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_items_check2",
+          "value": "(\"agimon_ai_po_blocker_f4f95ed7_items\".\"state\" IN ('open','recovering','escalated','resolved','cancelled'))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_blocker_f4f95ed7_links": {
+      "name": "agimon_ai_po_blocker_f4f95ed7_links",
+      "schema": "",
+      "columns": {
+        "blocker_id": {
+          "name": "blocker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_kind": {
+          "name": "entity_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_key": {
+          "name": "entity_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "relation": {
+          "name": "relation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_json": {
+          "name": "entity_json",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retired_at": {
+          "name": "retired_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_blocker_f4f95ed7_entity": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_entity",
+          "columns": [
+            {
+              "expression": "entity_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "retired_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agimon_ai_po_blocker_f4f95ed7_session": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_session",
+          "columns": [
+            {
+              "expression": "session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agimon_ai_po_blocker_f4f95ed7_links_fk0": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_links_fk0",
+          "tableFrom": "agimon_ai_po_blocker_f4f95ed7_links",
+          "tableTo": "agimon_ai_po_blocker_f4f95ed7_items",
+          "columnsFrom": [
+            "blocker_id"
+          ],
+          "columnsTo": [
+            "blocker_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "agimon_ai_po_blocker_f4f95ed7_links_pk1": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_links_pk1",
+          "columns": [
+            "blocker_id",
+            "entity_key",
+            "relation"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_blocker_f4f95ed7_attempts": {
+      "name": "agimon_ai_po_blocker_f4f95ed7_attempts",
+      "schema": "",
+      "columns": {
+        "blocker_id": {
+          "name": "blocker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attempt_no": {
+          "name": "attempt_no",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "claim_generation": {
+          "name": "claim_generation",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_key": {
+          "name": "request_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lease_deadline": {
+          "name": "lease_deadline",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outcome": {
+          "name": "outcome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "evidence_refs": {
+          "name": "evidence_refs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agimon_ai_po_blocker_f4f95ed7_attempts_fk0": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_attempts_fk0",
+          "tableFrom": "agimon_ai_po_blocker_f4f95ed7_attempts",
+          "tableTo": "agimon_ai_po_blocker_f4f95ed7_items",
+          "columnsFrom": [
+            "blocker_id"
+          ],
+          "columnsTo": [
+            "blocker_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "agimon_ai_po_blocker_f4f95ed7_attempts_pk1": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_attempts_pk1",
+          "columns": [
+            "blocker_id",
+            "attempt_no"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "agimon_ai_po_blocker_f4f95ed7_attempts_uq2": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_attempts_uq2",
+          "nullsNotDistinct": false,
+          "columns": [
+            "request_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "agimon_ai_po_blocker_f4f95ed7_attempts_check3": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_attempts_check3",
+          "value": "(length(\"agimon_ai_po_blocker_f4f95ed7_attempts\".\"evidence_refs\")<=4096)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_blocker_f4f95ed7_events": {
+      "name": "agimon_ai_po_blocker_f4f95ed7_events",
+      "schema": "",
+      "columns": {
+        "event_id": {
+          "name": "event_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "blocker_id": {
+          "name": "blocker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_type": {
+          "name": "event_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor": {
+          "name": "actor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "timestamp": {
+          "name": "timestamp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "agimon_ai_po_blocker_f4f95ed7_events_fk0": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_events_fk0",
+          "tableFrom": "agimon_ai_po_blocker_f4f95ed7_events",
+          "tableTo": "agimon_ai_po_blocker_f4f95ed7_items",
+          "columnsFrom": [
+            "blocker_id"
+          ],
+          "columnsTo": [
+            "blocker_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agimon_ai_po_blocker_f4f95ed7_events_uq1": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_events_uq1",
+          "nullsNotDistinct": false,
+          "columns": [
+            "blocker_id",
+            "revision"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "agimon_ai_po_blocker_f4f95ed7_events_check2": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_events_check2",
+          "value": "(length(\"agimon_ai_po_blocker_f4f95ed7_events\".\"payload\")<=4096)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_blocker_f4f95ed7_resumptions": {
+      "name": "agimon_ai_po_blocker_f4f95ed7_resumptions",
+      "schema": "",
+      "columns": {
+        "delivery_key": {
+          "name": "delivery_key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "blocker_id": {
+          "name": "blocker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resolution_gen": {
+          "name": "resolution_gen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "admission_receipt": {
+          "name": "admission_receipt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retry_count": {
+          "name": "retry_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "next_retry_at": {
+          "name": "next_retry_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_blocker_f4f95ed7_delivery": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_delivery",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "next_retry_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agimon_ai_po_blocker_f4f95ed7_resumptions_fk0": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_resumptions_fk0",
+          "tableFrom": "agimon_ai_po_blocker_f4f95ed7_resumptions",
+          "tableTo": "agimon_ai_po_blocker_f4f95ed7_items",
+          "columnsFrom": [
+            "blocker_id"
+          ],
+          "columnsTo": [
+            "blocker_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agimon_ai_po_blocker_f4f95ed7_resumptions_uq1": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_resumptions_uq1",
+          "nullsNotDistinct": false,
+          "columns": [
+            "blocker_id",
+            "resolution_gen",
+            "workspace_id",
+            "session_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_blocker_f4f95ed7_policies": {
+      "name": "agimon_ai_po_blocker_f4f95ed7_policies",
+      "schema": "",
+      "columns": {
+        "policy_id": {
+          "name": "policy_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_retry_ms": {
+          "name": "first_retry_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "escalation_ms": {
+          "name": "escalation_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attempt_cap": {
+          "name": "attempt_cap",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "backoff_factor": {
+          "name": "backoff_factor",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_retry_ms": {
+          "name": "max_retry_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jitter_percent": {
+          "name": "jitter_percent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agimon_ai_po_blocker_f4f95ed7_policies_uq0": {
+          "name": "agimon_ai_po_blocker_f4f95ed7_policies_uq0",
+          "nullsNotDistinct": false,
+          "columns": [
+            "category",
+            "version"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_blocker_f4f95ed7_source": {
+      "name": "agimon_ai_po_blocker_f4f95ed7_source",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "revision": {
+          "name": "revision",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "id": "ef62c3d4-46a9-2f7a-478e-88925fecbbfd",
+  "prevId": "5becd6d2-7fa6-28cf-dce8-4f75ceb72437"
+}

@@ -1,0 +1,6 @@
+{
+  "version": "147.0.7727.50",
+  "dockerImage": "browse-tool/chrome-for-testing:147.0.7727.50",
+  "dockerBrowserBinary": "/usr/local/bin/google-chrome-for-testing",
+  "dockerPlatform": "linux/amd64"
+}

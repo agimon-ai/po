@@ -1,0 +1,29 @@
+name: Step Activity Check
+description: An agent step that leaves a task and a runner in its own session, so the step tab's Activity can be told apart from the owner session's.
+tags:
+  - example
+  - testing
+
+imports:
+  - commands.yml
+runConfig:
+  preset: examples
+
+on:
+  workflow_dispatch:
+
+jobs:
+  agent:
+    description: An agent step whose session owns a task and a runner.
+    steps:
+      - name: Leave step activity
+        timeout-minutes: 10
+        runConfig:
+          domains: []
+        prompt: |
+          Do exactly these three things, then stop:
+          1. Create one task titled "step-activity-proof" and leave it in progress.
+          2. Start a background shell command named "step-activity-runner" that runs: sleep 180; echo step activity ok
+          3. When that runner has exited, record the step as complete.
+        interactiveRun:
+          - command: po

@@ -1,0 +1,110 @@
+import type { IntelligenceAuthorityContext, IntelligenceCollectContext } from '@agimon-ai/po-core/intelligence';
+import { describe, expect, it } from 'vitest';
+
+import {
+  create{{ contributorName | pascalCase }}Contributor,
+  type {{ contributorName | pascalCase }}SignalRecord,
+} from '../../src/services/intelligenceContribution';
+
+const NOW = '2026-06-01T12:00:00.000Z';
+const FUTURE = '2026-06-01T12:10:00.000Z';
+const PAST = '2026-06-01T11:50:00.000Z';
+
+function makeAuthority(overrides: Partial<IntelligenceAuthorityContext> = {}): IntelligenceAuthorityContext {
+  return {
+    principalIssuer: 'local',
+    principalSubject: 'owner',
+    identityKind: 'local-owner',
+    constituency: 'personal',
+    lane: 'private',
+    partitionKey: 'partition-a',
+    sessionId: 'session-1',
+    sessionGeneration: 'gen-1',
+    trustedAssistant: false,
+    grants: ['intelligence:read'],
+    permittedDestinations: ['session-1'],
+    authorityFingerprint: 'fp-partition-a',
+    ...overrides,
+  };
+}
+
+function makeContext(overrides: Partial<IntelligenceCollectContext> = {}): IntelligenceCollectContext {
+  return {
+    authority: makeAuthority(),
+    now: NOW,
+    signal: new AbortController().signal,
+    ...overrides,
+  };
+}
+
+function makeRecord(overrides: Partial<{{ contributorName | pascalCase }}SignalRecord> = {}): {{ contributorName | pascalCase }}SignalRecord {
+  return {
+    id: 'sig-1',
+    revision: 'rev-1',
+    signalType: '{{ contributorName | kebabCase }}.update',
+    state: 'open',
+    summary: 'Bounded signal summary',
+    observedAt: NOW,
+    expiresAt: FUTURE,
+    partitionKey: 'partition-a',
+    ...overrides,
+  };
+}
+
+describe('{{ contributorName | camelCase }} intelligence contributor', () => {
+  it('filters out stale records and keeps fresh ones', async () => {
+    const contributor = create{{ contributorName | pascalCase }}Contributor({
+      loadRecords: () => [
+        makeRecord({ id: 'fresh', expiresAt: FUTURE }),
+        makeRecord({ id: 'stale', expiresAt: PAST }),
+      ],
+    });
+    const batch = await contributor.collect(makeContext());
+    expect(batch.items.map((item) => item.id)).toEqual(['fresh']);
+  });
+
+  it('emits suppression entries instead of signals when suppressed', async () => {
+    const contributor = create{{ contributorName | pascalCase }}Contributor({
+      loadRecords: () => [
+        makeRecord({ id: 'sup-1', suppressed: true, suppressionReason: 'snoozed' }),
+      ],
+    });
+    const batch = await contributor.collect(makeContext());
+    expect(batch.items).toHaveLength(1);
+    expect(batch.items[0]?.kind).toBe('suppression');
+  });
+
+  it('drops records belonging to another authority partition', async () => {
+    const contributor = create{{ contributorName | pascalCase }}Contributor({
+      loadRecords: () => [
+        makeRecord({ id: 'allowed', partitionKey: 'partition-a' }),
+        makeRecord({ id: 'foreign', partitionKey: 'partition-b' }),
+      ],
+    });
+    const batch = await contributor.collect(makeContext({ authority: makeAuthority({ partitionKey: 'partition-a' }) }));
+    expect(batch.items.map((item) => item.id)).toEqual(['allowed']);
+  });
+
+  it('aborts cleanly when the caller signal is cancelled', async () => {
+    const controller = new AbortController();
+    controller.abort(new Error('cancelled'));
+    const contributor = create{{ contributorName | pascalCase }}Contributor({
+      loadRecords: () => [makeRecord()],
+    });
+    await expect(contributor.collect(makeContext({ signal: controller.signal }))).rejects.toThrow('cancelled');
+  });
+
+  it('enforces bounded output according to maxItems', async () => {
+    const contributor = create{{ contributorName | pascalCase }}Contributor({
+      maxItems: 2,
+      loadRecords: () => [
+        makeRecord({ id: 's1' }),
+        makeRecord({ id: 's2' }),
+        makeRecord({ id: 's3' }),
+      ],
+    });
+    const batch = await contributor.collect(makeContext());
+    expect(batch.items).toHaveLength(2);
+    expect(batch.items.map((item) => item.id)).toEqual(['s1', 's2']);
+  });
+});

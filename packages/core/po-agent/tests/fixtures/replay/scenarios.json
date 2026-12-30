@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "sanitized": true,
+  "keyless": true,
+  "scenarios": [
+    {
+      "id": "session-open-continuation",
+      "description": "Session open and multi-turn continuation with stable prompt prefix",
+      "turns": [
+        {
+          "turnId": "t1",
+          "inputTokens": 1200,
+          "cachedInputTokens": 0,
+          "telemetryPresent": true,
+          "events": ["session.open", "prompt.dispatch", "assistant.delta", "turn.complete"]
+        },
+        {
+          "turnId": "t2",
+          "inputTokens": 1500,
+          "cachedInputTokens": 1200,
+          "telemetryPresent": true,
+          "events": ["session.continue", "prompt.dispatch", "assistant.delta", "turn.complete"]
+        }
+      ]
+    },
+    {
+      "id": "tool-streaming-ordering",
+      "description": "Deterministic tool call streaming and ordered result commit",
+      "turns": [
+        {
+          "turnId": "t1",
+          "inputTokens": 1800,
+          "cachedInputTokens": 1200,
+          "telemetryPresent": true,
+          "events": [
+            "tool.call.start:read_file",
+            "tool.call.delta:read_file",
+            "tool.call.end:read_file",
+            "tool.result.commit:read_file",
+            "turn.complete"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "steering-mid-turn",
+      "description": "User steering message queued and applied at safe turn boundary",
+      "turns": [
+        {
+          "turnId": "t1",
+          "inputTokens": 2000,
+          "cachedInputTokens": 1500,
+          "telemetryPresent": true,
+          "events": ["prompt.dispatch", "steering.enqueued", "steering.applied", "turn.complete"]
+        }
+      ]
+    },
+    {
+      "id": "approval-rejection-resumption",
+      "description": "Durable approval card survives disconnect; rejection halts action; fresh digest resumes",
+      "turns": [
+        {
+          "turnId": "t1",
+          "inputTokens": 2100,
+          "cachedInputTokens": 1600,
+          "telemetryPresent": true,
+          "approvalDigest": "sha256:aaa111",
+          "approvalDecision": "rejected",
+          "events": ["approval.requested", "approval.rejected", "turn.halted_safely"]
+        },
+        {
+          "turnId": "t2",
+          "inputTokens": 2200,
+          "cachedInputTokens": 1600,
+          "telemetryPresent": true,
+          "approvalDigest": "sha256:bbb222",
+          "approvalDecision": "approved",
+          "events": ["approval.requested", "approval.approved", "tool.result.commit", "turn.complete"]
+        }
+      ]
+    },
+    {
+      "id": "concurrent-tail-compaction-checkpoint",
+      "description": "Three-stage async compaction preserves live tail and reuses checkpoint",
+      "compaction": {
+        "foregroundDelayMs": 4.2,
+        "checkpointReused": true,
+        "preservedTailMessages": 6,
+        "totalTailMessages": 6
+      },
+      "turns": [
+        {
+          "turnId": "t1",
+          "inputTokens": 4000,
+          "cachedInputTokens": 3200,
+          "telemetryPresent": true,
+          "events": [
+            "compaction.checkpoint.start",
+            "tail.append.concurrent",
+            "compaction.checkpoint.commit",
+            "turn.complete"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "provider-interruption-recovery",
+      "description": "Transient provider stream interruption recovers cleanly without duplicating tool effects",
+      "turns": [
+        {
+          "turnId": "t1",
+          "inputTokens": 1900,
+          "cachedInputTokens": 1500,
+          "telemetryPresent": false,
+          "events": ["prompt.dispatch", "provider.stream.interrupted", "provider.retry.scheduled"]
+        },
+        {
+          "turnId": "t2",
+          "inputTokens": 1900,
+          "cachedInputTokens": 1500,
+          "telemetryPresent": true,
+          "events": ["provider.retry.dispatched", "assistant.delta", "turn.complete"]
+        }
+      ]
+    },
+    {
+      "id": "buried-error-salvage",
+      "description": "Output bounding preserves buried middle error lines alongside head and tail",
+      "salvage": {
+        "headLines": 20,
+        "middleErrorLines": 3,
+        "tailLines": 20,
+        "buriedErrorPreserved": true
+      },
+      "turns": [
+        {
+          "turnId": "t1",
+          "inputTokens": 1600,
+          "cachedInputTokens": 1200,
+          "telemetryPresent": true,
+          "events": ["tool.call.start:bash", "output.bounded.salvage", "turn.complete"]
+        }
+      ]
+    }
+  ]
+}

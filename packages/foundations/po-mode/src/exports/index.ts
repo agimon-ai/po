@@ -1,0 +1,85 @@
+export type {
+  ModeActionAvailability,
+  ModeActionDescriptor,
+  ModeActionParameter,
+  ModeActionRequest,
+  ModeActionResponse,
+  ModeActionProjection,
+  ModeProjection,
+  ModeRecordProjection,
+  ModeActivation,
+  ModeArguments,
+  ModeCatalogSnapshot,
+  ModeCondition,
+  ModeDescriptor,
+  ModeOwnerActionContext,
+  ModeOwnerActionResult,
+  ModeOwnerDefinition,
+  ModeOwnerHandle,
+  ModeRecord,
+  ModeRegistrationRef,
+  ModeScalar,
+  ModeSessionKind,
+  ModeState,
+  ModeToolInput,
+  ModeTextColor,
+  ModeCatalogService,
+  ModeInvokeOptions,
+} from '../schemas/mode';
+export {
+  PO_MODE_CATALOG_CONTRACT,
+  PO_MODE_CATALOG_SERVICE,
+  MODE_ACTION_TIMEOUT_MS,
+  MODE_CATALOG_SOURCE,
+  MODE_ERROR_CODE,
+  MODE_MAX_ACTIONS,
+  MODE_MAX_ARGUMENT_LENGTH,
+  MODE_MAX_ENUM_CHOICES,
+  MODE_MAX_PARAMETERS,
+  MODE_MAX_RECORDS,
+  MODE_TOOL_NAME,
+  ModeActionAvailabilitySchema,
+  ModeActionRequestSchema,
+  ModeActionResponseSchema,
+  PO_MODE_ENTRY_TYPE,
+  ModeActionDescriptorSchema,
+  ModeActionParameterSchema,
+  ModeActivationSchema,
+  ModeArgumentsSchema,
+  ModeCatalogSnapshotSchema,
+  ModeConditionSchema,
+  ModeDescriptorSchema,
+  ModeIdSchema,
+  ModeParameterNameSchema,
+  ModeRecordSchema,
+  ModeRegistrationRefSchema,
+  ModeScalarSchema,
+  ModeSessionKindSchema,
+  ModeSourceSchema,
+  ModeStateSchema,
+  ModeToolInputSchema,
+  ModeToolResultSchema,
+  ModeTextColorSchema,
+} from '../schemas/mode';
+export type { ModeCatalogClient } from '../services/client';
+export { createModeCatalogClient } from '../services/client';
+export { registerModeOwner } from '../services/owner';
+export {
+  defineMode,
+  requestModeSwitch,
+  type DefinedMode,
+  type ModeDefinition,
+  type ModeExecution,
+  type ModeOwner,
+} from '../services/modeDefinition';
+export {
+  modeKey,
+  modeRegistrationRef,
+  validateModeActionArguments,
+  validateModeDefinition,
+} from '../services/validation';
+
+export { registerServerModes, serverModes, type ServerMode } from '../services/serverRegistration';
+
+export type { PoHeadlessMode } from '../schemas/headless';
+export { headlessModeCommand } from '../services/headlessCommand';

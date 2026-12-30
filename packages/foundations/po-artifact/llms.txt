@@ -1,0 +1,4 @@
+# @agimon-ai/po-artifact
+
+- [Artifacts code mode](./src/prompts/codemode-how-to-artifacts/SKILL.md): Move session artifacts into a space (Personal, or one an auth plugin adds) only when asked.
+- [Artifact folder (Help mode)](./src/prompts/codemode-how-to-artifact-admin/SKILL.md): Choose where new sessions in this workspace keep artifacts through artifactAdmin.

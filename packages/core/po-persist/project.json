@@ -1,0 +1,27 @@
+{
+  "name": "@agimon-ai/po-persist",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/core/po-persist/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension",
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "^build",
+        {
+          "projects": ["@agimon-ai/po-build"],
+          "target": "build"
+        }
+      ],
+      "options": {
+        "parallel": false,
+        "commands": [
+          "cd packages/core/po-persist && pnpm exec tsdown",
+          "node --input-type=module -e \"import('./packages/core/po-build/dist/tsdown.mjs').then(({ writeContentProvenance }) => writeContentProvenance('packages/core/po-persist'))\""
+        ]
+      }
+    }
+  }
+}

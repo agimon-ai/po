@@ -1,0 +1,22 @@
+{
+  "*": ["src/exports/**/*.ts", "!src/exports/apiContracts.ts"],
+  "runtimeExtensionRunnerHost": "src/pi/extensionRunnerHost.ts",
+  "toolInventory": "src/services/toolInventory/index.ts",
+  "headlessHub": "src/server/headlessHub.ts",
+  "headlessSessionManager": "src/systems/main/adapters/headlessSessionManager.ts",
+  "headlessSessionHost": "src/systems/main/types/headlessSessionHost.ts",
+  "runtimeHeadlessSessionManager": "src/systems/main/types/headlessSessionManager.ts",
+  "packageApiServer": "src/server/packageApiServer.ts",
+  "serverTransaction": "src/exports/serverTransaction.ts",
+  "serverTelemetry": "src/exports/serverTelemetry.ts",
+  "remoteOrigin": "src/exports/remoteOrigin.ts",
+  "sharedModels": "src/exports/sharedModels.ts",
+  "runtimePiSettings": "src/services/piSettings/index.ts",
+  "poPackage": "src/services/poPackage/index.ts",
+  "runtimeIdentity": "src/services/runtimeIdentity/index.ts",
+  "runtimeContextApi": "src/server/contextApi.ts",
+  "sessionFilesApi": "src/server/sessionFilesApi.ts",
+  "contextProjection": "src/services/contextProjection/index.ts",
+  "runtimeProtocol": "src/schemas/protocol.ts",
+  "headlessProtocol": "src/server/headlessProtocol.ts"
+}

@@ -1,0 +1,10 @@
+{
+  "edit.ui.failed": "失败",
+  "edit.ui.mcpChanges": "更改",
+  "edit.ui.mcpFilerevision": "文件版本",
+  "edit.ui.mcpPath": "路径",
+  "edit.ui.mcpTitle": "编辑文件",
+  "edit.ui.oneRange": "{count} 个范围",
+  "edit.ui.ranges": "{count} 个范围",
+  "edit.ui.running": "运行中"
+}

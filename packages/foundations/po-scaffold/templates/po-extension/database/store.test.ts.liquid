@@ -1,0 +1,25 @@
+import { createTestPoDb, testNamespace } from '@agimon-ai/po-db/testing';{% unless sqliteOnly %}
+import { openPgliteConnection } from '@agimon-ai/po-db-postgres/testing';{% endunless %}
+import { expect, it } from 'vitest';
+
+import contributions, { models } from '../../generated/migrations';
+import { createStore{% if sessionPurge %}, onSessionRemoved{% endif %} } from '../../src/services/{{ storeName | camelCase }}Store';
+
+it.each([
+  ['sqlite', () => createTestPoDb(':memory:')],{% unless sqliteOnly %}
+  ['pglite', async () => createTestPoDb(await openPgliteConnection())],{% endunless %}
+] as const)('migrates and stores session rows on %s', async (_, open) => {
+  const db = await open();
+  try {
+    const namespace = await testNamespace(db, contributions[0], models);{% if sessionPurge %}
+    await namespace.onSessionRemoved(onSessionRemoved);{% endif %}
+    const store = createStore(namespace);
+    const item = { id: 'one', sessionId: 's1' };
+    await store.add(item.id, item.sessionId);
+    expect(await store.list()).toEqual([item]);
+    await db.notifySessionRemoved('s1');
+    expect(await store.list()).toEqual({% if sessionPurge %}[]{% else %}[item]{% endif %});
+  } finally {
+    await db.close();
+  }
+}, 30_000);

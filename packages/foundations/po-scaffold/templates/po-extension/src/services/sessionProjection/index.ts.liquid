@@ -1,0 +1,21 @@
+import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
+import { Effect } from 'effect';
+
+import { WorkspaceEngine } from '../workspaceEngine';
+import type { CommandCall } from '../workspaceEngine/type';
+
+export interface Projection {
+  execute(signal: AbortSignal | undefined, notify: CommandCall['notify']): Promise<void>;
+}
+
+export const SessionProjection = defineServiceContract<Projection>()('po/{{ packageName }}/projection', {
+  scope: 'session',
+  description: 'Invoke {{ packageName }} for the current command.',
+  projectionOf: 'po/{{ packageName }}/engine',
+});
+
+export const makeSessionProjection = Effect.map(WorkspaceEngine, (engine): Projection => ({
+  execute(signal, notify) {
+    return engine.execute({ signal: signal ?? new AbortController().signal, notify });
+  },
+}));

@@ -1,0 +1,14 @@
+{%- if scope == 'host' %}{% assign up = '../../..' %}{% elsif scope == 'workspace' %}{% assign up = '../../../..' %}{% else %}{% assign up = '../../../../..' %}{% endif -%}
+import { defineServiceContract } from '@agimon-ai/po-core/pluginAbi';
+
+import { {{ contractName | upperCase }}_CONTRACT } from '{{ up }}/constants/{{ contractName | camelCase }}Contract';
+
+/**
+ * {{ contractDescription }}
+ *
+ * The {{ scope }} root implements it with `services: [defineService({{ contractName | upperCase }}_CONTRACT, build)]`.
+ * Any root that needs it, in this package or another, names it in `defineRoot(build, { inject: [contract] })`
+ * and reads it with `yield*`, or calls `scope.resolve(contract)` at each optional use.
+ * For subscriptions use scope.follow and return cleanup for each binding.
+ */
+export default defineServiceContract({{ contractName | upperCase }}_CONTRACT);

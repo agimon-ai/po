@@ -1,0 +1,13 @@
+// Phase 0 spike Worker. Built by tests/spike.test.ts with `wrangler deploy --dry-run`; never deployed.
+{
+  "name": "po-cloudflare-spike",
+  "main": "src/bin/spike.ts",
+  "alias": {
+    "virtual:po-worker-async-context": "./workerAsyncContext.ts",
+    "virtual:po-worker-crypto": "./workerCrypto.ts",
+  },
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "SPIKE", "class_name": "SpikeObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SpikeObject"] }],
+}

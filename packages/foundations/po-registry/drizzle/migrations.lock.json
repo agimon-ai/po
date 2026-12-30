@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-registry",
+  "prefix": "agimon_ai_po_registr_195dae0f",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "63b7e895-d284-1480-b97b-ed71b6465eee",
+        "checksum": "bb2cf18faae332dd635d047dfacf89acd7f414a3092de0edfaf6b3399dd1b7af",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "f8081f65-a859-c407-f970-06427ae050c7",
+        "checksum": "965463b77a2ca4484a9b16f3bccf8c33fd192a30be69bca577c6b68a56b3b7d1",
+        "extensions": []
+      }
+    ]
+  }
+}

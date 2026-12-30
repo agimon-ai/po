@@ -1,0 +1,30 @@
+{
+  "name": "@agimon-ai/po-cloudflare",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/cli/po-cloudflare/src",
+  "projectType": "application",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-cli",
+  "targets": {
+    "build": {
+      "dependsOn": ["^build", { "projects": ["@agimon-ai/po-web"], "target": "build" }],
+      "inputs": [
+        "production",
+        "{workspaceRoot}/scripts/po-plugin-catalog.json",
+        "^production",
+        { "runtime": "node packages/cli/po-cloudflare/scripts/selectionDigest.mjs" },
+        "{projectRoot}/package.json",
+        "^manifest",
+        { "dependentTasksOutputFiles": "**/*.d.mts", "transitive": true },
+        { "dependentTasksOutputFiles": "**/dist/**/*.mjs", "transitive": true },
+        { "dependentTasksOutputFiles": "packages/core/po-build/dist/**/*.cjs", "transitive": true },
+        { "dependentTasksOutputFiles": "packages/clients/po-web/dist/**/*" },
+        { "dependentTasksOutputFiles": "packages/cli/po-cli/dist/src/builders/web/**/*", "transitive": true },
+        { "dependentTasksOutputFiles": "**/dist/extensions/**/*", "transitive": true },
+        { "env": "PO_BUNDLE_SIGNING_KEY" },
+        { "env": "PO_BUNDLE_SIGNING_KEY_FILE" },
+        { "env": "PO_BUNDLE_REVISION" }
+      ]
+    }
+  }
+}

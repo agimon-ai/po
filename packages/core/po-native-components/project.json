@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-native-components",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/core/po-native-components/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-core"
+}

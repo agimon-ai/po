@@ -1,0 +1,11 @@
+# @agimon-ai/po-web-search
+
+Package-owned guidance for searching the web with a ChatGPT subscription
+
+## How to use
+
+- [Use Web Search](./src/prompts/codemode-how-to-web-search/SKILL.md): When to browse, how to cite sources, quote and word limits, and how to handle sign-in or quota errors.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, behavior, and extension-specific usage.

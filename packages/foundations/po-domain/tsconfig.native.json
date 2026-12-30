@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.web.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/extensions/**/(frontend)/**/*.native.*", "generated/native.ts"],
+  "exclude": []
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "@agimon-ai/po-logsink",
+  "sourceRoot": "packages/tooling/po-logsink/src",
+  "projectType": "application",
+  "tags": ["stage:active"]
+}

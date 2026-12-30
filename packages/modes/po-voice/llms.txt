@@ -1,0 +1,10 @@
+# Po Voice
+
+## Resources
+
+- [Package README](./README.md): Requirements, configuration, commands, data flow, recovery, and public API.
+
+## How to use
+
+- [po-use-voice](./src/prompts/po-use-voice/SKILL.md): Check Voice status, choose spoken replies, use manual transcription, narrate or transfer Voice.
+- [help-how-to-voice](./src/prompts/help-how-to-voice/SKILL.md): Inspect authorized devices with `voice_status` without activating capture. Configure Daily Work, Live and Whisper models and troubleshoot recovery.

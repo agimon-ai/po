@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-vault",
+  "prefix": "agimon_ai_po_vault_9233afdd",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "05727e93-fafa-26e2-1a68-06d391357025",
+        "checksum": "81b6c3cc15884fcaa4531ad999d6adab1a9fcd91e1aa51b72d63f8c8cce02ad2",
+        "extensions": [
+          "-- po-table-options agimon_ai_po_vault_9233afdd_meta STRICT, WITHOUT ROWID",
+          "-- po-table-options agimon_ai_po_vault_9233afdd_entries STRICT, WITHOUT ROWID",
+          "-- po-table-options agimon_ai_po_vault_9233afdd_lease STRICT, WITHOUT ROWID",
+          "-- po-table-options agimon_ai_po_vault_9233afdd_deleted STRICT, WITHOUT ROWID"
+        ]
+      }
+    ],
+    "postgres": [
+      {
+        "id": "2e8d5e9f-bf06-4982-6122-c68929b2c8fc",
+        "checksum": "0b26c22007e6a10c10e1a37fab18ad85bb32d252446b8714526c182dd640c67e",
+        "extensions": []
+      }
+    ]
+  }
+}

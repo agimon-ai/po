@@ -1,0 +1,407 @@
+name: Release Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run_id:
+        description: Successful release-prepare.yml workflow run ID for this frozen releaseCommitSha.
+        type: string
+        required: true
+      expected_artifact_id:
+        description: Artifact ID produced by release-prepare.yml for candidate-bundle-<sha>.
+        type: string
+        required: true
+      expected_artifact_digest:
+        description: Exact sha256:<64-hex> digest of the candidate bundle artifact.
+        type: string
+        required: true
+      expected_manifest_sha256:
+        description: Exact 64-hex SHA-256 of candidate-manifest.json inside the bundle.
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+  actions: read
+
+concurrency:
+  group: po-release-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: [self-hosted, generic, macOS, ARM64]
+    timeout-minutes: 120
+    environment:
+      name: npm-release
+    env:
+      NX_DAEMON: "false"
+      NPM_REGISTRY: https://registry.npmjs.org
+    steps:
+      - name: Set candidate directory
+        run: printf 'CANDIDATE_DIR=%s/candidate-bundle\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Require main or release tag
+        run: |
+          set -euo pipefail
+          case "${GITHUB_REF}" in
+            refs/heads/main|refs/tags/release/*) ;;
+            *)
+              echo "::error::Release publish must run on refs/heads/main or refs/tags/release/* (got ${GITHUB_REF})."
+              exit 1
+              ;;
+          esac
+
+      - name: Check out frozen release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require commit is ancestor of origin/main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' fetch --quiet origin refs/heads/main
+          git merge-base --is-ancestor "${GITHUB_SHA}" FETCH_HEAD
+
+      - name: Set up Po workspace
+        uses: ./.github/actions/setup-monorepo
+
+      - name: Verify prepared candidate run and artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          EXPECTED_ARTIFACT_ID: ${{ inputs.expected_artifact_id }}
+          EXPECTED_ARTIFACT_DIGEST: ${{ inputs.expected_artifact_digest }}
+        run: |
+          set -euo pipefail
+          node scripts/release-candidate.mjs verify-producer \
+            --repo "${GITHUB_REPOSITORY}" \
+            --run-id "${CANDIDATE_RUN_ID}" \
+            --workflow-path ".github/workflows/release-prepare.yml" \
+            --head-sha "${GITHUB_SHA}" \
+            --artifact-id "${EXPECTED_ARTIFACT_ID}" \
+            --artifact-digest "${EXPECTED_ARTIFACT_DIGEST}"
+
+      - name: Download verified candidate bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ inputs.candidate_run_id }}
+          artifact-ids: ${{ inputs.expected_artifact_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ env.CANDIDATE_DIR }}
+
+      - name: Verify downloaded candidate bundle
+        env:
+          EXPECTED_MANIFEST_SHA256: ${{ inputs.expected_manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          node scripts/release-candidate.mjs verify \
+            --bundle-dir "${CANDIDATE_DIR}" \
+            --expected-commit "${GITHUB_SHA}" \
+            --expected-manifest-sha256 "${EXPECTED_MANIFEST_SHA256}" \
+            --extract-catalog packages/cli/po-cli/dist/catalog/index.json
+
+      - name: Enforce anti-rollback guard on alpha and latest
+        run: |
+          set -euo pipefail
+          node scripts/release-candidate.mjs anti-rollback \
+            --bundle-dir "${CANDIDATE_DIR}" \
+            --registry "${NPM_REGISTRY}" \
+            --tags alpha,latest
+
+      - name: Configure job-local npm authentication
+        run: |
+          set -euo pipefail
+          NPM_CONFIG_USERCONFIG="${RUNNER_TEMP}/po-npm-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.npmrc"
+          umask 077
+          # shellcheck disable=SC2016 # npm expands NODE_AUTH_TOKEN only in authenticated steps.
+          printf '%s\n' 'registry=https://registry.npmjs.org/' '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "${NPM_CONFIG_USERCONFIG}"
+          echo "NPM_CONFIG_USERCONFIG=${NPM_CONFIG_USERCONFIG}" >> "${GITHUB_ENV}"
+
+      - name: Select the versions that are missing from the registry
+        run: |
+          set -euo pipefail
+          readonly MISSING_FILE="${RUNNER_TEMP}/po-release-missing.tsv"
+          packages="$(node -e '
+            const fs = require("node:fs");
+            const manifestPath = process.env.CANDIDATE_DIR && fs.existsSync(process.env.CANDIDATE_DIR + "/candidate-manifest.json")
+              ? process.env.CANDIDATE_DIR + "/candidate-manifest.json"
+              : null;
+            if (!manifestPath) {
+              process.exit(2);
+            }
+            const m = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+            for (const p of m.packages) console.log([p.name, p.version, p.source, p.filename, p.sha512].join("\t"));
+          ' || node scripts/list-packages.mjs)"
+          test -n "${packages}"
+
+          : > "${MISSING_FILE}"
+          while IFS=$'\t' read -r name version source filename sha512; do
+            status="$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "${NPM_REGISTRY}/${name}/${version}")"
+            case "${status}" in
+              200)
+                if [[ -n "${sha512:-}" ]]; then
+                  actual="$(npm view "${name}@${version}" dist.integrity --json --prefer-online | node -e 'console.log(JSON.parse(require("node:fs").readFileSync(0,"utf8")))')"
+                  if [[ "${actual}" != "${sha512}" ]]; then
+                    echo "::error::Registry integrity mismatch for ${name}@${version}: expected ${sha512}, got ${actual}."
+                    exit 1
+                  fi
+                fi
+                echo "${name}@${version} is already on the registry."
+                ;;
+              404)
+                if [[ "${source:-candidate}" == "registry" ]]; then
+                  echo "::error::Expected unchanged registry package ${name}@${version} is missing from npm."
+                  exit 1
+                fi
+                printf '%s\t%s\t%s\n' "${name}" "${version}" "${filename:-}" >> "${MISSING_FILE}"
+                echo "${name}@${version} is missing from the registry and will be published."
+                ;;
+              *)
+                echo "::error::npm registry returned HTTP ${status} for ${name}@${version}."
+                exit 1
+                ;;
+            esac
+          done <<< "${packages}"
+
+          PUBLISH_PROJECTS="$(cut -f1 "${MISSING_FILE}" | tr '\n' ',' | sed 's/,$//')"
+          if [[ -z "${PUBLISH_PROJECTS}" ]]; then
+            echo "No packages need the initial publish step."
+          fi
+          echo "PUBLISH_PROJECTS=${PUBLISH_PROJECTS}" >> "${GITHUB_ENV}"
+
+      - name: Publish the missing versions under alpha
+        if: env.PUBLISH_PROJECTS != ''
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${NODE_AUTH_TOKEN}"
+          readonly MISSING_FILE="${RUNNER_TEMP}/po-release-missing.tsv"
+          while IFS=$'\t' read -r name version filename; do
+            [[ -n "${name}" && -n "${filename}" ]] || continue
+            npm publish "${CANDIDATE_DIR}/${filename}" --tag alpha \
+              || echo "::warning::Publish was rejected for ${name}@${version}, reconcile will wait for the registry."
+          done < "${MISSING_FILE}"
+
+      - name: Reconcile every release version with the alpha tag
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${NODE_AUTH_TOKEN}"
+          # A successful publish acknowledges the upload, not registry availability.
+          # Allow up to 60 minutes for processing before failing closed and withholding tags and latest.
+          readonly RECONCILE_ATTEMPTS=61
+          readonly RECONCILE_DELAY_SECONDS=60
+          readonly RECONCILE_PARALLEL=4
+          readonly PENDING_FILE="${RUNNER_TEMP}/po-release-pending.tsv"
+          readonly ROUND_FILE="${RUNNER_TEMP}/po-release-round.tsv"
+          readonly MISSING_FILE="${RUNNER_TEMP}/po-release-missing.tsv"
+
+          if [[ -n "${CANDIDATE_DIR:-}" && -f "${CANDIDATE_DIR}/candidate-manifest.json" ]]; then
+            node -e '
+              const m = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+              for (const p of m.packages) console.log([p.name, p.version, p.filename].join("\t"));
+            ' "${CANDIDATE_DIR}/candidate-manifest.json" > "${PENDING_FILE}"
+          else
+            node scripts/list-packages.mjs > "${PENDING_FILE}"
+          fi
+          test -s "${PENDING_FILE}"
+
+          for ((attempt = 1; attempt <= RECONCILE_ATTEMPTS; attempt += 1)); do
+            pids=()
+            for ((worker = 0; worker < RECONCILE_PARALLEL; worker += 1)); do
+              (
+                worker_pending="${ROUND_FILE}.${worker}"
+                worker_missing="${MISSING_FILE}.${worker}"
+                : > "${worker_pending}"
+                : > "${worker_missing}"
+                index=0
+                while IFS=$'\t' read -r name version filename; do
+                  index=$((index + 1))
+                  if (((index - 1) % RECONCILE_PARALLEL != worker)); then
+                    continue
+                  fi
+                  status="$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "${NPM_REGISTRY}/${name}/${version}")"
+                  case "${status}" in
+                    200) ;;
+                    404)
+                      printf '%s\t%s\t%s\n' "${name}" "${version}" "${filename:-}" >> "${worker_pending}"
+                      printf '%s\t%s\t%s\n' "${name}" "${version}" "${filename:-}" >> "${worker_missing}"
+                      echo "${name}@${version} is absent from the registry (attempt ${attempt}/${RECONCILE_ATTEMPTS})"
+                      continue
+                      ;;
+                    *)
+                      echo "::error::npm registry returned HTTP ${status} for ${name}@${version}."
+                      exit 1
+                      ;;
+                  esac
+
+                  # The exact version can resolve before npm serves its package metadata.
+                  if ! alpha="$(npm view "${name}" dist-tags.alpha --json --loglevel=silent --prefer-online)"; then
+                    if ! node -e 'process.exit(JSON.parse(process.argv[1]).error?.code === "E404" ? 0 : 1)' "${alpha}"; then
+                      printf 'npm view failed for %s: %s\n' "${name}" "${alpha}" >&2
+                      exit 1
+                    fi
+                    printf '%s\t%s\t%s\n' "${name}" "${version}" "${filename:-}" >> "${worker_pending}"
+                    echo "npm metadata is not ready for ${name}@${version} (attempt ${attempt}/${RECONCILE_ATTEMPTS})"
+                    continue
+                  fi
+                  if [[ "${alpha}" == "\"${version}\"" ]]; then
+                    continue
+                  fi
+
+                  printf '%s\t%s\t%s\n' "${name}" "${version}" "${filename:-}" >> "${worker_pending}"
+                  echo "${name}@${version} is on the registry but alpha points at ${alpha:-unavailable} (attempt ${attempt}/${RECONCILE_ATTEMPTS})"
+                  if ((attempt > 1 && attempt < RECONCILE_ATTEMPTS)); then
+                    echo "Moving the alpha tag of ${name} to ${version}."
+                    npm dist-tag add "${name}@${version}" alpha || echo "::warning::Could not move the alpha tag of ${name}; reconciliation will check again."
+                  fi
+                done < "${PENDING_FILE}"
+              ) &
+              pids+=("$!")
+            done
+            worker_status=0
+            for pid in "${pids[@]}"; do
+              wait "${pid}" || worker_status=1
+            done
+            if ((worker_status != 0)); then
+              echo "::error::A reconciliation worker failed; withholding tags and latest."
+              exit 1
+            fi
+            : > "${ROUND_FILE}"
+            : > "${MISSING_FILE}"
+            for ((worker = 0; worker < RECONCILE_PARALLEL; worker += 1)); do
+              cat "${ROUND_FILE}.${worker}" >> "${ROUND_FILE}"
+              cat "${MISSING_FILE}.${worker}" >> "${MISSING_FILE}"
+              rm -f "${ROUND_FILE}.${worker}" "${MISSING_FILE}.${worker}"
+            done
+            mv "${ROUND_FILE}" "${PENDING_FILE}"
+
+            if ((attempt == 2)) && [[ -s "${MISSING_FILE}" ]]; then
+              while IFS=$'\t' read -r name version filename; do
+                [[ -n "${name}" ]] || continue
+                tarball="${filename:-${name#@}}"
+                tarball="${tarball//\//-}"
+                if [[ -n "${CANDIDATE_DIR:-}" && -n "${filename:-}" ]]; then
+                  tarball="${CANDIDATE_DIR}/${filename}"
+                fi
+                echo "Publishing unresolved retained archive: ${name}@${version}"
+                npm publish "${tarball}" --tag alpha || echo "Fallback publish was rejected for ${name}@${version}, remaining rounds only re-read the registry."
+              done < "${MISSING_FILE}"
+            fi
+
+            if [[ ! -s "${PENDING_FILE}" ]]; then
+              echo "Every release version is on the registry under the alpha tag."
+              exit 0
+            fi
+            if ((attempt < RECONCILE_ATTEMPTS)); then
+              sleep "${RECONCILE_DELAY_SECONDS}"
+            fi
+          done
+
+          echo "::error::$(wc -l < "${PENDING_FILE}" | tr -d ' ') package(s) missing from the alpha tag after ${RECONCILE_ATTEMPTS} attempts"
+          cat "${PENDING_FILE}"
+          exit 1
+
+      - name: Verify every Po package catalogue pin resolves on the registry
+        run: |
+          set -euo pipefail
+          readonly CATALOG="packages/cli/po-cli/dist/catalog/index.json"
+          test -s "${CATALOG}"
+
+          pins="$(node -e '
+            const catalog = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            const entries = Object.entries(catalog.packages);
+            if (entries.length === 0) throw new Error("Empty Po package catalogue.");
+            for (const [name, entry] of entries) {
+              if (!/^@agimon-ai\/[a-z0-9-]+$/.test(name) || typeof entry?.version !== "string" || !/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(entry.version)) {
+                throw new Error("Invalid Po package catalogue pin: " + name);
+              }
+              console.log([name, entry.version].join("\t"));
+            }
+          ' "${CATALOG}")"
+          unresolved=0
+          while IFS=$'\t' read -r name version; do
+            if npm view "${name}@${version}" version --prefer-online > /dev/null; then
+              echo "${name}@${version} resolves on the registry."
+            else
+              echo "::error::Po package catalogue pins ${name}@${version}, which the registry cannot resolve."
+              unresolved=$((unresolved + 1))
+            fi
+          done <<< "${pins}"
+
+          if ((unresolved > 0)); then
+            echo "::error::${unresolved} Po package catalogue pin(s) do not resolve; withholding tags and latest."
+            exit 1
+          fi
+
+      - name: Tag the published versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Authenticate ls-remote and push without touching runner config.
+          GIT_CONFIG_COUNT: "2"
+          GIT_CONFIG_KEY_0: credential.helper
+          GIT_CONFIG_VALUE_0: ""
+          GIT_CONFIG_KEY_1: credential.helper
+          GIT_CONFIG_VALUE_1: '!f() { echo "username=x-access-token"; echo "password=${GH_TOKEN}"; }; f'
+        run: |
+          set -euo pipefail
+          refs=()
+          if [[ -n "${CANDIDATE_DIR:-}" && -f "${CANDIDATE_DIR}/candidate-manifest.json" ]]; then
+            planned_refs="$(node scripts/release-candidate.mjs plan-tags --bundle-dir "${CANDIDATE_DIR}")"
+            while IFS= read -r ref; do
+              [[ -n "${ref}" ]] && refs+=("${ref}")
+            done <<< "${planned_refs}"
+          else
+            remote_refs="$(git ls-remote --refs --tags origin | cut -f2)"
+            packages="$(node scripts/list-packages.mjs)"
+            test -n "${packages}"
+            while IFS=$'\t' read -r name version; do
+              [[ -n "${name}" && -n "${version}" ]] || continue
+              ref="refs/tags/${name}@${version}"
+              if grep -Fxq "${ref}" <<< "${remote_refs}"; then
+                continue
+              fi
+              refs+=("HEAD:${ref}")
+            done <<< "${packages}"
+          fi
+          if [[ ${#refs[@]} -eq 0 ]]; then
+            echo "Every release version is already tagged on origin."
+            exit 0
+          fi
+          git push --atomic origin "${refs[@]}"
+
+      - name: Promote the published versions to latest
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${NODE_AUTH_TOKEN}"
+          if [[ -n "${CANDIDATE_DIR:-}" && -f "${CANDIDATE_DIR}/candidate-manifest.json" ]]; then
+            node scripts/release-candidate.mjs anti-rollback \
+              --bundle-dir "${CANDIDATE_DIR}" \
+              --registry "${NPM_REGISTRY}" \
+              --tags latest
+            packages="$(node -e '
+              const m = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+              for (const p of m.packages) console.log([p.name, p.version].join("\t"));
+            ' "${CANDIDATE_DIR}/candidate-manifest.json")"
+          else
+            packages="$(node scripts/list-packages.mjs)"
+          fi
+          test -n "${packages}"
+          while IFS=$'\t' read -r name version; do
+            npm dist-tag add "${name}@${version}" latest
+          done <<< "${packages}"
+
+      - name: Remove job-local npm authentication
+        if: always()
+        run: |
+          if [[ -n "${NPM_CONFIG_USERCONFIG:-}" ]]; then
+            rm -f "${NPM_CONFIG_USERCONFIG}"
+          fi

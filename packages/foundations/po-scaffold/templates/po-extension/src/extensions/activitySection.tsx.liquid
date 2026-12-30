@@ -1,0 +1,14 @@
+import type { WebPluginSlotProps } from '@agimon-ai/po-core/web';
+import { useStore } from '@tanstack/react-store';
+
+import { {{ groupName | camelCase }}Activity } from '../../_lib/{{ groupName | camelCase }}Activity';
+
+/** The group's body in the activity dock for the focused session. */
+export function {{ groupName | pascalCase }}ActivitySection({ sessionId }: WebPluginSlotProps) {
+  const summary = useStore({{ groupName | camelCase }}Activity.store, (state) => {{ groupName | camelCase }}Activity.select(state, sessionId).summary);
+  return (
+    <p data-testid="{{ groupName | kebabCase }}-activity" className="text-po-text">
+      {summary || 'Nothing running.'}
+    </p>
+  );
+}

@@ -1,0 +1,410 @@
+{
+  "name": "@agimon-ai/po-team",
+  "version": "0.0.0-alpha.363",
+  "description": "Asynchronous named subagents, team runs, intercom, and model policy for Pi coding agents.",
+  "keywords": [
+    "agent-team",
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "inter-agent-communication",
+    "multi-agent",
+    "pi-coding-agent",
+    "pi-package",
+    "po",
+    "subagents"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/agent/po-team"
+  },
+  "files": [
+    "store/icon.png",
+    "NOTICE",
+    "LICENSE",
+    "dist",
+    "llms.txt",
+    "src/prompts",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./capabilityCeiling": {
+      "types": "./dist/capabilityCeiling.d.mts",
+      "import": "./dist/capabilityCeiling.mjs",
+      "require": "./dist/capabilityCeiling.cjs"
+    },
+    "./coordinatorSessions": {
+      "types": "./dist/coordinatorSessions.d.mts",
+      "import": "./dist/coordinatorSessions.mjs",
+      "require": "./dist/coordinatorSessions.cjs"
+    },
+    "./delegation": {
+      "types": "./dist/delegation.d.mts",
+      "import": "./dist/delegation.mjs",
+      "require": "./dist/delegation.cjs"
+    },
+    "./delegationApi": {
+      "types": "./dist/delegationApi.d.mts",
+      "import": "./dist/delegationApi.mjs",
+      "require": "./dist/delegationApi.cjs"
+    },
+    "./env": {
+      "types": "./dist/env.d.mts",
+      "import": "./dist/env.mjs",
+      "require": "./dist/env.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./runtimeSubagentPolicy": {
+      "types": "./dist/runtimeSubagentPolicy.d.mts",
+      "import": "./dist/runtimeSubagentPolicy.mjs",
+      "require": "./dist/runtimeSubagentPolicy.cjs"
+    },
+    "./runtimeSubagentTool": {
+      "types": "./dist/runtimeSubagentTool.d.mts",
+      "import": "./dist/runtimeSubagentTool.mjs",
+      "require": "./dist/runtimeSubagentTool.cjs"
+    },
+    "./subagentPolicy": {
+      "types": "./dist/subagentPolicy.d.mts",
+      "import": "./dist/subagentPolicy.mjs",
+      "require": "./dist/subagentPolicy.cjs"
+    },
+    "./subagentTool": {
+      "types": "./dist/subagentTool.d.mts",
+      "import": "./dist/subagentTool.mjs",
+      "require": "./dist/subagentTool.cjs"
+    },
+    "./teamSnapshot": {
+      "types": "./dist/teamSnapshot.d.mts",
+      "import": "./dist/teamSnapshot.mjs",
+      "require": "./dist/teamSnapshot.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "tsdown && tsdown --config tsdown.mcp.config.ts",
+    "build:mcp": "tsdown --config tsdown.mcp.config.ts",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-cache": "workspace:*",
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-network": "workspace:*",
+    "@agimon-ai/po-provider": "workspace:*",
+    "@agimon-ai/po-session": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-ui": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "effect": "4.2.1",
+    "typebox": "1.4.9",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-mcp": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@babel/core": "7.29.7",
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@tanstack/react-store": "0.11.4",
+    "@tanstack/store": "0.11.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-mcp": "workspace:*",
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@agimon-ai/po-mcp": {
+      "optional": true
+    },
+    "@earendil-works/pi-agent-core": {
+      "optional": true
+    },
+    "@earendil-works/pi-ai": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "subagents",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.agents",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        },
+        {
+          "name": "subagents.open-run",
+          "scope": "session",
+          "kind": "data"
+        },
+        {
+          "name": "subagents.run-control",
+          "scope": "session",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "team",
+          "slot": "home",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "agents",
+          "slot": "activity.agents",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "exact-run",
+          "slot": "subagents.run-control",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "subagents",
+          "slot": "subagents.open-run",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "subagents",
+          "slot": "subagents.run-control",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Team",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.agents: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "subagent_catalog",
+      "subagent_runs"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "workspace",
+      "session"
+    ]
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/team-catalog-engine",
+            "description": "Parse Team package settings and merge caller-supplied agent definitions."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/child-session-labels",
+            "description": "Labels this session gives its child sessions."
+          },
+          {
+            "name": "po/team-agent-config",
+            "description": "Session-local Team agent policy: ordered models, thinking level and excluded tools for subagents."
+          },
+          {
+            "name": "po/team-mcp-tools",
+            "description": "The session Team tools (intercom, subagent) a remote MCP surface rebinds by name."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/team-catalog-engine"
+      ],
+      "session": [
+        "po/child-session-labels",
+        "po/team-agent-config",
+        "po/team-mcp-tools"
+      ]
+    },
+    "injects": {
+      "session": [
+        "po/headless-host",
+        "po/server-host",
+        "po/server-scope",
+        "po/fs",
+        "po/session-storage",
+        "po/team-catalog-engine"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "subagents",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.agents",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        },
+        {
+          "name": "subagents.open-run",
+          "scope": "session",
+          "description": "Offer an action that opens a subagent run's conversation tab by the run's identity.",
+          "kind": "data"
+        },
+        {
+          "name": "subagents.run-control",
+          "scope": "session",
+          "description": "Offer actions that steer or stop a subagent run by the run identity, with the host delivery state.",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "team",
+          "slot": "home",
+          "scope": "workspace",
+          "placement": "verified"
+        },
+        {
+          "id": "agents",
+          "slot": "activity.agents",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "exact-run",
+          "slot": "subagents.run-control",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "subagents",
+          "slot": "subagents.open-run",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "subagents",
+          "slot": "subagents.run-control",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "Team",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.agents: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "subagent_catalog",
+      "subagent_runs"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ]
+  }
+}

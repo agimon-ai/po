@@ -1,0 +1,23 @@
+{
+  "name": "@example/po-cloudflare-sample",
+  "private": true,
+  "license": "FSL-1.1-MIT",
+  "type": "module",
+  "scripts": {
+    "build": "cd plugin && tsdown && tsc --noEmit && cd .. && node build.mjs && node verify.mjs"
+  },
+  "dependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-cloudflare-kit": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@types/react": "19.3.4",
+    "effect": "4.2.1",
+    "react": "19.3.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2"
+  },
+  "nx": {
+    "includedScripts": []
+  }
+}

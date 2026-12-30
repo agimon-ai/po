@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-intelligence",
+  "prefix": "agimon_ai_po_intelli_d161da7b",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "7d143ade-0149-50cd-d740-35b5ac47b931",
+        "checksum": "dd64a0f6fb0fd5caf760973516517f02138d2473faabf259fae4c7c5082f6fb5",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "413bbce8-9875-5969-1398-84cdd4606e69",
+        "checksum": "111b40f39917b68d3096f21f776aece7b7f5f9dc0223091a7e2e54df3a284913",
+        "extensions": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{%- if scope == 'host' %}{% assign up = '../../..' %}{% elsif scope == 'workspace' %}{% assign up = '../../../..' %}{% else %}{% assign up = '../../../../..' %}{% endif -%}
+import { defineServiceContract } from '@agimon-ai/po-core/pluginAbi';
+
+import { {{ effectServiceName | pascalCase }}Service } from '{{ up }}/schemas/{{ effectServiceName | camelCase }}Service';
+
+/**
+ * {{ effectServiceDescription }}
+ *
+ * The {{ scope }} root implements it with `defineService`. A root in this package or another reads it
+ * with `yield* {{ effectServiceName | pascalCase }}Service` after naming it in `defineRoot(build, { inject: [...] })`.
+ */
+export default defineServiceContract({{ effectServiceName | pascalCase }}Service);

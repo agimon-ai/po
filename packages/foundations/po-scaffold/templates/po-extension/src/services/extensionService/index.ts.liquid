@@ -1,0 +1,8 @@
+import { COMMAND_DESCRIPTION } from '../../constants/{{ commandName | camelCase }}';
+import type { {{ packageName | replace: "po-", "" | pascalCase }}ExtensionResult, {{ packageName | replace: "po-", "" | pascalCase }}ExtensionService } from './type';
+
+export class Default{{ packageName | replace: "po-", "" | pascalCase }}ExtensionService implements {{ packageName | replace: "po-", "" | pascalCase }}ExtensionService {
+  async execute(): Promise<{{ packageName | replace: "po-", "" | pascalCase }}ExtensionResult> {
+    return { message: COMMAND_DESCRIPTION, level: 'info' };
+  }
+}

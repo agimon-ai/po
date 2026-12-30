@@ -1,0 +1,30 @@
+{
+  "permanentExemptGlobs": [
+    "**/src/bin/**",
+    "**/src/commands/**",
+    "**/src/cli.ts",
+    "**/src/cli/**/presenter.ts",
+    "**/src/cli/help.ts",
+    "**/src/testing/**",
+    "**/tests/**",
+    "**/test/**",
+    "**/__tests__/**",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/*.stories.*",
+    "packages/core/po-core/src/services/hostTelemetry/index.ts",
+    "packages/clients/po-web/src/web/lib/clientLogger.ts",
+    "packages/clients/po-native/src/services/nativeLogger.ts",
+    "packages/cli/po-cloudflare/src/composition/edgeLogger.ts",
+    "packages/tooling/browse-tool/src/utils/logger.ts",
+    "packages/default/po-log/src/services/serverTelemetry/index.ts",
+    "packages/tooling/po-logsink/src/telemetry/core/index.ts",
+    "packages/utils/po-mcp-proxy/src/services/logger.ts",
+    "packages/utils/po-mcp-proxy/src/utils/output.ts",
+    "packages/tooling/browse-tool/src/transports/stdio.ts",
+    "packages/tooling/po-logsink/src/transports/stdio.ts",
+    "packages/tooling/style-system/src/transports/stdio.ts",
+    "packages/utils/po-mcp-proxy/src/transports/stdio.ts"
+  ],
+  "shrinkOnly": {}
+}

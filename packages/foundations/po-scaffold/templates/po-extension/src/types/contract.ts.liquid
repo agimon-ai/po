@@ -1,0 +1,9 @@
+/**
+ * {{ contractDescription }}
+ *
+ * The shape other packages program against. Keep it small and JSON-friendly,
+ * and re-export it from src/exports so consumers can import the type.
+ */
+export interface {{ contractName | pascalCase }} {
+  list(signal: AbortSignal): Promise<readonly string[]>;
+}

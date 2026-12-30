@@ -1,0 +1,9 @@
+{
+  "shrinkOnly": [],
+  "drivers": {
+    "@agimon-ai/po-native/src/services/homeCacheStorage/index.ts": "expo-sqlite",
+    "@agimon-ai/po-native/src/services/nativeAuthorDrafts/index.ts": "expo-sqlite",
+    "@agimon-ai/po-native/src/services/nativeComposerDrafts/index.ts": "expo-sqlite",
+    "@agimon-ai/po-native/src/services/offlineOutboxStorage/index.ts": "expo-sqlite"
+  }
+}

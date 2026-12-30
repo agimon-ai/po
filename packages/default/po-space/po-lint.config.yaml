@@ -1,0 +1,29 @@
+# The layer graph, design patterns, and native entry overrides come from the
+# po-extension plugin preset. The browser half under the (frontend) groups is
+# colour-checked by po-web's rule, declared for that one rule only.
+plugins:
+  - core
+  - po-extension
+  - po-web
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  po-edge-portable: error
+  no-raw-theme-color: error
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  public-export-boundary: error
+  no-internal-public-import: error
+  po-layer-boundary: error
+
+overrides:
+  # The style-system renderer resolves a story's default export by its bare
+  # `const meta`, so the export-shape rules are off for stories only.
+  - files:
+      - src/extensions/**/*.stories.tsx
+    rules:
+      no-default-export: off
+      direct-export-only: off

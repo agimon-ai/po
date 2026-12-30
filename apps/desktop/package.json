@@ -1,0 +1,52 @@
+{
+  "name": "po-desktop-app",
+  "version": "0.0.1-alpha.2",
+  "private": true,
+  "description": "Standalone Po desktop app built from installed packages: bundles the cockpit and the session server so a download runs an agent with no Node toolchain installed",
+  "homepage": "https://bampo.dev",
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "type": "module",
+  "main": "./dist/bin/main.cjs",
+  "scripts": {
+    "build": "pnpm run build:native && tsdown",
+    "build:native": "node scripts/buildMacComputerUseHelper.mjs && node scripts/fetchAgentDesktop.mjs",
+    "build:runtime": "po-runtime-bundle",
+    "package": "node scripts/assertDesktopTarget.mjs && node scripts/fetchAgentDesktop.mjs --check && pnpm run build:runtime && node scripts/packageElectron.mjs",
+    "package:test": "node scripts/assertDesktopTarget.mjs && node scripts/fetchAgentDesktop.mjs --check && pnpm run build:runtime && node scripts/packageElectron.mjs --environment=test",
+    "start": "pnpm run build && pnpm run build:runtime && electron .",
+    "test": "vitest --run",
+    "test:e2e": "playwright test",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-identity": "workspace:*",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-backdrop-bamboo": "workspace:*",
+    "@agimon-ai/po-cli": "workspace:*",
+    "@agimon-ai/po-computer-use": "workspace:*",
+    "@agimon-ai/po-runtime-bundle": "workspace:*",
+    "@agimon-ai/po-web": "workspace:*",
+    "@electron/osx-sign": "2.7.3",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "26.6.12",
+    "electron": "45.7.0",
+    "oxfmt": "0.83.0",
+    "tsdown": "0.23.10",
+    "tsrs": "7.1.0-rc.4",
+    "typescript": "7.0.2",
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

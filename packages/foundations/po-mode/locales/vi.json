@@ -1,0 +1,14 @@
+{
+  "mode.command.failed": "{label} {action} thất bại: {error}",
+  "mode.command.mustBeNumber": "{label} phải là số.",
+  "mode.command.noAction": "Không có thao tác \"{action}\" trên {label}. Có sẵn: {known}.",
+  "mode.command.noActions": "{label} không có thao tác nào trong phiên này.{because}",
+  "mode.command.noMatch": "Không có chế độ khớp với \"{query}\". Có sẵn: {known}. Chọn cấu hình sẵn bằng /preset.",
+  "mode.command.noModes": "Không có chế độ nào trong phiên này.",
+  "mode.command.none": "không có",
+  "mode.command.result": "{label} đang {activation}{detail}.",
+  "mode.command.select": "Chế độ ({count} đang bật)",
+  "mode.command.typeNew": "Nhập {label} mới…",
+  "mode.command.unavailable": "Chế độ không khả dụng trong phiên này.",
+  "mode.notification.projectionFailed": "Áp dụng chế độ thất bại: {error}"
+}

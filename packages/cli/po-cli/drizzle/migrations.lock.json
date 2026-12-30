@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-cli",
+  "prefix": "agimon_ai_po_cli_a387c28a",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "9da15502-6741-eea6-0de1-681516629bac",
+        "checksum": "475692e76c1e655702b709788ac1cc797fd807e57a5748600c70623fb5de2f7f",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "72c53534-6aa1-3b08-4afe-7e6bab854fa9",
+        "checksum": "3f0a278b3b06a8ba978733c3d6e03f254b2889366dbe14130d9ce51e41138b68",
+        "extensions": []
+      }
+    ]
+  }
+}

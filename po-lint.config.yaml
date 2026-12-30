@@ -1,0 +1,132 @@
+# Architectural review for the standalone Po package workspace.
+root: true
+
+plugins:
+  - core
+  - po-extension
+  - po-core
+  - po-web
+
+extends:
+  - core/recommended
+
+rules:
+  # Po owns its protocol: nothing imports @earendil-works/chord.
+  no-chord-import: error
+  session-admission-boundary: error
+  no-direct-node-builtins: error
+  no-raw-console: error
+  no-empty-context-logging: error
+  po-edge-portable: error
+  effect-plugin-boundary: error
+  po-db-no-raw-sqlite: error
+  po-db-no-raw-drizzle-drivers: error
+  po-db-no-mutate-handle: error
+  po-db-migrations-locked: error
+  po-db-portable-query: error
+  po-db-model-layout: error
+  po-db-model-import-boundary: error
+  po-db-dialect-runtime-boundary: error
+  po-core-di-boundary: error
+  # Mode-gated code mode namespaces declare when; every namespace declares access.
+  codemode-namespace-when: error
+  codemode-namespace-access: error
+  follow-lifetime: error
+  no-module-mutable-state: warn
+  no-pi-telemetry: error
+  # Find existing copy debt across all Po frontend packages, not only preset consumers.
+  no-untranslated-jsx: warn
+  no-untranslated-surface-copy: warn
+  po-assistant-terminology: error
+
+ignore:
+  - "**/*.md"
+  - "**/*.mdx"
+  - "**/*.txt"
+  # Nothing to review in a binary, a licence, or a vendored model blob. They
+  # are listed because a directory check walks everything git tracks, and an
+  # asset with no boundary would otherwise report as an uncovered file.
+  - "**/*.png"
+  - "**/*.svg"
+  - "**/*.ico"
+  - "**/*.onnx"
+  - "**/*LICENSE*"
+  - "**/*.gen.ts"
+  - "**/__generated__/**"
+  - "**/vendor/**"
+
+boundaries:
+  - name: packages
+    pattern: "packages/**"
+  - name: layers
+    pattern: "layers/**"
+  - name: repository-config
+    pattern: "{nx.json,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,po-lint.config.yaml,.github/workflows/quality.yml}"
+
+overrides:
+  - files:
+      - "*.config.*"
+      - "**/*.config.*"
+    rules:
+      no-default-export: off
+  - files:
+      - "**/src/extension/**/*"
+      - "**/src/extensions/**/*"
+    rules:
+      # Route identity follows the host's path grammar. Commands are kebab-case,
+      # hooks are event names, and component routes may be PascalCase.
+      file-naming-convention: off
+  - files:
+      - "**/src/extensions/**/activity-group/*"
+      - "packages/foundations/po-remote/src/extensions/**/*.tsx"
+    rules:
+      # Block regressions on the activity headings and Remote access UI; other UI still has copy debt.
+      no-untranslated-jsx: error
+  - files:
+      - "packages/core/*/src/**"
+    rules:
+      # Core reaches Node only through injected capabilities. The rule skips po-build
+      # itself and ratchets the shrink-only allowlist beside its implementation.
+      core-di-boundary: error
+  - files:
+      - "**/*"
+    rules:
+      # Inline literals are the house style: service and resource tokens, status
+      # keys, tool names, test fixtures and defaults read clearer at the call site
+      # than behind a constant, even when repeated. Real contracts are exported
+      # from their owning package, which is where drift is prevented.
+      no-magic-strings: off
+
+llm:
+  providers:
+    - provider: openai-codex
+      model: gpt-5.4-mini
+      thinking: medium
+    - tool: antigravity
+      model: gemini-2.5-flash
+      thinking: medium
+      timeout: 180000
+    - tool: claude-code
+      model: claude-haiku-4-5-20251001
+
+reviews:
+  story.layout-overlap-clipping:
+    match: { subject: story.review }
+    severity: warn
+    after: Flag unintended overlap, clipping or obscured controls.
+  story.contrast-legibility:
+    match: { subject: story.review }
+    severity: warn
+    after: Check legibility and contrast of text, icons and focus indicators.
+  story.brand-token-consistency:
+    match: { subject: story.review }
+    severity: warn
+    after: Compare color, typography, spacing and shape to verified subsystem guidance. Mark unverified themes not-evaluable.
+  story.interaction-state-integrity:
+    match: { subject: story.review }
+    severity: warn
+    after: Check visible feedback against the captured interaction plan. Mark transitions without before and after evidence not-evaluable.
+  story.responsive-viewport-fit:
+    match: { subject: story.review }
+    severity: warn
+    after: Check viewport fit, wrapping and reachability without unintended scrolling.

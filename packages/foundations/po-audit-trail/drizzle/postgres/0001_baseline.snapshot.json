@@ -1,0 +1,551 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.agimon_ai_po_audit_t_b4e38514_resources": {
+      "name": "agimon_ai_po_audit_t_b4e38514_resources",
+      "schema": "",
+      "columns": {
+        "resource_id": {
+          "name": "resource_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "partition": {
+          "name": "partition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_key": {
+          "name": "resource_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agimon_ai_po_audit_t_b4e38514_resources_uq0": {
+          "name": "agimon_ai_po_audit_t_b4e38514_resources_uq0",
+          "nullsNotDistinct": false,
+          "columns": [
+            "partition",
+            "kind",
+            "scope",
+            "resource_key"
+          ]
+        },
+        "agimon_ai_po_audit_t_b4e38514_resources_uq1": {
+          "name": "agimon_ai_po_audit_t_b4e38514_resources_uq1",
+          "nullsNotDistinct": false,
+          "columns": [
+            "partition",
+            "resource_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_audit_t_b4e38514_actors": {
+      "name": "agimon_ai_po_audit_t_b4e38514_actors",
+      "schema": "",
+      "columns": {
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "partition": {
+          "name": "partition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_kind": {
+          "name": "actor_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_hash": {
+          "name": "actor_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_session_id": {
+          "name": "parent_session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "agent_ref": {
+          "name": "agent_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "profile_ref": {
+          "name": "profile_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "trusted": {
+          "name": "trusted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "human_profile_id": {
+          "name": "human_profile_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "system_service": {
+          "name": "system_service",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anonymized": {
+          "name": "anonymized",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_audit_t_b4e38514_actors_session": {
+          "name": "agimon_ai_po_audit_t_b4e38514_actors_session",
+          "columns": [
+            {
+              "expression": "partition",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agimon_ai_po_audit_t_b4e38514_actors_parent_session": {
+          "name": "agimon_ai_po_audit_t_b4e38514_actors_parent_session",
+          "columns": [
+            {
+              "expression": "partition",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "parent_session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agimon_ai_po_audit_t_b4e38514_actors_uq3": {
+          "name": "agimon_ai_po_audit_t_b4e38514_actors_uq3",
+          "nullsNotDistinct": false,
+          "columns": [
+            "partition",
+            "actor_hash"
+          ]
+        },
+        "agimon_ai_po_audit_t_b4e38514_actors_uq4": {
+          "name": "agimon_ai_po_audit_t_b4e38514_actors_uq4",
+          "nullsNotDistinct": false,
+          "columns": [
+            "partition",
+            "actor_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "agimon_ai_po_audit_t_b4e38514_actors_check0": {
+          "name": "agimon_ai_po_audit_t_b4e38514_actors_check0",
+          "value": "(\"agimon_ai_po_audit_t_b4e38514_actors\".\"actor_kind\" IN ('assistant', 'human', 'system', 'unknown'))"
+        },
+        "agimon_ai_po_audit_t_b4e38514_actors_check1": {
+          "name": "agimon_ai_po_audit_t_b4e38514_actors_check1",
+          "value": "(\"agimon_ai_po_audit_t_b4e38514_actors\".\"trusted\" IS NULL OR \"agimon_ai_po_audit_t_b4e38514_actors\".\"trusted\" IN (0, 1))"
+        },
+        "agimon_ai_po_audit_t_b4e38514_actors_check2": {
+          "name": "agimon_ai_po_audit_t_b4e38514_actors_check2",
+          "value": "(\"agimon_ai_po_audit_t_b4e38514_actors\".\"anonymized\" IN (0, 1))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_audit_t_b4e38514_entries": {
+      "name": "agimon_ai_po_audit_t_b4e38514_entries",
+      "schema": "",
+      "columns": {
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "partition": {
+          "name": "partition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mutation_key": {
+          "name": "mutation_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_id": {
+          "name": "resource_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "previous_resource_id": {
+          "name": "previous_resource_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "producer": {
+          "name": "producer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision_ref": {
+          "name": "revision_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "turn_ref": {
+          "name": "turn_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "agimon_ai_po_audit_t_b4e38514_entries_resource_time": {
+          "name": "agimon_ai_po_audit_t_b4e38514_entries_resource_time",
+          "columns": [
+            {
+              "expression": "partition",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "resource_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "entry_id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agimon_ai_po_audit_t_b4e38514_entries_prev_resource_time": {
+          "name": "agimon_ai_po_audit_t_b4e38514_entries_prev_resource_time",
+          "columns": [
+            {
+              "expression": "partition",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "previous_resource_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "entry_id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agimon_ai_po_audit_t_b4e38514_entries_occurred_at": {
+          "name": "agimon_ai_po_audit_t_b4e38514_entries_occurred_at",
+          "columns": [
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "entry_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agimon_ai_po_audit_t_b4e38514_entries_fk2": {
+          "name": "agimon_ai_po_audit_t_b4e38514_entries_fk2",
+          "tableFrom": "agimon_ai_po_audit_t_b4e38514_entries",
+          "tableTo": "agimon_ai_po_audit_t_b4e38514_resources",
+          "columnsFrom": [
+            "partition",
+            "resource_id"
+          ],
+          "columnsTo": [
+            "partition",
+            "resource_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "agimon_ai_po_audit_t_b4e38514_entries_fk3": {
+          "name": "agimon_ai_po_audit_t_b4e38514_entries_fk3",
+          "tableFrom": "agimon_ai_po_audit_t_b4e38514_entries",
+          "tableTo": "agimon_ai_po_audit_t_b4e38514_resources",
+          "columnsFrom": [
+            "partition",
+            "previous_resource_id"
+          ],
+          "columnsTo": [
+            "partition",
+            "resource_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "agimon_ai_po_audit_t_b4e38514_entries_fk4": {
+          "name": "agimon_ai_po_audit_t_b4e38514_entries_fk4",
+          "tableFrom": "agimon_ai_po_audit_t_b4e38514_entries",
+          "tableTo": "agimon_ai_po_audit_t_b4e38514_actors",
+          "columnsFrom": [
+            "partition",
+            "actor_id"
+          ],
+          "columnsTo": [
+            "partition",
+            "actor_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agimon_ai_po_audit_t_b4e38514_entries_uq1": {
+          "name": "agimon_ai_po_audit_t_b4e38514_entries_uq1",
+          "nullsNotDistinct": false,
+          "columns": [
+            "partition",
+            "mutation_key",
+            "resource_id",
+            "action"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "agimon_ai_po_audit_t_b4e38514_entries_check0": {
+          "name": "agimon_ai_po_audit_t_b4e38514_entries_check0",
+          "value": "(\"agimon_ai_po_audit_t_b4e38514_entries\".\"action\" IN ('create', 'update', 'delete', 'move', 'copy', 'trash', 'restore', 'cancel'))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_audit_t_b4e38514_purged_sessions": {
+      "name": "agimon_ai_po_audit_t_b4e38514_purged_sessions",
+      "schema": "",
+      "columns": {
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "purged_at": {
+          "name": "purged_at",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agimon_ai_po_audit_t_b4e38514_pending": {
+      "name": "agimon_ai_po_audit_t_b4e38514_pending",
+      "schema": "",
+      "columns": {
+        "sequence_id": {
+          "name": "sequence_id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "entry_id": {
+          "name": "entry_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mutation_ref": {
+          "name": "mutation_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agimon_ai_po_audit_t_b4e38514_pending_entry_id_unique": {
+          "name": "agimon_ai_po_audit_t_b4e38514_pending_entry_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "entry_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "id": "1e27c0c2-80c3-ea58-0a51-e15e9585161b",
+  "prevId": "5becd6d2-7fa6-28cf-dce8-4f75ceb72437"
+}

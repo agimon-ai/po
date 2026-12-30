@@ -1,0 +1,7 @@
+{
+  "name": "@agimon-ai/po-expo-signing",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/expo/po-expo-signing/src",
+  "projectType": "library",
+  "tags": ["stage:experimental"]
+}

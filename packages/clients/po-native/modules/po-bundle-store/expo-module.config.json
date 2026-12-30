@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["PoBundleStoreModule"] },
+  "android": { "modules": ["expo.modules.pobundlestore.PoBundleStoreModule"] }
+}

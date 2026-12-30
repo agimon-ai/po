@@ -1,0 +1,307 @@
+{
+  "name": "@agimon-ai/po-domain",
+  "version": "0.0.0-alpha.363",
+  "description": "Domain selection, resource staging, and MCP scoping for Po sessions.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "domains",
+    "mcp",
+    "pi-coding-agent",
+    "pi-extension",
+    "pi-package",
+    "plugins",
+    "po",
+    "session-reload",
+    "skills"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-domain"
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "src/prompts",
+    "README.md",
+    "LICENSE",
+    "package.json",
+    "locales",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "workerd": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./agentArchive": {
+      "workerd": {
+        "types": "./dist/worker/agentArchive.d.ts",
+        "default": "./dist/worker/agentArchive.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/agentArchive.d.ts",
+        "default": "./dist/worker/agentArchive.mjs"
+      },
+      "types": "./dist/agentArchive.d.mts",
+      "import": "./dist/agentArchive.mjs",
+      "require": "./dist/agentArchive.cjs"
+    },
+    "./apiContracts": {
+      "types": "./dist/apiContracts.d.mts",
+      "import": "./dist/apiContracts.mjs",
+      "require": "./dist/apiContracts.cjs"
+    },
+    "./apply": {
+      "workerd": {
+        "types": "./dist/worker/apply.d.ts",
+        "default": "./dist/worker/apply.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/apply.d.ts",
+        "default": "./dist/worker/apply.mjs"
+      },
+      "types": "./dist/apply.d.mts",
+      "import": "./dist/apply.mjs",
+      "require": "./dist/apply.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "workerd": {
+        "types": "./dist/worker/extensions/server.d.ts",
+        "default": "./dist/worker/extensions/server.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/extensions/server.d.ts",
+        "default": "./dist/worker/extensions/server.mjs"
+      },
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./mcp": {
+      "workerd": {
+        "types": "./dist/worker/mcp.d.ts",
+        "default": "./dist/worker/mcp.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/mcp.d.ts",
+        "default": "./dist/worker/mcp.mjs"
+      },
+      "types": "./dist/mcp.d.mts",
+      "import": "./dist/mcp.mjs",
+      "require": "./dist/mcp.cjs"
+    },
+    "./plugins": {
+      "workerd": {
+        "types": "./dist/worker/plugins.d.ts",
+        "default": "./dist/worker/plugins.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/plugins.d.ts",
+        "default": "./dist/worker/plugins.mjs"
+      },
+      "types": "./dist/plugins.d.mts",
+      "import": "./dist/plugins.mjs",
+      "require": "./dist/plugins.cjs"
+    },
+    "./resources": {
+      "workerd": {
+        "types": "./dist/worker/resources.d.ts",
+        "default": "./dist/worker/resources.mjs"
+      },
+      "edge": {
+        "types": "./dist/worker/resources.d.ts",
+        "default": "./dist/worker/resources.mjs"
+      },
+      "types": "./dist/resources.d.mts",
+      "import": "./dist/resources.mjs",
+      "require": "./dist/resources.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown && pnpm build:mcp",
+    "build:mcp": "tsdown --config tsdown.mcp.config.ts",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-mode": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "@zip.js/zip.js": "2.28.0",
+    "effect": "4.2.1",
+    "typebox": "1.4.9",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@agimon-ai/po-core": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poMcp": {
+    "entry": "./generated/mcp.ts",
+    "dist": "./dist/extensions/mcp.mjs",
+    "scopes": [
+      "session"
+    ]
+  },
+  "poNative": {
+    "pluginId": "domain",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "Domains",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "session"
+    ]
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/domain-engine",
+            "description": "Parse domain selections and index admitted domain and alias names."
+          }
+        ],
+        "session": [
+          {
+            "name": "po/mcp-projection-resolver",
+            "description": "Resolve the MCP projection for a set of domains and session plugins from the repository's domains.yaml."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/domain-engine"
+      ],
+      "session": [
+        "po/mcp-projection-resolver"
+      ]
+    },
+    "injects": {
+      "session": [
+        "po/domain-engine",
+        "po/headless-host",
+        "po/server-scope",
+        "po/fs",
+        "po/host-process"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "domain",
+    "brain": {
+      "version": 1,
+      "slots": [],
+      "fills": [
+        {
+          "id": "Domains",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ]
+  }
+}

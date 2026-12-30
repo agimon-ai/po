@@ -1,0 +1,10 @@
+# @agimon-ai/po-blocker
+
+## How to use
+
+- [Manage operational blockers](./src/prompts/codemode-how-to-blocker/SKILL.md): Report, inspect, update and resolve blocked work.
+- [Use Blocker](./src/prompts/help-how-to-blocker/SKILL.md): Diagnose availability and distinguish a human decision from an operational blocker.
+
+## Resources
+
+- [Package README](./README.md): Storage, contracts, and lifecycle.

@@ -1,0 +1,682 @@
+{
+  "structured": {
+    "logs": [
+      {
+        "id": "fixture-15",
+        "timestamp": "2026-03-08T07:15:00.001Z",
+        "level": "info",
+        "message": "model_proxy.llm_usage",
+        "traceId": null,
+        "spanId": null,
+        "parentSpanId": null,
+        "service": "model-proxy",
+        "hostname": null,
+        "pid": null,
+        "metadata": {
+          "model_proxy.provider": "beta",
+          "model_proxy.model": "b",
+          "gen_ai.usage.input_tokens": 30,
+          "gen_ai.usage.output_tokens": 2
+        },
+        "errorType": null,
+        "errorMessage": null,
+        "errorStack": null,
+        "sessionId": "other",
+        "workflowRunId": null,
+        "workflowName": null,
+        "jobName": null,
+        "jobId": null,
+        "agentName": null,
+        "parentSessionId": null,
+        "workflowRunKey": "shared",
+        "workflowId": null,
+        "workflowWorkspace": null,
+        "stepName": null,
+        "phase": null,
+        "signalType": "log",
+        "durationMs": null,
+        "createdAt": "2026-03-08T08:00:00.015Z"
+      },
+      {
+        "id": "fixture-11",
+        "timestamp": "2026-03-08T07:15:00.000Z",
+        "level": "info",
+        "message": "po.tool_result",
+        "traceId": null,
+        "spanId": "discover",
+        "parentSpanId": null,
+        "service": "pi",
+        "hostname": null,
+        "pid": null,
+        "metadata": {
+          "tool.name": "discover"
+        },
+        "errorType": null,
+        "errorMessage": null,
+        "errorStack": null,
+        "sessionId": "one",
+        "workflowRunId": null,
+        "workflowName": null,
+        "jobName": null,
+        "jobId": null,
+        "agentName": null,
+        "parentSessionId": null,
+        "workflowRunKey": "late",
+        "workflowId": null,
+        "workflowWorkspace": null,
+        "stepName": null,
+        "phase": null,
+        "signalType": "span",
+        "durationMs": null,
+        "createdAt": "2026-03-08T08:00:00.011Z"
+      },
+      {
+        "id": "fixture-10",
+        "timestamp": "2026-03-08T07:15:00.000Z",
+        "level": "info",
+        "message": "po.tool_result",
+        "traceId": null,
+        "spanId": null,
+        "parentSpanId": null,
+        "service": "pi",
+        "hostname": null,
+        "pid": null,
+        "metadata": {
+          "tool.name": "discover"
+        },
+        "errorType": null,
+        "errorMessage": null,
+        "errorStack": null,
+        "sessionId": "one",
+        "workflowRunId": null,
+        "workflowName": null,
+        "jobName": null,
+        "jobId": null,
+        "agentName": null,
+        "parentSessionId": null,
+        "workflowRunKey": "late",
+        "workflowId": null,
+        "workflowWorkspace": null,
+        "stepName": null,
+        "phase": null,
+        "signalType": "log",
+        "durationMs": null,
+        "createdAt": "2026-03-08T08:00:00.010Z"
+      },
+      {
+        "id": "fixture-9",
+        "timestamp": "2026-03-08T07:15:00.000Z",
+        "level": "info",
+        "message": "po.tool_result",
+        "traceId": null,
+        "spanId": "exec",
+        "parentSpanId": null,
+        "service": "pi",
+        "hostname": null,
+        "pid": null,
+        "metadata": {
+          "tool.name": "exec"
+        },
+        "errorType": null,
+        "errorMessage": null,
+        "errorStack": null,
+        "sessionId": "one",
+        "workflowRunId": null,
+        "workflowName": null,
+        "jobName": null,
+        "jobId": null,
+        "agentName": null,
+        "parentSessionId": null,
+        "workflowRunKey": "late",
+        "workflowId": null,
+        "workflowWorkspace": null,
+        "stepName": null,
+        "phase": null,
+        "signalType": "span",
+        "durationMs": null,
+        "createdAt": "2026-03-08T08:00:00.009Z"
+      }
+    ],
+    "total": 17
+  },
+  "fts": {
+    "results": [
+      {
+        "id": "fixture-1",
+        "timestamp": "2026-03-08T06:59:59.999Z",
+        "level": "info",
+        "message": "po resources",
+        "traceId": null,
+        "spanId": null,
+        "parentSpanId": null,
+        "service": "pi",
+        "hostname": null,
+        "pid": null,
+        "metadata": null,
+        "errorType": null,
+        "errorMessage": null,
+        "errorStack": null,
+        "sessionId": "one",
+        "workflowRunId": null,
+        "workflowName": null,
+        "jobName": null,
+        "jobId": null,
+        "agentName": null,
+        "parentSessionId": null,
+        "workflowRunKey": "late",
+        "workflowId": null,
+        "workflowWorkspace": null,
+        "stepName": null,
+        "phase": null,
+        "signalType": "log",
+        "durationMs": null,
+        "createdAt": "2026-03-08T08:00:00.001Z",
+        "rank": -2.217684222382487
+      },
+      {
+        "id": "fixture-17",
+        "timestamp": "2026-03-08T07:00:00.000Z",
+        "level": "error",
+        "message": "po resources error",
+        "traceId": null,
+        "spanId": null,
+        "parentSpanId": null,
+        "service": "pi",
+        "hostname": null,
+        "pid": null,
+        "metadata": null,
+        "errorType": null,
+        "errorMessage": null,
+        "errorStack": null,
+        "sessionId": "two",
+        "workflowRunId": null,
+        "workflowName": null,
+        "jobName": null,
+        "jobId": null,
+        "agentName": null,
+        "parentSessionId": null,
+        "workflowRunKey": "shared",
+        "workflowId": null,
+        "workflowWorkspace": null,
+        "stepName": null,
+        "phase": null,
+        "signalType": "log",
+        "durationMs": null,
+        "createdAt": "2026-03-08T08:00:00.017Z",
+        "rank": -1.9438297542432452
+      }
+    ],
+    "total": 2
+  },
+  "stats": [
+    {
+      "service": "model-proxy",
+      "level": "info",
+      "count": 6
+    },
+    {
+      "service": "pi",
+      "level": "error",
+      "count": 1
+    },
+    {
+      "service": "pi",
+      "level": "info",
+      "count": 7
+    },
+    {
+      "service": "workflow-mcp",
+      "level": "info",
+      "count": 3
+    }
+  ],
+  "services": ["model-proxy", "pi", "workflow-mcp"],
+  "metrics": {
+    "generatedAt": "2026-03-09T00:00:00.000Z",
+    "groupBy": "workflow-run",
+    "sort": "last-seen",
+    "toolSort": "p90-total-tokens",
+    "period": "all",
+    "bucket": "hour",
+    "timeline": [
+      {
+        "bucketStart": "2026-03-08T06:00:00.000Z",
+        "label": "2026-03-08 06:00",
+        "totalRecords": 3,
+        "issueCount": 0,
+        "inputTokens": 30,
+        "totalPromptTokens": 30,
+        "outputTokens": 2,
+        "totalTokens": 32,
+        "cachedInputTokens": 0,
+        "reasoningOutputTokens": 0,
+        "usageEventCount": 1,
+        "requestCache": {
+          "measuredRequests": 0,
+          "hitRequests": 0,
+          "totalPromptTokens": 0,
+          "cachedInputTokens": 0
+        }
+      },
+      {
+        "bucketStart": "2026-03-08T07:00:00.000Z",
+        "label": "2026-03-08 07:00",
+        "totalRecords": 14,
+        "issueCount": 1,
+        "inputTokens": 46,
+        "totalPromptTokens": 46,
+        "outputTokens": 12,
+        "totalTokens": 58,
+        "cachedInputTokens": 0,
+        "reasoningOutputTokens": 0,
+        "usageEventCount": 3,
+        "requestCache": {
+          "measuredRequests": 0,
+          "hitRequests": 0,
+          "totalPromptTokens": 0,
+          "cachedInputTokens": 0
+        }
+      }
+    ],
+    "pagination": {
+      "groups": {
+        "offset": 0,
+        "limit": 50,
+        "hasMore": false,
+        "nextOffset": null
+      },
+      "tools": {
+        "offset": 0,
+        "limit": 20,
+        "hasMore": false,
+        "nextOffset": null
+      },
+      "timeline": {
+        "offset": 0,
+        "limit": 2,
+        "hasMore": false,
+        "nextOffset": null
+      }
+    },
+    "filters": {
+      "service": [],
+      "model": [],
+      "provider": []
+    },
+    "totals": {
+      "inputTokens": 76,
+      "totalPromptTokens": 76,
+      "outputTokens": 14,
+      "totalTokens": 90,
+      "cachedInputTokens": 0,
+      "reasoningOutputTokens": 0,
+      "usageEventCount": 4,
+      "requestCache": {
+        "measuredRequests": 0,
+        "hitRequests": 0,
+        "totalPromptTokens": 0,
+        "cachedInputTokens": 0
+      },
+      "totalRecords": 17,
+      "logRecords": 15,
+      "spanRecords": 2,
+      "groupCount": 4,
+      "returnedGroups": 4,
+      "failedGroups": 0,
+      "issueCount": 1,
+      "tokenCoveragePercent": 50,
+      "models": {
+        "a": 5,
+        "b": 1
+      },
+      "providers": {
+        "alpha": 5,
+        "beta": 1
+      },
+      "codeMode": {
+        "exec": {
+          "calls": 1,
+          "measuredResults": 0,
+          "textUnits": 0,
+          "maxTextUnits": 0,
+          "bodyUnits": 0,
+          "maxBodyUnits": 0,
+          "originalUnits": 0,
+          "spilledSavedCalls": 0,
+          "spilledUnavailableCalls": 0
+        },
+        "run_script": {
+          "calls": 0,
+          "measuredResults": 0,
+          "textUnits": 0,
+          "maxTextUnits": 0,
+          "bodyUnits": 0,
+          "maxBodyUnits": 0,
+          "originalUnits": 0,
+          "spilledSavedCalls": 0,
+          "spilledUnavailableCalls": 0
+        },
+        "discover": {
+          "calls": 1,
+          "measuredResults": 0,
+          "textUnits": 0,
+          "maxTextUnits": 0,
+          "bodyUnits": 0,
+          "maxBodyUnits": 0,
+          "originalUnits": 0,
+          "spilledSavedCalls": 0,
+          "spilledUnavailableCalls": 0
+        }
+      },
+      "cacheEfficiency": {
+        "misses": 0,
+        "requestHitPercent": null,
+        "promptReusePercent": null,
+        "uncachedPromptTokens": 0
+      }
+    },
+    "groups": [
+      {
+        "key": "shared",
+        "sessionId": null,
+        "workflowRunKey": "shared",
+        "workflowRunId": null,
+        "workflowName": null,
+        "jobName": null,
+        "stepName": null,
+        "agentName": null,
+        "model": null,
+        "provider": null,
+        "firstSeen": "2026-03-08T07:00:00.000Z",
+        "lastSeen": "2026-03-08T07:15:00.001Z",
+        "totalRecords": 2,
+        "logRecords": 2,
+        "spanRecords": 0,
+        "issueCount": 1,
+        "failed": false,
+        "byCategory": {
+          "log_error": 1
+        },
+        "models": {
+          "b": 1
+        },
+        "providers": {
+          "beta": 1
+        },
+        "tokenCoveragePercent": 100,
+        "inputTokens": 30,
+        "totalPromptTokens": 30,
+        "outputTokens": 2,
+        "totalTokens": 32,
+        "cachedInputTokens": 0,
+        "reasoningOutputTokens": 0,
+        "usageEventCount": 1,
+        "requestCache": {
+          "measuredRequests": 0,
+          "hitRequests": 0,
+          "totalPromptTokens": 0,
+          "cachedInputTokens": 0
+        }
+      },
+      {
+        "key": "one",
+        "sessionId": null,
+        "workflowRunKey": "late",
+        "workflowRunId": "one",
+        "workflowName": "Development",
+        "jobName": null,
+        "stepName": null,
+        "agentName": null,
+        "model": null,
+        "provider": null,
+        "firstSeen": "2026-03-08T06:59:58.000Z",
+        "lastSeen": "2026-03-08T07:15:00.000Z",
+        "totalRecords": 13,
+        "logRecords": 11,
+        "spanRecords": 2,
+        "issueCount": 0,
+        "failed": false,
+        "byCategory": {},
+        "models": {
+          "a": 5
+        },
+        "providers": {
+          "alpha": 5
+        },
+        "tokenCoveragePercent": 100,
+        "inputTokens": 46,
+        "totalPromptTokens": 46,
+        "outputTokens": 12,
+        "totalTokens": 58,
+        "cachedInputTokens": 0,
+        "reasoningOutputTokens": 0,
+        "usageEventCount": 3,
+        "requestCache": {
+          "measuredRequests": 0,
+          "hitRequests": 0,
+          "totalPromptTokens": 0,
+          "cachedInputTokens": 0
+        }
+      },
+      {
+        "key": "three",
+        "sessionId": null,
+        "workflowRunKey": "shared",
+        "workflowRunId": "three",
+        "workflowName": "three",
+        "jobName": null,
+        "stepName": null,
+        "agentName": null,
+        "model": null,
+        "provider": null,
+        "firstSeen": "2026-03-08T07:01:00.000Z",
+        "lastSeen": "2026-03-08T07:01:00.000Z",
+        "totalRecords": 1,
+        "logRecords": 1,
+        "spanRecords": 0,
+        "issueCount": 0,
+        "failed": false,
+        "byCategory": {},
+        "models": {},
+        "providers": {},
+        "tokenCoveragePercent": 0,
+        "inputTokens": 0,
+        "totalPromptTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "cachedInputTokens": 0,
+        "reasoningOutputTokens": 0,
+        "usageEventCount": 0,
+        "requestCache": {
+          "measuredRequests": 0,
+          "hitRequests": 0,
+          "totalPromptTokens": 0,
+          "cachedInputTokens": 0
+        }
+      },
+      {
+        "key": "two",
+        "sessionId": null,
+        "workflowRunKey": "shared",
+        "workflowRunId": "two",
+        "workflowName": "two",
+        "jobName": null,
+        "stepName": null,
+        "agentName": null,
+        "model": null,
+        "provider": null,
+        "firstSeen": "2026-03-08T07:01:00.000Z",
+        "lastSeen": "2026-03-08T07:01:00.000Z",
+        "totalRecords": 1,
+        "logRecords": 1,
+        "spanRecords": 0,
+        "issueCount": 0,
+        "failed": false,
+        "byCategory": {},
+        "models": {},
+        "providers": {},
+        "tokenCoveragePercent": 0,
+        "inputTokens": 0,
+        "totalPromptTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "cachedInputTokens": 0,
+        "reasoningOutputTokens": 0,
+        "usageEventCount": 0,
+        "requestCache": {
+          "measuredRequests": 0,
+          "hitRequests": 0,
+          "totalPromptTokens": 0,
+          "cachedInputTokens": 0
+        }
+      }
+    ],
+    "tools": {
+      "returnedTools": 1,
+      "rows": [
+        {
+          "toolName": "Read",
+          "invocationCount": 4,
+          "models": {
+            "a": 4
+          },
+          "providers": {
+            "alpha": 4
+          },
+          "toolCallTurn": {
+            "samples": 0,
+            "avgInputTokens": 0,
+            "p50InputTokens": 0,
+            "p90InputTokens": 0,
+            "avgOutputTokens": 0,
+            "p50OutputTokens": 0,
+            "p90OutputTokens": 0,
+            "avgTotalTokens": 0,
+            "p50TotalTokens": 0,
+            "p90TotalTokens": 0
+          },
+          "toolOutputImpact": {
+            "samples": 4,
+            "avgInputTokens": 30,
+            "p50InputTokens": 10,
+            "p90InputTokens": 100,
+            "avgOutputTokens": 1.75,
+            "p50OutputTokens": 0,
+            "p90OutputTokens": 7,
+            "avgTotalTokens": 31.75,
+            "p50TotalTokens": 10,
+            "p90TotalTokens": 100
+          }
+        }
+      ]
+    }
+  },
+  "usage": {
+    "sort": "calls",
+    "order": "desc",
+    "coverage": {
+      "databaseAvailable": true,
+      "inventoryAvailable": false,
+      "inventoryReady": null,
+      "observedEvents": {
+        "tool": 2,
+        "codemode": 0,
+        "skill": 0
+      }
+    },
+    "totals": {
+      "items": 2,
+      "inventoryItems": 0,
+      "observedItems": 2,
+      "unknownUsageItems": 0,
+      "totalCalls": 2,
+      "totalFailures": 0
+    },
+    "items": [
+      {
+        "id": "tool:discover",
+        "type": "tool",
+        "name": "discover",
+        "package": null,
+        "inInventory": null,
+        "active": null,
+        "usageStatus": "observed",
+        "calls": 1,
+        "sessions": 1,
+        "failures": 0,
+        "lastUsed": "2026-03-08T07:15:00.000Z"
+      },
+      {
+        "id": "tool:exec",
+        "type": "tool",
+        "name": "exec",
+        "package": null,
+        "inInventory": null,
+        "active": null,
+        "usageStatus": "observed",
+        "calls": 1,
+        "sessions": 1,
+        "failures": 0,
+        "lastUsed": "2026-03-08T07:15:00.000Z"
+      }
+    ],
+    "pagination": {
+      "offset": 0,
+      "limit": 100,
+      "hasMore": false,
+      "nextOffset": null
+    }
+  },
+  "auxiliary": {
+    "totals": {
+      "inputTokens": 8,
+      "outputTokens": 5,
+      "cacheReadTokens": null,
+      "cacheWriteTokens": null,
+      "reasoningOutputTokens": null,
+      "totalTokens": 13,
+      "cost": null
+    },
+    "reconciliation": {
+      "groups": 1,
+      "authoritativeGroups": 1,
+      "evaluatorOnlyGroups": 0,
+      "unavailableGroups": 0,
+      "reconciledGroups": 0,
+      "mismatchedGroups": 0,
+      "ignoredEvaluatorDuplicates": 0,
+      "deduplicatedAuthoritativeRecords": 1,
+      "excludedSpanRecords": 0
+    },
+    "groups": [
+      {
+        "correlationKey": "evaluation",
+        "source": "authoritative",
+        "usage": {
+          "inputTokens": 8,
+          "outputTokens": 5,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "reasoningOutputTokens": null,
+          "totalTokens": 13,
+          "cost": null
+        },
+        "reconciliation": {
+          "authoritativeRecords": 1,
+          "evaluatorRecords": 0,
+          "ignoredEvaluatorDuplicates": 0,
+          "deduplicatedAuthoritativeRecords": 1,
+          "matched": false,
+          "hasMismatch": false,
+          "delta": null
+        },
+        "metrics": {
+          "gen_ai.usage.input_tokens": 8,
+          "gen_ai.usage.output_tokens": 5,
+          "gen_ai.usage.total_tokens": 13
+        },
+        "lastSeen": "2026-03-08T07:15:00.000Z"
+      }
+    ]
+  }
+}

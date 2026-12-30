@@ -1,0 +1,28 @@
+{%- if scope == 'host' %}{% assign up = '../..' %}{% elsif scope == 'workspace' %}{% assign up = '../../..' %}{% else %}{% assign up = '../../../..' %}{% endif -%}
+import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
+import { Effect } from 'effect';
+
+import { create{{ rootName | pascalCase }} } from '{{ up }}/services/{{ rootName | camelCase }}';
+
+/**
+ * {{ rootDescription }}
+ *
+ * Built once per {{ scope }} mount; the finalizer runs when the mount closes. Every routed file
+ * beneath this folder reads the value with `yield* root.tag` (import this module as `root`). A
+ * service other levels or packages reuse is implemented here through `services: [defineService(contract, build)]`.
+ * The framework manages hook/API registration, dispatch, and readiness; never call imperative registerHook/registerApi or add local retries/polling.
+ * Declare required dependencies in inject and readiness prerequisites in readiness with defineReadinessContract. Resolve optional ones at use time with scope.resolve;
+ * for changing bindings use scope.follow and return cleanup for each binding, never cache a snapshot.
+ * Keep workers in Effect.forkScoped and pass the caller signal to PoInvocation.runExit for each operation.
+{% if scope == 'session' %} * For queued session work, subscribe with session.onAdmissionReady?.(drain) and run the returned unsubscribe in a scope finalizer.
+ * Never wait for readiness during startup or poll.
+ * For automatic revival use sessions.revive(sessionId, { automatic: true }); respect pauses.
+ * Keep a stable requestId per logical admission and never retry side effects.
+{% endif %} */
+export default defineRoot(
+  Effect.acquireRelease(
+    Effect.sync(() => create{{ rootName | pascalCase }}()),
+    (value) => Effect.sync(() => value.dispose()),
+  ),
+  { exclusive: false },
+);

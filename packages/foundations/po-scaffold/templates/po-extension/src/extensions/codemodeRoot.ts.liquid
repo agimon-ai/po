@@ -1,0 +1,38 @@
+import { PO_CODEMODE_CONTRACT } from '@agimon-ai/po-core/codemode';
+import { PoHeadlessHost } from '@agimon-ai/po-core/headless';
+import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
+import { PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
+import { Effect } from 'effect';
+
+import { create{{ namespaceName | pascalCase }}Namespace } from '../../../../services/{{ namespaceName | camelCase }}Namespace';
+
+/** Offers `{{ namespaceName | camelCase }}` to code mode in this session while code mode is bound. */
+export default defineRoot(
+  Effect.gen(function* () {
+    const agent = yield* PoHeadlessHost;
+    const scope = yield* PO_SERVER_SCOPE_CONTRACT;
+    // Code mode may come and go while the session runs; each binding gets its own registration.
+    const stop = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+      const closed = new AbortController();
+      const namespace = create{{ namespaceName | pascalCase }}Namespace({
+        sessionId: agent.context.sessionId,
+        assertAvailable: () => {
+          closed.signal.throwIfAborted();
+          agent.assertActive('{{ packageName }}');
+        },
+      });
+      const registration = codemode.register('{{ packageName }}', namespace);
+{% if supersededTools != blank %}{% assign supersededList = supersededTools | split: "," %}      const restriction = agent.registerToolRestriction({
+        excludedTools: [{% for tool in supersededList %}'{{ tool | strip }}'{% unless forloop.last %}, {% endunless %}{% endfor %}],
+      });
+{% endif %}      return () => {
+        closed.abort();
+        registration.dispose();
+{% if supersededTools != blank %}        restriction.dispose();
+{% endif %}      };
+    });
+    yield* Effect.addFinalizer(() => Effect.sync(stop));
+    return undefined;
+  }),
+  { id: '{{ packageName }}/session', exclusive: true, inject: [PoHeadlessHost, PO_SERVER_SCOPE_CONTRACT] },
+);

@@ -1,0 +1,16 @@
+import { Effect } from 'effect';
+
+import type { {{ providerName | pascalCase }}Provider, {{ providerName | pascalCase }}Snapshot } from './type';
+
+/** {{ providerDescription }} */
+export function create{{ providerName | pascalCase }}(source: () => {{ providerName | pascalCase }}Snapshot): {{ providerName | pascalCase }}Provider {
+  return { snapshot: () => source() };
+}
+
+/**
+ * The build a root passes to `defineService({{ providerName | snakeCase | upper }}_CONTRACT, ...)` in its `services`.
+ * The root's scope owns it, so there is nothing to dispose by hand.
+ */
+export function make{{ providerName | pascalCase }}(source: () => {{ providerName | pascalCase }}Snapshot): Effect.Effect<{{ providerName | pascalCase }}Provider> {
+  return Effect.sync(() => create{{ providerName | pascalCase }}(source));
+}

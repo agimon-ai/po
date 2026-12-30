@@ -1,0 +1,15 @@
+# @agimon-ai/po-codemode
+
+Code mode for Po sessions: `discover`, `exec` and `run_script` over namespaces contributed by installed packages.
+
+## How to use
+
+- [Use code mode](./src/prompts/how-to-codemode/SKILL.md): The discover, exec and run_script tools, saved scripts, script globals, npm imports, limits and trust.
+- [LLM transformations](./src/prompts/codemode-how-to-llm/SKILL.md): One-shot text, schema-checked JSON and pipelines inside exec.
+- [File operations](./src/prompts/codemode-how-to-files/SKILL.md): Search and edit with hashline anchors.
+- [Short Bash commands](./src/prompts/codemode-how-to-shell/SKILL.md): Foreground commands with deadlines and bounded output for code-side post-processing.
+- [Rendered web pages](./src/prompts/codemode-how-to-page/SKILL.md): Page text, HTML, links and screenshots from a host's remote browser, its policy refusals and daily allowance.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, native server command, and extension-specific usage.

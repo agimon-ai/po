@@ -1,0 +1,11 @@
+# @agimon-ai/po-federation
+
+Federation grant, replay, feed, and home-access stores shared by the Po remote gateway and Cloud.
+
+## How to use
+
+- [Maintain Federation](./src/prompts/help-how-to-federation/SKILL.md): Durable federation stores, hub verification boundaries, and portability rules for Cloud and remote hosts.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, and package-specific usage.

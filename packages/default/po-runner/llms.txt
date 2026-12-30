@@ -1,0 +1,10 @@
+# Po Runner
+
+## Resources
+
+- [Package README](./README.md): Supervised Bash behavior, CLI controls, storage, limits, completion handoff ownership, and native artifacts.
+
+## How to use
+
+- [codemode-how-to-runner](./src/prompts/codemode-how-to-runner/SKILL.md): Use typed runner controls, inspect sequential checks and complete session-temp logs, provide interactive input, and stop unused work.
+- [help-how-to-runner](./src/prompts/help-how-to-runner/SKILL.md): Use `po-runner` CLI controls to supervise shell commands, inspect session-temp logs, send interactive input, and stop background runs without code mode.

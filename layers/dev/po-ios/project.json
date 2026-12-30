@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-ios",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "layers/dev/po-ios/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

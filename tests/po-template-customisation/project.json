@@ -1,0 +1,7 @@
+{
+  "name": "@agimon-ai/po-test-template-customisation",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "tests/po-template-customisation/src",
+  "projectType": "library",
+  "tags": ["stage:active"]
+}

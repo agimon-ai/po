@@ -1,0 +1,12 @@
+import { readPackageResource } from '@agimon-ai/po-core/serverPlugin';
+import type { ScaffoldSetSource } from '@agimon-ai/po-scaffold';
+
+/** Template set source contributed by {{ packageName }}. */
+export function create{{ setId | pascalCase }}TemplateSetSource(): ScaffoldSetSource {
+  return {
+    id: '{{ setId | kebabCase }}',
+    label: '{{ setLabel }}',
+    description: '{{ setDescription }}',
+    readTemplate: (file) => readPackageResource(import.meta.url, `templates/{{ setId | kebabCase }}/${file}`),
+  };
+}

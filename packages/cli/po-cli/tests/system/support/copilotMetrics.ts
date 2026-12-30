@@ -1,0 +1,178 @@
+import { json } from 'node:stream/consumers';
+import { getHeapSnapshot } from 'node:v8';
+
+// RSS is process-wide, not incremental private footprint. ArrayBuffers are already
+// included in external. This subtotal does not account for native SQLite memory.
+export function sampleMemory() {
+  const { heapUsed, external, arrayBuffers, rss } = process.memoryUsage();
+  return { heapUsed, external, arrayBuffers, rss, heapPlusExternal: heapUsed + external };
+}
+
+export type MemorySample = ReturnType<typeof sampleMemory>;
+
+function sorted(values: readonly number[]) {
+  if (!values.every(Number.isFinite)) throw new Error('Non-finite benchmark measurement');
+  return [...values].sort((a, b) => a - b);
+}
+
+export function p95(values: readonly number[]): number | null {
+  return sorted(values)[Math.ceil(values.length * 0.95) - 1] ?? null;
+}
+
+function median(values: readonly number[]) {
+  if (!values.length) throw new Error('Missing benchmark measurements');
+  const middle = Math.floor(values.length / 2);
+  return (values[middle] + values[Math.floor((values.length - 1) / 2)]) / 2;
+}
+
+// Theil-Sen slope within one process, scenario and lifecycle point. The shared
+// host intercept cancels, including when cohorts are measured out of order.
+export function slope(points: readonly { sessions: number; bytes: number }[]): number {
+  const slopes: number[] = [];
+  for (const [i, a] of points.entries()) {
+    for (const b of points.slice(i + 1)) {
+      const count = b.sessions - a.sessions;
+      if (count) slopes.push((b.bytes - a.bytes) / count / 1_000_000);
+    }
+  }
+  return median(sorted(slopes));
+}
+
+// Resample independent processes, not individual cohorts or repeated cycles.
+// Deterministic percentile bootstrap; with five processes the interval is coarse.
+export function summarizeSlopes(values: readonly number[]) {
+  const samples = sorted(values);
+  const center = median(samples);
+  if (samples.length < 5) return { median: center, ci95: null };
+  let seed = 42;
+  const estimates = Array.from({ length: 10_000 }, () => {
+    const draw = samples.map(() => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return samples[Math.floor((seed / 2 ** 32) * samples.length)];
+    });
+    return median(sorted(draw));
+  }).sort((a, b) => a - b);
+  return { median: center, ci95: [estimates[249], estimates[9749]] as const };
+}
+
+interface Snapshot {
+  snapshot: {
+    node_count: number;
+    meta: { node_fields: string[]; edge_fields: string[]; node_types: [string[]]; edge_types: [string[]] };
+  };
+  nodes: number[];
+  edges: number[];
+  strings: string[];
+}
+
+// Run in a separate attribution trial: snapshot creation and parsing can cost
+// several times the live heap. Never persist the snapshot or emit string contents.
+// Rows are nested retained sizes on V8's non-weak graph, not additive allocations.
+export async function heapDominators() {
+  const { snapshot, nodes, edges, strings } = (await json(getHeapSnapshot())) as Snapshot;
+  const { meta, node_count: count } = snapshot;
+  const width = meta.node_fields.length;
+  const stride = meta.edge_fields.length;
+  if (
+    meta.node_fields.slice(0, 5).join() !== 'type,name,id,self_size,edge_count' ||
+    meta.edge_fields.join() !== 'type,name_or_index,to_node'
+  ) {
+    throw new Error('Unexpected V8 snapshot layout');
+  }
+  const weak = meta.edge_types[0].indexOf('weak');
+  const cursor = new Uint32Array(count + 1);
+  for (let i = 0; i < count; i++) cursor[i + 1] = cursor[i] + nodes[i * width + 4] * stride;
+  if (process.env.PROBE_RETAINERS) {
+    const queue = new Uint32Array(count);
+    const parent = new Uint32Array(count);
+    const via = new Uint32Array(count);
+    let size = 1;
+    for (let i = 0; i < size; i++) {
+      const n = queue[i];
+      for (let e = cursor[n]; e < cursor[n + 1]; e += stride) {
+        if (edges[e] === weak) continue;
+        const name = strings[edges[e + 1]];
+        if (name === 'poMemoryProbeMarker' && meta.edge_types[0][edges[e]] === 'property') {
+          const path = [];
+          for (let p = n; p; p = parent[p])
+            path.push([strings[nodes[p * width + 1]].slice(0, 40), strings[edges[via[p] + 1]]?.slice(0, 50)]);
+          process.stdout.write(`Retainers ${JSON.stringify(path)}\n`);
+        }
+        const c = edges[e + 2] / width;
+        if (!c || via[c] || name?.includes('part of key')) continue;
+        parent[c] = n;
+        via[c] = e;
+        queue[size++] = c;
+      }
+    }
+  }
+  const end = cursor.slice(1);
+  const parents: number[][] = [];
+  const order: number[] = [];
+  const stack = [0];
+  parents[0] = [];
+  while (stack.length) {
+    const node = stack[stack.length - 1];
+    const edge = cursor[node];
+    if (edge === end[node]) {
+      order.push(node);
+      stack.pop();
+      continue;
+    }
+    cursor[node] += stride;
+    if (edges[edge] === weak) continue;
+    const child = edges[edge + 2] / width;
+    if (!parents[child]) {
+      parents[child] = [];
+      stack.push(child);
+    }
+    parents[child].push(node);
+  }
+
+  // Cooper-Harvey-Kennedy: intersect predecessor dominator chains in reverse
+  // postorder until stable. Iterative traversal also handles deep Effect stacks.
+  const rank = new Uint32Array(count);
+  order.forEach((node, i) => {
+    rank[node] = i;
+  });
+  const dom = new Int32Array(count).fill(-1);
+  dom[0] = 0;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let i = order.length - 2; i >= 0; i--) {
+      const node = order[i];
+      let common = -1;
+      for (let parent of parents[node]) {
+        if (dom[parent] === -1) continue;
+        if (common === -1) common = parent;
+        while (common !== parent) {
+          if (rank[common] < rank[parent]) common = dom[common];
+          else parent = dom[parent];
+        }
+      }
+      if (dom[node] !== common) {
+        dom[node] = common;
+        changed = true;
+      }
+    }
+  }
+  const retained = new Float64Array(count);
+  for (const node of order) {
+    retained[node] += nodes[node * width + 3];
+    if (node !== 0) retained[dom[node]] += retained[node];
+  }
+  const type = (node: number) => meta.node_types[0][nodes[node * width]];
+  return order
+    .filter((node) => type(node) !== 'synthetic')
+    .sort((a, b) => retained[b] - retained[a])
+    .slice(0, 30)
+    .map((node) => ({
+      id: nodes[node * width + 2],
+      dominatorId: nodes[dom[node] * width + 2],
+      type: type(node),
+      name: ['object', 'closure', 'native'].includes(type(node)) ? strings[nodes[node * width + 1]] : undefined,
+      selfBytes: nodes[node * width + 3],
+      retainedBytes: retained[node],
+    }));
+}

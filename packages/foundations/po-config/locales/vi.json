@@ -1,0 +1,21 @@
+{
+  "config.mcp.default": "Mặc định",
+  "config.mcp.domains": "Lĩnh vực",
+  "config.mcp.invalidSummary": "Máy chủ trả về bản tóm tắt phiên không hợp lệ.",
+  "config.mcp.layers": "Lớp",
+  "config.mcp.loadContext": "Tải ngữ cảnh kho mã",
+  "config.mcp.loadFailed": "Không thể tải phiên. Kiểm tra kết nối Po.",
+  "config.mcp.modes": "Chế độ",
+  "config.mcp.none": "Không có",
+  "config.mcp.preset": "Cấu hình sẵn",
+  "config.mcp.profile": "Hồ sơ vai trò",
+  "config.mcp.refresh": "Làm mới",
+  "config.mcp.refreshFailed": "Làm mới thất bại. Kiểm tra kết nối Po, rồi thử lại.",
+  "config.mcp.renameThread": "Đổi tên luồng",
+  "config.mcp.repository": "Kho mã",
+  "config.mcp.revision": "Bản sửa đổi",
+  "config.mcp.session": "Phiên",
+  "config.mcp.sessionChanged": "Phiên đã thay đổi. Mở lại tiện ích này từ cuộc trò chuyện.",
+  "config.mcp.sessionTitle": "Phiên Po",
+  "config.mcp.title": "Tiêu đề"
+}

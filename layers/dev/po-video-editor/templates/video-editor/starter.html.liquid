@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{ title | escape }}</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      body { margin: 0; }
+      #title-card {
+        display: grid;
+        place-items: center;
+        width: 1920px;
+        height: 1080px;
+        background: #18181b;
+        color: #fff;
+        font: 48px sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="title-card" data-composition-id="title-card" data-start="0" data-duration="5" data-width="1920" data-height="1080">
+      <h1 id="title" class="clip" data-start="0" data-duration="5" data-track-index="0">{{ title | escape }}</h1>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines['title-card'] = gsap.timeline({ paused: true }).to('#title', { opacity: 1, duration: 5 });
+    </script>
+  </body>
+</html>

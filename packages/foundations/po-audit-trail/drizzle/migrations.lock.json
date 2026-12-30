@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-audit-trail",
+  "prefix": "agimon_ai_po_audit_t_b4e38514",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "5e630be3-781f-ab5e-0ea0-be97e2611aa3",
+        "checksum": "2ec354716818e32dce858be2469a41f2b926c23b63c8790779c205d8fc507b1e",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "1e27c0c2-80c3-ea58-0a51-e15e9585161b",
+        "checksum": "730a52436a3c778a954c14494f9bcf8dcb80e99195bd301a47538b03eec06b95",
+        "extensions": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@agimon-ai/po-browse-tool",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/tooling/browse-tool/src",
+  "projectType": "application",
+  "tags": ["stage:active"]
+}

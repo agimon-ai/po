@@ -1,0 +1,73 @@
+root: true
+
+plugins:
+  - core
+  - po-core
+
+extends:
+  - core/recommended
+
+rules:
+  boundary-import-allowlist: error
+  no-pi-telemetry: error
+
+patterns:
+  po-lint-plugin-entry:
+    description: Public Vibe-Lint plugin entry and stable named rule exports.
+    includes:
+      - src/index.ts
+  po-lint-plugin-configs:
+    description: Recommended and migration rule severity presets.
+    includes:
+      - src/configs/**/*.ts
+  po-lint-plugin-rules:
+    description: Deterministic Po package checks and their filesystem helpers.
+    includes:
+      - src/rules/**/*.ts
+  po-lint-plugin-tests:
+    description: Unit and public plugin contract verification.
+    includes:
+      - tests/**/*.test.ts
+  po-lint-plugin-metadata:
+    description: Publishable package, build, test, and lint configuration.
+    includes:
+      - .gitignore
+      - .oxlintrc.json
+      - README.md
+      - package.json
+      - project.json
+      - tsconfig.json
+      - tsdown.config.ts
+      - vitest.config.ts
+      - po-lint.config.yaml
+
+boundaries:
+  - name: configs
+    pattern: src/configs/**
+    allowedImports:
+      - src/configs/**
+  - name: rules
+    pattern: src/rules/**
+    allowedImports:
+      - src/rules/**
+  - name: source
+    pattern: src/*.ts
+    allowedImports:
+      - src/configs/**
+      - src/rules/**
+      - src/*.ts
+  - name: tests
+    pattern: tests/**
+    allowedImports:
+      - src/**
+      - tests/**
+  - name: metadata
+    pattern: "{.gitignore,.oxlintrc.json,README.md,package.json,project.json,tsconfig.json,tsdown.config.ts,vitest.config.ts,po-lint.config.yaml}"
+
+overrides:
+  - files:
+      - src/index.ts
+      - tsdown.config.ts
+      - vitest.config.ts
+    rules:
+      no-default-export: off

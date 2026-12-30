@@ -1,0 +1,46 @@
+# Documentation writing and quality lint rules for docs/.
+root: true
+
+plugins:
+  - po-extension
+
+rules:
+  docs-no-em-dash: error
+  docs-no-ai-slop: error
+  docs-plain-language: error
+  docs-no-opaque-internals: error
+  docs-no-premature-feature-dumps: error
+  docs-grounded-claims: warn
+
+ignore:
+  - "i18n/**"
+  - "proof/**"
+  - "reference/**"
+  - "po-lint.config.yaml"
+
+patterns:
+  docs-prose:
+    description: >-
+      Write direct, concrete documentation in plain English (12factor.net style).
+      Open straight to the point with what the system actually is or a short
+      concrete scenario, never generic boilerplate openings ("X separates running
+      from displaying"), sales pitch or marketing hype, stacked anaphora ("If X,
+      someone Y..."), slogan summaries, dramatic negative phrasing, or empty
+      headings like "## Vision". Match the abstraction level of the document
+      (keep high-level architecture docs high-level instead of dumping low-level
+      wire, file, or SDK details). Use ordinary words instead of contrived
+      metaphors ("constant supervision", not "becoming their dispatcher") or
+      useless jargon (never write "durable approval" or "durable transcripts";
+      say what it does, like "approve asynchronously from your phone" or
+      "requests wait until you answer"). Do not stuff long parenthetical
+      feature lists into intros before the reader knows the terms, and never
+      leave opaque internal shorthand (milestone codes like "C6"/"C9", follow-up
+      checklists, private helper/test filenames, or "not verified live here"
+      audit notes) in prose. Never use em dashes (U+2014), say "assistant"
+      instead of "bot", and keep shipped claims grounded in packages/ and layers/.
+    includes:
+      - "**/*.md"
+
+boundaries:
+  - name: docs-prose
+    pattern: "**/*.md"

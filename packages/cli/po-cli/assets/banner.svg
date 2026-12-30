@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="Po handles it. A calm, capable agent with an explicit harness.">
+<rect width="1200" height="380" rx="16" fill="#f3e9dc"/>
+<path d="M0 366h1200v14H0Z" fill="#4b6432"/>
+<g transform="translate(278 -2) scale(.62)">
+<defs>
+    <clipPath id="po-l-eye"><path d="M202 162 C212 158, 224 158, 235 161 L236 184 L200 184 Z"/></clipPath>
+    <clipPath id="po-r-eye"><path d="M310 162 C300 158, 288 158, 277 161 L276 184 L312 184 Z"/></clipPath>
+  </defs>
+  <!-- Bush green circular badge -->
+  <circle cx="256" cy="260" r="228" fill="#4b6432"/>
+
+  <!-- Seated body, hips, and cream tufted belly -->
+  <g stroke="#241e19" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Main body + outer hips -->
+    <path d="M174 248 C134 274, 110 318, 114 358 C92 374, 92 420, 128 450 C162 474, 212 474, 256 474 C300 474, 350 474, 384 450 C420 420, 420 374, 398 358 C402 318, 378 274, 338 248 Z" fill="#c9694c"/>
+
+    <!-- Warm gum-bark cream tufted belly -->
+    <path d="M256 246 C224 246, 200 264, 186 296 L196 292 C184 312, 180 342, 184 374 C196 404, 222 434, 244 452 L248 440 C252 452, 256 456, 260 444 L266 454 C288 436, 316 404, 328 374 C332 342, 328 312, 316 292 L326 296 C312 264, 288 246, 256 246 Z" fill="#faf2e6" stroke="none"/>
+
+    <!-- Left arm and resting paw -->
+    <path d="M174 252 C142 266, 116 306, 114 338 C113 356, 122 368, 140 378 C158 388, 174 398, 190 396 C204 394, 210 382, 208 366 C204 344, 186 322, 172 312" fill="#c9694c"/>
+    <path d="M185 376 C188 384, 189 390, 188 395 M197 372 C200 380, 200 386, 199 391" fill="none" stroke-width="5.5"/>
+
+    <!-- Right arm and resting paw -->
+    <path d="M338 252 C370 266, 396 306, 398 338 C399 356, 390 368, 372 378 C354 388, 338 398, 322 396 C308 394, 302 382, 304 366 C308 344, 326 322, 340 312" fill="#c9694c"/>
+    <path d="M327 376 C324 384, 323 390, 324 395 M315 372 C312 380, 312 386, 313 391" fill="none" stroke-width="5.5"/>
+
+    <!-- Left seated foot with scalloped toes & sole pad -->
+    <path d="M142 454 C128 438, 134 422, 144 420 C142 408, 156 402, 166 406 C176 398, 196 406, 208 424 C220 442, 222 466, 208 476 C192 486, 158 474, 142 454 Z" fill="#c9694c"/>
+    <ellipse cx="177" cy="451" rx="22" ry="26" transform="rotate(-24 177 451)" fill="#753928" stroke="none"/>
+
+    <!-- Right seated foot with scalloped toes & sole pad -->
+    <path d="M370 454 C384 438, 378 422, 368 420 C370 408, 356 402, 346 406 C336 398, 316 406, 304 424 C292 442, 290 466, 304 476 C320 486, 354 474, 370 454 Z" fill="#c9694c"/>
+    <ellipse cx="335" cy="451" rx="22" ry="26" transform="rotate(24 335 451)" fill="#753928" stroke="none"/>
+
+    <!-- Deep bush-green neckerchief (collar, leaf tails, and knot) -->
+    <path d="M182 232 C176 244, 170 250, 174 256 C200 278, 232 288, 256 288 C280 288, 312 278, 338 256 C342 250, 336 244, 330 232 C304 252, 280 262, 256 262 C232 262, 208 252, 182 232 Z" fill="#384e24"/>
+    <path d="M248 282 C222 294, 212 326, 230 352 C246 336, 258 314, 258 286 Z" fill="#384e24"/>
+    <path d="M264 282 C290 294, 302 324, 286 350 C270 334, 258 312, 258 286 Z" fill="#384e24"/>
+    <ellipse cx="256" cy="279" rx="14" ry="15" fill="#384e24"/>
+
+    <!-- Left fluffy notched koala ear -->
+    <path d="M218 108 C202 82, 180 74, 162 77 L172 85 C146 84, 126 92, 116 102 L128 106 C104 118, 92 140, 92 166 L104 158 C95 178, 98 196, 108 208 L116 198 C119 214, 134 224, 150 226 L154 216 C162 226, 174 226, 184 220 Z" fill="#c9694c"/>
+    <path d="M196 130 C178 110, 146 110, 128 126 L142 130 C118 144, 114 170, 122 188 L134 182 C130 202, 142 215, 158 219 L162 208 C170 218, 180 216, 186 210 Z" fill="#faf2e6" stroke="none"/>
+    <path d="M196 130 C178 110, 146 110, 128 126" fill="none" stroke="#241e19" stroke-width="6"/>
+
+    <!-- Right fluffy notched koala ear (mirror of left) -->
+    <g transform="translate(512 0) scale(-1 1)">
+      <path d="M218 108 C202 82, 180 74, 162 77 L172 85 C146 84, 126 92, 116 102 L128 106 C104 118, 92 140, 92 166 L104 158 C95 178, 98 196, 108 208 L116 198 C119 214, 134 224, 150 226 L154 216 C162 226, 174 226, 184 220 Z" fill="#c9694c"/>
+      <path d="M196 130 C178 110, 146 110, 128 126 L142 130 C118 144, 114 170, 122 188 L134 182 C130 202, 142 215, 158 219 L162 208 C170 218, 180 216, 186 210 Z" fill="#faf2e6" stroke="none"/>
+      <path d="M196 130 C178 110, 146 110, 128 126" fill="none" stroke="#241e19" stroke-width="6"/>
+    </g>
+
+    <!-- Koala head with soft cheek tufts -->
+    <path d="M256 96 C214 96, 184 120, 170 162 L176 164 C166 174, 160 186, 160 196 L170 192 C168 224, 200 250, 256 250 C312 250, 344 224, 342 192 L352 196 C352 186, 346 174, 336 164 L342 162 C328 120, 298 96, 256 96 Z" fill="#d17255"/>
+
+    <!-- Cream muzzle & chin patch -->
+    <ellipse cx="256" cy="222" rx="33" ry="27" fill="#faf2e6" stroke="none"/>
+
+    <!-- Warm arched eyebrows -->
+    <path d="M201 143 C210 130, 224 124, 238 128 C236 134, 222 134, 206 144 Z" fill="#241e19" stroke="none"/>
+    <path d="M311 143 C302 130, 288 124, 274 128 C276 134, 290 134, 306 144 Z" fill="#241e19" stroke="none"/>
+
+    <!-- Left eye -->
+    <path d="M203 162 C205 176, 220 179, 232 173 C234 168, 234 163, 232 160 Z" fill="#faf4ec" stroke="none"/>
+    <g clip-path="url(#po-l-eye)">
+      <circle cx="224" cy="166" r="10.5" fill="#3a2210" stroke="none"/>
+      <circle cx="219" cy="165" r="2.7" fill="#faf4ec" stroke="none"/>
+    </g>
+    <path d="M199 163 C211 158, 224 158, 235 161" fill="none" stroke="#241e19" stroke-width="5.5"/>
+
+    <!-- Right eye -->
+    <path d="M309 162 C307 176, 292 179, 280 173 C278 168, 278 163, 280 160 Z" fill="#faf4ec" stroke="none"/>
+    <g clip-path="url(#po-r-eye)">
+      <circle cx="288" cy="166" r="10.5" fill="#3a2210" stroke="none"/>
+      <circle cx="283" cy="165" r="2.7" fill="#faf4ec" stroke="none"/>
+    </g>
+    <path d="M313 163 C301 158, 288 158, 277 161" fill="none" stroke="#241e19" stroke-width="5.5"/>
+
+    <!-- Broad pear-shaped charcoal koala nose -->
+    <path d="M256 142 C244 142, 237 166, 238 182 C239 195, 246 201, 256 201 C266 201, 273 195, 274 182 C275 166, 268 142, 256 142 Z" fill="#2d2e2c" stroke-width="6.5"/>
+    <ellipse cx="262" cy="160" rx="4.5" ry="9" transform="rotate(-14 262 160)" fill="#4f524e" stroke="none" opacity=".7"/>
+
+    <!-- Gentle relaxed smile -->
+    <path d="M234 203 C243 215, 269 215, 278 203" fill="none" stroke="#241e19" stroke-width="5.5"/>
+  </g>
+</g>
+<text x="646" y="180" fill="#241e19" font-family="IBM Plex Sans, Avenir Next, Arial, sans-serif" font-size="146" font-weight="800" letter-spacing="-7">Po</text>
+<text x="651" y="232" fill="#455d2d" font-family="IBM Plex Sans, Avenir Next, Arial, sans-serif" font-size="30" font-weight="600">Po handles it.</text>
+<text x="600" y="339" text-anchor="middle" fill="#584d43" font-family="IBM Plex Sans, Avenir Next, Arial, sans-serif" font-size="23">A calm, capable agent. An explicit harness.</text>
+</svg>

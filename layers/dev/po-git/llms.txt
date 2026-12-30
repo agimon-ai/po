@@ -1,0 +1,16 @@
+# @agimon-ai/po-git
+
+Create a Git worktree with its own Po session. Worktrees can share the whole repository or check out only the folders a sparse profile selects.
+
+## How to use
+
+- [Worktree sessions](./src/prompts/codemode-how-to-git/SKILL.md): Choose a branch and checkout profile, widen or reapply a cone, launch a repository workflow in its own checkout and close without losing changes.
+- [Diagnose and configure po-git](./src/prompts/help-how-to-git/SKILL.md): In Help mode, trace a failed worktree, sync or workflow through list, profiles, a dry-run prune and Logsink, read refusal codes, and change setup, sparse or remote auth settings.
+
+## New-session dialog
+
+In the web cockpit, po-git replaces a git workspace's new-session dialog: a worktree on an existing branch (remote-only branches get a local tracking branch), a worktree on a new branch from a base, or a plain session. Dialog worktree sessions are top-level, with no parent session.
+
+## Resources
+
+- [Package README](./README.md): Configure sparse checkout and child setup, inject `po/git-engine` and import a stopped Sparo registry without moving its checkouts.

@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-computer-use",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/modes/po-computer-use/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

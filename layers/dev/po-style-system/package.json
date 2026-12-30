@@ -1,0 +1,350 @@
+{
+  "name": "@agimon-ai/po-style-system",
+  "version": "0.0.0-alpha.363",
+  "description": "Optional Po story preview integration for the style-system package.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "pi-package",
+    "po",
+    "storybook",
+    "style-system",
+    "ui-preview"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "layers/dev/po-style-system"
+  },
+  "bin": {
+    "po-design": "./dist/cli.mjs",
+    "po-style-system": "./dist/cli.mjs"
+  },
+  "files": [
+    "store/icon.png",
+    "LICENSE",
+    "dist",
+    "src/prompts",
+    "llms.txt",
+    "README.md",
+    "locales",
+    "templates",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "jsnext:main": "./dist/index.mjs",
+  "imports": {
+    "#design-manifest": "./package.json"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./cli": {
+      "types": "./dist/cli.d.mts",
+      "import": "./dist/cli.mjs",
+      "require": "./dist/cli.cjs"
+    },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
+    "./extensions/server": {
+      "types": "./dist/extensions/server.d.mts",
+      "import": "./dist/extensions/server.mjs",
+      "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
+    },
+    "./locales/vi.json": "./locales/vi.json",
+    "./locales/zh-CN.json": "./locales/zh-CN.json",
+    "./portable": {
+      "types": "./dist/portable.d.mts",
+      "import": "./dist/portable.mjs",
+      "require": "./dist/portable.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit && effect-tsgo tsrs --noEmit -p tsconfig.web.json && effect-tsgo tsrs --noEmit -p tsconfig.native.json",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-author": "workspace:*",
+    "@agimon-ai/po-config": "workspace:*",
+    "@agimon-ai/po-core": "workspace:*",
+    "@agimon-ai/po-review": "workspace:*",
+    "@agimon-ai/po-scaffold": "workspace:*",
+    "@agimon-ai/po-style-system-tooling": "workspace:*",
+    "@agimon-ai/po-theme": "workspace:*",
+    "@agimon-ai/po-web-components": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "commander": "15.1.0",
+    "effect": "4.2.1",
+    "hono": "4.13.26",
+    "typebox": "1.4.9"
+  },
+  "devDependencies": {
+    "@agimon-ai/po-build": "workspace:*",
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-host-node": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@agimon-ai/po-web-dashboard": "workspace:*",
+    "@babel/core": "7.29.7",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "3.7.0",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@agimon-ai/po-codemode": "workspace:*",
+    "@agimon-ai/po-native-components": "workspace:*",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "react-native": "0.88.1",
+    "react-native-unistyles": "^3.5.3"
+  },
+  "peerDependenciesMeta": {
+    "@agimon-ai/po-codemode": {
+      "optional": true
+    },
+    "@agimon-ai/po-native-components": {
+      "optional": true
+    },
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    },
+    "react-native-unistyles": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "style-system",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.style system",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "Designsystem",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "story",
+          "slot": "review.detail",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "story-review-sheet",
+          "slot": "overlay",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "style-system",
+          "slot": "activity.style system",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "style-system",
+          "slot": "artifacts.source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "style-system",
+          "slot": "author.canvas-type",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "style-system",
+          "slot": "author.preview-action",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.style system: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "story_review"
+    ],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "session"
+    ]
+  },
+  "poPlugin": {
+    "logo": "store/icon.png"
+  },
+  "poServer": {
+    "entry": "./generated/server.ts",
+    "dist": "./dist/extensions/server.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ],
+    "contracts": {
+      "entry": "./src/exports/apiContracts.ts",
+      "dist": "./dist/apiContracts.mjs"
+    },
+    "brain": {
+      "version": 1,
+      "provides": {
+        "workspace": [
+          {
+            "name": "po/story-review-rubric",
+            "description": "Register versioned advisory story review criteria."
+          },
+          {
+            "name": "po/style-system/indexes",
+            "description": "Content-derived component, story export and token indexes."
+          }
+        ],
+        "host": [
+          {
+            "name": "po/story-review-limiter",
+            "description": "Acquire cancellable Story review permits shared across sessions on this host."
+          },
+          {
+            "name": "po/page-capture",
+            "description": "Capture rendered pages through the host page capture service."
+          }
+        ]
+      }
+    },
+    "provides": {
+      "workspace": [
+        "po/story-review-rubric",
+        "po/style-system/indexes"
+      ],
+      "host": [
+        "po/story-review-limiter",
+        "po/page-capture"
+      ]
+    },
+    "injects": {
+      "session": [
+        "po/fs"
+      ]
+    }
+  },
+  "poWeb": {
+    "pluginId": "style-system",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "activity.style system",
+          "scope": "session",
+          "parent": "activity",
+          "kind": "component"
+        }
+      ],
+      "fills": [
+        {
+          "id": "Designsystem",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "story",
+          "slot": "review.detail",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "story-review-sheet",
+          "slot": "overlay",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "style-system",
+          "slot": "activity.style system",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "style-system",
+          "slot": "artifacts.source",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "style-system",
+          "slot": "author.canvas-type",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "style-system",
+          "slot": "author.preview-action",
+          "scope": "session",
+          "placement": "verified"
+        },
+        {
+          "id": "style-system",
+          "slot": "infinite-canvas.node-type",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": [
+        "activity.style system: parent activity unavailable locally (may be supplied by host or another package)"
+      ]
+    },
+    "channels": [
+      "story_review"
+    ],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "session"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "platformGzipKiB": 10240,
+  "gzipGrowthPercent": 5,
+  "startupP95GrowthPercent": 10,
+  "exclusivePeakMiB": 96,
+  "workers": {
+    "gateway": { "baselineGzipKiB": 98.42, "exclusiveEagerBytes": 1000000 },
+    "objects": { "baselineGzipKiB": 6144, "exclusiveEagerBytes": 12000000 },
+    "spreadsheets": { "baselineGzipKiB": 6937.42, "exclusiveGzipKiB": 7000, "exclusiveEagerBytes": 5500000 }
+  }
+}

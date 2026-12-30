@@ -1,0 +1,146 @@
+{
+  "$schema": "./node_modules/syncpack/schema.json",
+  "versionGroups": [
+    {
+      "label": "Peer ranges are compatibility declarations, not pins",
+      "dependencyTypes": ["peer"],
+      "isIgnored": true
+    },
+    {
+      "label": "The workspace style-system tooling port keeps its own toolchain",
+      "packages": ["@agimon-ai/po-style-system-tooling"],
+      "isIgnored": true
+    },
+    {
+      "label": "Keep the MCP app clients on the 2.3 patch line",
+      "packages": ["@agimon-ai/po-mcp", "@agimon-ai/po-web-components"],
+      "dependencies": ["@modelcontextprotocol/client"],
+      "pinVersion": "2.3.1"
+    },
+    {
+      "label": "The installed Hono server adapters require Hono 4.13.26",
+      "packages": ["@agimon-ai/po-cli", "@agimon-ai/po-browse-tool", "@agimon-ai/po-core"],
+      "dependencies": ["hono"],
+      "pinVersion": "4.13.26"
+    },
+    {
+      "label": "Rule plugins use the JavaScript compiler API, which TypeScript 7 no longer exports",
+      "packages": ["@agimon-ai/vibe-lint-plugin-po-*", "@agimon-ai/po-lint"],
+      "dependencies": ["typescript"],
+      "pinVersion": "6.0.3"
+    },
+    {
+      "label": "Native libraries follow po-native, which follows Expo's bundledNativeModules.json",
+      "packages": ["@agimon-ai/po-*"],
+      "dependencies": [
+        "react-native",
+        "react-native-*",
+        "@react-native/*",
+        "@shopify/flash-list",
+        "@gorhom/bottom-sheet",
+        "expo",
+        "expo-*",
+        "@expo/vector-icons",
+        "@react-native-segmented-control/segmented-control",
+        "@babel/core"
+      ],
+      "snapTo": ["@agimon-ai/po-native"]
+    },
+    {
+      "label": "Native component tooling follows the Expo app",
+      "packages": ["@agimon-ai/po-native-components", "@agimon-ai/po-task"],
+      "dependencies": ["@types/react", "typescript", "babel-preset-expo"],
+      "snapTo": ["@agimon-ai/po-native"]
+    },
+    {
+      "label": "Expo 58 uses its SDK 58 Babel preset",
+      "packages": ["@agimon-ai/po-native"],
+      "dependencies": ["babel-preset-expo"],
+      "pinVersion": "~58.0.0"
+    },
+    {
+      "label": "React Native 0.88's renderer is built for Expo's React pin",
+      "dependencies": ["react", "react-dom"],
+      "pinVersion": "19.3.0"
+    },
+    {
+      "label": "Expo 58 supports TypeScript 6",
+      "packages": ["@agimon-ai/po-native"],
+      "dependencies": ["typescript"],
+      "pinVersion": "~6.0.3"
+    },
+    {
+      "label": "Expo 58 uses React 19.3 types",
+      "packages": ["@agimon-ai/po-native"],
+      "dependencies": ["@types/react"],
+      "pinVersion": "~19.3.0"
+    },
+    {
+      "label": "Optional internal Expo app supports TypeScript 6",
+      "packages": ["po-native-app"],
+      "dependencies": ["typescript"],
+      "pinVersion": "~6.0.3"
+    },
+    {
+      "label": "Optional internal Expo app uses React 19.3 types",
+      "packages": ["po-native-app"],
+      "dependencies": ["@types/react"],
+      "pinVersion": "~19.3.0"
+    },
+    {
+      "label": "po-style-system uses the published @agimon-ai/style-system, not the workspace port",
+      "packages": ["@agimon-ai/po-style-system"],
+      "dependencies": ["@agimon-ai/style-system"],
+      "isIgnored": true
+    }
+  ],
+  "updateGroups": [
+    {
+      "label": "Expo owns these versions; use expo install --check instead",
+      "packages": ["@agimon-ai/po-*"],
+      "dependencies": [
+        "expo",
+        "expo-*",
+        "babel-preset-expo",
+        "@babel/core",
+        "react-native",
+        "react-native-*",
+        "@react-native/*",
+        "@shopify/flash-list",
+        "@expo/vector-icons",
+        "@react-native-segmented-control/segmented-control"
+      ],
+      "isIgnored": true
+    },
+    {
+      "label": "Native client and components use the SDK-supported React and TypeScript toolchain",
+      "packages": ["@agimon-ai/po-native", "@agimon-ai/po-native-components", "@agimon-ai/po-task"],
+      "dependencies": ["react", "react-dom", "@types/react", "typescript"],
+      "isIgnored": true
+    },
+    {
+      "label": "Optional internal Expo app uses the SDK-supported React and TypeScript toolchain",
+      "packages": ["po-native-app"],
+      "dependencies": ["react", "react-dom", "@types/react", "typescript"],
+      "isIgnored": true
+    },
+    {
+      "label": "Rule plugins require the TypeScript 6 JavaScript compiler API",
+      "packages": ["@agimon-ai/vibe-lint-plugin-po-*", "@agimon-ai/po-lint"],
+      "dependencies": ["typescript"],
+      "isIgnored": true
+    },
+    {
+      "label": "The installed Hono server adapters require Hono 4.13.26",
+      "packages": ["@agimon-ai/po-cli", "@agimon-ai/po-browse-tool", "@agimon-ai/po-core"],
+      "dependencies": ["hono"],
+      "isIgnored": true
+    },
+    {
+      "label": "Keep the MCP app clients on the 2.3 patch line",
+      "packages": ["@agimon-ai/po-mcp", "@agimon-ai/po-web-components"],
+      "dependencies": ["@modelcontextprotocol/client"],
+      "isIgnored": true
+    }
+  ]
+}

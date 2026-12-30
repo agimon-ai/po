@@ -1,0 +1,11 @@
+{
+  "read.ui.failed": "thất bại",
+  "read.ui.fromLine": "từ {line}",
+  "read.ui.lines": "{count} dòng",
+  "read.ui.mcpLimit": "Giới hạn",
+  "read.ui.mcpOffset": "Độ lệch",
+  "read.ui.mcpPath": "Đường dẫn",
+  "read.ui.mcpTitle": "Đọc tệp",
+  "read.ui.resultImage": "Kết quả đọc {index}",
+  "read.ui.running": "đang chạy"
+}

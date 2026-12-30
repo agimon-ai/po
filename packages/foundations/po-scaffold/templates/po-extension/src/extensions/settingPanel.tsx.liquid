@@ -1,0 +1,11 @@
+import { defineSettingsPanel } from '@agimon-ai/po-core/web';
+
+import { {{ panelName | pascalCase }}SettingsPanel } from './_components/{{ panelName | pascalCase }}SettingsPanel';
+
+/** A settings page this package draws itself, for content that config fields cannot shape. */
+export default defineSettingsPanel({
+  label: '{{ panelLabel }}',
+  detail: '{{ panelDetail }}',
+  order: 100,
+  component: {{ panelName | pascalCase }}SettingsPanel,
+});

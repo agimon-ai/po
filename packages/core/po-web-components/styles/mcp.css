@@ -1,0 +1,22 @@
+@import './theme.css';
+
+/* MCP hosts supply these variables. System colours also work in an offline reference host. */
+:root {
+  color-scheme: light dark;
+  --po-bg: var(--color-background-primary, Canvas);
+  --po-panel: var(--color-background-secondary, Canvas);
+  --po-text: var(--color-text-primary, CanvasText);
+  --po-hi: var(--color-text-primary, CanvasText);
+  --po-dim: var(--color-text-secondary, CanvasText);
+  --po-border: var(--color-border-primary, GrayText);
+  --po-border-soft: var(--color-border-secondary, GrayText);
+  --po-red: var(--color-text-danger, CanvasText);
+  --po-font-mono: var(--font-mono, ui-monospace, monospace);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  background: var(--po-bg);
+  color: var(--po-text);
+}

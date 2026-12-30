@@ -1,0 +1,21 @@
+import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
+import { PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
+import { SCAFFOLD_REGISTRY_CONTRACT } from '@agimon-ai/po-scaffold';
+import { Effect } from 'effect';
+
+import { create{{ setId | pascalCase }}TemplateSetSource } from '../../services/scaffoldTemplates';
+
+/** Registers the {{ setId | kebabCase }} template set on the host scaffold registry while po-scaffold binds it. */
+export default defineRoot(
+  Effect.gen(function* () {
+    const host = yield* PO_SERVER_HOST_CONTRACT;
+    const scope = yield* PO_SERVER_SCOPE_CONTRACT;
+    if (host.scope !== 'host') return;
+    const stop = scope.follow(SCAFFOLD_REGISTRY_CONTRACT, (registry) => {
+      const registration = registry.register(create{{ setId | pascalCase }}TemplateSetSource(), '{{ packageName }}');
+      return () => registration.dispose();
+    });
+    yield* Effect.addFinalizer(() => Effect.sync(stop));
+  }),
+  { id: '{{ packageName }}/scaffold-templates', exclusive: true, inject: [PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT] },
+);

@@ -1,0 +1,34 @@
+{
+  "name": "po-examples",
+  "owner": {
+    "name": "Po Contributors"
+  },
+  "description": "Portable development, testing, design, writing, and distribution plugins composed by Po.",
+  "plugins": [
+    {
+      "name": "development",
+      "source": "./plugins/development",
+      "description": "Implement and verify scoped code changes."
+    },
+    {
+      "name": "testing",
+      "source": "./plugins/testing",
+      "description": "Test behavior and review code changes with evidence."
+    },
+    {
+      "name": "design",
+      "source": "./plugins/design",
+      "description": "Design Po UI story-first and stop at human approval."
+    },
+    {
+      "name": "blog-writing",
+      "source": "./plugins/blog-writing",
+      "description": "Create source-backed, review-ready blog posts."
+    },
+    {
+      "name": "distribution",
+      "source": "./plugins/distribution",
+      "description": "Verify and deploy Po to Cloudflare."
+    }
+  ]
+}

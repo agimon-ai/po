@@ -1,0 +1,12 @@
+import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
+
+import type { {{ contractName | pascalCase }} } from '../types/{{ contractName | camelCase }}Contract';
+
+/** The name other packages resolve `{{ contractName | pascalCase }}` by. */
+export const {{ contractName | upperCase }}_SERVICE = 'po/{{ contractName | kebabCase }}';
+
+/** {{ contractDescription }} Other packages read it with `yield* {{ contractName | upperCase }}_CONTRACT` or `scope.resolve(...)`. */
+export const {{ contractName | upperCase }}_CONTRACT = defineServiceContract<{{ contractName | pascalCase }}>()({{ contractName | upperCase }}_SERVICE, {
+  scope: '{{ scope }}',
+  description: '{{ contractDescription }}',
+});

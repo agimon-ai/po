@@ -1,0 +1,15 @@
+{
+  "name": "@agimon-ai/po",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/cli/po/bin",
+  "projectType": "application",
+  "tags": ["stage:active"],
+  "targets": {
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "lint": {
+      "dependsOn": []
+    }
+  }
+}

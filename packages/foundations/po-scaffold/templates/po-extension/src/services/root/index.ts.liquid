@@ -1,0 +1,25 @@
+import type { {{ rootName | pascalCase }} } from './type';
+
+/**
+ * {{ rootDescription }}
+ *
+ * Mount-local state: the scope root builds one per mount, so there is no
+ * module-level singleton and disposal is explicit.
+ */
+export function create{{ rootName | pascalCase }}(): {{ rootName | pascalCase }} {
+  const totals = new Map<string, number>();
+  let disposed = false;
+  return {
+    record(key) {
+      if (disposed) throw new Error('{{ rootName | pascalCase }} is disposed.');
+      const next = (totals.get(key) ?? 0) + 1;
+      totals.set(key, next);
+      return next;
+    },
+    snapshot: () => Object.fromEntries(totals),
+    dispose() {
+      disposed = true;
+      totals.clear();
+    },
+  };
+}

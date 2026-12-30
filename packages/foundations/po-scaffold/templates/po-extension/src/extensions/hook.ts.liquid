@@ -1,0 +1,11 @@
+import { defineHook } from '@agimon-ai/po-core/pluginAbi';
+
+import { handle{{ eventName | pascalCase }} } from '../../../../../services/{{ eventName | camelCase }}Hook';
+
+/** Runs on every `{{ eventName }}` in the session. Defaults to `stage: 'normal'` and serial dispatch; add optional event-local `stage`, same-event `before`/`after`, observer-only `concurrent: true`, or `operation_before`-only `failure: 'block'` only when needed. */
+export default defineHook<'{{ eventName }}'>({
+  name: '{{ hookName }}',
+  description: '{{ hookDescription }}',
+  event: '{{ eventName }}',
+  handle: (_event, context) => handle{{ eventName | pascalCase }}({ sessionId: context.sessionId }),
+});

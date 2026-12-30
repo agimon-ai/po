@@ -1,0 +1,8 @@
+{
+  "name": "@agimon-ai/po-image-gen",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "layers/web/po-image-gen/src",
+  "projectType": "library",
+  "tags": ["stage:active"],
+  "sourceTemplate": "po-extension"
+}

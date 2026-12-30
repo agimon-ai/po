@@ -1,0 +1,11 @@
+# @agimon-ai/po-ios
+
+Package-owned guidance for leased iOS simulators and app control for Po sessions.
+
+## How to use
+
+- [Use iOS simulators](./src/prompts/codemode-how-to-ios/SKILL.md): Lease a pool simulator and install, launch, screenshot and read logs with the `ios` namespace in code mode `exec`.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, native server command, and extension-specific usage.

@@ -1,0 +1,45 @@
+/**
+ * Vocabulary for the on-disk session registry that the hub watches and every
+ * session server writes into.
+ *
+ * Session lineage rides a sidecar file rather than the session record itself.
+ * The record's schema is owned and written by the session server, so a package
+ * that spawns a session has no way to add a field to it. A sidecar written
+ * beside the record lets any spawning package declare where a session came
+ * from without either side reaching into the other's format, and lets a reader
+ * treat a missing or unreadable sidecar as "no parent" rather than an error.
+ */
+
+/** How a registry directory is chosen, most explicit source first. */
+export interface RegistryDirInput {
+  /** Value of --registry-dir, when given; wins over everything else. */
+  readonly flagValue?: string;
+  /** Value of PO_RUNTIME_DIR, when set. */
+  readonly envValue?: string;
+  /**
+   * Po's home from `poHomeDirectory()`, supplied by the host because this
+   * module stays free of Node APIs. The default registry is its `run` folder.
+   */
+  readonly poHomeDir: string;
+}
+
+/**
+ * Where the cockpit hub is listening, published by the hub into the registry
+ * directory so a local process can find it without guessing ports.
+ *
+ * This is deliberately the local listener only. The hub may also be reachable
+ * through a tunnel, but that address is for people, not for processes on this
+ * machine, and writing it here would turn a discovery file into a way to reach
+ * a cockpit from somewhere its owner never authorised.
+ *
+ * Finding this file is not proof the hub is alive. It outlives a crash, so a
+ * reader probes the address before trusting it.
+ */
+export interface HubAdvertisement {
+  /** Bumped when this shape changes; a reader ignores any other value. */
+  version: 1;
+  /** Origin of the local listener, such as "http://127.0.0.1:4300". */
+  url: string;
+  /** The hub process, so a reader can tell a restart from a stale file. */
+  pid: number;
+}

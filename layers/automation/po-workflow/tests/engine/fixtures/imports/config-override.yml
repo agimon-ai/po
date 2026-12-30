@@ -1,0 +1,12 @@
+imports:
+  - ./config-base.yml
+
+max-workflows: 5
+keybindings:
+  STOP: Ctrl + X
+
+jobs:
+  build:
+    steps:
+      - name: Build
+        run: echo "build"

@@ -1,0 +1,17 @@
+# Po Workflow
+
+Package-owned guidance for authoring, launching, monitoring, and recovering Po workflows.
+
+## Code-mode guides
+
+- [Workflows in code mode](./src/prompts/codemode-how-to-workflow/SKILL.md): Choice fallback, approved `workflow.steer` / `workflow_run` steering, `workflow.helpRepair` budget changes, jobTools and dynamic graphs.
+- [Workflow administration](./src/prompts/codemode-how-to-workflow-admin/SKILL.md): Use `workflowAdmin` in Normal mode to scaffold YAML and manage recovery edit checks.
+
+## Help guide
+
+- [Workflow authoring and maintenance](./src/prompts/help-how-to-workflow/SKILL.md): Scaffold, author, and validate workflow definitions in Help mode.
+- [Workflow recovery edit checks](./src/prompts/help-how-to-workflow-settings/SKILL.md): Turn workflow recovery edit checks on or off for this host or workspace through the workflowAdmin namespace in Help mode.
+
+## Package reference
+
+- [Package README](./README.md): Workflow layer, job-specific `index.mjs` and `SKILL.md` tools, leader bindings, execution model, monitoring, and public entrypoints.

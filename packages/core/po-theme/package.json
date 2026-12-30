@@ -1,0 +1,59 @@
+{
+  "name": "@agimon-ai/po-theme",
+  "version": "0.0.2-alpha.143",
+  "description": "Po palette and theme tokens with no framework or runtime dependencies, shared by web, native and server-rendered pages.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "design-tokens",
+    "developer-tools",
+    "po",
+    "theme"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "MIT",
+  "author": "Agimon Pty Ltd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/core/po-theme"
+  },
+  "files": [
+    "dist",
+    "themes",
+    "README.md",
+    "LICENSE",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./themes/*.json": "./themes/*.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "test": "vitest --run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

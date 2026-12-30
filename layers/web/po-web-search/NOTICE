@@ -1,0 +1,15 @@
+This package includes portions adapted from OpenAI Codex.
+Copyright 2025 OpenAI
+https://github.com/openai/codex
+Source revision: b56a579fc6
+
+Adapted files:
+- src/constants/webRun.ts: the web.run tool description (codex-rs/ext/web-search/web_run_description.md)
+- src/schemas/webRun.ts: the search command schema (codex-rs/codex-api/src/search.rs)
+- src/services/recentConversation/index.ts: the conversation tail (codex-rs/ext/web-search/src/history.rs, codex-rs/tools/src/response_history.rs)
+- src/extensions/workspaces/sessions/(frontend)/tool/_lib/webRunToolView.ts: the search action summary (codex-rs/ext/web-search/src/tool.rs, codex-rs/tui/src/history_cell/search.rs)
+- src/prompts/codemode-how-to-web-search/SKILL.md: web search guidance (codex-rs/ext/web-search/web_run_description.md)
+
+These portions were modified for Po and are licensed under Apache-2.0.
+A copy is included in licenses/Codex-Apache-2.0.txt.
+The rest of this package is licensed under the Functional Source License, Version 1.1, MIT Future License (FSL-1.1-MIT) in LICENSE.

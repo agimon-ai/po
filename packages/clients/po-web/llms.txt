@@ -1,0 +1,25 @@
+# @agimon-ai/po-web
+
+Package-owned guidance for the Po Web cockpit.
+
+## Start here
+
+- [README](./README.md): installation, command options, runtime behavior, extensions, and security summary.
+- [Getting started](./docs/getting-started.md): setup, synchronization, session discovery, and local development.
+- [Architecture](./docs/architecture.md): browser, presentation proxy, and client-neutral headless ownership boundaries.
+- [Web plugins](./docs/plugins.md): `poWeb.client`, `webPlugin`, and browser UI contributions.
+- [Package APIs](./docs/package-apis.md): canonical `poServer` server plugins, scopes, and request context.
+- [Web bundling and serving](./docs/bundle.md): synchronized browser assets, signed publications, and authenticated proxying.
+- [Remote security](./docs/security.md): pairing, device cookies, passkeys, step-up actions, sealing, signed assets, and containment limits.
+- [Session MCP](./docs/session-mcp.md): exposing a live Po session as an inbound remote MCP server, endpoints, file transfer, API keys, and OAuth.
+- [Multi-host bridge](./docs/multi-host-bridge.md): connecting the web cockpit to the local hub, paired remote hosts, and Po Cloud with isolated cookies and runtimes.
+
+## Facts to preserve
+
+- Po Web owns presentation delivery only. Sessions, APIs, channels, authorization, replay, and server plugins belong to the headless process.
+- Browser plugins declare `poWeb.client`; host-side channels and APIs register through `poServer` in the headless process.
+- Browser HTTP and scoped WebSockets cross the authenticated headless boundary (`/api/workspaces/<workspace-id>/sessions/<session-id>/ws`). Browser disconnects do not end sessions, and headless credentials never reach browser code.
+- The service worker verifies signed host and plugin assets before caching them. Closed-app browser Web Push is not supported; native push is separate.
+- Remote access is not a sandbox. Pairing requires host approval, remote sockets and API bodies use sealed channels, and a paired device can drive an agent with shell access. Loopback checks do not defend against hostile local programs.
+- Bundle signatures verify delivery integrity after the signer key and initial bootstrap are trusted. A tunnel provider can still observe bootstrap traffic, timing, sizes, and connection metadata.
+- Dev proxy targets forward `/devproxy/<name>/` unchanged to a loopback port (`127.0.0.1` or `::1`, never a resolved hostname). Registering a target is loopback-only; using one is open to any paired device, and proxied traffic is neither sealed nor signature-checked.

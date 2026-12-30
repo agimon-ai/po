@@ -1,0 +1,22 @@
+{
+  "mode": "strict",
+  "workerdBaseline": {
+    "calendar": { "statements": 2, "rowsRead": 30050, "rowsWritten": 0 },
+    "roster": { "statements": 9, "rowsRead": 405205, "rowsWritten": 0 },
+    "sessions": { "statements": 1, "rowsRead": 1000, "rowsWritten": 0 },
+    "directory": { "statements": 52, "rowsRead": 5051, "rowsWritten": 0 },
+    "smallFileTurn": { "statements": 150, "rowsRead": 150, "rowsWritten": 50 },
+    "workflow": { "statements": 1, "rowsRead": 2051, "rowsWritten": 0 },
+    "replay": { "statements": 4, "rowsRead": 10001, "rowsWritten": 2 }
+  },
+  "limits": {
+    "calendar": { "statements": 2, "rowsRead": 100, "rowsWritten": 0 },
+    "roster": { "statements": 2, "rowsRead": 160, "rowsWritten": 0 },
+    "sessions": { "statements": 1, "rowsRead": 1000, "rowsWritten": 0 },
+    "directory": { "statements": 1, "rowsRead": 100, "rowsWritten": 0 },
+    "smallFileTurn": { "statements": 50, "rowsRead": 100, "rowsWritten": 100 },
+    "workflow": { "statements": 1, "rowsRead": 100, "rowsWritten": 0 },
+    "replayAdmission": { "statements": 9, "rowsRead": 100, "rowsWritten": 5 },
+    "replay": { "statements": 1, "rowsRead": 100, "rowsWritten": 0 }
+  }
+}

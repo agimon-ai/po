@@ -1,0 +1,16 @@
+# Po Preset
+
+Named preset selection for Po sessions.
+
+## How to author
+
+- [Author Po presets](./src/prompts/help-how-to-preset/SKILL.md): Edit `presets.yaml` safely.
+- [`presets.yaml` authoring contract](./src/prompts/help-how-to-preset/references/presets-contract.md): Source precedence, schema, resolution, and verification details.
+
+## How to use
+
+- [Turn on a workspace layer](./src/prompts/codemode-how-to-extensions/SKILL.md): List declared layers and turn one on for this session with the person approving, through the `extensions` namespace.
+
+## Package reference
+
+- [Package README](./README.md): The `/preset` command and how a preset resolves to layers.

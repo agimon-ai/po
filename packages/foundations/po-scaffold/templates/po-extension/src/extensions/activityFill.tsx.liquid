@@ -1,0 +1,6 @@
+import { defineFill } from '@agimon-ai/po-core/web';
+
+import { {{ groupName | pascalCase }}ActivitySection } from './_components/{{ groupName | pascalCase }}ActivitySection';
+
+/** Fills the `{{ groupName | kebabCase }}` activity group: the filename's target is the slot. */
+export default defineFill({ component: {{ groupName | pascalCase }}ActivitySection });

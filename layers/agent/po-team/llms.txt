@@ -1,0 +1,12 @@
+# @agimon-ai/po-team
+
+Package-owned guidance for running and inspecting subagents in a Po session
+
+## How to use
+
+- [Use Team](./src/prompts/codemode-how-to-team/SKILL.md): Reading team members and tracked subagent runs in code mode, and when to wait, steer, or stop a run.
+- [Set up Team subagents](./src/prompts/help-how-to-team/SKILL.md): Help mode guide to creating agent files and choosing models for every subagent or one named agent.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, behavior, and extension-specific usage.

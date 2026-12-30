@@ -1,0 +1,10 @@
+import type { {{ eventName | pascalCase }}Input } from './type';
+
+/**
+ * The package's reaction to `{{ eventName }}`. Returning nothing leaves the
+ * event unchanged; a hook that rewrites it returns the event's result shape.
+ * Replace the placeholder check with the real work.
+ */
+export function handle{{ eventName | pascalCase }}(input: {{ eventName | pascalCase }}Input): void {
+  if (input.sessionId === '') throw new Error('A {{ eventName }} hook needs its session.');
+}

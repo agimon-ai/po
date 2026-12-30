@@ -1,0 +1,6 @@
+# @agimon-ai/po-style-system
+
+- [Style system in code mode](./src/prompts/codemode-how-to-style-system/SKILL.md): Discover components and tokens, inspect stories, check design evidence, and render previews through the design namespace.
+- [Story canvas](./src/prompts/codemode-how-to-author-story/SKILL.md): Review and edit a story canvas in Author, with live preview marks as capture-only evidence.
+- [Maintain style system](./src/prompts/help-how-to-style-system/SKILL.md): Help-mode setup, configuration, maintenance and troubleshooting for previews and Activity screenshots.
+- [Package README](./README.md): Installation and preview API.

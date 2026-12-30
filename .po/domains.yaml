@@ -1,0 +1,23 @@
+defaultDomains: [development, testing]
+
+plugins:
+  roots: [plugins]
+domains:
+  development:
+    description: Implementation guidance for feature work and fixes.
+    plugins: [development]
+  testing:
+    description: Testing and independent code review guidance.
+    plugins: [testing]
+  design:
+    description: Story-first UI design, rendered review, and implementation handoffs.
+    plugins: [design]
+  blog:
+    description: Research, drafting, and editorial review guidance for blog posts.
+    plugins: [blog-writing]
+  distribution:
+    description: Building, verifying, and shipping Po client releases.
+    plugins: [distribution]
+
+aliases:
+  engineering: [development, testing, design]

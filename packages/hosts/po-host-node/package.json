@@ -1,0 +1,143 @@
+{
+  "name": "@agimon-ai/po-host-node",
+  "version": "0.0.0-alpha.363",
+  "description": "Po's Node host: local files and shell, node:sqlite, lock-owned session files, broker locks, and the Effect Layers entrypoints compose by default.",
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "developer-tools",
+    "effect",
+    "node",
+    "po",
+    "typescript"
+  ],
+  "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
+  "license": "FSL-1.1-MIT",
+  "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/hosts/po-host-node"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "package.json",
+    "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
+  ],
+  "type": "module",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./runtimeEnvironment": {
+      "types": "./dist/runtimeEnvironment.d.mts",
+      "import": "./dist/runtimeEnvironment.mjs",
+      "default": "./dist/runtimeEnvironment.mjs"
+    },
+    "./package.json": "./package.json",
+    "./runtimeIdentity": {
+      "types": "./dist/runtimeIdentity.d.mts",
+      "import": "./dist/runtimeIdentity.mjs",
+      "default": "./dist/runtimeIdentity.mjs"
+    },
+    "./poPackage": {
+      "types": "./dist/poPackage.d.mts",
+      "import": "./dist/poPackage.mjs",
+      "default": "./dist/poPackage.mjs"
+    },
+    "./piSettings": {
+      "types": "./dist/piSettings.d.mts",
+      "import": "./dist/piSettings.mjs",
+      "default": "./dist/piSettings.mjs"
+    },
+    "./workspaceRegistry": {
+      "types": "./dist/workspaceRegistry.d.mts",
+      "import": "./dist/workspaceRegistry.mjs",
+      "default": "./dist/workspaceRegistry.mjs"
+    },
+    "./executionBudget": {
+      "types": "./dist/executionBudget.d.mts",
+      "import": "./dist/executionBudget.mjs",
+      "default": "./dist/executionBudget.mjs"
+    },
+    "./restartPolicy": {
+      "types": "./dist/restartPolicy.d.mts",
+      "import": "./dist/restartPolicy.mjs",
+      "default": "./dist/restartPolicy.mjs"
+    },
+    "./webCompositions": {
+      "types": "./dist/webCompositions.d.mts",
+      "import": "./dist/webCompositions.mjs",
+      "default": "./dist/webCompositions.mjs"
+    },
+    "./bundlePublicationWorker": {
+      "types": "./dist/bundlePublicationWorker.d.mts",
+      "import": "./dist/bundlePublicationWorker.mjs",
+      "default": "./dist/bundlePublicationWorker.mjs"
+    },
+    "./moduleResolution": {
+      "types": "./dist/moduleResolution.d.mts",
+      "import": "./dist/moduleResolution.mjs",
+      "default": "./dist/moduleResolution.mjs"
+    },
+    "./runtimePackages": {
+      "types": "./dist/runtimePackages.d.mts",
+      "import": "./dist/runtimePackages.mjs",
+      "default": "./dist/runtimePackages.mjs"
+    },
+    "./packageResource": {
+      "types": "./dist/packageResource.d.mts",
+      "import": "./dist/packageResource.mjs",
+      "default": "./dist/packageResource.mjs"
+    },
+    "./bundleSigner": {
+      "types": "./dist/bundleSigner.d.mts",
+      "import": "./dist/bundleSigner.mjs",
+      "default": "./dist/bundleSigner.mjs"
+    },
+    "./codexOAuth": {
+      "types": "./dist/codexOAuth.d.mts",
+      "import": "./dist/codexOAuth.mjs",
+      "default": "./dist/codexOAuth.mjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest --run",
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "lint": "oxlint . && oxfmt . --check",
+    "fixcode": "oxlint . --fix && oxfmt ."
+  },
+  "dependencies": {
+    "@agimon-ai/po-agent": "workspace:*",
+    "@agimon-ai/po-contract": "workspace:*",
+    "@agimon-ai/po-db-sqlite": "workspace:*",
+    "@agimon-ai/po-persist": "workspace:*",
+    "@agimon-ai/po-transport": "workspace:*",
+    "@agimon-ai/po-web-security": "workspace:*",
+    "effect": "4.2.1",
+    "minimatch": "11.0.25",
+    "upm": "1.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsdown": "0.23.10",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

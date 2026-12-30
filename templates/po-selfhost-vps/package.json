@@ -1,0 +1,23 @@
+{
+  "name": "po-selfhost-vps",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deploy a fresh Po host to an existing Linux VPS with Alchemy and OpenSSH.",
+  "type": "module",
+  "scripts": {
+    "plan": "alchemy plan",
+    "deploy": "alchemy deploy",
+    "converge": "node scripts/deploy.mjs install",
+    "check-host": "node scripts/deploy.mjs preflight",
+    "uninstall": "node scripts/deploy.mjs uninstall",
+    "test": "node --test 'tests/*.test.mjs'"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.1",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.2.1"
+  },
+  "engines": {
+    "node": ">=24.11.1"
+  }
+}

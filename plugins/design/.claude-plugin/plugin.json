@@ -1,0 +1,11 @@
+{
+  "name": "design",
+  "license": "FSL-1.1-MIT",
+  "version": "0.1.0",
+  "description": "Portable guidance for story-first UI design, rendered review, and implementation handoffs.",
+  "author": {
+    "name": "Po Contributors"
+  },
+  "keywords": ["design", "ui", "accessibility"],
+  "skills": "./skills/"
+}

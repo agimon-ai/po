@@ -1,0 +1,12 @@
+This package includes portions adapted from OpenAI Codex.
+Copyright 2025 OpenAI
+https://github.com/openai/codex
+Source revision: 5ecb3afd1b
+
+Adapted files:
+- src/services/codexRealtime/index.ts: realtime call creation
+- src/services/realtimeProtocol/index.ts: Frameless realtime events and context messages
+
+These portions were modified for Po and are licensed under Apache-2.0.
+A copy is included in licenses/Codex-Apache-2.0.txt.
+The rest of this package is licensed under the Functional Source License, Version 1.1, MIT Future License (FSL-1.1-MIT) in LICENSE.

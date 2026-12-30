@@ -1,0 +1,158 @@
+{% raw %}
+import type { WebPluginMount, WebTemplateContribution } from '@agimon-ai/po-core/web';
+import { Button } from '@agimon-ai/po-web-components';
+import {
+  webTemplateCatalog,
+  webPluginCompositionStore,
+  webPluginMountState,
+  retryWebPluginCompositions,
+  type InstalledWebTemplate,
+  resolveWebTemplate,
+  configuredTemplate,
+  refreshTemplateConfiguration,
+  saveTemplateDefault,
+  useTemplateConfiguration,
+  useWebPluginRegistry,
+} from '@agimon-ai/po-web-dashboard';
+import { Link } from '@tanstack/react-router';
+import { useStore } from '@tanstack/react-store';
+import { Component, type ReactNode, useState } from 'react';
+
+class TemplateBoundary extends Component<{ children: ReactNode; onFailure(): void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+  componentDidCatch(): void {
+    this.props.onFailure();
+  }
+  render(): ReactNode {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** Only the complete app is replaced. Runtime, routing and durable state remain above it. */
+export function TemplateHost({
+  mount = { scope: 'host' },
+  templateMount = mount,
+  scopeReady = true,
+}: {
+  mount?: WebPluginMount;
+  templateMount?: WebPluginMount;
+  scopeReady?: boolean;
+}) {
+  useWebPluginRegistry();
+  const workspaceId = mount.scope === 'host' ? undefined : mount.workspaceId;
+  const configuration = useTemplateConfiguration(workspaceId);
+  const composition = useStore(webPluginCompositionStore, (state) => state);
+  const readiness = webPluginMountState(mount, composition);
+  const [failures, setFailures] = useState<WebTemplateContribution[]>([]);
+  const catalog = webTemplateCatalog(templateMount);
+  const failed = catalog.templates
+    .filter((entry) => failures.some((failure) => failure.id === entry.id && failure.app === entry.app))
+    .map((entry) => entry.id);
+  const { template, warning } = resolveWebTemplate(catalog.templates, configuredTemplate(configuration), failed);
+  const [selected, setSelected] = useState<{ revision: number; template?: InstalledWebTemplate }>({ revision: 0 });
+  const selectedTemplate = selected.template;
+  const selectedFailed =
+    selectedTemplate !== undefined &&
+    failures.some((failure) => failure.id === selectedTemplate.id && failure.app === selectedTemplate.app);
+  const loadError = readiness.error ?? configuration.error;
+  const hasLoadError = readiness.phase === 'error' || loadError !== undefined;
+  const waiting =
+    !scopeReady ||
+    (!hasLoadError &&
+      ((configuration.loading && configuration.config === undefined) ||
+        readiness.phase === 'idle' ||
+        readiness.phase === 'loading'));
+  const pending = selectedTemplate === undefined && waiting;
+  if (
+    !waiting &&
+    ((template === undefined && selectedTemplate !== undefined) ||
+      (template !== undefined &&
+        (selectedTemplate === undefined ||
+          selectedTemplate.id !== template.id ||
+          selectedTemplate.pluginId !== template.pluginId ||
+          selectedTemplate.app !== template.app ||
+          selectedFailed)))
+  )
+    setSelected({ revision: selected.revision + 1, template });
+  const diagnostic = loadError ?? (waiting ? undefined : (warning ?? catalog.diagnostics[0]?.message));
+  const App = selectedTemplate?.app;
+  return (
+    <div
+      data-template={selectedTemplate?.id ?? (pending ? 'loading' : 'recovery')}
+      className="flex h-full min-w-0 flex-col overflow-hidden"
+    >
+      {diagnostic ? (
+        <div
+          role="status"
+          data-testid="template-diagnostic"
+          className="flex shrink-0 flex-wrap items-center gap-2 border-b border-po-border bg-po-panel px-3 py-2 text-sm text-po-dim"
+        >
+          <span className="flex-1">{diagnostic}</span>
+          <Link to="/settings/$section" params={{ section: 'appearance' }} search={{ workspace: workspaceId }}>
+            Template settings
+          </Link>
+          {loadError ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => {
+                if (configuration.error) void refreshTemplateConfiguration(workspaceId);
+                if (readiness.error) void retryWebPluginCompositions().catch(() => undefined);
+              }}
+            >
+              Retry templates
+            </Button>
+          ) : failed.length > 0 ? (
+            <Button size="xs" variant="ghost" onClick={() => setFailures([])}>
+              Retry
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="min-h-0 min-w-0 flex-1">
+        {App && selectedTemplate ? (
+          <TemplateBoundary
+            key={selected.revision}
+            onFailure={() => setFailures((state) => [...state, selectedTemplate])}
+          >
+            <App />
+          </TemplateBoundary>
+        ) : pending ? (
+          <div
+            data-testid="template-loading"
+            role="status"
+            className="flex h-full items-center justify-center text-sm text-po-dim"
+          >
+            loading web template…
+          </div>
+        ) : (
+          <main data-testid="template-recovery" className="flex h-full flex-col gap-3 overflow-y-auto p-5 text-base">
+            <h1 className="font-bold text-po-hi">
+              {loadError ? 'Web template failed to load' : 'Web template unavailable'}
+            </h1>
+            <p>Retry loading the template, or choose an installed dashboard below.</p>
+            {catalog.templates.map((entry) => (
+              <Button
+                key={entry.id}
+                variant="outline"
+                disabled={configuration.saving || configuration.config === undefined}
+                onClick={() => {
+                  void saveTemplateDefault(entry.id).then((saved) => {
+                    if (saved) setFailures([]);
+                  });
+                }}
+              >
+                Use {entry.label}
+              </Button>
+            ))}
+            <p className="text-sm text-po-dim">Your sessions continue running independently of this view.</p>
+          </main>
+        )}
+      </div>
+    </div>
+  );
+}
+{% endraw %}

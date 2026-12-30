@@ -1,0 +1,55 @@
+# The browser half of this package lives under the (frontend) groups in
+# src/extensions, which the po-extension preset does not colour-check.
+# po-web owns that rule and its scope covers the browser half, so the plugin
+# is declared for the one rule rather than for its preset: the rest of that
+# preset describes a cockpit host's client layers (stores, features, routes,
+# app), which a plugin's colocated components do not use, so it stays
+# unenabled here.
+plugins:
+  - core
+  - po-extension
+  - po-web
+
+extends:
+  - core/recommended
+  - po-extension/recommended
+
+rules:
+  no-raw-theme-color: error
+  boundary-import-allowlist: error
+  file-naming-convention: error
+  po-edge-portable: error
+
+patterns:
+  voice-client-authority:
+    includes: ["src/services/**/*.ts", "src/extensions/**/(backend)/**/*.ts"]
+    description: >-
+      PoClientMetadata is unauthenticated routing information, not proof of identity.
+      Require a host-authenticated principal and server-bound connection for authorization.
+
+reviews:
+  voice.no-client-metadata-auth:
+    match: { subject: voice.authorization }
+    severity: error
+    after: >-
+      Reject authorization based on PoClientMetadata, including parsed or forwarded
+      deviceId and instanceId. Media access, ownership transfers and approval answers
+      must independently verify the authenticated actor and connection binding.
+
+overrides:
+  # Story files are read by the style-system renderer, which resolves the
+  # default export by looking for a bare `const meta`. Naming the export at the
+  # point of definition breaks the render, so the export-shape rules are off
+  # here. Every other rule, theming included, still applies to stories.
+  - files:
+      - src/extensions/**/*.stories.tsx
+    rules:
+      no-default-export: off
+      direct-export-only: off
+  # This module runs only inside a dedicated Web Worker. ONNX Runtime is the
+  # selected processor, and worker-local recurrent state cannot leak into the UI.
+  - files:
+      - src/extensions/workspaces/sessions/(frontend)/lifecycle/_lib/sileroVadWorker.ts
+    rules:
+      web-plugin-import-allowlist: off
+      web-plugin-no-module-state: off

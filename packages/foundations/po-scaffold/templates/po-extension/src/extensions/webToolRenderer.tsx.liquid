@@ -1,0 +1,6 @@
+import { defineToolRenderer } from '@agimon-ai/po-core/web';
+
+import { {{ toolName | pascalCase }}ToolCard } from '../_components/{{ toolName | pascalCase }}ToolCard';
+
+/** The filename joins this renderer to the `{{ toolName }}` tool the backend registers. */
+export default defineToolRenderer({ message: {{ toolName | pascalCase }}ToolCard });

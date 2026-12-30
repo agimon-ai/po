@@ -1,0 +1,4 @@
+interface:
+  display_name: "Po Pi Runtime Config"
+  short_description: "Configure runtime settings and session context"
+  default_prompt: "Use $help-how-to-config to update Po runtime configuration safely."

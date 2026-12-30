@@ -1,0 +1,18 @@
+export {
+  checkoutPackageEntry,
+  checkoutWorkspaceEntry,
+  checkoutPackageRoot,
+  consumerPackageEntries,
+  consumerPackageEntry,
+  localEntries,
+  localEntry,
+  localPackageEntries,
+  localPackageExport,
+  localPackageName,
+  optionalPackageEntries,
+  optionalPackageEntry,
+  packageEntries,
+  packageEntry,
+  piCliPath,
+  splitPackageSpecifier,
+} from '../services/moduleResolution';

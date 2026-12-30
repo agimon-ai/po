@@ -1,0 +1,18 @@
+{
+  "builtin.ui.byteLimit": "Giới hạn {size}",
+  "builtin.ui.charactersLabel": "Ký tự",
+  "builtin.ui.charCount": "{count} ký tự",
+  "builtin.ui.entryCount": "{count} mục",
+  "builtin.ui.entryLimit": "Giới hạn {count} mục",
+  "builtin.ui.findFilesLabel": "Tìm tệp",
+  "builtin.ui.limitLabel": "Giới hạn",
+  "builtin.ui.listDirectoryLabel": "Liệt kê thư mục",
+  "builtin.ui.moreLines": "{count} dòng nữa",
+  "builtin.ui.pathLabel": "Đường dẫn",
+  "builtin.ui.patternLabel": "Mẫu",
+  "builtin.ui.resultCount": "{count} kết quả",
+  "builtin.ui.resultLimit": "Giới hạn {count} kết quả",
+  "builtin.ui.running": "đang chạy",
+  "builtin.ui.truncated": "[Đã cắt bớt: {limits}]",
+  "builtin.ui.writeFileLabel": "Ghi tệp"
+}

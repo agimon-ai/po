@@ -1,0 +1,17 @@
+# @agimon-ai/po-audit-trail
+
+> Reference-only audit trail and authorized agent inquiry hints for Po.
+
+## Overview
+
+`@agimon-ai/po-audit-trail` provides the foundation package for recording compact, partitioned mutation references and serving read-only history and live contact hints to authorized agents.
+
+## Key Contracts (from `@agimon-ai/po-core/serverPlugin`)
+
+- `PO_AUDIT_STORE_CONTRACT` (`host` scope): partitioned persistence and cleanup capability.
+- `PO_AUDIT_RESOURCE_CONTRACT` (`session` scope): resource provider registry for canonicalization and read-access checks.
+- `PO_AUDIT_TRAIL_CONTRACT` (`session` scope): record committed mutations and query authorized history.
+
+## Skills
+
+- [Audit trail guide](src/prompts/codemode-how-to-audit-trail/SKILL.md): Check authorized history and current contact options for a file or Calendar event.

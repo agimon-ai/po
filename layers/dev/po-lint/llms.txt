@@ -1,0 +1,7 @@
+# @agimon-ai/po-lint
+
+In-process architectural review for Po's optional coding layer.
+
+- [Code-mode guide](src/prompts/codemode-how-to-lint/SKILL.md): checks, patterns, pending reviews, and failure handling.
+- [Maintenance guide](src/prompts/help-how-to-lint/SKILL.md): configuration, model selection, concurrency, journal recovery, and port policy.
+- [README](README.md): installation, behavior, and provenance.

@@ -1,0 +1,45 @@
+{% raw %}import { execFile } from 'node:child_process';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+import { describe, expect, it } from 'vitest';
+
+const run = promisify(execFile);
+const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const ENTRY = path.join(PACKAGE_ROOT, 'dist/bin/serve.mjs');
+const childEnvironment = { ...process.env };
+delete childEnvironment.FORCE_COLOR;
+delete childEnvironment.NO_COLOR;
+delete childEnvironment.PO_WEB_PACKAGE_ROOT;
+
+/**
+ * Spawned rather than imported: the point of the lazy imports in serve.ts is
+ * that `--help` and `--version` answer before the cockpit's dependencies load,
+ * and a test that imported the entry would have paid that cost already. The
+ * hub's WebAuthn stack prints two experimental-feature warnings when it loads,
+ * so a clean stderr is the observable proof it did not.
+ */
+describe('po-web informational flags', () => {
+  it.each(['--help', '-h'])('prints help for %s', async (flag) => {
+    const { stdout, stderr } = await run(process.execPath, [ENTRY, flag], { env: childEnvironment });
+    expect(stdout).toContain('Usage: {% endraw %}{{ packageName }}{% raw %} [options]');
+    expect(stderr).toBe('');
+  });
+
+  it.each(['--version', '-v', '-V'])('prints the manifest version for %s', async (flag) => {
+    const { stdout, stderr } = await run(process.execPath, [ENTRY, flag], { env: childEnvironment });
+    expect(stdout.trim()).toBe(createRequire(import.meta.url)('../../package.json').version);
+    expect(stderr).toBe('');
+  });
+
+  it('rejects unknown options without echoing their values', async () => {
+    await expect(run(process.execPath, [ENTRY, '--missing=secret'], { env: childEnvironment })).rejects.toMatchObject({
+      code: 1,
+      stdout: '',
+      stderr: expect.not.stringContaining('secret'),
+    });
+  });
+});
+{% endraw %}

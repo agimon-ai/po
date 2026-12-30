@@ -1,0 +1,59 @@
+env:
+  BASE_VAR: from-base
+  OVERRIDE_ME: base-value
+
+system-prompt: |
+  You are a base agent.
+
+run-directory:
+  description: Base workflow run files.
+  entries:
+    - path: handoff.md
+      kind: file
+      description: Base handoff description.
+    - path: evidence
+      kind: directory
+      description: Shared evidence directory.
+
+pre:
+  services:
+    - name: base-service
+      run: echo "base service"
+      ready-check: echo "ready"
+  steps:
+    - name: Base setup
+      run: echo "base setup"
+
+post:
+  services:
+    - name: base-cleanup-service
+      run: echo "base cleanup service"
+      ready-check: echo "ready"
+  steps:
+    - name: Base cleanup
+      run: echo "base cleanup"
+
+repair:
+  runs-on: ubuntu-latest
+  system-prompt: Triage the imported repair request.
+  steps:
+    - name: Base repair triage
+      run: echo "triage repair"
+
+isolation: checkout
+jobs:
+  .rebase:
+    steps:
+      - name: Rebase step
+        timeout-minutes: 25
+        run: echo "rebase from base"
+      - name: Install deps
+        timeout-minutes: 15
+        run: echo "install"
+
+  .prebuild:
+    steps:
+      - name: Prebuild step
+        timeout-minutes: 15
+        continue-on-error: true
+        run: echo "prebuild from base"

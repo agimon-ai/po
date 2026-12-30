@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-task",
+  "prefix": "agimon_ai_po_task_1ae45e8d",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "dd61c22c-04f5-bb83-dbaf-1a61abf5eff7",
+        "checksum": "32c6c8e466aeb3948ce169270b9964e2ef33ff5cf845dd2799a454c8bce248d0",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "f19e8e47-7240-9b43-04da-f83985b786ab",
+        "checksum": "da4ed9ff200f02d579b898f9732518ec4e0ad75506ce1744e43b9cbfca3c85cf",
+        "extensions": []
+      }
+    ]
+  }
+}

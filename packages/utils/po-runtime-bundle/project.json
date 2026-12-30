@@ -1,0 +1,7 @@
+{
+  "name": "@agimon-ai/po-runtime-bundle",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/utils/po-runtime-bundle/scripts",
+  "projectType": "library",
+  "tags": ["stage:active"]
+}

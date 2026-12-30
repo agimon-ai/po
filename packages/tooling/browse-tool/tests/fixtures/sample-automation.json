@@ -1,0 +1,32 @@
+{
+  "name": "Sample Automation Script",
+  "description": "A simple automation script for testing the automation flow",
+  "version": "1.0.0",
+  "steps": [
+    {
+      "id": "step-1",
+      "name": "Navigate to page",
+      "action": "navigate",
+      "params": {
+        "url": "https://example.com"
+      }
+    },
+    {
+      "id": "step-2",
+      "name": "Wait for page load",
+      "action": "wait",
+      "params": {
+        "timeout": 1000
+      }
+    },
+    {
+      "id": "step-3",
+      "name": "Take screenshot",
+      "action": "screenshot",
+      "params": {
+        "name": "example-page"
+      }
+    }
+  ],
+  "pausePoints": ["step-2"]
+}

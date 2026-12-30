@@ -1,0 +1,17 @@
+{
+  "name": "@example/independent-po-template",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An independent template package and a deliberately failing layout for browser integration tests.",
+  "type": "module",
+  "main": "./client.mjs",
+  "poWeb": {
+    "pluginId": "independent-template",
+    "client": "./client.mjs",
+    "scopes": [
+      "host",
+      "workspace",
+      "session"
+    ]
+  }
+}

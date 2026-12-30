@@ -1,0 +1,4 @@
+/** One session's `{{ channelName }}` frame. Wire JSON only; replace the item shape with the real record. */
+export interface {{ topic | pascalCase }}Payload {
+  items: { id: string; name: string }[];
+}
