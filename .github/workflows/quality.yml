@@ -25,13 +25,14 @@ jobs:
 
       - name: Set up Po workspace
         uses: ./.github/actions/setup-monorepo
+        with:
+          save-cache: "true"
+          chromium: "true"
 
-      - name: Install Playwright Chromium
+      - name: Install ripgrep
         run: |
           sudo apt-get update
           sudo apt-get install -y ripgrep
-          pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
-          pnpm --filter @agimon-ai/po-browse-tool exec playwright install chromium
 
       - name: Verify Runner native payloads
         run: pnpm runner:check
@@ -138,13 +139,14 @@ jobs:
 
       - name: Set up Po workspace
         uses: ./.github/actions/setup-monorepo
+        with:
+          chromium: ${{ endsWith(matrix.name, 'tests') }}
 
-      - name: Install browser and search tools
+      - name: Install ripgrep and build packages
         if: endsWith(matrix.name, 'tests')
         run: |
           sudo apt-get update
           sudo apt-get install -y ripgrep
-          pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
           pnpm build
       - run: ${{ matrix.command }}
 
@@ -164,13 +166,13 @@ jobs:
 
       - name: Set up Po workspace
         uses: ./.github/actions/setup-monorepo
+        with:
+          chromium: "true"
 
-      - name: Install Playwright Chromium
+      - name: Install ripgrep
         run: |
           sudo apt-get update
           sudo apt-get install -y ripgrep
-          pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
-          pnpm --filter @agimon-ai/po-browse-tool exec playwright install chromium
 
       - name: Run package tests
         env:
