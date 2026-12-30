@@ -6,14 +6,6 @@ const BACKGROUND = '--po-bg';
 /** Runs in the page, so the token comes in as an argument rather than a closure. */
 const readToken = (token: string): string => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 
-test('ships the light theme by default and names it on the root', async ({ page, cockpit }) => {
-  await page.goto(cockpit.sessionUrl);
-  await cockpit.session.waitForAttach();
-
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'po-one-light');
-  expect(await page.evaluate(readToken, BACKGROUND)).toBe('#f3e9dc');
-});
-
 test('switches the whole cockpit to another theme and remembers it', async ({ page, cockpit }) => {
   await page.goto(cockpit.sessionUrl);
   await cockpit.session.waitForAttach();

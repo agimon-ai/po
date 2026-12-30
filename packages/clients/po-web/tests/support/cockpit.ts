@@ -56,10 +56,7 @@ const packageRoot = fileURLToPath(new URL('../../', import.meta.url));
 const { serverPlugin: poDbServerPlugin } = (await import(
   pathToFileURL(path.resolve(packageRoot, '../../foundations/po-db/dist/extensions/server.mjs')).href
 )) as { serverPlugin: PoEffectServerPlugin };
-// Fixed foundations are not part of the fixture's selectable package bundle.
-const { serverPlugin: profileServerPlugin } = (await import(
-  pathToFileURL(path.resolve(packageRoot, '../../foundations/po-profile/dist/extensions/server.mjs')).href
-)) as { serverPlugin: PoEffectServerPlugin };
+
 /** Fixture-scoped stand-in for the production attach token, shared by the hub, the headless server, and the web adapter. */
 const E2E_HEADLESS_TOKEN = 'e2e-headless-token';
 /** The global presets.yaml bundleSetup writes names every package under `default` in this one preset. */
@@ -71,23 +68,33 @@ const E2E_WORKSPACE_ID = 'e2e-workspace';
  * from. The global presets.yaml selects every package under `default`, so each package
  * is owned by that layer of the fixture's one preset.
  */
-async function serverPackageEntries(packageRoots: readonly string[]): Promise<LiveServerPackageEntry[]> {
+async function serverPackageEntries(packageRoots: readonly string[]) {
   // Sync selects the plugins. Run checkout plugins from their built roots, like po-db above:
   // the web runtime copy can omit server entries and their migrations.
   const local = new Map(
-    pluginPackageRoots().map(({ root }) => {
+    // Wake is a server-only dependency in the synced inventory.
+    [...pluginPackageRoots(), { root: path.resolve(packageRoot, '../../foundations/po-wake') }].map(({ root }) => {
       const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-      return [manifest.name, root] as const;
+      return [manifest.name, { root, manifest }] as const;
     }),
   );
   const declarations = packageRoots.flatMap((root) => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-    return declaredServerPackagesOf(local.get(manifest.name) ?? root, manifest);
+    const checkout = local.get(manifest.name);
+    return declaredServerPackagesOf(checkout?.root ?? root, checkout?.manifest ?? manifest);
   });
-  return Promise.all(
+  // Profile is a fixed foundation even when the web selection omits it.
+  const profile = local.get('@agimon-ai/po-profile')!;
+  if (!declarations.some((entry) => entry.packageName === profile.manifest.name))
+    declarations.push(...declaredServerPackagesOf(profile.root, profile.manifest));
+  const trustedStorageSources = new Map<string, { module: string; url: string }>();
+  const entries: LiveServerPackageEntry[] = await Promise.all(
     orderServerPackages(declarations).map(async (declaration) => {
       const { migrations } = declaration;
       const module = fs.realpathSync(path.resolve(declaration.packageDir, declaration.dist));
+      const checkout = local.get(declaration.packageName);
+      if (migrations && checkout && module.startsWith(fs.realpathSync(checkout.root) + path.sep))
+        trustedStorageSources.set(declaration.packageName, { module, url: pathToFileURL(module).href });
       return {
         packageName: declaration.packageName,
         entry: declaration.entry,
@@ -110,6 +117,7 @@ async function serverPackageEntries(packageRoots: readonly string[]): Promise<Li
       };
     }),
   );
+  return { entries, trustedStorageSources };
 }
 
 const CHECKOUT_PARTICIPANT_ENTRIES = new Map<string, string>([
@@ -555,9 +563,9 @@ export const test = base.extend<CockpitOptions & { cockpit: CockpitFixture }>({
       if (event.kind === 'removed' && !event.dormant) liveRecords.delete(event.sessionId);
     });
     // Load the backend of every composed package, so browser tests exercise it and not only its UI bundle.
-    const entries = await serverPackageEntries(packageRoots);
+    const { entries, trustedStorageSources } = await serverPackageEntries(packageRoots);
     const trustedParticipantSources = trustedParticipantSourcesOf(entries, workspaceRoot);
-    const loadOptions = { entries, preset: E2E_PRESET, activeLayers: [], trustedParticipantSources };
+    const loadOptions = { entries, preset: E2E_PRESET, activeLayers: [], trustedStorageSources, trustedParticipantSources };
     const [globalBundle, workspaceBundle, sessionBundle] = await Promise.all([
       loadServerPackages('host', loadOptions),
       loadServerPackages('workspace', loadOptions),
@@ -686,7 +694,7 @@ export const test = base.extend<CockpitOptions & { cockpit: CockpitFixture }>({
       },
       // po-db mounts its root only at host scope: the real host binds that host-scope po/db as a fixed foundation,
       // and po-workflow refuses to start without it.
-      [poDbServerPlugin, profileServerPlugin, machineApiPlugin, ...globalBundle.packages, workflowStoreTapPlugin],
+      [poDbServerPlugin, machineApiPlugin, ...globalBundle.packages, workflowStoreTapPlugin],
     );
     if (seedWorkflows !== null) {
       const store = await requireWorkflowStore();

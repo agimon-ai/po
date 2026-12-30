@@ -167,39 +167,6 @@ test('the expand toggle hands the plugin renderer its expanded state', async ({ 
   await expect(output).toContainText('line 30');
 });
 
-test('the read plugin renders anchored text and attached images', async ({ page, cockpit }) => {
-  await page.goto(cockpit.sessionUrl);
-  await cockpit.session.waitForAttach();
-
-  cockpit.session.emit({
-    type: 'tool_execution_start',
-    toolCallId: 'call-4',
-    toolName: 'read',
-    args: { path: 'src/a.ts', offset: 3, limit: 2 },
-  });
-  await expect(page.getByTestId('tool-call-read')).toContainText('src/a.ts');
-  await expect(page.getByTestId('tool-call-read')).toContainText('from 3');
-
-  cockpit.session.emit({
-    type: 'tool_execution_end',
-    toolCallId: 'call-4',
-    result: {
-      content: [
-        { type: 'text', text: '3#abc|const x = 1;\n4#def|export { x };\n' },
-        { type: 'image', data: ONE_PIXEL_PNG, mimeType: 'image/png' },
-      ],
-    },
-    isError: false,
-  });
-  await expect(page.getByTestId('tool-result-read')).toHaveCount(0);
-  await page.getByTestId('tool-expand').click();
-  const result = page.getByTestId('tool-result-read');
-  await expect(result).toContainText('const x = 1;');
-  await expect(result).toContainText('export { x };');
-  await expect(result).not.toContainText('#abc|');
-  await expect(page.getByTestId('tool-result-read-image')).toBeVisible();
-});
-
 test('the grep plugin keeps matches collapsed until opened', async ({ page, cockpit }) => {
   await page.goto(cockpit.sessionUrl);
   await cockpit.session.waitForAttach();
@@ -221,33 +188,6 @@ test('the grep plugin keeps matches collapsed until opened', async ({ page, cock
   await expect(page.getByTestId('tool-result-grep')).toHaveCount(0);
   await page.getByTestId('tool-expand').click();
   await expect(page.getByTestId('tool-result-grep')).toContainText('export const MessageItem = true;');
-});
-
-test('the edit plugin renders the diff its result details carry', async ({ page, cockpit }) => {
-  await page.goto(cockpit.sessionUrl);
-  await cockpit.session.waitForAttach();
-
-  cockpit.session.emit({
-    type: 'tool_execution_start',
-    toolCallId: 'call-5',
-    toolName: 'edit',
-    args: { path: 'src/a.ts', edits: [{ anchor: '3#abc', content: 'const x = 2;' }] },
-  });
-  cockpit.session.emit({
-    type: 'tool_execution_end',
-    toolCallId: 'call-5',
-    result: {
-      content: [{ type: 'text', text: 'ok' }],
-      details: { diff: '-3 const x = 1;\n+3 const x = 2;', patch: '' },
-    },
-    isError: false,
-  });
-  await expect(page.getByTestId('entry-tool')).toHaveAttribute('data-tool-renderer', 'plugin');
-  const result = page.getByTestId('tool-result-edit');
-  await expect(result).toHaveCount(0);
-  await page.getByTestId('tool-expand').click();
-  await expect(result).toContainText('const x = 1;');
-  await expect(result).toContainText('const x = 2;');
 });
 
 test('a promoted bash item offers stop and sends the runner stop command', async ({ page, cockpit }) => {

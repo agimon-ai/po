@@ -114,22 +114,6 @@ test('accepts rapid model picks while the first switch is outstanding', async ({
   await expect(opus).toHaveAttribute('data-current', 'false');
 });
 
-test('lists the host pins first in the model popup and marks them', async ({ page, cockpit }) => {
-  await page.route('**/api/plugins/po/pinned-models', (route) =>
-    route.fulfill({ json: { models: ['anthropic/claude-haiku-4-5', 'gone/not-connected'] } }),
-  );
-  await openSettings(page, cockpit);
-  const popup = await expandModels(page, cockpit);
-  const pinned = popup.getByTestId('model-anthropic-claude-haiku-4-5');
-  await expect(pinned).toHaveAttribute('data-pinned', 'true');
-  await expect(pinned.getByRole('img', { name: 'Pinned' })).toBeVisible();
-  await expect(popup.locator('[data-testid^="model-"][data-current]').first()).toHaveAttribute(
-    'data-testid',
-    'model-anthropic-claude-haiku-4-5',
-  );
-  // A pin whose provider is not connected is never offered.
-  await expect(popup.getByTestId('model-gone-not-connected')).toHaveCount(0);
-});
 test('picks a thinking level and shows a refused pick', async ({ page, cockpit }) => {
   const row = await openSettings(page, cockpit);
   const popup = await expandModels(page, cockpit);

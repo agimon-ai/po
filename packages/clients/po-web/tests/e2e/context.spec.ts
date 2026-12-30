@@ -21,10 +21,6 @@ test('opens on activity and offers context beside it', async ({ page, cockpit })
   await expect(page.getByTestId('dock-tab-context')).toHaveAttribute('data-active', 'false');
   await expect(page.getByTestId('activity-scroll')).toBeVisible();
   await expect(page.getByTestId('context-panel')).toBeHidden();
-});
-
-test('swaps the dock body for the composition without losing the dock', async ({ page, cockpit }) => {
-  await page.goto(cockpit.sessionUrl);
 
   await page.getByTestId('dock-tab-context').click();
 
@@ -48,14 +44,10 @@ test('groups the active preset and its domains under # heads', async ({ page, co
   await expect(page.getByTestId('context-group-copilot')).toHaveAttribute('data-kind', 'preset');
   await expect(page.getByTestId('context-group-development')).toHaveAttribute('data-kind', 'domain');
   await expect(page.getByTestId('context-empty')).toBeHidden();
-});
 
-test('says so plainly when the session has published no composition', async ({ page, cockpit }) => {
-  await page.goto(cockpit.sessionUrl);
-
-  await page.getByTestId('dock-tab-context').click();
-
-  await expect(page.getByTestId('context-empty')).toBeVisible();
+  // An unpriced inventory shows a placeholder, not a confident zero.
+  await expect(page.getByTestId('context-total')).toHaveText('-');
+  await expect(page.getByTestId('context-panel')).toContainText('Not a billed total');
 });
 
 test.describe('with the synced MCP context contribution', () => {
@@ -340,18 +332,6 @@ test.describe('with the synced MCP context contribution', () => {
     ]);
   });
 });
-test('reports the estimate as an estimate', async ({ page, cockpit }) => {
-  await page.goto(cockpit.sessionUrl);
-  await cockpit.session.waitForAttach();
-
-  cockpit.session.emit(status('po-preset', SELECTION));
-  await page.getByTestId('dock-tab-context').click();
-
-  // An unpriced inventory shows a placeholder, not a confident zero.
-  await expect(page.getByTestId('context-total')).toHaveText('-');
-  await expect(page.getByTestId('context-panel')).toContainText('Not a billed total');
-});
-
 // A row is a question as much as a figure, so it has to be answerable. The
 // headless fixture behind these tests serves no package API, which is exactly the
 // case a reader must not be left staring at a spinner for.

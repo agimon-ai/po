@@ -26,7 +26,7 @@ test('shows the model and thinking level the session reports', async ({ page, co
   await expect(page.getByTestId('session-title')).toHaveText('gate-fix');
 });
 
-test('shows context usage and cost the session reports', async ({ page, cockpit }) => {
+test('shows context usage and updates cost while streaming', async ({ page, cockpit }) => {
   cockpit.session.setSessionStats({
     tokens: { input: 50_000, output: 10_000, total: 105_000 },
     cost: 0.84,
@@ -37,13 +37,6 @@ test('shows context usage and cost the session reports', async ({ page, cockpit 
 
   // The gauge rounds what Pi reports as a raw float.
   await expect(page.getByTestId('top-context')).toHaveText('ctx 41%');
-  await expect(page.getByTestId('top-cost')).toHaveText('$0.84');
-});
-
-test('raises the cost while a message is still streaming', async ({ page, cockpit }) => {
-  cockpit.session.setSessionStats({ tokens: { total: 105_000 }, cost: 0.84 });
-  await page.goto(cockpit.sessionUrl);
-  await cockpit.session.waitForCommand('get_session_stats');
   await expect(page.getByTestId('top-cost')).toHaveText('$0.84');
 
   // Pi reports the in-progress message's own usage, so the chip has to add it

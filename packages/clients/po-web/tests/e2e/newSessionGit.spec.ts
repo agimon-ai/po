@@ -37,22 +37,14 @@ test('top-level creation stays plain even when the selected workspace supplies G
   await expect(page.locator('[data-testid^="workspace-new-session-"]').first()).toBeVisible();
 });
 
-test('lists local then remote-only branches and disables the checked-out one', async ({ page, cockpit }) => {
+test('opens an existing branch as a top-level worktree session', async ({ page, cockpit }) => {
   await openDialog(page, cockpit.url);
+  const before = page.url();
 
   await expect(branchOption(page, 'main')).toBeDisabled();
   await expect(branchOption(page, 'feature/existing')).toBeEnabled();
   await expect(branchOption(page, 'remote-only', 'origin')).toBeEnabled();
   await expect(page.getByTestId('new-session-create')).toBeDisabled();
-
-  await page.getByTestId('git-new-session-branch-search').fill('remote');
-  await expect(page.getByTestId('git-new-session-branch-option')).toHaveCount(1);
-});
-
-test('opens an existing branch as a top-level worktree session', async ({ page, cockpit }) => {
-  await openDialog(page, cockpit.url);
-  const before = page.url();
-
   await branchOption(page, 'feature/existing').click();
   await page.getByTestId('new-session-create').click();
 
@@ -77,6 +69,8 @@ test('opens an existing branch as a top-level worktree session', async ({ page, 
 test('tracks a remote-only branch in its worktree', async ({ page, cockpit }) => {
   await openDialog(page, cockpit.url);
 
+  await page.getByTestId('git-new-session-branch-search').fill('remote');
+  await expect(page.getByTestId('git-new-session-branch-option')).toHaveCount(1);
   await branchOption(page, 'remote-only', 'origin').click();
   await page.getByTestId('new-session-name').fill('from origin');
   await page.getByTestId('new-session-create').click();

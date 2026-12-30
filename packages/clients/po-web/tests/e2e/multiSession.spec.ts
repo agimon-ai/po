@@ -50,19 +50,6 @@ test('leaves the name alone when a title edit is abandoned', async ({ page, cock
   await expect(page.getByTestId('session-title')).toHaveText(before);
 });
 
-test('lists every session in the rail with its ordinal', async ({ page, cockpit }) => {
-  await page.goto(cockpit.sessionUrl);
-
-  await expect(page.getByTestId('session-card-s1')).toBeVisible();
-  await expect(page.getByTestId('session-card-s2')).toBeVisible();
-  await expect(page.getByTestId('session-card-s1')).toContainText('session-1');
-  await expect(page.getByTestId('session-card-s2')).toContainText('session-2');
-
-  // The first session gets the focus, visibly.
-  await expect(page.getByTestId('session-card-s1')).toHaveAttribute('data-active', 'true');
-  await expect(page.getByTestId('session-card-s2')).toHaveAttribute('data-active', 'false');
-});
-
 test('updates a card live while its session is not focused', async ({ page, cockpit }) => {
   await page.goto(cockpit.sessionUrl);
   await expect(page.getByTestId('session-card-s1')).toHaveAttribute('data-active', 'true');
@@ -115,7 +102,14 @@ test('keeps background work accurate without focusing its session', async ({ pag
 
 test('switches focus by card click and by ordinal digit', async ({ page, cockpit }) => {
   await page.goto(cockpit.sessionUrl);
+  await expect(page.getByTestId('session-card-s1')).toBeVisible();
+  await expect(page.getByTestId('session-card-s2')).toBeVisible();
+  await expect(page.getByTestId('session-card-s1')).toContainText('session-1');
+  await expect(page.getByTestId('session-card-s2')).toContainText('session-2');
+
+  // The first session gets the focus, visibly.
   await expect(page.getByTestId('session-card-s1')).toHaveAttribute('data-active', 'true');
+  await expect(page.getByTestId('session-card-s2')).toHaveAttribute('data-active', 'false');
 
   cockpit.sessions[1].emit({ type: 'agent_start' });
   cockpit.sessions[1].emit({
