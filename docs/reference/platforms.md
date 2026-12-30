@@ -5,7 +5,7 @@ Generated deterministically from `parityPolicy.ts`, `*.edge.ts` modules, and `*.
 | Metric | Count |
 | --- | --- |
 | Edge runtime modules (`*.edge.ts`) | 110 |
-| Native mobile modules (`*.native.*`) | 844 |
+| Native mobile modules (`*.native.*`) | 842 |
 | Cloudflare `parityPolicy.ts` package entries | 1 |
 
 ## Source of truth

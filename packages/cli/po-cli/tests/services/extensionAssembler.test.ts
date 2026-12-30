@@ -185,6 +185,7 @@ describe('standard extension composition', () => {
       '/package/@agimon-ai/po-builtin-tools/extensions/server.mjs',
       '/package/@agimon-ai/po-notification/extensions/server.mjs',
       '/package/@agimon-ai/po-profile/extensions/server.mjs',
+      '/package/@agimon-ai/po-blocker/extensions/server.mjs',
       '/package/@agimon-ai/po-intelligence/extensions/server.mjs',
       '/package/@agimon-ai/po-wake/extensions/server.mjs',
       '/package/@agimon-ai/po-preset/extensions/server.mjs',
@@ -208,10 +209,13 @@ describe('standard extension composition', () => {
     ]);
   });
 
-  it('loads autocompact once even with legacy default and named preset selections', () => {
-    const legacy = layer({ packages: ['@agimon-ai/po-autocompact'] });
+  it('loads autocompact and blockers once even with legacy default and named preset selections', () => {
+    const legacy = layer({ packages: ['@agimon-ai/po-autocompact', '@agimon-ai/po-blocker'] });
     const config = withDefault(modes({ legacy }), legacy);
     const composition = resolveExtensionComposition(context(config));
+    expect(composition.packageEntries.filter((entry) => entry.includes('po-blocker'))).toEqual([
+      '/package/@agimon-ai/po-blocker/extensions/server.mjs',
+    ]);
     expect(composition.packageEntries.filter((entry) => entry.includes('po-autocompact'))).toEqual([
       '/package/@agimon-ai/po-autocompact/extensions/server.mjs',
     ]);

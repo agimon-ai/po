@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -109,7 +113,7 @@ jobs:
         run: pnpm test:replay
 
       - name: Run package tests
-        run: pnpm test
+        run: pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=2 --exclude=tag:private-app
       - name: Check examples
         run: pnpm examples:check
 

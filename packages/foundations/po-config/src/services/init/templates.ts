@@ -139,7 +139,6 @@ layers:
   task:
     packages:
       - '@agimon-ai/po-task'
-      - '@agimon-ai/po-blocker'
       - '@agimon-ai/po-routine'
   sandbox:
     packages:
@@ -321,7 +320,6 @@ layers:
   task:
     packages:
       - '@agimon-ai/po-task'
-      - '@agimon-ai/po-blocker'
       - '@agimon-ai/po-routine'
   sandbox:
     packages:
