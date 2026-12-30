@@ -9,7 +9,7 @@
 - Passed:
 - Not run or still failing:
 
-<!-- List relevant local checks and CI links. Use affected Nx targets for routine changes. Full pack/install tests run during release preparation. -->
+<!-- List relevant local checks and CI links. Use affected Nx targets for routine changes. If proof catalogs drift, run `node scripts/generate-reference-docs.mjs`. Full pack/install tests run during release preparation. -->
 
 ## Risk and rollout
 
