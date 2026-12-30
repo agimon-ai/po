@@ -12,6 +12,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  NX_BASE: ${{ github.event.pull_request.base.sha }}
+  NX_HEAD: HEAD
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -123,11 +127,11 @@ jobs:
       matrix:
         include:
           - name: Lint
-            command: pnpm lint
+            command: pnpm exec nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t lint --exclude=tag:private-app
           - name: Type-check
-            command: pnpm typecheck
+            command: pnpm exec nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t typecheck --exclude=tag:private-app
           - name: System tests
-            command: pnpm test:system
+            command: pnpm exec node scripts/run-clean-tests.mjs nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t test-system --parallel=1 --exclude=tag:private-app
           - name: Browser tests
             command: pnpm --filter @agimon-ai/po-web test:e2e
     steps:
@@ -179,12 +183,17 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           # Isolate the two longest suites. Distribute all remaining test targets by sorted name.
-          case "$SHARD" in
-            cli|cloudflare) projects="@agimon-ai/po-$SHARD" ;;
-            *) projects=$(pnpm exec nx show projects --with-target=test --exclude=tag:private-app --json |
-                 jq -er --argjson shard "$SHARD" 'sort - ["@agimon-ai/po-cli", "@agimon-ai/po-cloudflare"] |
-                   to_entries | map(select(.key % 4 == $shard).value) | join(",")') ;;
-          esac
+          args=()
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then args+=(--affected); fi
+          projects=$(pnpm exec nx show projects "${args[@]}" --with-target=test --exclude=tag:private-app --json |
+            jq -er --arg shard "$SHARD" '
+              if $shard == "cli" or $shard == "cloudflare" then
+                map(select(. == ("@agimon-ai/po-" + $shard)))
+              else
+                sort - ["@agimon-ai/po-cli", "@agimon-ai/po-cloudflare"] |
+                  to_entries | map(select(.key % 4 == ($shard | tonumber)).value)
+              end | join(",")')
+          if [[ -z "$projects" ]]; then echo "No affected tests in this shard"; exit 0; fi
           pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=1 --projects="$projects"
 
   quality:
