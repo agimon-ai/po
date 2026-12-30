@@ -112,6 +112,7 @@ export const CLOUD_PARITY_LEDGER = [
   entry('prompt', 'server', 'both', globalSession),
   entry('read', 'server', 'both', session),
   entry('runner', 'server', 'both', globalSession, {
+    subagent: false,
     delivery: 'conditional',
     flags: ['PO_CLOUD_COMPUTER'],
     bindings: ['container'],

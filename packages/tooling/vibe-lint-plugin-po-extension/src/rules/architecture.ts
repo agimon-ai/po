@@ -83,6 +83,7 @@ export const DEFAULT_FIXED_CORE_PACKAGES = [
   '@agimon-ai/po-author',
   '@agimon-ai/po-autocompact',
   '@agimon-ai/po-autostop',
+  '@agimon-ai/po-blocker',
   '@agimon-ai/po-builtin-tools',
   '@agimon-ai/po-cache',
   '@agimon-ai/po-config',

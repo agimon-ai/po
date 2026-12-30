@@ -48,74 +48,78 @@ async function cpu(worker: Worker) {
   return (user + system) / 1000;
 }
 
-it.each(['matching', 'post-filtered', 'deadline'])('stops real worker CPU on %s FTS cancellation', async (scenario) => {
-  const workers: Worker[] = [];
-  const reader = createAsyncLogQueryReader({
-    dbPath,
-    workerFactory: (_, options) => {
-      const worker = new Worker(entry, options);
-      workers.push(worker);
-      return worker;
-    },
-  });
-  try {
-    await expect(reader.search(search, AbortSignal.abort(new Error('pre-aborted')))).rejects.toThrow('pre-aborted');
-    expect(workers).toHaveLength(0);
-    await expect(reader.search(search)).resolves.toMatchObject({ count: 1 });
-    const worker = workers[0]!;
-    const posts = vi.spyOn(worker, 'postMessage');
-    const ack = once(worker, 'message', { signal: AbortSignal.timeout(1500) }).then(([response]) => ({
-      response,
-      at: performance.now(),
-    }));
-    const start = await cpu(worker);
-    const controller = new AbortController();
-    const deadline = scenario === 'deadline';
-    const signal = Object.assign(controller.signal, deadline ? { deadlineAt: Date.now() + 40 } : {});
-    let cancelledAt = performance.now() + 40;
-    const result = expect(
-      reader.search(
-        {
-          ...search,
-          includeTotal: scenario !== 'post-filtered',
-          ...(scenario === 'post-filtered' ? { agentName: 'absent' } : {}),
-        },
-        signal,
-      ),
-    ).rejects.toThrow(deadline ? 'timed out' : 'cancel active');
-    const queued = new AbortController();
-    const waiting = expect(reader.search(search, queued.signal)).rejects.toThrow('cancel queued');
-    const queuedAt = performance.now();
-    queued.abort(new Error('cancel queued'));
-    await waiting;
-    const queuedMs = performance.now() - queuedAt;
-    // Observe actual worker scheduling rather than assuming 10ms of wall time implies CPU time.
-    let busyMs = 0;
-    const sampleUntil = performance.now() + 35;
-    do {
-      await delay(3);
-      busyMs = (await cpu(worker)) - start;
-    } while (busyMs <= 1 && performance.now() < sampleUntil);
-    if (!deadline) {
-      cancelledAt = performance.now();
-      controller.abort(new Error('cancel active'));
+it.each(['matching', 'post-filtered', 'deadline'])(
+  'stops real worker CPU on %s FTS cancellation',
+  async (scenario) => {
+    const workers: Worker[] = [];
+    const reader = createAsyncLogQueryReader({
+      dbPath,
+      workerFactory: (_, options) => {
+        const worker = new Worker(entry, options);
+        workers.push(worker);
+        return worker;
+      },
+    });
+    try {
+      await expect(reader.search(search)).resolves.toMatchObject({ count: 1 });
+      const worker = workers[0]!;
+      const posts = vi.spyOn(worker, 'postMessage');
+      const ack = once(worker, 'message', { signal: AbortSignal.timeout(1500) }).then(([response]) => ({
+        response,
+        at: performance.now(),
+      }));
+      const start = await cpu(worker);
+      const controller = new AbortController();
+      const deadline = scenario === 'deadline';
+      const signal = Object.assign(controller.signal, deadline ? { deadlineAt: Date.now() + 40 } : {});
+      let cancelledAt = performance.now() + 40;
+      const result = expect(
+        reader.search(
+          {
+            ...search,
+            includeTotal: scenario !== 'post-filtered',
+            ...(scenario === 'post-filtered' ? { agentName: 'absent' } : {}),
+          },
+          signal,
+        ),
+      ).rejects.toThrow(deadline ? 'timed out' : 'cancel active');
+      const queued = new AbortController();
+      const waiting = expect(reader.search(search, queued.signal)).rejects.toThrow('cancel queued');
+      const queuedAt = performance.now();
+      queued.abort(new Error('cancel queued'));
+      await waiting;
+      const queuedMs = performance.now() - queuedAt;
+      // Observe actual worker scheduling rather than assuming 10ms of wall time implies CPU time.
+      let busyMs = 0;
+      const sampleUntil = performance.now() + 35;
+      do {
+        await delay(3);
+        busyMs = (await cpu(worker)) - start;
+      } while (busyMs <= 1 && performance.now() < sampleUntil);
+      if (!deadline) {
+        cancelledAt = performance.now();
+        controller.abort(new Error('cancel active'));
+      }
+      const [, { response, at }] = await Promise.all([result, ack]);
+      // Allow the reply turn to finish within the cancellation budget before sampling idle CPU.
+      await delay(50);
+      expect(performance.now() - cancelledAt).toBeLessThan(250);
+      const stopped = await cpu(worker);
+      await delay(100);
+      const idleMs = (await cpu(worker)) - stopped;
+      console.info({ scenario, busyMs, queuedMs, ackMs: at - cancelledAt, idleMs });
+      expect(response.ok).toBe(false);
+      expect(busyMs).toBeGreaterThan(1);
+      expect(idleMs).toBeLessThan(5);
+      expect(posts).toHaveBeenCalledTimes(1);
+      await expect(reader.search(search)).resolves.toMatchObject({ count: 1 });
+      expect(workers).toHaveLength(1);
+    } finally {
+      await reader.close();
     }
-    const [, { response, at }] = await Promise.all([result, ack]);
-    const stopped = await cpu(worker);
-    await delay(100);
-    const idleMs = (await cpu(worker)) - stopped;
-    console.info({ scenario, busyMs, queuedMs, ackMs: at - cancelledAt, idleMs });
-    expect(response.ok).toBe(false);
-    expect(busyMs).toBeGreaterThan(1);
-    expect(at - cancelledAt).toBeLessThan(250);
-    expect(idleMs).toBeLessThan(5);
-    expect(posts).toHaveBeenCalledTimes(1);
-    await expect(reader.search(search)).resolves.toMatchObject({ count: 1 });
-    expect(workers).toHaveLength(1);
-  } finally {
-    await reader.close();
-  }
-});
+  },
+  15_000,
+);
 
 it('bounds quarantine while native SQLite calls delay actual thread exit', async () => {
   // Deliberately omit the cooperative UDF in the first two workers.

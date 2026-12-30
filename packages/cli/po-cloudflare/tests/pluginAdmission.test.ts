@@ -69,7 +69,7 @@ it('limits selectable exceptions to presentation, never mutates presets, and res
   const result = await sessionAdmission(optional, read, true, true, true);
   expect(result.inactive).toEqual(new Set([task, routine, search, template]));
   expect(JSON.parse(warn.mock.calls[0]![0]).drops).toEqual([search, template]);
-  for (const name of [calendar, task, routine, '@agimon-ai/po-wake'])
+  for (const name of [calendar, task, routine, '@agimon-ai/po-wake', '@agimon-ai/po-runner'])
     expect(sessionPackageAllowed(name, new Set(), true)).toBe(false);
 });
 

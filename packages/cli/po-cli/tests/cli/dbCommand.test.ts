@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { stripVTControlCharacters } from 'node:util';
 
 import { sanitizePluginDbPrefix } from '@agimon-ai/po-contract/db';
 import { createPoDb } from '@agimon-ai/po-db';
@@ -75,7 +76,7 @@ describe('po db', () => {
     expect(
       await runDb(['db', 'nope'], {}, help.output, { open: async () => undefined, listSessions: async () => [] }),
     ).toBe(1);
-    expect(help.text()).toContain('Usage: po db');
+    expect(stripVTControlCharacters(help.text())).toContain('Usage: po db');
     const missing = capture();
     expect(
       await runDb(['db', 'status'], {}, missing.output, { open: async () => undefined, listSessions: async () => [] }),

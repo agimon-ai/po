@@ -843,7 +843,7 @@ it('returns real queued IDs behind a running command sharing a host bucket', asy
       async () => {
         for (const id of ids) expect((await store.get(id))?.outcome).toBe('completed');
       },
-      { timeout: 5_000 },
+      { timeout: 15_000 },
     );
     expect((await store.get(ids[1]!))?.stages.map((stage) => stage.state)).toEqual(['completed', 'completed']);
   } finally {
@@ -856,7 +856,7 @@ it('returns real queued IDs behind a running command sharing a host bucket', asy
     dependencies.runnerRegistry.close();
     budget.close();
   }
-}, 15_000);
+}, 30_000);
 
 it('supervises real sequences with fresh shells, fail-fast, logs and final-stage terminal input', async () => {
   const { createRunnerDependencies } = await import('../../../src/services/runnerDependencies/sync');

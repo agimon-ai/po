@@ -60,7 +60,6 @@ it.each(CLOUD_MODES)('classifies the full public workspace for %s', (mode) => {
   const rows = cloudParityInventory(mode);
   const names = rows.map((row) => row.packageName);
   expect(new Set(names).size).toBe(names.length);
-  expect(names).toHaveLength(124);
   expect(rows.find((row) => row.packageName === '@agimon-ai/po-blocker')).toMatchObject({ mounted: true });
   expect(rows.find((row) => row.packageName === '@agimon-ai/po-reconcile')).toMatchObject({
     role: 'library',

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,6 +13,11 @@ import {
   resolveSignalEndpoint,
   TelemetryService,
 } from '../../src/services/TelemetryService';
+
+const registryRequest = vi.fn();
+vi.mock('@agimon-ai/po-registry-client/node', () => ({
+  createNodeRegistryClient: () => ({ request: registryRequest }),
+}));
 
 describe('TelemetryService', () => {
   const shutdownCallbacks: Array<() => Promise<void>> = [];
@@ -129,138 +135,46 @@ describe('TelemetryService', () => {
     }
   });
 
+  async function collectorEnvironment(port: number) {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'browse-tool-telemetry-'));
+    tempDirs.push(root);
+    const key = 'local:' + createHash('sha256').update(root).digest('hex');
+    registryRequest.mockImplementation(async (operation, resource) => ({
+      lease:
+        operation === 'lease/lookup' && resource.tool === 'po-logsink' && resource.resourceKey === key
+          ? { port, processLeaseId: 'daemon', pid: 100 }
+          : null,
+    }));
+    return { BROWSE_TOOL_WORKSPACE_ROOT: root, NODE_ENV: 'development' };
+  }
+
   it('resolves OTLP endpoints from the port registry when explicit endpoints are absent', async () => {
-    const tempDirPath = await fs.mkdtemp(path.join(os.tmpdir(), 'browse-tool-telemetry-'));
-    tempDirs.push(tempDirPath);
-    const tempDir = await fs.realpath(tempDirPath);
-    await fs.writeFile(path.join(tempDir, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*\n');
-
-    const registryPath = path.join(tempDir, '.port-registry', 'ports.json');
-    const assignedPort = 3555;
-    await fs.mkdir(path.dirname(registryPath), { recursive: true });
-    await fs.writeFile(
-      registryPath,
-      JSON.stringify({
-        version: 1,
-        updatedAt: new Date().toISOString(),
-        entries: [
-          {
-            repositoryPath: tempDir,
-            serviceName: 'log-sink-mcp-http',
-            serviceType: 'tool',
-            environment: 'development',
-            host: '127.0.0.1',
-            port: assignedPort,
-            metadata: {
-              healthCheckUrl: `http://localhost:${assignedPort}/health`,
-            },
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-        ],
-      }),
-    );
-
-    const originalCwd = process.cwd();
-    process.chdir(tempDir);
-
-    try {
-      expect(
-        await resolveSignalEndpoint(
-          {
-            BROWSE_TOOL_OTEL_ENABLED: '1',
-            PORT_REGISTRY_PATH: registryPath,
-            NODE_ENV: 'development',
-          },
-          'traces',
-          { healthCheck: false },
-          path,
-        ),
-      ).toBe(`http://127.0.0.1:${assignedPort}/v1/traces`);
-      expect(
-        await resolveSignalEndpoint(
-          {
-            BROWSE_TOOL_OTEL_ENABLED: '1',
-            PORT_REGISTRY_PATH: registryPath,
-            NODE_ENV: 'development',
-          },
-          'logs',
-          { healthCheck: false },
-          path,
-        ),
-      ).toBe(`http://127.0.0.1:${assignedPort}/v1/logs`);
-    } finally {
-      process.chdir(originalCwd);
+    const env = { ...(await collectorEnvironment(3555)), BROWSE_TOOL_OTEL_ENABLED: '1' };
+    for (const signal of ['traces', 'logs'] as const) {
+      expect(await resolveSignalEndpoint(env, signal, { healthCheck: false }, path)).toBe(
+        'http://127.0.0.1:3555/v1/' + signal,
+      );
     }
   });
 
   it('rewrites browser OTLP endpoint host for docker-reachable extension clients', async () => {
-    const tempDirPath = await fs.mkdtemp(path.join(os.tmpdir(), 'browse-tool-browser-telemetry-'));
-    tempDirs.push(tempDirPath);
-    const tempDir = await fs.realpath(tempDirPath);
-    await fs.writeFile(path.join(tempDir, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*\n');
-
-    const registryPath = path.join(tempDir, '.port-registry', 'ports.json');
-    await fs.mkdir(path.dirname(registryPath), { recursive: true });
-    await fs.writeFile(
-      registryPath,
-      JSON.stringify({
-        version: 1,
-        updatedAt: new Date().toISOString(),
-        entries: [
-          {
-            repositoryPath: tempDir,
-            serviceName: 'log-sink-mcp-http',
-            serviceType: 'tool',
-            environment: 'development',
-            host: '127.0.0.1',
-            port: 3001,
-            metadata: {
-              healthCheckUrl: 'http://localhost:3001/health',
-            },
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-        ],
-      }),
+    const env = await collectorEnvironment(3001);
+    const origin = 'http://host.docker.internal:3010';
+    expect(await resolveBrowserSignalEndpoint(env, 'logs', origin, { healthCheck: false }, path)).toBe(
+      'http://host.docker.internal:3001/v1/logs',
     );
-
-    const originalCwd = process.cwd();
-    process.chdir(tempDir);
-
-    try {
-      expect(
-        await resolveBrowserSignalEndpoint(
-          {
-            PORT_REGISTRY_PATH: registryPath,
-            NODE_ENV: 'development',
-          },
-          'logs',
-          'http://host.docker.internal:3010',
-          { healthCheck: false },
-          path,
-        ),
-      ).toBe('http://host.docker.internal:3001/v1/logs');
-
-      expect(
-        await resolveBrowserTelemetryConfig(
-          {
-            PORT_REGISTRY_PATH: registryPath,
-            NODE_ENV: 'development',
-            OTEL_SERVICE_NAME: 'browse-tool-http',
-          },
-          'http://host.docker.internal:3010',
-          { healthCheck: false },
-          path,
-        ),
-      ).toMatchObject({
-        enabled: true,
-        serviceName: 'browse-tool-extension',
-        logsEndpoint: 'http://host.docker.internal:3001/v1/logs',
-        tracesEndpoint: 'http://host.docker.internal:3001/v1/traces',
-      });
-    } finally {
-      process.chdir(originalCwd);
-    }
+    expect(
+      await resolveBrowserTelemetryConfig(
+        { ...env, OTEL_SERVICE_NAME: 'browse-tool-http' },
+        origin,
+        { healthCheck: false },
+        path,
+      ),
+    ).toMatchObject({
+      enabled: true,
+      serviceName: 'browse-tool-extension',
+      logsEndpoint: 'http://host.docker.internal:3001/v1/logs',
+      tracesEndpoint: 'http://host.docker.internal:3001/v1/traces',
+    });
   });
 });

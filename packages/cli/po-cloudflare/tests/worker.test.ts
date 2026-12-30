@@ -30,8 +30,11 @@ import { createTestHarness, type TestHarness } from 'wrangler';
 
 import workerBuild from '../tsdown.config';
 import { DB_PROBE, dbProbeStatements, probeManifest } from './fixtures/probeMigrations';
+import { ownerRestartPlugin, restartOwner } from './fixtures/restartOwner';
 
 const approval = sanitizePluginDbPrefix('@agimon-ai/po-approval');
+const workflowPrefix = sanitizePluginDbPrefix('@agimon-ai/po-workflow');
+const logPrefix = sanitizePluginDbPrefix('@agimon-ai/po-log');
 const wake = sanitizePluginDbPrefix('@agimon-ai/po-wake');
 const probePrefix = sanitizePluginDbPrefix('@po-test/edge-db-probe');
 const forward = sanitizePluginDbPrefix('@po-test/edge-forward');
@@ -186,6 +189,7 @@ beforeAll(async () => {
     logLevel: 'silent',
     plugins: [
       workerBuild.plugins,
+      ownerRestartPlugin,
       {
         name: 'test-only-approval-contributor',
         async transform(code, id) {
@@ -1602,7 +1606,7 @@ await tasks.upsert([{ id: 1, status: 'completed' }]); return { document: await t
     const storage = await worker.getDurableObjectStorage('PoSessionObject', { name: `ws/${id}` });
     const runs = () =>
       storage.exec(
-        "SELECT lifecycle, json_extract(state, '$.record.outcome') AS outcome, state FROM workflow_runs WHERE json_extract(state, '$.record.workflowPath') = ?",
+        `SELECT lifecycle, json_extract(state, '$.record.outcome') AS outcome, state FROM ${workflowPrefix}_runs WHERE json_extract(state, '$.record.workflowPath') = ?`,
         STORED_WORKFLOW_PATH,
       );
     await expect.poll(runs, { timeout: 30_000 }).toMatchObject([{ lifecycle: 'completed', outcome: 'success' }]);
@@ -1957,7 +1961,7 @@ await tasks.upsert([{ id: 1, status: 'completed' }]); return { document: await t
         .toContain('This step may have executed before the host restarted. Recovery requires confirmation.');
       expect(
         await storage.exec(
-          "SELECT json_extract(state, '$.record.stage') AS stage, json_extract(state, '$.record.outcome') AS outcome FROM workflow_runs WHERE run_key = ?",
+          `SELECT json_extract(state, '$.record.stage') AS stage, json_extract(state, '$.record.outcome') AS outcome FROM ${workflowPrefix}_runs WHERE run_key = ?`,
           runKey,
         ),
       ).toEqual([{ stage: 'error', outcome: 'interrupted' }]);
@@ -2287,9 +2291,9 @@ await tasks.upsert([{ id: 1, status: 'completed' }]); return { document: await t
     const body = (await metrics.json()) as { totals: { totalRecords: number } };
     expect(body.totals.totalRecords).toBeGreaterThan(0);
     const store = await server.getWorker().getDurableObjectStorage('PoOwnerObject', { name: 'owner' });
-    const recorded = await store.exec('SELECT COUNT(*) AS count FROM po_log_usage');
+    const recorded = await store.exec(`SELECT COUNT(*) AS count FROM ${logPrefix}_usage`);
     expect(recorded[0].count).toBeGreaterThan(0);
-    await server.getWorker().evictDurableObject('PoOwnerObject', { name: 'owner' });
+    await restartOwner(server);
     const recovered = await server.fetch('https://po.test/api/plugins/log/metrics?period=all&dimension=session', {
       headers,
     });

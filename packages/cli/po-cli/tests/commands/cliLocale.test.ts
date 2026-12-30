@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 import { poRuntimeDirectory } from '@agimon-ai/po-core/runtimePiSettings';
 import { describe, expect, it } from 'vitest';
@@ -35,11 +36,11 @@ describe('CLI locale', () => {
     expect(syncHelp()).toBe(english);
 
     await loadCliLocale({ LANG: 'zh_CN.UTF-8' }, home);
-    expect(syncHelp()).toMatch(/^用法：po sync /u);
-    expect(apiExportHelp()).toMatch(/^用法：po api-export /u);
-    expect(apiExportHelp()).toContain('--out <directory>');
+    expect(stripVTControlCharacters(syncHelp())).toMatch(/^用法：po sync /u);
+    expect(stripVTControlCharacters(apiExportHelp())).toMatch(/^用法：po api-export /u);
+    expect(stripVTControlCharacters(apiExportHelp())).toContain('--out <directory>');
     expect(commandHelp('sync')).toContain('--prepare-server');
-    expect(commandHelp('version')).toContain('用法：po version');
+    expect(stripVTControlCharacters(commandHelp('version'))).toContain('用法：po version');
     await expect(runApiExport(['api-export', '--other'])).rejects.toThrow('未知的 api-export 参数：--other');
 
     await loadCliLocale({ PO_LANG: 'en', LANG: 'zh_CN.UTF-8' }, home);

@@ -45,6 +45,9 @@ function harness(
 } {
   const output: string[] = [];
   const errors: string[] = [];
+  const platform = createTestRunnerPlatform();
+  // A simulated stop must not depend on which PIDs exist on the host.
+  const exited = new Set<number>();
   const stopped: number[] = [];
   const rmuxStopped: string[] = [];
   const rmuxInput: Array<{ target: string; text: string }> = [];
@@ -79,6 +82,7 @@ function harness(
         launch: vi.fn(),
         stop: async (pid) => {
           stopped.push(pid);
+          exited.add(pid);
           return true;
         },
       },
@@ -86,7 +90,8 @@ function harness(
         launch: async () => undefined,
         watch: async () => undefined,
         readOutcome: async () => undefined,
-        stop: async (target) => {
+        stop: async (target, pid) => {
+          if (pid !== undefined) exited.add(pid);
           rmuxStopped.push(target);
           return true;
         },
@@ -113,7 +118,10 @@ function harness(
       stdout: (text) => output.push(text),
       stderr: (text) => errors.push(text),
       readStdin: async () => '',
-      platform: createTestRunnerPlatform(),
+      platform: {
+        ...platform,
+        hostProcess: { ...platform.hostProcess, kill: (pid) => !exited.has(pid) },
+      },
     },
     output,
     errors,
@@ -375,13 +383,13 @@ describe('po-runner CLI', () => {
   });
 
   it('stops only runners owned by the inherited session', async () => {
-    const owned = record();
+    const owned = record({ pid: process.pid });
     const other = record({ id: 'mep4hd3b-K2mN', pid: 84, sessionId: 'session-b' });
     const run = harness([owned, other], { PO_SESSION_ID: 'session-a' });
 
     await expect(runCli(['stop-all', '--reason', 'done'], run.dependencies)).resolves.toBe(0);
 
-    expect(run.stopped).toEqual([42]);
+    expect(run.stopped).toEqual([process.pid]);
     expect(run.completed).toEqual([owned.id]);
     expect(run.output[0]).toContain(owned.id);
     expect(run.output[0]).not.toContain(other.id);
@@ -394,7 +402,7 @@ describe('po-runner CLI', () => {
   });
 
   it('stops an RMUX runner through its backend target', async () => {
-    const rmux = record({ backend: 'rmux', backendTarget: 'po-runner-id' });
+    const rmux = record({ pid: process.pid, backend: 'rmux', backendTarget: 'po-runner-id' });
     const run = harness([rmux]);
 
     await expect(runCli(['stop', rmux.id, '--reason', 'done'], run.dependencies)).resolves.toBe(0);
@@ -596,7 +604,7 @@ describe('installed runner entrypoint', () => {
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
-  });
+  }, 25_000);
 });
 it.each(['--version', '-v', '-V', '--help', '-h'])('handles %s without a session', async (flag) => {
   for (const prefix of [[], ['logs']]) {

@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 import { globalPoConfigDirectory } from '@agimon-ai/po-config/config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -512,7 +513,7 @@ describe('po sync', () => {
     const sink = output();
 
     await expect(runSync(['sync', '--check', '--help'], {}, os.tmpdir(), sink)).resolves.toBe(0);
-    expect(sink.text()).toContain('Usage: po sync [options]');
+    expect(stripVTControlCharacters(sink.text())).toContain('Usage: po sync [options]');
     expect(sink.text()).toContain('--prepare-server');
     expect(ensureLayerPackages).not.toHaveBeenCalled();
   });

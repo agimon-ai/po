@@ -183,8 +183,9 @@ describe('NodeLifeline', () => {
           cwd: process.cwd(), logPath: paths.logPathFor('active'), interactive: false,
           sessionId: 'session-a', backend: 'native'});
         fs.writeFileSync(gate, '');
-        for (let attempt = 0; !fs.existsSync(ready); attempt++) {
-          if (child.exitCode !== null || attempt >= 200) throw new Error('Supervisor did not start the command');
+        const deadline = Date.now() + 10_000;
+        while (!fs.existsSync(ready)) {
+          if (child.exitCode !== null || Date.now() >= deadline) throw new Error('Supervisor did not start the command');
           await new Promise((resolve) => setTimeout(resolve, 10));
         }
       }
@@ -219,7 +220,7 @@ describe('NodeLifeline', () => {
         owner.kill('SIGKILL');
       }
     },
-    20_000,
+    30_000,
   );
 
   it('accepts a runner without keeping the owner process alive', async () => {

@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  quality:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -107,22 +107,87 @@ jobs:
       - name: Verify scaffold templates
         run: node --test packages/foundations/po-scaffold/templates/po-extension/tests/scaffold.test.mjs
 
-      - name: Lint packages
-        run: pnpm lint
-
-      - name: Type-check packages
-        run: pnpm typecheck
-
       - name: Run keyless replay tests
         run: pnpm test:replay
 
-      - name: Run package tests
-        run: pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=2 --exclude=tag:private-app
       - name: Check examples
         run: pnpm examples:check
 
-      - name: Run system tests
-        run: pnpm test:system
+  quality_checks:
+    name: Quality (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint
+            command: pnpm lint
+          - name: Type-check
+            command: pnpm typecheck
+          - name: System tests
+            command: pnpm test:system
+          - name: Browser tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e
+    steps:
+      - name: Check out the workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Run po-web browser tests
-        run: pnpm --filter @agimon-ai/po-web test:e2e
+      - name: Set up Po workspace
+        uses: ./.github/actions/setup-monorepo
+
+      - name: Install browser and search tools
+        if: endsWith(matrix.name, 'tests')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
+          pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
+          pnpm build
+      - run: ${{ matrix.command }}
+
+  package-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [cli, cloudflare, 0, 1, 2, 3]
+    steps:
+      - name: Check out the workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Po workspace
+        uses: ./.github/actions/setup-monorepo
+
+      - name: Install Playwright Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
+          pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
+          pnpm --filter @agimon-ai/po-browse-tool exec playwright install chromium
+
+      - name: Run package tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          # Isolate the two longest suites. Distribute all remaining test targets by sorted name.
+          case "$SHARD" in
+            cli|cloudflare) projects="@agimon-ai/po-$SHARD" ;;
+            *) projects=$(pnpm exec nx show projects --with-target=test --exclude=tag:private-app --json |
+                 jq -er --argjson shard "$SHARD" 'sort - ["@agimon-ai/po-cli", "@agimon-ai/po-cloudflare"] |
+                   to_entries | map(select(.key % 4 == $shard).value) | join(",")') ;;
+          esac
+          pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=1 --projects="$projects"
+
+  quality:
+    needs: [checks, quality_checks, package-tests]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: test '${{ needs.checks.result }}' = success && test '${{ needs.quality_checks.result }}' = success && test '${{ needs.package-tests.result }}' = success
