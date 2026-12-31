@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { DoctorCommand } from '../../src/cli/commands/doctor';
@@ -40,7 +42,8 @@ describe('subcommand help', () => {
     const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
     try {
       await expect(new InitCommand().execute(['init', '--help'])).resolves.toBe(0);
-      expect(write.mock.calls.map(([chunk]) => String(chunk)).join('')).toContain('Usage: po init');
+      const output = write.mock.calls.map(([chunk]) => String(chunk)).join('');
+      expect(stripVTControlCharacters(output)).toContain('Usage: po init');
     } finally {
       write.mockRestore();
     }

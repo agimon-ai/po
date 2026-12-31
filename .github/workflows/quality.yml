@@ -215,10 +215,7 @@ jobs:
                   to_entries | map(select(($move[.value] // (.key % 6 | tostring)) == $shard).value)
               end | join(",")')
           if [[ -z "$projects" ]]; then echo "No affected tests in this shard"; exit 0; fi
-          if [[ $suite == web ]]; then
-            # Web installs the CLI dependency closure as real fixture packages.
-            pnpm exec nx run-many -t build --parallel=3 --projects="$projects"
-          elif [[ $suite == cloudflare || ,$projects, == *,@agimon-ai/po-voice,* ]]; then
+          if [[ $suite == cloudflare || ,$projects, == *,@agimon-ai/po-voice,* ]]; then
             # Voice also checks the built worker, outside its Nx dependency graph.
             pnpm exec nx run-many -t build --parallel=3 --exclude=tag:private-app,@agimon-ai/po-native
             if [[ $suite == cloudflare ]]; then
@@ -229,7 +226,8 @@ jobs:
             # Integration tests discover installed plugins outside Nx's static dependency graph.
             pnpm exec nx run-many -t build --parallel=3 --exclude="$FIXTURE_EXCLUDES"
           fi
-          pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=2 --projects="$projects"
+          # Vitest already parallelizes files within each package.
+          pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=1 --projects="$projects"
 
   quality:
     needs: [checks, quality_checks, package-tests]
