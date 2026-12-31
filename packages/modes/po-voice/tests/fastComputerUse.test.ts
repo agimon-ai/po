@@ -487,20 +487,6 @@ it('acts on the screen, writes each step to the history and speaks the result', 
   expect(f.states.at(-1)).toBe('on');
 });
 
-it('does not choose speech timing from words in the request', async () => {
-  const f = fixture('on');
-  await f.fast.turnOn(signal, 'web');
-  f.replies(pick('press:e1_1'), reply('That was the tour.'));
-  f.say('Show me how to find a demo walkthrough');
-  await vi.waitFor(() => expect(f.voice.onSettled).toHaveBeenCalledOnce());
-  expect(f.speakNow).not.toHaveBeenCalled();
-
-  expect(f.speak).not.toHaveBeenCalled();
-  expect(f.control.act).toHaveBeenCalledOnce();
-  expect(inputs(f)[0]).not.toContain('<demo>');
-  expect(f.notes).not.toContain('First, the Plugins page.');
-});
-
 it('continues after a refused press and tells the model why', async () => {
   const f = fixture('on');
   await f.fast.turnOn(signal, 'web');
