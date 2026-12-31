@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-vault",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "The one place Po keeps secrets: encrypted entries in the shared Po database",
   "keywords": [
     "ai",

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-workflow",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "GitHub Actions-style workflow graphs, artifacts, recovery, and asynchronous runs for Po.",
   "keywords": [
     "ai",

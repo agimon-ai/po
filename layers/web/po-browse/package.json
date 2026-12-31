@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-browse",
-  "version": "0.0.1-alpha.361",
+  "version": "0.0.1-alpha.362",
   "description": "Browser identities for Po sessions, backed by browse-tool",
   "keywords": [
     "browser",

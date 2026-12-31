@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-identity",
-  "version": "0.0.2-alpha.310",
+  "version": "0.0.2-alpha.311",
   "description": "Po account client: sign-in, device trust and Team for the phone, Desktop and web",
   "keywords": [
     "ai",

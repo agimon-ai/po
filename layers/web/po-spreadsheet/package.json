@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-spreadsheet",
-  "version": "0.0.1-alpha.175",
+  "version": "0.0.1-alpha.176",
   "description": "Excel workbooks (.xlsx) as an Author canvas on web and phone, powered by the GridCraft engine.",
   "keywords": [
     "coding-agent",

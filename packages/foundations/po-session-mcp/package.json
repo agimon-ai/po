@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-session-mcp",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Session MCP for Po: outside MCP clients use the tools of one session through OAuth clients, grants and conversation setups",
   "keywords": [
     "ai",

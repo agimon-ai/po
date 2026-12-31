@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-model-guidance",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Per-model system prompt guidance for Pi agents, layered across global and repository scope.",
   "keywords": [
     "ai",

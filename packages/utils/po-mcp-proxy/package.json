@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-mcp-proxy",
-  "version": "0.0.1-alpha.342",
+  "version": "0.0.1-alpha.343",
   "description": "MCP proxy server package",
   "keywords": [
     "ai",

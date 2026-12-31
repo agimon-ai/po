@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-expo-signing",
-  "version": "0.0.1-alpha.243",
+  "version": "0.0.1-alpha.244",
   "description": "Expo config plugin that applies local ad hoc release signing to the Po native client",
   "keywords": [
     "expo",
