@@ -79,7 +79,7 @@
     "@agimon-ai/po-theme": "workspace:*",
     "@agimon-ai/po-ui": "workspace:*",
     "@agimon-ai/po-web-components": "workspace:*",
-    "effect": "4.2.1",
+    "effect": "4.2.2",
     "typebox": "1.4.9"
   },
   "devDependencies": {
@@ -92,14 +92,14 @@
     "@earendil-works/pi-coding-agent": "1.10.0",
     "@tanstack/react-store": "0.11.4",
     "@tanstack/store": "0.11.3",
-    "@types/node": "26.6.12",
+    "@types/node": "25.9.13",
     "@types/react": "19.3.4",
     "@vitest/coverage-v8": "5.1.2",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "react-native": "0.88.1",
-    "react-native-unistyles": "3.7.0",
-    "tsdown": "0.23.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-native": "0.88.2",
+    "react-native-unistyles": "3.9.1",
+    "tsdown": "0.23.13",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },
@@ -107,7 +107,7 @@
     "@agimon-ai/po-codemode": "workspace:*",
     "@agimon-ai/po-native-components": "workspace:*",
     "@earendil-works/pi-coding-agent": "1.10.0",
-    "react-native": "0.88.1",
+    "react-native": "0.88.2",
     "react-native-unistyles": "^3.5.3"
   },
   "peerDependenciesMeta": {

@@ -48,8 +48,8 @@
     "test": "vitest --run --passWithNoTests"
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
-    "tsdown": "0.23.10",
+    "@types/node": "25.9.13",
+    "tsdown": "0.23.13",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },

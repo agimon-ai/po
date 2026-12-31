@@ -164,7 +164,7 @@ One of them is elkjs (https://github.com/kieler/elkjs), used unmodified under th
 Used in: dist/vendor/pdfjs
 License: Apache-2.0, full text in dist/vendor/pdfjs/LICENSE
 
-6. lucide-react 1.92.0 (https://github.com/lucide-icons/lucide)
+6. lucide-react 1.96.0 (https://github.com/lucide-icons/lucide)
 Used in: dist/vendor/lucide
 License: ISC, full text in dist/vendor/lucide/LICENSE
 Only the icons this package exports are included.

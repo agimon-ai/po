@@ -61,9 +61,9 @@
     "fixcode": "oxlint . --fix && oxfmt ."
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
+    "@types/node": "25.9.13",
     "@vitest/coverage-v8": "5.1.2",
-    "tsdown": "0.23.10",
+    "tsdown": "0.23.13",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },

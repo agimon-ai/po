@@ -30,10 +30,12 @@ export interface WatchOptions {
 export async function watchForChange(before: ComputerControlScreen, options: WatchOptions): Promise<boolean> {
   const now = options.now ?? (() => performance.now());
   const start = now();
+  const quietUntil = start + (options.quiet ?? 2_000);
   const first = screenHash(before);
   let last = first;
   while (options.active() && now() - start < (options.atMost ?? 5_000)) {
-    await options.pause(150);
+    const remaining = quietUntil - now();
+    await options.pause(last === first && remaining > 0 ? Math.min(150, Math.ceil(remaining)) : 150);
     if (!options.active()) break;
     const screen = await options.read();
     if (!screen) break;
@@ -41,7 +43,7 @@ export async function watchForChange(before: ComputerControlScreen, options: Wat
     if (hash !== first && hash === last) return true;
     last = hash;
     // Nothing happened. Let the agent see that instead of waiting on.
-    if (hash === first && now() - start > (options.quiet ?? 2_000)) return false;
+    if (hash === first && now() >= quietUntil) return false;
   }
   return last !== first;
 }

@@ -21,7 +21,7 @@ packages:
 
 # Packages that declare `effect: catalog:` resolve to the same single copy the override below pins.
 catalog:
-  effect: 4.2.1
+  effect: 4.2.2
 
 overrides:
   "@esbuild-kit/core-utils@3.3.2>esbuild": "0.28.2"
@@ -70,7 +70,7 @@ overrides:
   "seroval-plugins@1.0.0 - 1.6.10": "^1.6.12"
   # Effect services are keyed by string, but Effect's fiber runtime and Layer memo are module state.
   # Mode A plugin bundles externalize effect, so every importer must share one copy.
-  effect: 4.2.1
+  effect: 4.2.2
   # One drizzle-orm for every importer: po-db's custom sessions subclass its classes, and drizzle checks entity kinds across copies.
   drizzle-orm: 0.45.4
 

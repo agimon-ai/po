@@ -20,21 +20,23 @@ export const workerWebSecurityCrypto: WebSecurityCryptoService = {
     (typeof input === 'string'
       ? workerCrypto.createPublicKey(input)
       : workerCrypto.createPublicKey({
-          key: input.key as unknown as Buffer,
+          key: workerCrypto.Buffer.from(input.key),
           format: input.format,
           type: input.type,
         })) as unknown as WebSecurityPublicKey,
   hkdfSync: (digest, secret, salt, info, keylen) => workerCrypto.hkdfSync(digest, secret, salt, info, keylen),
-  signEnvelopeBytes: (privateKey, bytes) =>
+  signEnvelopeBytes: (privateKey, bytes) => {
     // Workerd requires encoded keys when signing with options.
-    workerCrypto
+    const pem = (
+      privateKey as unknown as { export(options: { format: 'pem'; type: 'pkcs8' }): string | Uint8Array }
+    ).export({ format: 'pem', type: 'pkcs8' });
+    return workerCrypto
       .sign('sha256', bytes, {
-        key: (
-          privateKey as unknown as { export(options: { format: 'pem'; type: 'pkcs8' }): string | Uint8Array }
-        ).export({ format: 'pem', type: 'pkcs8' }),
+        key: typeof pem === 'string' ? pem : workerCrypto.Buffer.from(pem),
         dsaEncoding: 'ieee-p1363',
       })
-      .toString('base64url'),
+      .toString('base64url');
+  },
   verify: (algorithm, data, key, signature) =>
     workerCrypto.verify(
       algorithm,

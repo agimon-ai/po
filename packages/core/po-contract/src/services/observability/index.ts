@@ -18,9 +18,10 @@ function safeExit(sanitize: TelemetrySanitizer, exit: Exit.Exit<unknown, unknown
   if (Exit.isSuccess(exit) || Cause.hasInterruptsOnly(exit.cause)) return exit;
   const failure = Cause.squash(exit.cause);
   const type = errorType(sanitize, failure);
-  const error = new Error(sanitize.callbackFailureMessage?.(failure) ?? type);
+  const diagnostic = sanitize.callbackFailureMessage?.(failure);
+  const error = new Error(diagnostic ?? type);
   error.name = type;
-  error.stack = type;
+  error.stack = diagnostic === undefined ? type : error.toString();
   return Exit.fail(error);
 }
 

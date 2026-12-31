@@ -35,14 +35,14 @@
   },
   "dependencies": {
     "@agimon-ai/po-cloudflare": "workspace:*",
-    "@effect/platform-node": "4.2.1",
+    "@effect/platform-node": "4.2.2",
     "alchemy": "2.0.0-beta.88",
     "commander": "15.1.0",
-    "effect": "4.2.1",
-    "wrangler": "4.173.1"
+    "effect": "4.2.2",
+    "wrangler": "4.177.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
+    "@types/node": "25.9.13",
     "typescript": "7.0.2"
   },
   "engines": {

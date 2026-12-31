@@ -87,7 +87,7 @@ describe('po runner package boundary', () => {
     expect(project.sourceRoot).toBe('packages/default/po-runner/src');
     expect(project.sourceTemplate).toBe('po-extension');
     expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/cordis');
-    expect(manifest.dependencies?.effect).toBe('4.2.1');
+    expect(manifest.dependencies?.effect).toBe('4.2.2');
     expect(manifest.peerDependencies?.['@earendil-works/pi-coding-agent']).toBe('1.10.0');
     expect(manifest.peerDependencies).not.toHaveProperty('@earendil-works/pi-tui');
     expect(manifest.devDependencies?.['@earendil-works/pi-coding-agent']).toBe('1.10.0');

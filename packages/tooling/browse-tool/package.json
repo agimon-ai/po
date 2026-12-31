@@ -61,29 +61,29 @@
     "@agimon-ai/po-config": "workspace:*",
     "@agimon-ai/po-logsink": "workspace:*",
     "@agimon-ai/po-registry-client": "workspace:*",
-    "@modelcontextprotocol/node": "2.1.2",
-    "@modelcontextprotocol/server": "2.5.0",
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
     "@opentelemetry/api": "1.9.1",
     "@playwright/test": "^1.66.0",
     "cloakbrowser": "0.8.1",
     "diff": "9.0.0",
-    "effect": "4.2.1",
+    "effect": "4.2.2",
     "esbuild": "0.28.2",
     "hono": "4.13.26",
-    "liquidjs": "10.31.0",
+    "liquidjs": "10.31.1",
     "mmdb-lib": "3.0.5",
     "playwright": "1.65.2",
     "playwright-core": "1.65.2",
-    "ws": "8.23.2",
+    "ws": "8.23.4",
     "yaml": "2.9.1"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",
-    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/client": "2.6.0",
     "@types/chrome": "0.3.10",
-    "@types/node": "26.6.12",
+    "@types/node": "25.9.13",
     "@types/ws": "8.18.2",
-    "tsdown": "0.23.10",
+    "tsdown": "0.23.13",
     "typescript": "7.0.2",
     "vite": "8.4.3",
     "vite-plugin-static-copy": "4.1.1",
@@ -97,6 +97,6 @@
     "node": ">=20"
   },
   "inlinedDependencies": {
-    "effect": "4.2.1"
+    "effect": "4.2.2"
   }
 }

@@ -75,12 +75,12 @@
     "test": "vitest --run"
   },
   "dependencies": {
-    "effect": "4.2.1"
+    "effect": "4.2.2"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",
-    "@types/node": "26.6.12",
-    "tsdown": "0.23.10",
+    "@types/node": "25.9.13",
+    "tsdown": "0.23.13",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   },

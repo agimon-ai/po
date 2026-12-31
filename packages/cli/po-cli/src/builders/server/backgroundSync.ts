@@ -520,10 +520,10 @@ export function createSyncCheckpoints(input: SyncCheckpointsInput) {
    * moves, so a broken root never makes every checkpoint start another full sync.
    */
   const requestIfStale = async (check: RootSyncCheck): Promise<boolean> => {
-    const state = await staleState(check.root);
-    if (state === undefined) return false;
-    if (requested.get(check.root) === state) return true;
-    return admissions.get(JSON.stringify([check.root, state]), async () => {
+    return admissions.get(check.root, async () => {
+      const state = await staleState(check.root);
+      if (state === undefined) return false;
+      if (requested.get(check.root) === state) return true;
       if (!(await input.background.request(check.label + ' changed since the last sync'))) return false;
       requested.set(check.root, state);
       return true;
@@ -547,6 +547,7 @@ export function createSyncCheckpoints(input: SyncCheckpointsInput) {
       fingerprints.clear();
       pointers.invalidateAll();
       readiness.invalidateAll();
+      admissions.invalidateAll();
     },
     /**
      * Whether this host may publish the builds `pointer` names: only when its own Po install wrote

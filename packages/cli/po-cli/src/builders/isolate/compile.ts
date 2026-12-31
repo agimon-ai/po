@@ -12,6 +12,7 @@ const MAX_SOURCE_CHARS = 1024 * 1024;
 const GUARD_CALL = `${GUARD_NAME}();`;
 const LOOP_TYPES = new Set(['WhileStatement', 'DoWhileStatement', 'ForStatement', 'ForInStatement', 'ForOfStatement']);
 const FUNCTION_TYPES = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
+const STATIC_IMPORT_MESSAGE = 'Static import statements are not supported; use await import(...) instead.';
 const IMPORT_KEYWORD = 'import';
 /**
  * The `node:fs` sync calls a script may make. Code mode's fs is async (po/fs), so each call is awaited where it is
@@ -253,6 +254,7 @@ export function compileModule(
       message: stripped.errors
         .map((error) => {
           const message = stripAnsi(error.message);
+          if (/^.*import statement/u.test(message)) return STATIC_IMPORT_MESSAGE;
           // rolldown's OxcError carries source spans; the declared type is a plain Error.
           const offset = (error as { labels?: readonly { start?: number }[] }).labels?.[0]?.start;
           if (
@@ -274,7 +276,7 @@ export function compileModule(
     const message = stripAnsi(error instanceof Error ? error.message : String(error));
     if (/import statement/u.test(message)) {
       throw new ScriptCompileError({
-        message: 'Static import statements are not supported; use await import(...) instead.',
+        message: STATIC_IMPORT_MESSAGE,
       });
     }
     throw new ScriptCompileError({ message });

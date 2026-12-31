@@ -9,6 +9,9 @@ import type { SpaceEditorMode } from '../../src/extensions/(frontend)/_component
 import type { SpacePageDraftEntry } from '../../src/extensions/(frontend)/_lib/spacePageDraft';
 import { buildSpacePageTree } from '../../src/extensions/(frontend)/_lib/spacePages';
 
+const { releaseImportDom } = await vi.hoisted(() => import('../../../../../tests/support/radixDom'));
+releaseImportDom();
+
 const { mockCodeEditor } = vi.hoisted(() => ({
   mockCodeEditor: vi.fn(),
 }));
@@ -65,6 +68,7 @@ describe('SpacePageTree and SpacePageEditor', () => {
       'window',
       'document',
       'Element',
+      'EventTarget',
       'HTMLElement',
       'HTMLInputElement',
       'HTMLFormElement',

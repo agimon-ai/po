@@ -341,7 +341,7 @@ export const workerHostCrypto: PoHostCryptoService = {
     try {
       // Named P-256 SPKI with a compressed or uncompressed point.
       if (der.byteLength !== 59 && der.byteLength !== 91) return false;
-      const key = workerCrypto.createPublicKey({ key: der, format: 'der', type: 'spki' });
+      const key = workerCrypto.createPublicKey({ key: workerCrypto.Buffer.from(der), format: 'der', type: 'spki' });
       if (key.asymmetricKeyType !== 'ec' || key.asymmetricKeyDetails?.namedCurve !== 'prime256v1') return false;
       const canonical = key.export({ format: 'der', type: 'spki' });
       return canonical.byteLength === der.byteLength && workerCrypto.timingSafeEqual(canonical, der);

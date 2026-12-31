@@ -72,12 +72,12 @@
     "commander": "15.1.0",
     "drizzle-kit": "0.31.11",
     "drizzle-orm": "0.45.4",
-    "effect": "4.2.1",
-    "tsdown": "0.23.10",
-    "tsx": "4.23.15"
+    "effect": "4.2.2",
+    "tsdown": "0.23.13",
+    "tsx": "4.23.16"
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
+    "@types/node": "25.9.13",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

@@ -6,6 +6,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { releaseImportDom } = await vi.hoisted(() => import('../../../../../tests/support/radixDom'));
+releaseImportDom();
+
 const apiMocks = vi.hoisted(() => ({
   actions: vi.fn(),
   reveal: vi.fn(),
@@ -68,6 +71,7 @@ beforeEach(() => {
     'document',
     'HTMLElement',
     'Element',
+    'EventTarget',
     'SVGElement',
     'Node',
     'Event',
