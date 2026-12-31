@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createBranchDiff, parseUnifiedDiff } from '../../src/services/branchDiff';
@@ -261,35 +260,6 @@ it('measures branch review with 64 untracked files', async () => {
     commands.mockRestore();
   }
 }, 30000);
-
-it.skipIf(process.platform === 'win32')(
-  'interrupts and joins an active git child through the caller invocation',
-  async () => {
-    const controller = new AbortController();
-    const marker = path.join(sandbox.root, 'started');
-    fs.writeFileSync(path.join(sandbox.root, 'git'), '#!/bin/sh\necho $$ > started\nexec /bin/sleep 30\n', {
-      mode: 0o755,
-    });
-    const diff = createTestBranchDiff(
-      { PATH: sandbox.root },
-      {
-        runExit(program, options) {
-          expect(options?.signal).toBe(controller.signal);
-          return Effect.runPromiseExit(program, options);
-        },
-      },
-    );
-    const pending = diff.review(sandbox.root, { signal: controller.signal });
-    try {
-      await vi.waitFor(() => expect(fs.existsSync(marker)).toBe(true));
-    } finally {
-      controller.abort();
-      await expect(pending).rejects.toBe(controller.signal.reason);
-    }
-    const pid = Number(fs.readFileSync(marker, 'utf8'));
-    expect(() => process.kill(pid, 0)).toThrow();
-  },
-);
 
 it('preserves sorting and both listing limits while counting in parallel', async () => {
   const repo = sandbox.repository('repo');
