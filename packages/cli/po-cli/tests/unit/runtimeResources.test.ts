@@ -156,6 +156,52 @@ describe('bounded runtime resource telemetry', () => {
     }
   });
 
+  it('reports a memory spike that builds over several samples and again as it keeps growing', async () => {
+    const mb = 1024 * 1024;
+    // 300 MB per sample: no two neighbours differ by the threshold.
+    const rss = [1000, 1010, 1310, 1610, 1910, 2210, 2215].map((value) => value * mb);
+    const memoryUsage = vi.fn(() => {
+      const value = rss.length > 1 ? rss.shift()! : rss[0]!;
+      return { ...memory, rss: value, heapTotal: value / 2 };
+    });
+    const record = vi.fn(async () => {});
+    const recordSpike = vi.fn(async () => {});
+    const stop = startMonitor({ record, recordSpike, counts: () => ({ sessions: 3 }), warn: vi.fn() }, { memoryUsage });
+    try {
+      await vi.advanceTimersByTimeAsync(100_000);
+      expect(record).toHaveBeenCalledTimes(10);
+      expect(recordSpike.mock.calls).toEqual([
+        [
+          expect.objectContaining({
+            sessions: 3,
+            growth_window_ms: 20_000,
+            rss_growth_bytes: 600 * mb,
+            heap_growth_bytes: 300 * mb,
+            external_growth_bytes: 0,
+          }),
+        ],
+        [expect.objectContaining({ rss_bytes: 2210 * mb, rss_growth_bytes: 600 * mb })],
+      ]);
+    } finally {
+      stop();
+    }
+  });
+
+  it('ignores the same growth when it is slower than the window', async () => {
+    let rss = 0;
+    const recordSpike = vi.fn(async () => {});
+    const stop = startMonitor(
+      { record: vi.fn(async () => {}), recordSpike, counts: () => ({}), warn: vi.fn() },
+      { memoryUsage: () => ({ ...memory, rss: (rss += 50 * 1024 * 1024) }) },
+    );
+    try {
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(recordSpike).not.toHaveBeenCalled();
+    } finally {
+      stop();
+    }
+  });
+
   it('separates major GC pauses from minor ones', () => {
     const stats: GcIntervalStats = {
       gc_count: 0,

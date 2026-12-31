@@ -144,9 +144,38 @@ function watchAttributes(stats: WatchStats) {
   };
 }
 
+interface MemoryPoint {
+  at: number;
+  memory: NonNullable<RuntimeResourceSample['memory']>;
+}
+
+const MEMORY_SPIKE_BYTES = 512 * 1024 * 1024;
+/** Seven points span one minute at the default interval: a spike builds over several samples, not one. */
+const MEMORY_WINDOW_POINTS = 7;
+
+/** Growth above the lowest RSS in the window. A report restarts the window, so continued growth reports again. */
+function detectMemorySpike(
+  window: MemoryPoint[],
+  at: number,
+  memory: MemoryPoint['memory'],
+): Record<string, number> | undefined {
+  window.push({ at, memory });
+  if (window.length > MEMORY_WINDOW_POINTS) window.shift();
+  const low = window.reduce((lowest, point) => (point.memory.rss < lowest.memory.rss ? point : lowest));
+  if (memory.rss - low.memory.rss < MEMORY_SPIKE_BYTES) return undefined;
+  window.splice(0, window.length, { at, memory });
+  return {
+    growth_window_ms: at - low.at,
+    rss_growth_bytes: memory.rss - low.memory.rss,
+    heap_growth_bytes: memory.heapTotal - low.memory.heapTotal,
+    external_growth_bytes: memory.external - low.memory.external,
+  };
+}
+
 /** One bounded exporter per server, never one stream or unbounded queue per session. */
 export function monitorRuntimeResources(options: {
   record(attributes: Record<string, number | string>): Promise<unknown>;
+  recordSpike?(attributes: Record<string, number | string>): Promise<unknown>;
   counts(): Record<string, number>;
   watchStats?(): WatchStats;
   warn(message: string): void;
@@ -166,6 +195,7 @@ export function monitorRuntimeResources(options: {
     let previous = snapshot();
     let utilization = metrics?.eventLoopUtilization?.();
     let pending = false;
+    const memoryWindow: MemoryPoint[] = [];
     const histogram = metrics?.eventLoopDelay ? yield* metrics.eventLoopDelay(20) : undefined;
     let gc = emptyGcStats();
     if (metrics?.observeGc) {
@@ -205,7 +235,8 @@ export function monitorRuntimeResources(options: {
         previous = current;
         utilization = currentUtilization;
         gc = emptyGcStats();
-        void Promise.resolve(options.record(attributes))
+        const spike = current.memory && detectMemorySpike(memoryWindow, current.monotonicMs, current.memory);
+        void Promise.all([options.record(attributes), spike && options.recordSpike?.({ ...attributes, ...spike })])
           .catch(() => {
             options.warn('Resource telemetry export failed');
           })

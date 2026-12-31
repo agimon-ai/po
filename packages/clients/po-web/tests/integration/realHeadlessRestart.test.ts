@@ -527,7 +527,9 @@ describe.skipIf(!fs.existsSync(realEntry))('startHeadless with the real po-serve
     );
     await startWork(server, sessionId);
     const recoveryFile = recycleFiles(server.home).trim();
-    expect(JSON.parse(fs.readFileSync(recoveryFile, 'utf8'))).toMatchObject({ kind: 'live', sessionIds: [sessionId] });
+    // The server writes this file in the background, so session state can be visible before the write lands.
+    const recoveryState = () => JSON.parse(fs.readFileSync(recoveryFile, 'utf8')) as unknown;
+    await expect.poll(recoveryState, { timeout: 15_000 }).toMatchObject({ kind: 'live', sessionIds: [sessionId] });
     for (let crash = 2; crash <= 3; crash++) {
       if (crash === 3) await startWork(server, sessionId);
       const [previous] = serverPids(server.port);
@@ -541,7 +543,7 @@ describe.skipIf(!fs.existsSync(realEntry))('startHeadless with the real po-serve
         30_000,
       );
     }
-    expect(JSON.parse(fs.readFileSync(recoveryFile, 'utf8'))).toMatchObject({ kind: 'live', sessionIds: [] });
+    await expect.poll(recoveryState, { timeout: 15_000 }).toMatchObject({ kind: 'live', sessionIds: [] });
     const workspaces = (await (await server.api('/api/workspaces')).json()) as { workspaces: { id: string }[] };
     const workspaceId = workspaces.workspaces[0]!.id;
     const wake = () =>
