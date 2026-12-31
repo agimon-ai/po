@@ -198,7 +198,7 @@ export class StoragePurge {
     prefixes: readonly PurgePrefix[],
     env: Partial<Record<Bucket, R2Bucket>>,
     schedule: (at: number) => Promise<unknown>,
-    noMount?: 'v1-workspace',
+    noMount?: 'v1-workspace' | 'v1-local-session',
     beforeComplete?: () => void,
   ): Promise<PurgeResult> {
     const status = this.status();
@@ -238,6 +238,15 @@ export class StoragePurge {
       sql.exec('UPDATE purge_progress SET escalated=1 WHERE tenant=?', this.tenant);
       defaultEdgeLogger.error('Purge blocked: unresolved physical operation requires escalation', row.purge_fence_gen);
     }
+    // Keep the original scope pinned even for retries of a local session. Never abandon a started R2 sweep.
+    if (
+      noMount === 'v1-local-session' &&
+      !env.PO_ARTIFACTS &&
+      !revision &&
+      !op &&
+      prefixes.every(({ bucket }) => bucket === 'PO_ARTIFACTS')
+    )
+      prefixes = [];
     if (prefixes.some(({ bucket }) => !env[bucket])) throw new Error('Missing purge bucket');
     const position = Number(row.position);
     if (prefixes.length) {

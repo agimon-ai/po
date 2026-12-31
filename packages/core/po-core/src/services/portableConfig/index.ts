@@ -1,3 +1,4 @@
+import { isRecord as isPlainRecord } from '@agimon-ai/po-contract/json';
 import { isMap, isScalar, parse as parseYaml, parseDocument, stringify } from 'yaml';
 
 /**
@@ -20,10 +21,6 @@ const NON_PORTABLE_PATHS: readonly (readonly string[])[] = [
 
 function startsWith(keyPath: readonly string[], prefix: readonly string[]): boolean {
   return prefix.length <= keyPath.length && prefix.every((segment, index) => keyPath[index] === segment);
-}
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function leafKeyPaths(value: unknown, prefix: readonly string[]): string[][] {

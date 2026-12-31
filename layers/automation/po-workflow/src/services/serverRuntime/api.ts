@@ -20,6 +20,7 @@ import {
   type PoWorkflowChildrenSession,
   type PoWorkflowStepOutcomeSession,
 } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { Effect } from 'effect';
 import { Value } from 'typebox/value';
 
@@ -554,7 +555,7 @@ export function createServerApiSurface(deps: ServerApiDeps): ServerApiSurface {
           signal?.throwIfAborted();
           return operationResult(
             async () => {
-              const input = workflowToolsInputSchema.parse(parameters);
+              const input = S.decodeUnknownSync(workflowToolsInputSchema)(parameters);
               const { action, ...parametersValue } = input;
               if (action === 'validate') return operations.validate(parametersValue, context.cwd, signal);
               if (action === 'abandon') return operations.abandon(parametersValue, signal);

@@ -1,10 +1,9 @@
 import type { PoMeasurement, PoMeasurementMetric, PoMeasurementSource } from '@agimon-ai/po-core/hubChannel';
 import type { ScopedPoDbNamespace, ScopedPoDbTransaction } from '@agimon-ai/po-db';
 import { and, eq, isNull, like, sql } from 'drizzle-orm';
-import { Check } from 'typebox/value';
 
 import { ObjectiveBookError } from '../../dataTypes/objectiveBookErrors';
-import { ObjectiveRulesSchema } from '../../schemas/objectiveRules';
+import { isObjectiveRules } from '../../schemas/objectiveRules';
 import { type ObjectivePeriod, objectivePeriod } from '../objectivePeriod';
 import { store, matches } from '../storage';
 import type { ClaimFacts } from './checkedClaim';
@@ -176,7 +175,7 @@ export function createMeasurements(options: MeasurementsOptions) {
       }));
       return rows.flatMap((row) => {
         const rules: unknown = JSON.parse(row.rules_json);
-        if (!Check(ObjectiveRulesSchema, rules)) return [];
+        if (!isObjectiveRules(rules)) return [];
         return (rules.metrics ?? []).map(({ objectiveId, sourceId, metricId }) => ({
           key: { ownerType: row.scope_type, ownerId: row.scope_id, objectiveId },
           sourceId,

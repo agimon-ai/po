@@ -1,5 +1,5 @@
 import { definePoContract, type PoRef } from '@agimon-ai/po-contract';
-import { Type } from 'typebox';
+import { RecordFromPattern, StringKey, Type } from 'typebox';
 
 import type { JsonValue } from './sessionProtocol';
 
@@ -7,7 +7,7 @@ const Json = Type.Unsafe<JsonValue>({});
 
 export const ChannelFrameSchema = Type.Object({ type: Type.String({ minLength: 1 }), payload: Json });
 /** Latest payload per extension channel frame type. */
-export const PoChannelsStateSchema = Type.Record(Type.String(), Json);
+export const PoChannelsStateSchema = RecordFromPattern(StringKey, Json);
 
 /** A session's extension channels as seen by one connection. */
 export const PoChannelsContract = definePoContract('po.channels', {

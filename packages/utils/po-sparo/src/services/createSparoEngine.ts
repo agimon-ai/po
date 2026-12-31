@@ -1,3 +1,5 @@
+import { Schema } from 'effect';
+
 import { SparsePolicy, type SparsePolicyType } from '../schemas/SparsePolicy.js';
 import type { ICommandRunner } from '../types/index.js';
 import type { Logger } from '../types/logging/logger.js';
@@ -19,7 +21,7 @@ export function createSparoEngine(
   input: SparoCapabilities & { policy: SparsePolicyType; signal: AbortSignal },
 ): SparoEngine {
   input.signal.throwIfAborted();
-  const policy = SparsePolicy.parse(input.policy);
+  const policy = Schema.decodeUnknownSync(SparsePolicy, { onExcessProperty: 'error' })(input.policy);
   const runner: ICommandRunner = {
     run: (command, args, options) => {
       input.signal.throwIfAborted();

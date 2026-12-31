@@ -6,40 +6,37 @@ import type {
   PoIsolateResult,
   PoIsolateService,
 } from '@agimon-ai/po-core/platform';
-import { Deferred, Effect, Exit } from 'effect';
 import type { QuickJSContext, QuickJSDeferredPromise, QuickJSHandle, QuickJSWASMModule } from 'quickjs-emscripten';
 
+import {
+  bindGlobals,
+  byteLength,
+  failure,
+  type GuestError,
+  type IsolateBridge,
+  MAX_JSON_BYTES,
+  type Shape,
+  toHostError,
+  UNAVAILABLE,
+} from './isolateBridge';
 import { loadQuickJs } from './quickjs';
 
 const MIB = 1024 * 1024;
 const DEFAULT_MEMORY_LIMIT_BYTES = 32 * MIB;
 const MAX_STACK_BYTES = 512 * 1024;
 const MAX_PENDING_CALLS = 64;
-/** Cap on each JSON crossing: call arguments, call results and the script result. */
-const MAX_JSON_BYTES = MIB;
 const SCRIPT_FILE = 'script.js';
 /** The wrapper puts one line before the submitted source. */
 const LINE_OFFSET = 1;
-const COMPILE_HINT = 'The edge accepts JavaScript, not TypeScript.';
+const COMPILE_HINT =
+  'The edge accepts JavaScript, not TypeScript. Remove type annotations and correct the syntax before retrying.';
 const IMPORT_UNAVAILABLE = 'import() is not available on this host.';
 const STATIC_IMPORT = /^\s*import\s+[\w{*]/mu;
 
-/** A global's shape as the guest rebuilds it: a host function id, or an object of shapes. */
-type Shape = number | { readonly [key: string]: Shape };
-type HostFunction = (...args: unknown[]) => unknown;
-
-interface GuestError {
-  readonly name: string;
-  readonly message: string;
-  readonly stack?: string;
-  /** Bounded JSON for own enumerable data properties, never live host values. */
-  readonly metadata?: string;
-}
-
 /**
  * Runs once per context before the script: it captures the bridge, deletes it from the global
- * object and defines each global as an async JSON function or a frozen object of them.
- * It returns the function that turns the script's result into JSON.
+ * object and binds each namespace only on first access. Capture the built-ins used by lazy getters
+ * before guest code can change them. Trusted facades still initialize in admission order.
  */
 const PRELUDE = [
   '(function (bridge, shapes, sources) {',
@@ -48,15 +45,18 @@ const PRELUDE = [
   'const replacer = (key, value) => { const type = typeof value;',
   "if (type === 'function' || type === 'symbol') throw new TypeError('A ' + type + ' is not JSON-serializable');",
   'return value; };',
-  "const bind = (shape) => typeof shape === 'number'",
-  '? async (...args) => { try { const out = await bridge(shape, stringify(args, replacer)); return out === undefined ? undefined : parse(out); }',
+  'const keys = Object.keys, has = Object.hasOwn;',
+  'const bind = (shape) => {',
+  'if (typeof shape !== "number") { const names = keys(shape);',
+  'for (let i = 0; i < names.length; i++) { const k = names[i]; shape[k] = bind(shape[k]); } return freeze(shape); }',
+  'return async (...args) => { try { const out = await bridge(shape, stringify(args, replacer)); return out === undefined ? undefined : parse(out); }',
   'catch (error) { if (typeof error.__po_metadata === "string") { const metadata = parse(error.__po_metadata); delete error.__po_metadata;',
   'for (const [key, value] of entries(metadata)) define(error, key, { value, enumerable: true, configurable: true, writable: true }); } throw error; } }',
-  ': freeze(Object.fromEntries(entries(shape).map(([key, value]) => [key, bind(value)])));',
-  'const values = Object.create(null);',
-  'for (const [name, shape] of entries(shapes)) { values[name] = bind(shape);',
-  'Object.defineProperty(globalThis, name, { get: () => values[name], enumerable: true, configurable: false }); }',
-  'for (const [name] of entries(shapes)) if (Object.hasOwn(sources, name)) values[name] = (0, eval)("(" + sources[name] + ")")(values[name]);',
+  '};',
+  'const values = Object.create(null), names = keys(shapes);',
+  'for (const name of names) define(globalThis, name, { enumerable: true,',
+  'get: () => has(values, name) ? values[name] : (values[name] = bind(shapes[name])) });',
+  'for (const name of names) if (has(sources, name)) values[name] = (0, eval)("(" + sources[name] + ")")(globalThis[name]);',
   'return (value) => value === undefined ? undefined : stringify(value, replacer);',
   '})',
 ].join(' ');
@@ -85,8 +85,6 @@ const INTL_PRELUDE = [
   'writable: true, configurable: true });',
   '})',
 ].join(' ');
-
-const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
 /** One `__po_intl` call: `[op, locales, options, epochMs]` in, `{ value }` or `{ error }` out. */
 function intlCall(json: string): string {
@@ -130,41 +128,6 @@ function intlCall(json: string): string {
   }
 }
 
-function failure(kind: PoIsolateErrorKind, name: string, message: string, extra?: { line?: number; stack?: string }) {
-  return { ok: false, error: { kind, name, message, ...extra } } as const satisfies PoIsolateResult;
-}
-
-const UNAVAILABLE = failure('error', 'Unavailable', 'Code mode is not available on this host');
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== 'object') return false;
-  const prototype = Object.getPrototypeOf(value) as unknown;
-  return prototype === Object.prototype || prototype === null;
-}
-
-/** Flattens the globals into host functions plus the shapes the guest rebuilds, or names the first refused one. */
-function describeGlobals(globals: PoIsolateRequest['globals']) {
-  const functions: HostFunction[] = [];
-  const shapeOf = (value: unknown): Shape | undefined => {
-    if (typeof value === 'function') return functions.push(value as HostFunction) - 1;
-    if (!isPlainObject(value)) return undefined;
-    const shape: Record<string, Shape> = {};
-    for (const [key, member] of Object.entries(value)) {
-      const memberShape = shapeOf(member);
-      if (memberShape === undefined) return undefined;
-      shape[key] = memberShape;
-    }
-    return shape;
-  };
-  const shapes: Record<string, Shape> = {};
-  for (const [name, value] of Object.entries(globals)) {
-    const shape = shapeOf(value);
-    if (shape === undefined) return { refused: name } as const;
-    shapes[name] = shape;
-  }
-  return { functions, shapes } as const;
-}
-
 function readGuestError(vm: QuickJSContext, handle: QuickJSHandle): GuestError {
   try {
     const dumped = vm.dump(handle) as unknown;
@@ -188,26 +151,6 @@ function lineOf(stack: string | undefined): number | undefined {
   if (match === null || match === undefined) return undefined;
   const line = Number(match[1]) - LINE_OFFSET;
   return line >= 1 ? line : undefined;
-}
-
-function toHostError(error: unknown): GuestError {
-  if (!(error instanceof Error)) return { name: 'Error', message: String(error) };
-  try {
-    const properties = Object.entries(Object.getOwnPropertyDescriptors(error))
-      .filter(
-        ([key, descriptor]) =>
-          descriptor.enumerable &&
-          'value' in descriptor &&
-          !['name', 'message', 'stack', 'constructor', '__proto__', 'prototype'].includes(key),
-      )
-      .map(([key, descriptor]) => [key, descriptor.value]);
-    const metadata = JSON.stringify(Object.fromEntries(properties), hostReplacer);
-    if (byteLength(metadata) > MAX_JSON_BYTES)
-      return { name: 'RangeError', message: 'Host error metadata exceeds 1 MiB as JSON' };
-    return { name: error.name, message: error.message, metadata };
-  } catch (metadataError) {
-    return { name: 'TypeError', message: `Host error metadata is not JSON-serializable: ${String(metadataError)}` };
-  }
 }
 
 /** Hands out one shared wasm instance and replaces it once a run reports it unsafe to reuse. */
@@ -241,23 +184,23 @@ function moduleCache(load: () => Promise<QuickJSWASMModule>): ModuleCache {
   };
 }
 
-async function runQuickJs(cache: ModuleCache, request: PoIsolateRequest): Promise<PoIsolateResult> {
+async function runQuickJs(
+  cache: ModuleCache,
+  request: Omit<PoIsolateRequest, 'globals'>,
+  globals: IsolateBridge,
+): Promise<PoIsolateResult> {
   const deadline = Date.now() + request.deadlineMs;
   const stopReason = (): PoIsolateErrorKind | undefined =>
     request.signal.aborted ? 'aborted' : Date.now() >= deadline ? 'timeout' : undefined;
   const stopped = (kind: PoIsolateErrorKind) =>
     kind === 'aborted'
       ? failure('aborted', 'AbortError', 'The script was aborted')
-      : failure('timeout', 'TimeoutError', `The script did not finish within ${request.deadlineMs} ms`);
+      : failure(
+          'timeout',
+          'TimeoutError',
+          `The script did not finish within ${request.deadlineMs} ms. Check for completed writes before retrying. Split the work into smaller calls.`,
+        );
   if (request.signal.aborted) return stopped('aborted');
-
-  const globals = describeGlobals(request.globals);
-  if ('refused' in globals)
-    return failure(
-      'error',
-      'TypeError',
-      `Global "${globals.refused}" is not a JSON function; live objects are not available on this host`,
-    );
 
   let quickjs: QuickJSWASMModule;
   try {
@@ -298,12 +241,11 @@ async function runQuickJs(cache: ModuleCache, request: PoIsolateRequest): Promis
     vm = context;
 
     // A job that fails outside the script's own promise chain (an interrupt, say) ends the run.
-    const jobFailed = Deferred.makeUnsafe<GuestError>();
+    const jobFailed = Promise.withResolvers<GuestError>();
     const pump = () => {
       if (disposed) return;
       const jobs = runtime.executePendingJobs();
-      if (jobs.error)
-        Deferred.doneUnsafe(jobFailed, Exit.succeed(jobs.error.consume((error) => readGuestError(context, error))));
+      if (jobs.error) jobFailed.resolve(jobs.error.consume((error) => readGuestError(context, error)));
     };
 
     const bridge = context.newFunction('__po_g', (idHandle, argsHandle) => {
@@ -329,28 +271,21 @@ async function runQuickJs(cache: ModuleCache, request: PoIsolateRequest): Promis
         deferreds.delete(deferred);
         pump();
       };
-      const fn = globals.functions[context.getNumber(idHandle)];
+      const id = context.getNumber(idHandle);
       const args = context.getString(argsHandle);
       // Settle asynchronously, even for refusals: the guest needs the promise handle first.
       let admitted = false;
       void Promise.resolve()
         .then(() => {
-          if (fn === undefined) throw new TypeError('Unknown host function');
           if (pending >= MAX_PENDING_CALLS)
             throw new RangeError(`Too many pending host calls (at most ${MAX_PENDING_CALLS})`);
           if (byteLength(args) > MAX_JSON_BYTES) throw new RangeError('Host call arguments exceed 1 MiB as JSON');
           admitted = true;
           pending += 1;
-          return fn(...(JSON.parse(args) as unknown[]));
-        })
-        .then((value) => {
-          const json = value === undefined ? undefined : JSON.stringify(value, hostReplacer);
-          if (json !== undefined && byteLength(json) > MAX_JSON_BYTES)
-            throw new RangeError('Host call result exceeds 1 MiB as JSON');
-          return json;
+          return globals.invoke(id, args);
         })
         .then(
-          (json) => settle(undefined, json),
+          (reply) => (reply.error ? settle(reply.error, undefined, reply.original) : settle(undefined, reply.json)),
           (error: unknown) => settle(toHostError(error), undefined, error),
         )
         .finally(() => {
@@ -392,25 +327,20 @@ async function runQuickJs(cache: ModuleCache, request: PoIsolateRequest): Promis
     const completion = context.resolvePromise(evaluation);
     pump();
 
-    const stop = Effect.raceFirst(
-      Effect.sleep(Math.max(0, deadline - Date.now())).pipe(Effect.as('timeout' as const)),
-      Effect.callback<PoIsolateErrorKind>((resume) => {
-        const onAbort = () => resume(Effect.succeed('aborted'));
-        request.signal.addEventListener('abort', onAbort, { once: true });
-        return Effect.sync(() => {
-          request.signal.removeEventListener('abort', onAbort);
-        });
-      }),
-    );
-    const outcome = await Effect.runPromise(
-      Effect.raceAllFirst([
-        Effect.tryPromise({ try: () => completion, catch: (error) => error }).pipe(
-          Effect.map((result) => ({ type: 'done', result }) as const),
-        ),
-        Deferred.await(jobFailed).pipe(Effect.map((error) => ({ type: 'job', error }) as const)),
-        stop.pipe(Effect.map((kind) => ({ type: 'stop', kind }) as const)),
-      ]),
-    );
+    // QuickJS yields while a host call is pending. Only its settlement pumps the guest again.
+    const stop = Promise.withResolvers<PoIsolateErrorKind>();
+    const onAbort = () => stop.resolve('aborted');
+    const timer = setTimeout(() => stop.resolve('timeout'), Math.max(0, deadline - Date.now()));
+    request.signal.addEventListener('abort', onAbort, { once: true });
+    if (request.signal.aborted) onAbort();
+    const outcome = await Promise.race([
+      completion.then((result) => ({ type: 'done', result }) as const),
+      jobFailed.promise.then((error) => ({ type: 'job', error }) as const),
+      stop.promise.then((kind) => ({ type: 'stop', kind }) as const),
+    ]).finally(() => {
+      clearTimeout(timer);
+      request.signal.removeEventListener('abort', onAbort);
+    });
     if (outcome.type === 'stop') return stopped(outcome.kind);
     const reason = stopReason();
     if (outcome.type === 'job') {
@@ -465,13 +395,6 @@ async function runQuickJs(cache: ModuleCache, request: PoIsolateRequest): Promis
   }
 }
 
-function hostReplacer(_key: string, value: unknown): unknown {
-  const type = typeof value;
-  if (type === 'function' || type === 'symbol' || type === 'bigint')
-    throw new TypeError(`A ${type} is not JSON-serializable`);
-  return value;
-}
-
 /** The submitted async function body, wrapped so its JSON result is what the evaluation resolves to. */
 function scriptSource(
   shapes: Record<string, Shape>,
@@ -479,7 +402,7 @@ function scriptSource(
   guestSources: Readonly<Record<string, string>>,
 ): string {
   // Everything before the source sits on line 1, so source line N is script line N + LINE_OFFSET.
-  const prelude = `(${PRELUDE})(globalThis.__po_g, ${JSON.stringify(shapes)}, ${JSON.stringify(guestSources)})`;
+  const prelude = `(${PRELUDE})(globalThis.__po_g, JSON.parse(${JSON.stringify(JSON.stringify(shapes))}), ${JSON.stringify(guestSources)})`;
   return `(${INTL_PRELUDE})(globalThis.__po_intl); ((__po_finish) => (async () => {\n${source}\n})().then(__po_finish))(${prelude})`;
 }
 
@@ -488,6 +411,23 @@ function scriptSource(
  * resolves an `Unavailable` error instead of throwing.
  */
 export function createQuickJsIsolate(load: () => Promise<QuickJSWASMModule> = loadQuickJs): PoIsolateService {
+  const run = quickJsRunner(load);
+  return {
+    abiVersion: 1,
+    liveObjects: false,
+    async run(request) {
+      if (request.signal.aborted) return failure('aborted', 'AbortError', 'The script was aborted');
+      const globals = bindGlobals(request);
+      return 'ok' in globals ? globals : run(request, globals);
+    },
+  };
+}
+
+export function quickJsRunner(load = loadQuickJs) {
   const cache = moduleCache(load);
-  return { abiVersion: 1, liveObjects: false, run: (request) => runQuickJs(cache, request) };
+  return (request: Omit<PoIsolateRequest, 'globals'>, bridge: IsolateBridge) => runQuickJs(cache, request, bridge);
+}
+
+export function createSessionIsolate(_objectId: string) {
+  return createQuickJsIsolate();
 }

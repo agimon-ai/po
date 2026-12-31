@@ -1,4 +1,5 @@
 import type { PoCodemodeNamespace } from '@agimon-ai/po-core/codemode';
+import { Schema, SchemaIssue } from 'effect';
 
 import { checkInputSchema, patternsInputSchema } from '../../schemas/namespace';
 import type { SessionReviewRuntime } from '../sessionReview/type';
@@ -33,20 +34,11 @@ function normalizeInput(member: 'check' | 'patterns', input: unknown, note: Note
   return normalized;
 }
 
-function parseInput<T>(
-  member: 'check' | 'patterns',
-  schema: {
-    safeParse(
-      input: unknown,
-    ): { success: true; data: T } | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } };
-  },
-  input: unknown,
-  note: Note,
-): T {
-  const parsed = schema.safeParse(normalizeInput(member, input, note));
-  if (parsed.success) return parsed.data;
-  const detail = parsed.error.issues
-    .map((issue) => `${issue.path.map(String).join('.') || 'input'}: ${issue.message}`)
+function parseInput<T>(member: 'check' | 'patterns', schema: Schema.Decoder<T>, input: unknown, note: Note): T {
+  const parsed = Schema.decodeUnknownResult(schema, { onExcessProperty: 'error' })(normalizeInput(member, input, note));
+  if (parsed._tag === 'Success') return parsed.success;
+  const detail = SchemaIssue.makeFormatterStandardSchemaV1()(parsed.failure.issue)
+    .issues.map((issue) => `${issue.path?.map(String).join('.') || 'input'}: ${issue.message}`)
     .join('; ');
   throw invalidArgs(
     `lint.${member} invalid input (${detail}). Expected { files: string[] (1-100)${member === 'check' ? ", mode?: 'rules'|'preflight'|'full'" : ''} }.`,
@@ -88,16 +80,18 @@ export function createLintNamespace(
       const input = normalizeInput(member, raw, (message) =>
         warnings.push(message.includes('ignored') ? 'ignored extra fields. Use only documented options.' : message),
       );
-      const parsed = (member === 'check' ? checkInputSchema : patternsInputSchema).safeParse(input);
-      if (!parsed.success)
+      const parsed = Schema.decodeUnknownResult(member === 'check' ? checkInputSchema : patternsInputSchema, {
+        onExcessProperty: 'error',
+      })(input);
+      if (parsed._tag === 'Failure')
         return {
           success: false,
           hint:
-            parsed.error.issues[0]?.path[0] === 'mode'
+            SchemaIssue.makeFormatterStandardSchemaV1()(parsed.failure.issue).issues[0]?.path?.[0] === 'mode'
               ? 'Use mode rules, preflight or full.'
               : 'Supply files as 1 to 100 nonempty paths, up to 4096 characters each.',
         };
-      return { success: true, args: [parsed.data], warnings };
+      return { success: true, args: [parsed.success], warnings };
     },
     summary:
       'Architectural review: check explicit files, show patterns, review queued changes, inspect coverage, and hot reload rules.',

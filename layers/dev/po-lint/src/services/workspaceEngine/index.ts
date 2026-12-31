@@ -1,8 +1,9 @@
-import * as yaml from 'js-yaml';
+import { Schema } from 'effect';
 
 import { vibeLintConfigSchema } from '../../schemas/vibeLint';
 import type { VibeLintConfig } from '../../types/vibeLint';
 import { ConfigMerger } from '../configMerger';
+import { parseYaml } from '../parseYaml';
 import type { BoundaryPlan, WorkspaceEngine } from './type';
 
 function compile(pattern: string): BoundaryPlan {
@@ -23,7 +24,7 @@ export function createWorkspaceEngine(): WorkspaceEngine {
     prepareDocument(text: string) {
       const cached = documents.get(text);
       if (cached) return structuredClone(cached);
-      const parsed = vibeLintConfigSchema.parse(yaml.load(text));
+      const parsed = Schema.decodeUnknownSync(vibeLintConfigSchema)(parseYaml(text));
       if (text.length <= 131072) {
         if (documents.size >= 64) documents.clear();
         documents.set(text, structuredClone(parsed));

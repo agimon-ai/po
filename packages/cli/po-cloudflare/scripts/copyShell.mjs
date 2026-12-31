@@ -34,6 +34,14 @@ export function copyShell({ web, out, signingKey, revision, plugins }) {
   return signed;
 }
 
+/** Serve the matching personal Worker resources outside the signed shell. */
+export function copyWorkerResources(resourceRoot, out) {
+  for (const dir of ['po-locales', 'po-resources']) {
+    const source = join(resourceRoot, dir);
+    if (existsSync(source)) cpSync(source, join(out, dir), { recursive: true });
+  }
+}
+
 // A parallel extension build can refresh generated files while tsdown bundles the Worker.
 // Rebuild once from fresh inputs, never replace the Worker stamp with the shell's snapshot.
 export async function matchingComposition(readWorker, readCurrent, rebuild) {
@@ -56,7 +64,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   const out = join(root, 'dist/assets');
   const composition = await matchingComposition(
     () => readFileSync(join(root, 'dist/worker-composition.json'), 'utf8'),
-    () => buildComposition(process.env.PO_PLUGIN_SELECTION),
+    () => buildComposition(process.env.PO_PLUGIN_SELECTION, { personal: process.env.PO_CLOUDFLARE_PERSONAL === '1' }),
     async () => {
       const { build } = await import('tsdown');
       await build({ cwd: root });
@@ -64,6 +72,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   );
   await buildShell({
     out,
+    resourceRoot: join(root, 'dist'),
     composition,
     webRoot: resolve(root, '../../clients/po-web'),
     bundleModule: resolve(root, '../po-cli/dist/src/builders/web/bundle.mjs'),
@@ -71,7 +80,7 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   });
 }
 
-export async function buildShell({ out, composition, webRoot, bundleModule, packageRoots }) {
+export async function buildShell({ out, resourceRoot, composition, webRoot, bundleModule, packageRoots }) {
   const signingKey = signingKeyFrom(process.env);
   const plugins = mkdtempSync(join(tmpdir(), 'po-cloudflare-composition-'));
   let signed;
@@ -90,6 +99,7 @@ export async function buildShell({ out, composition, webRoot, bundleModule, pack
       revision: signingKey === undefined ? 0 : revisionFrom(process.env),
       plugins,
     });
+    if (resourceRoot) copyWorkerResources(resourceRoot, out);
     writeCompositionManifest(out, composition);
   } finally {
     rmSync(plugins, { recursive: true, force: true });

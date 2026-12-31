@@ -24,6 +24,7 @@ export interface CloudVoiceEnv {
 }
 
 export function cloudVoiceEnabled(env: CloudVoiceEnv): boolean {
+  if (typeof __PO_PERSONAL__ !== 'undefined' && __PO_PERSONAL__) return false;
   return env.AI !== undefined && env.PO_CLOUD_VOICE === 'on';
 }
 
@@ -261,3 +262,5 @@ export function createCloudVoiceSpeech(
     },
   };
 }
+
+declare const __PO_PERSONAL__: boolean;

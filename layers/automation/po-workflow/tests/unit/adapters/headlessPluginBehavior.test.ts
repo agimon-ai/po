@@ -28,9 +28,9 @@ import { createNodePlatform } from '@agimon-ai/po-host-node';
 import { nodePackageResource } from '@agimon-ai/po-host-node/packageResource';
 import { PO_NARRATION_CONTRACT } from '@agimon-ai/po-session/narration';
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
+import { Schema as S } from 'effect';
 import { Logger, Tracer } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
-import * as z from 'zod';
 
 import { serverPlugin as workflowServerPlugin } from '../../../generated/server';
 import { DELETE_WORKFLOW_DEFINITION_TOOL_NAME } from '../../../src/constants/workflow';
@@ -139,7 +139,7 @@ const embeddedFeature = vi.hoisted(() => {
     }),
     registry,
     listWorkflowsTool: {
-      getInputSchema: vi.fn(() => Object.assign(z.object({}), { parse: (value: unknown) => value })),
+      getInputSchema: vi.fn(() => S.StructWithRest(S.Struct({}), [S.Record(S.String, S.Unknown)])),
       execute: vi.fn(async () => ({
         content: [
           { type: 'text', text: 'workflow-one' },
@@ -152,7 +152,7 @@ const embeddedFeature = vi.hoisted(() => {
     runTool: {
       // The host checks arguments against the declared fields before the tool runs.
       getInputSchema: vi.fn(() =>
-        Object.assign(z.object({ workflowPath: z.string().optional() }), { parse: (value: unknown) => value }),
+        S.StructWithRest(S.Struct({ workflowPath: S.optional(S.String) }), [S.Record(S.String, S.Unknown)]),
       ),
       execute: vi.fn(
         async (_parameters?: {
@@ -1450,9 +1450,16 @@ describe('workflow server plugin', () => {
       expect(await approval.resolve!([repair])).toEqual([repair]);
       expect(await approval.describe(repair)).toMatchObject({ source: 'Workflow', content: repair.fix });
       expect(
-        workflowToolsInputSchema.safeParse({ action: 'inspect-run', runKey: 'broken', workspace: 'default' }).success,
+        S.decodeUnknownResult(workflowToolsInputSchema)({
+          action: 'inspect-run',
+          runKey: 'broken',
+          workspace: 'default',
+        })._tag === 'Success',
       ).toBe(true);
-      expect(workflowToolsInputSchema.safeParse({ action: 'abandon', runKey: 'broken', extra: 1 }).success).toBe(false);
+      expect(
+        S.decodeUnknownResult(workflowToolsInputSchema)({ action: 'abandon', runKey: 'broken', extra: 1 })._tag ===
+          'Success',
+      ).toBe(false);
     } finally {
       await test.close();
     }

@@ -1,6 +1,7 @@
-import { z } from 'zod';
+import { Schema as S } from 'effect';
 
 import { workflowToolsInputSchema } from '../../schemas/workflowPi';
+import { workflowToolJson } from '../../schemas/workflowSchema';
 import {
   ListWorkflowsInputSchema,
   RunWorkflowInputSchema,
@@ -18,8 +19,8 @@ const schemas = {
   requirements: WorkflowRequirementsInputSchema,
 } as const;
 
-const closedJsonSchema = (schema: z.ZodType) => {
-  const json = z.toJSONSchema(schema) as Record<string, unknown>;
+const closedJsonSchema = (schema: S.Constraint) => {
+  const json = workflowToolJson(schema);
   if (json['type'] === 'object') return { ...json, additionalProperties: false };
   const rawBranches = json['oneOf'] ?? json['anyOf'];
   const branches = Array.isArray(rawBranches) ? (rawBranches as Record<string, unknown>[]) : [];

@@ -1,6 +1,4 @@
-import { Check } from 'typebox/value';
-
-import { ObjectiveReportSchema, ObjectiveStatusSchema, type ObjectiveReport } from '../../schemas/objectives';
+import { isObjectiveReport, isObjectiveStatus, type ObjectiveReport } from '../../schemas/objectives';
 import { objectivePeriod } from '../objectivePeriod';
 import { createObjectiveReceiptIndex, OBJECTIVE_JOURNAL_TYPE, objectiveProfileDigest, sha256 } from './receiptIndex';
 import type {
@@ -142,7 +140,7 @@ export function createObjectives(options: ObjectiveOptions): ObjectiveService {
   }
 
   async function status(input: { runId?: string } = {}): Promise<ObjectiveStatus> {
-    if (!Check(ObjectiveStatusSchema, input)) throw new Error('Expected optional runId.');
+    if (!isObjectiveStatus(input)) throw new Error('Expected optional runId.');
     const { conversation, selection, profile, defs, selectionKey, readReceipts, check } = capture();
     const now = options.now();
 
@@ -282,7 +280,7 @@ export function createObjectives(options: ObjectiveOptions): ObjectiveService {
   return {
     status,
     async record(input, signal) {
-      if (!Check(ObjectiveReportSchema, input) || !Number.isFinite(input.actual))
+      if (!isObjectiveReport(input) || !Number.isFinite(input.actual))
         throw new Error('Invalid objective report. Supply a distinct evidence reference and nonnegative contribution.');
       const copy = structuredClone(input),
         c = capture();

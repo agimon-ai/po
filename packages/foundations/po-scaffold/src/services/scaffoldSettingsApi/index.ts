@@ -1,4 +1,5 @@
 import type { PoApi } from '@agimon-ai/po-core/packageApi';
+import { Schema } from 'effect';
 
 import { ScaffoldSetChangedError } from '../../dataTypes/ScaffoldSetChangedError';
 import {
@@ -55,11 +56,13 @@ export function createScaffoldSettingsApi(mount: ScaffoldSettingsMount): PoApi {
         if (pathname === routes.listSets.path && request.method === routes.listSets.method)
           return payload(request.signal);
         if (pathname === routes.setEnabled.path && request.method === routes.setEnabled.method) {
-          const body = scaffoldSetToggleSchema.safeParse(await request.json().catch(() => undefined));
-          const at = body.success ? offered(body.data.scope) : undefined;
-          if (!body.success || !at)
+          const body = Schema.decodeUnknownResult(scaffoldSetToggleSchema, { onExcessProperty: 'error' })(
+            await request.json().catch(() => undefined),
+          );
+          const at = body._tag === 'Success' ? offered(body.success.scope) : undefined;
+          if (body._tag === 'Failure' || !at)
             return Response.json({ error: 'Expected { id, enabled, scope? }.' }, { status: 400 });
-          await library.setEnabled({ scope: at, id: body.data.id, enabled: body.data.enabled }, request.signal);
+          await library.setEnabled({ scope: at, id: body.success.id, enabled: body.success.enabled }, request.signal);
           return payload(request.signal);
         }
         const removal =
@@ -70,8 +73,10 @@ export function createScaffoldSettingsApi(mount: ScaffoldSettingsMount): PoApi {
               : undefined;
         if (removal) {
           const id = searchParams.get('id');
-          const requested = scaffoldSetScopeSchema.optional().safeParse(searchParams.get('scope') ?? undefined);
-          const at = requested.success ? offered(requested.data) : undefined;
+          const requested = Schema.decodeUnknownResult(Schema.optional(scaffoldSetScopeSchema))(
+            searchParams.get('scope') ?? undefined,
+          );
+          const at = requested._tag === 'Success' ? offered(requested.success) : undefined;
           if (!id || !at) return Response.json({ error: 'Expected an id and an optional scope.' }, { status: 400 });
           if (removal === 'prepare') {
             const prepared = await library.prepareRemove({ scope: at, id }, request.signal);
@@ -85,10 +90,12 @@ export function createScaffoldSettingsApi(mount: ScaffoldSettingsMount): PoApi {
             } satisfies ScaffoldRemovalPayload);
           }
           // The person confirmed one outcome; the remove carries its snapshot and is refused if the set moved on.
-          const baseline = scaffoldSetBaselineSchema.safeParse(parseJson(searchParams.get('baseline')));
-          if (!baseline.success)
+          const baseline = Schema.decodeUnknownResult(scaffoldSetBaselineSchema, { onExcessProperty: 'error' })(
+            parseJson(searchParams.get('baseline')),
+          );
+          if (baseline._tag === 'Failure')
             return Response.json({ error: 'Expected the baseline the removal was prepared with.' }, { status: 400 });
-          await library.remove({ scope: at, id, baseline: baseline.data }, request.signal);
+          await library.remove({ scope: at, id, baseline: baseline.success }, request.signal);
           return payload(request.signal);
         }
         return Response.json({ error: 'Not found.' }, { status: 404 });

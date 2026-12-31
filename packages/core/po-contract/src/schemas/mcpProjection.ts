@@ -1,5 +1,4 @@
-import { Type } from 'typebox';
-import { Check, Errors } from 'typebox/value';
+import { Result, Schema, SchemaIssue } from 'effect';
 
 /** Schema revision of the neutral MCP projection shared across Po packages. */
 export const PO_MCP_PROJECTION_VERSION = 1 as const;
@@ -12,13 +11,10 @@ export const PO_MCP_PROJECTION_SERVICE = 'po/mcp-projection';
 /** Session-local provider for MCP resources selected by domain. */
 export const PO_MCP_PROJECTION_RESOLVER_SERVICE = 'po/mcp-projection-resolver';
 
-export const PoMcpProjectionAllowlistSchema = Type.Object(
-  {
-    servers: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),
-    proxy: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),
-  },
-  { additionalProperties: false },
-);
+export const PoMcpProjectionAllowlistSchema = Schema.Struct({
+  servers: Schema.optional(Schema.mutable(Schema.Array(Schema.NonEmptyString))),
+  proxy: Schema.optional(Schema.mutable(Schema.Array(Schema.NonEmptyString))),
+});
 
 /**
  * The person's own MCP config in their Po home, loaded into every repository's sessions.
@@ -26,52 +22,43 @@ export const PoMcpProjectionAllowlistSchema = Type.Object(
  */
 export const PO_USER_MCP_CONFIG_FILE = 'mcp.json';
 
-export const PoMcpNativeProjectionSourceSchema = Type.Object(
-  {
-    sourceId: Type.String({ minLength: 1 }),
-    owner: Type.Union([Type.Literal('user'), Type.Literal('repository'), Type.Literal('plugin')]),
-    format: Type.Literal('native'),
-    configPath: Type.String({ minLength: 1 }),
-    contentDigest: Type.String({ minLength: 1 }),
-  },
-  { additionalProperties: false },
-);
+export const PoMcpNativeProjectionSourceSchema = Schema.Struct({
+  sourceId: Schema.NonEmptyString,
+  owner: Schema.Literals(['user', 'repository', 'plugin']),
+  format: Schema.Literal('native'),
+  configPath: Schema.NonEmptyString,
+  contentDigest: Schema.NonEmptyString,
+});
 
-export const PoMcpAgentPluginProjectionSourceSchema = Type.Object(
-  {
-    sourceId: Type.String({ minLength: 1 }),
-    owner: Type.Literal('plugin'),
-    format: Type.Literal('agent-plugin-v1'),
-    configPath: Type.String({ minLength: 1 }),
-    contentDigest: Type.String({ minLength: 1 }),
-    pluginId: Type.String({ minLength: 1 }),
-    pluginRoot: Type.String({ minLength: 1 }),
-    pluginDataDirectory: Type.String({ minLength: 1 }),
-    mcpSchemaUrl: Type.Literal(AGENT_PLUGIN_MCP_SCHEMA_URL),
-  },
-  { additionalProperties: false },
-);
+export const PoMcpAgentPluginProjectionSourceSchema = Schema.Struct({
+  sourceId: Schema.NonEmptyString,
+  owner: Schema.Literal('plugin'),
+  format: Schema.Literal('agent-plugin-v1'),
+  configPath: Schema.NonEmptyString,
+  contentDigest: Schema.NonEmptyString,
+  pluginId: Schema.NonEmptyString,
+  pluginRoot: Schema.NonEmptyString,
+  pluginDataDirectory: Schema.NonEmptyString,
+  mcpSchemaUrl: Schema.Literal(AGENT_PLUGIN_MCP_SCHEMA_URL),
+});
 
 /** One native Po layer or one portable Agent Plugin MCP document. */
-export const PoMcpProjectionSourceSchema = Type.Union([
+export const PoMcpProjectionSourceSchema = Schema.Union([
   PoMcpNativeProjectionSourceSchema,
   PoMcpAgentPluginProjectionSourceSchema,
 ]);
 
-export const PoMcpProjectionSchema = Type.Object(
-  {
-    version: Type.Literal(PO_MCP_PROJECTION_VERSION),
-    enabled: Type.Boolean(),
-    /** Content identity supplied by the projection producer. */
-    fingerprint: Type.String({ minLength: 1 }),
-    repoRoot: Type.String({ minLength: 1 }),
-    stagingDirectory: Type.String({ minLength: 1 }),
-    generatedConfigPath: Type.Optional(Type.String({ minLength: 1 })),
-    sources: Type.Array(PoMcpProjectionSourceSchema),
-    allowlist: Type.Optional(PoMcpProjectionAllowlistSchema),
-  },
-  { additionalProperties: false },
-);
+export const PoMcpProjectionSchema = Schema.Struct({
+  version: Schema.Literal(PO_MCP_PROJECTION_VERSION),
+  enabled: Schema.Boolean,
+  /** Content identity supplied by the projection producer. */
+  fingerprint: Schema.NonEmptyString,
+  repoRoot: Schema.NonEmptyString,
+  stagingDirectory: Schema.NonEmptyString,
+  generatedConfigPath: Schema.optional(Schema.NonEmptyString),
+  sources: Schema.Array(PoMcpProjectionSourceSchema),
+  allowlist: Schema.optional(PoMcpProjectionAllowlistSchema),
+});
 
 type DeepReadonly<TValue> = TValue extends (...args: never[]) => unknown
   ? TValue
@@ -153,14 +140,11 @@ function deepFreeze<TValue>(value: TValue): DeepReadonly<TValue> {
   return Object.freeze(value) as DeepReadonly<TValue>;
 }
 
-function projectionError(value: unknown): Error {
-  const [first] = Errors(PoMcpProjectionSchema, value);
-  return new Error(`Invalid Po MCP projection${first ? ` at ${first.instancePath || '/'}: ${first.message}` : ''}`);
-}
+const decodeProjection = Schema.decodeUnknownResult(PoMcpProjectionSchema, { onExcessProperty: 'error' });
 
 /** Runtime guard used when a projection crosses a JSON persistence boundary. */
 export function isPoMcpProjection(value: unknown): value is PoMcpProjection {
-  return Check(PoMcpProjectionSchema, value);
+  return Result.isSuccess(decodeProjection(value));
 }
 
 /**
@@ -192,7 +176,13 @@ export function createPoMcpProjectionService({
 }: PoMcpProjectionServiceInput): PoMcpProjectionService {
   if (!sessionId) throw new Error('Po MCP projection service requires a session id');
   if (!generation) throw new Error('Po MCP projection service requires a generation');
-  if (!isPoMcpProjection(projection)) throw projectionError(projection);
+  const result = decodeProjection(projection);
+  if (Result.isFailure(result)) {
+    const [issue] = SchemaIssue.makeFormatterStandardSchemaV1()(result.failure.issue).issues;
+    throw new Error(
+      `Invalid Po MCP projection at /${issue?.path?.map((part) => (typeof part === 'object' ? part.key : part)).join('/') ?? ''}: ${issue?.message ?? result.failure.message}`,
+    );
+  }
 
   const snapshot = deepFreeze(structuredClone(projection)) as PoMcpProjection;
   return Object.freeze({

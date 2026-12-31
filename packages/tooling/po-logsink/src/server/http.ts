@@ -5,13 +5,13 @@
  * - Hono for HTTP routing and middleware
  * - Dependency injection via Effect composition root
  * - Service layer for business logic
- * - Zod validation for request payloads
+ * - Effect Schema validation for request payloads
  *
  * CODING STANDARDS:
  * - Use Hono for HTTP routing and middleware
  * - Use rate limiting for POST /logs endpoint
  * - Use CORS middleware for cross-origin requests
- * - Use Zod for request validation
+ * - Use Effect Schema for request validation
  * - Keep route handlers thin, delegate to services
  *
  * AVOID:
@@ -20,13 +20,14 @@
  * - Missing validation for request payloads
  */
 
+import { Schema, SchemaIssue } from 'effect';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { rateLimiter } from 'hono-rate-limiter';
 import { cors } from 'hono/cors';
-import { z } from 'zod';
 
 import packageJson from '../../package.json' with { type: 'json' };
+import { isoTimestamp } from '../api/isoTimestamp.js';
 import { type Container, LogSinkHostTag, LogStorageServiceTag } from '../container/index.js';
 import { LogMetricsService } from '../services/LogMetricsService.js';
 import { LogQueryService } from '../services/LogQueryService.js';
@@ -69,52 +70,51 @@ const PAYLOAD_KEY =
   /(prompt|tool[_-]?input|tool[_-]?output|request\.body|response\.body|command|argv|stdout|stderr|transcript)/i;
 
 /**
- * Zod schema for log entry validation
+ * Schema for log entry validation
  */
-const logEntrySchema = z.object({
-  timestamp: z.string().datetime().optional(),
-  level: z.enum(LOG_LEVELS),
-  message: z.string().min(1).max(MAX_MESSAGE_LENGTH),
-  traceId: z
-    .string()
-    .regex(/^[0-9a-f]{32}$/i, 'traceId must be 32 hex characters')
-    .optional(),
-  spanId: z
-    .string()
-    .regex(/^[0-9a-f]{16}$/i, 'spanId must be 16 hex characters')
-    .optional(),
-  parentSpanId: z
-    .string()
-    .regex(/^[0-9a-f]{16}$/i, 'parentSpanId must be 16 hex characters')
-    .optional(),
-  service: z.string().min(1).max(MAX_SERVICE_NAME_LENGTH),
-  hostname: z.string().max(255).optional(),
-  pid: z.number().int().nonnegative().optional(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
-  errorType: z.string().max(255).optional(),
-  errorMessage: z.string().max(MAX_ERROR_MESSAGE_LENGTH).optional(),
-  errorStack: z.string().max(MAX_ERROR_STACK_LENGTH).optional(),
-  sessionId: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  workflowRunId: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  workflowName: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  jobName: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  jobId: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  agentName: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  parentSessionId: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  workflowRunKey: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  workflowId: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  workflowWorkspace: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  stepName: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  phase: z.string().max(MAX_SERVICE_NAME_LENGTH).optional(),
-  signalType: z.enum(SIGNAL_TYPES).optional(),
-  durationMs: z.number().nonnegative().optional(),
+const logEntrySchema = Schema.Struct({
+  timestamp: Schema.optional(isoTimestamp(false)),
+  level: Schema.Literals(LOG_LEVELS),
+  message: Schema.String.check(Schema.isMinLength(1)).check(Schema.isMaxLength(MAX_MESSAGE_LENGTH)),
+  traceId: Schema.optional(
+    Schema.String.check(Schema.isPattern(/^[0-9a-f]{32}$/i, { message: 'traceId must be 32 hex characters' })),
+  ),
+  spanId: Schema.optional(
+    Schema.String.check(Schema.isPattern(/^[0-9a-f]{16}$/i, { message: 'spanId must be 16 hex characters' })),
+  ),
+  parentSpanId: Schema.optional(
+    Schema.String.check(Schema.isPattern(/^[0-9a-f]{16}$/i, { message: 'parentSpanId must be 16 hex characters' })),
+  ),
+  service: Schema.String.check(Schema.isMinLength(1)).check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH)),
+  hostname: Schema.optional(Schema.String.check(Schema.isMaxLength(255))),
+  pid: Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  metadata: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+  errorType: Schema.optional(Schema.String.check(Schema.isMaxLength(255))),
+  errorMessage: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_ERROR_MESSAGE_LENGTH))),
+  errorStack: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_ERROR_STACK_LENGTH))),
+  sessionId: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  workflowRunId: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  workflowName: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  jobName: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  jobId: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  agentName: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  parentSessionId: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  workflowRunKey: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  workflowId: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  workflowWorkspace: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  stepName: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  phase: Schema.optional(Schema.String.check(Schema.isMaxLength(MAX_SERVICE_NAME_LENGTH))),
+  signalType: Schema.optional(Schema.Literals(SIGNAL_TYPES)),
+  durationMs: Schema.optional(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),
 });
 
 /**
- * Zod schema for batch log ingestion
+ * Schema for batch log ingestion
  */
-const batchLogsSchema = z.object({
-  logs: z.array(logEntrySchema).min(1).max(MAX_LOG_BATCH_SIZE),
+const batchLogsSchema = Schema.Struct({
+  logs: Schema.mutable(Schema.Array(logEntrySchema))
+    .check(Schema.isMinLength(1))
+    .check(Schema.isMaxLength(MAX_LOG_BATCH_SIZE)),
 });
 
 function parseUnixNanoToDate(value: string | undefined): Date {
@@ -809,20 +809,20 @@ export function createHttpServer(container: Container, options?: CreateHttpServe
 
       const body = await parseJsonRequestBody(c);
 
-      // Validate with Zod
-      const validation = batchLogsSchema.safeParse(body);
-      if (!validation.success) {
+      // Validate with Effect Schema
+      const validation = Schema.decodeUnknownResult(batchLogsSchema)(body);
+      if (validation._tag === 'Failure') {
         return c.json(
           {
             success: false,
             error: 'Validation failed',
-            details: validation.error.issues,
+            details: SchemaIssue.makeFormatterStandardSchemaV1()(validation.failure.issue).issues,
           },
           400,
         );
       }
 
-      const { logs } = validation.data;
+      const { logs } = validation.success;
       const enrichment = extractEnrichment(c);
 
       // Convert string timestamps to Date objects and apply request enrichment

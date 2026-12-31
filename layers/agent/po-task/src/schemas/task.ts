@@ -1,6 +1,6 @@
 export { COMMAND_NAME } from '../constants/task';
 import { InlineAgentSchema } from '@agimon-ai/po-session/delegation';
-import { type Static, Type } from 'typebox';
+import { RecordFromPattern, StringKey, type Static, Type } from 'typebox';
 
 import type { TaskAction } from '../models/task';
 import { MAX_BRIEF_FILES } from '../types/delegation';
@@ -116,7 +116,7 @@ export const TaskItemSchema = Type.Object(
     ),
     owner: Type.Optional(Type.String({ description: 'Owner label; assign sets it to the subagent name.' })),
     metadata: Type.Optional(
-      Type.Record(Type.String(), Type.Unknown(), {
+      Object.assign(RecordFromPattern(StringKey, Type.Unknown()), {
         description: 'Merged into the task; a null value deletes that key.',
       }),
     ),

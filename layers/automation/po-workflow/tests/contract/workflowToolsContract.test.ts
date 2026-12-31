@@ -1,19 +1,22 @@
 import type { PoHeadlessExecutionContext, PoHeadlessTool } from '@agimon-ai/po-core/headless';
 import { assertToolContract } from '@agimon-ai/po-core/testing';
 import { forModel, trimToolText } from '@agimon-ai/po-core/toolOutput';
+import { Schema as S } from 'effect';
 import type { TSchema } from 'typebox';
-import { it } from 'vitest';
-import { z } from 'zod';
+import { expect, it } from 'vitest';
 
 import { workflowToolsInputSchema } from '../../src/schemas/workflowPi';
+import { workflowToolJson } from '../../src/schemas/workflowSchema';
 import {
   WorkflowDeleteDefinitionSchema,
+  WorkflowRepairRunSchema,
+  RunWorkflowInputSchema,
   WorkflowRequirementsInputSchema,
   workflowRunToolInputSchema,
 } from '../../src/schemas/workflowTools';
 
-const closed = (schema: z.ZodType): TSchema => {
-  const json = z.toJSONSchema(schema) as Record<string, unknown>;
+const closed = (schema: S.Constraint): TSchema => {
+  const json = workflowToolJson(schema);
   if (json['type'] === 'object') return { ...json, additionalProperties: false } as unknown as TSchema;
   const rawBranches = json['oneOf'] ?? json['anyOf'];
   const branches = Array.isArray(rawBranches) ? (rawBranches as Record<string, unknown>[]) : [];
@@ -38,7 +41,7 @@ const closed = (schema: z.ZodType): TSchema => {
 };
 const directContext = { sessionId: 'sess-1', cwd: '/tmp' } as unknown as PoHeadlessExecutionContext;
 
-function makeTool(name: string, schema: z.ZodType, produce: () => string): PoHeadlessTool<TSchema> {
+function makeTool(name: string, schema: S.Constraint, produce: () => string): PoHeadlessTool<TSchema> {
   return {
     name,
     label: name,
@@ -60,7 +63,7 @@ it('satisfies assertToolContract for "list-workflows", "launch-workflow", "workf
   const big = 'workflow line\n'.repeat(4_000) + 'WORKFLOW_TAIL_MARKER';
 
   await assertToolContract(
-    makeTool('list_workflows', z.object({ workspace: z.string().optional() }), () => big),
+    makeTool('list_workflows', S.Struct({ workspace: S.optional(S.String) }), () => big),
     {
       context: directContext,
       oversized: { args: {}, modelBudgetChars: 32_000, fullMarker: 'WORKFLOW_TAIL_MARKER' },
@@ -68,7 +71,7 @@ it('satisfies assertToolContract for "list-workflows", "launch-workflow", "workf
   );
 
   await assertToolContract(
-    makeTool('launch_workflow', z.object({ workflow: z.string() }), () => 'Workflow started.'),
+    makeTool('launch_workflow', S.Struct({ workflow: S.String }), () => 'Workflow started.'),
     {
       context: directContext,
       boundedOutput: 'launch_workflow returns a short launch acknowledgement',
@@ -120,4 +123,16 @@ it('satisfies assertToolContract for "list-workflows", "launch-workflow", "workf
       },
     },
   );
+});
+
+it('keeps omitted launch options distinct from an explicitly nullable repair field', () => {
+  expect(workflowToolJson(RunWorkflowInputSchema)).toMatchObject({
+    additionalProperties: false,
+    required: ['workflowPath'],
+    properties: { dryRun: { type: 'boolean' }, sessionName: { type: 'string', minLength: 1 } },
+  });
+  expect(workflowToolJson(WorkflowRepairRunSchema)).toMatchObject({
+    additionalProperties: false,
+    properties: { fix: { anyOf: [{ type: 'string' }, { type: 'null' }] } },
+  });
 });

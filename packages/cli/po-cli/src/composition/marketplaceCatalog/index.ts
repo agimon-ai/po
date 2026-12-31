@@ -18,6 +18,7 @@ import {
   readBoundedBody,
   sha512Integrity,
 } from '@agimon-ai/po-core/verifiedArchive';
+import { Schema } from 'effect';
 
 import { path } from '../../bin/hostBootstrap';
 import { configuredCatalogPath, readCuratedCatalog } from '../layerPackageInstaller';
@@ -42,7 +43,7 @@ const record = (value: unknown): value is Record<string, unknown> =>
 export function parseMarketplaceDocument(value: unknown) {
   if (!record(value) || value.version !== 1 || !record(value.marketplace) || !Array.isArray(value.marketplace.plugins))
     throw new Error('Invalid public marketplace document.');
-  const pluginCatalog = pluginCatalogSchema.parse(value.pluginCatalog);
+  const pluginCatalog = Schema.decodeUnknownSync(pluginCatalogSchema)(value.pluginCatalog);
   const seen = new Set<string>();
   for (const layer of pluginCatalog.layers) {
     if (!/^[a-z0-9][a-z0-9._-]{0,127}$/u.test(layer.id) || seen.has(layer.id) || !layer.packages.length)
@@ -123,7 +124,7 @@ export function createMarketplaceCatalogReader(options: {
     const bundled = await (options.bundled ?? (() => readCuratedCatalog(options.fs, undefined, options.environment)))();
     const localCatalogPath = configuredCatalogPath(bundled);
     if (!record(bundled)) throw new Error('Invalid bundled catalog.');
-    const base = pluginCatalogSchema.parse(bundled.pluginCatalog);
+    const base = Schema.decodeUnknownSync(pluginCatalogSchema)(bundled.pluginCatalog);
     origin ??= readHostMarketplaceOrigin(
       options.fs,
       options.homeDirectory,

@@ -3,8 +3,7 @@ import type {
   IntelligenceContributionKind,
   IntelligenceLane,
 } from '@agimon-ai/po-core/intelligence';
-import { Type, type Static } from 'typebox';
-import { Check } from 'typebox/value';
+import { Option, Schema } from 'effect';
 
 import { SELF_WAKE_MIN_DELAY_MS } from '../constants/wake';
 import type { WakePlanOrigin } from '../services/wakeDeadlines/type';
@@ -64,27 +63,27 @@ export function normalizeNextWakeMs(value: unknown, bounds: AdaptiveWakeBounds):
   return value;
 }
 
-const note = Type.Optional(Type.String({ minLength: 1, maxLength: 200 }));
-export const WakeCheckpointNotesSchema = Type.Object(
-  {
-    investigated: note,
-    findings: note,
-    rationale: note,
-    unresolved: note,
-    nextChecks: note,
-  },
-  { additionalProperties: false, minProperties: 1 },
-);
-export type WakeCheckpointNotes = Static<typeof WakeCheckpointNotesSchema>;
+const note = Schema.optional(Schema.String.check(Schema.isBetweenCodePoints(1, 200)));
+export const WakeCheckpointNotesSchema = Schema.Struct({
+  investigated: note,
+  findings: note,
+  rationale: note,
+  unresolved: note,
+  nextChecks: note,
+}).check(Schema.isMinProperties(1));
+export type WakeCheckpointNotes = typeof WakeCheckpointNotesSchema.Type;
+const strict = { onExcessProperty: 'error' } as const;
+const decodeNotes = Schema.decodeUnknownOption(WakeCheckpointNotesSchema, strict);
 
 // Reject credential markers, opaque tokens, role-prefixed transcripts,
 // markup and structured payloads on both write and read.
 const unsafeNote =
   /[\p{C}\p{Zl}\p{Zp}<>{}[\]\x60"=]|(?:user|assistant|system|developer|tool)\s*:|authorization|bearer|password|secret|token|api[ _-]?key|private[ _-]?key|cookie|po_(?:tok|key|sec|auth)_|\bsk-|gh[pousr]_|github_pat_|xox[baprs]-|AKIA|[a-z0-9_+/-]{28,}|:\/\//iu;
 export function isWakeCheckpointNotes(value: unknown): value is WakeCheckpointNotes {
+  const notes = decodeNotes(value);
   return (
-    Check(WakeCheckpointNotesSchema, value) &&
-    Object.values(value).every(
+    Option.isSome(notes) &&
+    Object.values(notes.value).every(
       (text) => typeof text === 'string' && text.trim().length > 0 && text.length <= 200 && !unsafeNote.test(text),
     )
   );
@@ -118,86 +117,46 @@ export function wakeRetrievalGuidance(hint?: string): string[] {
   ];
 }
 
-export const WakeDecisionNoActSchema = Type.Object(
-  {
-    shouldAct: Type.Literal(false),
-    action: Type.Null(),
-    checkpoint: Type.Optional(WakeCheckpointNotesSchema),
-    nextWakeMs: Type.Optional(Type.Integer({ minimum: 1 })),
-  },
-  { additionalProperties: false },
+const thought = Schema.optional(
+  Schema.String.check(Schema.isBetweenCodePoints(WAKE_DECISION_MIN_THOUGHT_CHARS, WAKE_DECISION_MAX_THOUGHT_CHARS)),
 );
-
-export const WakeDecisionActSchema = Type.Object(
-  {
-    shouldAct: Type.Literal(true),
-    action: Type.String({
-      minLength: WAKE_DECISION_MIN_ACTION_CHARS,
-      maxLength: WAKE_DECISION_MAX_ACTION_CHARS,
-    }),
-    thought: Type.Optional(
-      Type.String({
-        minLength: WAKE_DECISION_MIN_THOUGHT_CHARS,
-        maxLength: WAKE_DECISION_MAX_THOUGHT_CHARS,
-      }),
-    ),
-    checkpoint: Type.Optional(WakeCheckpointNotesSchema),
-    nextWakeMs: Type.Optional(Type.Integer({ minimum: 1 })),
-  },
-  { additionalProperties: false },
+const nextWakeMs = Schema.optional(
+  Schema.Number.check(Schema.makeFilter(Number.isInteger), Schema.isGreaterThanOrEqualTo(1)),
 );
+const checkpoint = Schema.optional(WakeCheckpointNotesSchema);
+export const WakeDecisionNoActSchema = Schema.Struct({
+  shouldAct: Schema.Literal(false),
+  action: Schema.Null,
+  checkpoint,
+  nextWakeMs,
+});
+export const WakeDecisionActSchema = Schema.Struct({
+  shouldAct: Schema.Literal(true),
+  action: Schema.String.check(
+    Schema.isBetweenCodePoints(WAKE_DECISION_MIN_ACTION_CHARS, WAKE_DECISION_MAX_ACTION_CHARS),
+  ),
+  thought,
+  checkpoint,
+  nextWakeMs,
+});
+export const WakeDecisionSchema = Schema.Union([WakeDecisionNoActSchema, WakeDecisionActSchema]);
+export type WakeDecision = typeof WakeDecisionSchema.Type;
+const decodeDecision = Schema.decodeUnknownOption(WakeDecisionSchema, strict);
 
-export const WakeDecisionSchema = Type.Union([WakeDecisionNoActSchema, WakeDecisionActSchema]);
-
-export type WakeDecision =
-  | {
-      readonly shouldAct: false;
-      readonly action: null;
-      readonly checkpoint?: WakeCheckpointNotes;
-      readonly nextWakeMs?: number;
-    }
-  | {
-      readonly shouldAct: true;
-      readonly action: string;
-      readonly thought?: string;
-      readonly checkpoint?: WakeCheckpointNotes;
-      readonly nextWakeMs?: number;
-    };
-
-// Compile-time check that the explicit readonly union stays aligned with the TypeBox schema.
-type _AssertTrue<T extends true> = T;
-type _WakeDecisionStatic = Static<typeof WakeDecisionSchema>;
-export type _AssertWakeDecisionMatchesSchema = _AssertTrue<
-  _WakeDecisionStatic extends WakeDecision ? (WakeDecision extends _WakeDecisionStatic ? true : false) : false
->;
-
-export const WakeInitiativeSlotSchema = Type.Union([
-  Type.Literal('reminder'),
-  Type.Literal('routine'),
-  Type.Literal('self'),
-  Type.Literal('recovery'),
-]);
-
-export const WakeInitiativeOriginSchema = Type.Union([Type.Literal('agent'), Type.Literal('model')]);
+export const WakeInitiativeSlotSchema = Schema.Literals(['reminder', 'routine', 'self', 'recovery']);
+export const WakeInitiativeOriginSchema = Schema.Literals(['agent', 'model']);
 
 /**
  * Validated metadata stored under `details.initiative` on `wake-nudge` custom entries.
  * `thought` is optional short, plain-text, user-facing initiative copy (never private reasoning).
  */
-export const WakeInitiativeDetailsSchema = Type.Object(
-  {
-    kind: Type.Literal('wake'),
-    slot: WakeInitiativeSlotSchema,
-    origin: Type.Optional(WakeInitiativeOriginSchema),
-    thought: Type.Optional(
-      Type.String({
-        minLength: WAKE_DECISION_MIN_THOUGHT_CHARS,
-        maxLength: WAKE_DECISION_MAX_THOUGHT_CHARS,
-      }),
-    ),
-  },
-  { additionalProperties: false },
-);
+export const WakeInitiativeDetailsSchema = Schema.Struct({
+  kind: Schema.Literal('wake'),
+  slot: WakeInitiativeSlotSchema,
+  origin: Schema.optional(WakeInitiativeOriginSchema),
+  thought,
+});
+const decodeInitiative = Schema.decodeUnknownOption(WakeInitiativeDetailsSchema, strict);
 
 export interface WakeInitiativeDetails {
   readonly kind: 'wake';
@@ -206,7 +165,8 @@ export interface WakeInitiativeDetails {
   readonly thought?: string;
 }
 
-type _WakeInitiativeStatic = Static<typeof WakeInitiativeDetailsSchema>;
+type _AssertTrue<T extends true> = T;
+type _WakeInitiativeStatic = typeof WakeInitiativeDetailsSchema.Type;
 export type _AssertWakeInitiativeMatchesSchema = _AssertTrue<
   _WakeInitiativeStatic extends WakeInitiativeDetails
     ? WakeInitiativeDetails extends _WakeInitiativeStatic
@@ -289,7 +249,7 @@ export function validateWakeDecision(value: unknown, bounds?: AdaptiveWakeBounds
       ...notes,
       ...(nextWakeResult.value !== undefined ? { nextWakeMs: nextWakeResult.value } : {}),
     };
-    if (!Check(WakeDecisionSchema, candidate)) {
+    if (Option.isNone(decodeDecision(candidate))) {
       return { ok: false, error: 'Decision failed WakeDecisionSchema validation.' };
     }
     return { ok: true, value: candidate };
@@ -342,7 +302,7 @@ export function validateWakeDecision(value: unknown, bounds?: AdaptiveWakeBounds
       ...notes,
       ...(nextWakeResult.value !== undefined ? { nextWakeMs: nextWakeResult.value } : {}),
     };
-    if (!Check(WakeDecisionSchema, candidate)) {
+    if (Option.isNone(decodeDecision(candidate))) {
       return { ok: false, error: 'Decision failed WakeDecisionSchema validation.' };
     }
     return { ok: true, value: candidate };
@@ -354,7 +314,7 @@ export function validateWakeDecision(value: unknown, bounds?: AdaptiveWakeBounds
     ...notes,
     ...(nextWakeResult.value !== undefined ? { nextWakeMs: nextWakeResult.value } : {}),
   };
-  if (!Check(WakeDecisionSchema, candidate)) {
+  if (Option.isNone(decodeDecision(candidate))) {
     return { ok: false, error: 'Decision failed WakeDecisionSchema validation.' };
   }
   return { ok: true, value: candidate };
@@ -444,7 +404,7 @@ export function validateWakeInitiativeDetails(value: unknown): ValidationResult<
     ...(origin ? { origin } : {}),
     ...(thought ? { thought } : {}),
   };
-  if (!Check(WakeInitiativeDetailsSchema, candidate)) {
+  if (Option.isNone(decodeInitiative(candidate))) {
     return { ok: false, error: 'Initiative details failed schema validation.' };
   }
   return { ok: true, value: candidate };
@@ -471,85 +431,24 @@ const hasForbiddenEvidenceRefChar = (value: string): boolean => {
   return false;
 };
 
-export const SteeringDecisionIntentSchema = Type.Union([
-  Type.Literal('act'),
-  Type.Literal('prepare'),
-  Type.Literal('coordinate'),
-]);
-export type SteeringDecisionIntent = Static<typeof SteeringDecisionIntentSchema>;
-
-export const SteeringDecisionNoActSchema = Type.Object(
-  {
-    shouldAct: Type.Literal(false),
-    action: Type.Null(),
-    checkpoint: Type.Optional(WakeCheckpointNotesSchema),
-    nextWakeMs: Type.Optional(Type.Integer({ minimum: 1 })),
-  },
-  { additionalProperties: false },
-);
-
-export const SteeringDecisionActSchema = Type.Object(
-  {
-    shouldAct: Type.Literal(true),
-    intent: SteeringDecisionIntentSchema,
-    action: Type.String({
-      minLength: WAKE_DECISION_MIN_ACTION_CHARS,
-      maxLength: WAKE_DECISION_MAX_ACTION_CHARS,
-    }),
-    evidenceRefs: Type.Array(
-      Type.String({
-        minLength: STEERING_DECISION_MIN_EVIDENCE_REF_CHARS,
-        maxLength: STEERING_DECISION_MAX_EVIDENCE_REF_CHARS,
-      }),
-      {
-        minItems: STEERING_DECISION_MIN_EVIDENCE_REFS,
-        maxItems: STEERING_DECISION_MAX_EVIDENCE_REFS,
-        uniqueItems: true,
-      },
+export const SteeringDecisionIntentSchema = Schema.Literals(['act', 'prepare', 'coordinate']);
+export type SteeringDecisionIntent = typeof SteeringDecisionIntentSchema.Type;
+export const SteeringDecisionNoActSchema = WakeDecisionNoActSchema;
+export const SteeringDecisionActSchema = Schema.Struct({
+  ...WakeDecisionActSchema.fields,
+  intent: SteeringDecisionIntentSchema,
+  evidenceRefs: Schema.Array(
+    Schema.String.check(
+      Schema.isBetweenCodePoints(STEERING_DECISION_MIN_EVIDENCE_REF_CHARS, STEERING_DECISION_MAX_EVIDENCE_REF_CHARS),
     ),
-    thought: Type.Optional(
-      Type.String({
-        minLength: WAKE_DECISION_MIN_THOUGHT_CHARS,
-        maxLength: WAKE_DECISION_MAX_THOUGHT_CHARS,
-      }),
-    ),
-    checkpoint: Type.Optional(WakeCheckpointNotesSchema),
-    nextWakeMs: Type.Optional(Type.Integer({ minimum: 1 })),
-  },
-  { additionalProperties: false },
-);
-
-export const SteeringDecisionSchema = Type.Union([SteeringDecisionNoActSchema, SteeringDecisionActSchema]);
-
-export type SteeringDecision =
-  | {
-      readonly shouldAct: false;
-      readonly action: null;
-      readonly checkpoint?: WakeCheckpointNotes;
-      readonly nextWakeMs?: number;
-    }
-  | {
-      readonly shouldAct: true;
-      readonly intent: SteeringDecisionIntent;
-      readonly action: string;
-      readonly evidenceRefs: readonly string[];
-      readonly thought?: string;
-      readonly checkpoint?: WakeCheckpointNotes;
-      readonly nextWakeMs?: number;
-    };
-
-// Compile-time check that the explicit readonly union stays aligned with the TypeBox schema.
-type _ReadonlyEvidenceRefs<T> = T extends { readonly shouldAct: true; evidenceRefs: infer R }
-  ? Omit<T, 'evidenceRefs'> & { readonly evidenceRefs: Readonly<R> }
-  : T;
-type _SteeringDecisionStatic = _ReadonlyEvidenceRefs<Static<typeof SteeringDecisionSchema>>;
-export type _AssertSteeringDecisionMatchesSchema = _AssertTrue<
-  _SteeringDecisionStatic extends SteeringDecision
-    ? SteeringDecision extends _SteeringDecisionStatic
-      ? true
-      : false
-    : false
->;
+  ).check(
+    Schema.isBetweenLength(STEERING_DECISION_MIN_EVIDENCE_REFS, STEERING_DECISION_MAX_EVIDENCE_REFS),
+    Schema.isUnique(),
+  ),
+});
+export const SteeringDecisionSchema = Schema.Union([SteeringDecisionNoActSchema, SteeringDecisionActSchema]);
+export type SteeringDecision = typeof SteeringDecisionSchema.Type;
+const decodeSteering = Schema.decodeUnknownOption(SteeringDecisionSchema, strict);
 
 export const STEERING_DECISION_SCHEMA_DESCRIPTION =
   '{"shouldAct":false,"action":null,"nextWakeMs":<integer ms>} or {"shouldAct":true,"intent":"act|prepare|coordinate","action":"<1-4000 chars>","evidenceRefs":["<1-6 opaque packet/inspection IDs>"],"thought":"<optional 1-240 chars plain-text user-facing cue>","nextWakeMs":<integer ms>} ' +
@@ -608,7 +507,7 @@ export function validateSteeringDecision(
       ...notes,
       ...(nextWakeResult.value !== undefined ? { nextWakeMs: nextWakeResult.value } : {}),
     };
-    if (!Check(SteeringDecisionSchema, candidate)) {
+    if (Option.isNone(decodeSteering(candidate))) {
       return { ok: false, error: 'Decision failed SteeringDecisionSchema validation.' };
     }
     return { ok: true, value: candidate };
@@ -719,7 +618,7 @@ export function validateSteeringDecision(
       ...notes,
       ...(nextWakeResult.value !== undefined ? { nextWakeMs: nextWakeResult.value } : {}),
     };
-    if (!Check(SteeringDecisionSchema, candidate)) {
+    if (Option.isNone(decodeSteering(candidate))) {
       return { ok: false, error: 'Decision failed SteeringDecisionSchema validation.' };
     }
     return { ok: true, value: candidate };
@@ -733,7 +632,7 @@ export function validateSteeringDecision(
     ...notes,
     ...(nextWakeResult.value !== undefined ? { nextWakeMs: nextWakeResult.value } : {}),
   };
-  if (!Check(SteeringDecisionSchema, candidate)) {
+  if (Option.isNone(decodeSteering(candidate))) {
     return { ok: false, error: 'Decision failed SteeringDecisionSchema validation.' };
   }
   return { ok: true, value: candidate };
@@ -967,55 +866,25 @@ export function decodeSteeringDecision(
 export const WAKE_INITIATIVE_OPPORTUNITY_REF_VERSION = 1 as const;
 export const WAKE_INITIATIVE_OPPORTUNITY_ID_MAX_CHARS = 160;
 
-export const WakeInitiativeOpportunityRefSchema = Type.Object(
-  {
-    version: Type.Literal(1),
-    itemId: Type.String({ minLength: 1, maxLength: WAKE_INITIATIVE_OPPORTUNITY_ID_MAX_CHARS }),
-    itemRevision: Type.String({ minLength: 1, maxLength: WAKE_INITIATIVE_OPPORTUNITY_ID_MAX_CHARS }),
-    evidenceRevision: Type.String({ minLength: 1, maxLength: WAKE_INITIATIVE_OPPORTUNITY_ID_MAX_CHARS }),
-  },
-  { additionalProperties: false },
-);
-
-export interface WakeInitiativeOpportunityRef {
-  readonly version: typeof WAKE_INITIATIVE_OPPORTUNITY_REF_VERSION;
-  readonly itemId: string;
-  readonly itemRevision: string;
-  readonly evidenceRevision: string;
-}
+const opportunityId = Schema.String.check(Schema.isBetweenCodePoints(1, WAKE_INITIATIVE_OPPORTUNITY_ID_MAX_CHARS));
+export const WakeInitiativeOpportunityRefSchema = Schema.Struct({
+  version: Schema.Literal(WAKE_INITIATIVE_OPPORTUNITY_REF_VERSION),
+  itemId: opportunityId,
+  itemRevision: opportunityId,
+  evidenceRevision: opportunityId,
+});
+export type WakeInitiativeOpportunityRef = typeof WakeInitiativeOpportunityRefSchema.Type;
 
 /**
  * Additive v2 initiative details carrying an optional versioned opportunity reference.
  * Existing v1 transcript entries without `opportunity` remain valid.
  */
-export const WakeInitiativeDetailsV2Schema = Type.Object(
-  {
-    kind: Type.Literal('wake'),
-    slot: WakeInitiativeSlotSchema,
-    origin: Type.Optional(WakeInitiativeOriginSchema),
-    thought: Type.Optional(
-      Type.String({
-        minLength: WAKE_DECISION_MIN_THOUGHT_CHARS,
-        maxLength: WAKE_DECISION_MAX_THOUGHT_CHARS,
-      }),
-    ),
-    opportunity: Type.Optional(WakeInitiativeOpportunityRefSchema),
-  },
-  { additionalProperties: false },
-);
-
-export interface WakeInitiativeDetailsV2 extends WakeInitiativeDetails {
-  readonly opportunity?: WakeInitiativeOpportunityRef;
-}
-
-type _WakeInitiativeV2Static = Static<typeof WakeInitiativeDetailsV2Schema>;
-export type _AssertWakeInitiativeV2MatchesSchema = _AssertTrue<
-  _WakeInitiativeV2Static extends WakeInitiativeDetailsV2
-    ? WakeInitiativeDetailsV2 extends _WakeInitiativeV2Static
-      ? true
-      : false
-    : false
->;
+export const WakeInitiativeDetailsV2Schema = Schema.Struct({
+  ...WakeInitiativeDetailsSchema.fields,
+  opportunity: Schema.optional(WakeInitiativeOpportunityRefSchema),
+});
+export type WakeInitiativeDetailsV2 = typeof WakeInitiativeDetailsV2Schema.Type;
+const decodeInitiativeV2 = Schema.decodeUnknownOption(WakeInitiativeDetailsV2Schema, strict);
 
 const isBoundedRefId = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -1091,7 +960,7 @@ export function validateWakeInitiativeDetailsWithOpportunity(
       evidenceRevision: rawRef['evidenceRevision'],
     },
   };
-  if (!Check(WakeInitiativeDetailsV2Schema, candidate)) {
+  if (Option.isNone(decodeInitiativeV2(candidate))) {
     return { ok: false, error: 'Initiative details failed WakeInitiativeDetailsV2Schema validation.' };
   }
   return { ok: true, value: candidate };

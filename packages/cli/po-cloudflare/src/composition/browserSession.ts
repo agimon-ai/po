@@ -165,12 +165,16 @@ interface Attached {
 const puppeteerDriver: SessionDriver = {
   // Loaded on first use, so sessions that never browse never evaluate puppeteer.
   launch: async (binding, keepAliveMs) => {
+    if (typeof __PO_PERSONAL__ !== 'undefined' && __PO_PERSONAL__)
+      throw new Error('Browser not included in personal builds');
     const { default: puppeteer } = await import('@cloudflare/puppeteer');
     return (await puppeteer.launch(binding as unknown as { fetch: typeof fetch }, {
       keep_alive: keepAliveMs,
     })) as unknown as SessionBrowser;
   },
   connect: async (binding, sessionId) => {
+    if (typeof __PO_PERSONAL__ !== 'undefined' && __PO_PERSONAL__)
+      throw new Error('Browser not included in personal builds');
     const { default: puppeteer } = await import('@cloudflare/puppeteer');
     return (await puppeteer.connect(
       binding as unknown as { fetch: typeof fetch },
@@ -940,3 +944,5 @@ export function cloudBrowserSession(
     ...(resolveSecret ? { resolveSecret } : {}),
   });
 }
+
+declare const __PO_PERSONAL__: boolean;

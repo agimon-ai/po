@@ -1,9 +1,7 @@
-import { Check } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 
 import {
   PO_MCP_SESSION_ENV_VAR,
-  PoMcpSessionConfigSchema,
   poMcpSessionEnvironment,
   parsePoMcpSessionConfig,
   readPoMcpSessionConfig,
@@ -25,7 +23,7 @@ describe('Po MCP session wire', () => {
     expect(parsePoMcpSessionConfig(serialized)).toEqual(config);
     expect(poMcpSessionEnvironment(config)).toEqual({ [PO_MCP_SESSION_ENV_VAR]: serialized });
     expect(readPoMcpSessionConfig({ [PO_MCP_SESSION_ENV_VAR]: serialized })).toEqual(config);
-    expect(Check(PoMcpSessionConfigSchema, config)).toBe(true);
+    expect(parsePoMcpSessionConfig(JSON.stringify({ ...config, allowlist: { extra: true } }))).toBeUndefined();
   });
 
   it('returns absence for missing or malformed wire input', () => {

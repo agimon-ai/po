@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { LOCK_DIR_NAME, LOCK_RETRY_MS, LOCK_TIMEOUT_MS, SPARO_DIR_NAME, STATE_FILE_NAME } from '../constants/index.js';
 import { SparoError } from '../dataTypes/sparoErrors.js';
@@ -37,10 +37,14 @@ export class WorktreeStateStore {
     } catch (error) {
       throw new SparoError({ code: 'INVALID_STATE', message: `${file} is not valid JSON`, cause: error });
     }
-    const parsed = WorktreeState.safeParse(raw);
-    if (!parsed.success)
-      throw new SparoError({ code: 'INVALID_STATE', message: `${file}: ${parsed.error.message}`, cause: parsed.error });
-    return parsed.data;
+    const parsed = Schema.decodeUnknownResult(WorktreeState)(raw);
+    if (parsed._tag === 'Failure')
+      throw new SparoError({
+        code: 'INVALID_STATE',
+        message: `${file}: ${parsed.failure.message}`,
+        cause: parsed.failure,
+      });
+    return parsed.success;
   }
 
   async write(gitDir: string, state: WorktreeStateType): Promise<void> {

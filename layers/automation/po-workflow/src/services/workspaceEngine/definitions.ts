@@ -1,4 +1,4 @@
-import { load as parseYaml } from 'js-yaml';
+import { Schema as S } from 'effect';
 
 import { WorkflowConfigurationError } from '../../dataTypes/WorkflowConfigurationError';
 import { WorkflowReferenceError } from '../../dataTypes/WorkflowReferenceError';
@@ -18,6 +18,7 @@ import type {
   Step,
   Workflow,
 } from '../../schemas/workflowEngine';
+import { parseYaml } from '../parseYaml';
 import { workflowCommandTemplateVariables } from '../workflowCommandTemplate';
 import { dirname, isAbsolute, resolve } from '../workflowHost/path';
 import { resolveWorkflowChoice, summarizeSelectionWarnings, type WorkflowSelectionWarning } from '../workflowSelection';
@@ -26,7 +27,7 @@ const CUSTOM_RUN_KEY = 'customRun';
 const RUN_CONFIG_KEY = 'runConfig';
 const PROMPT_VARIABLE = 'prompt';
 
-const CHOICE_SETTING_KEYS: readonly string[] = Object.keys(ChoiceSettingsSchema.shape);
+const CHOICE_SETTING_KEYS: readonly string[] = Object.keys(ChoiceSettingsSchema.schema.fields);
 /** A prompt printed raw would be split and expanded by the shell, so templates must quote it. */
 const UNQUOTED_PROMPT_PATTERN = /\{\{-?\s*(prompt|systemPrompt)\s*-?\}\}/;
 const LEGACY_INTERPOLATION_MARKER = '${{';
@@ -90,7 +91,7 @@ export class DefinitionReader {
     this.call.signal.throwIfAborted();
     const definition = parseYaml(content);
     rejectRemovedKeys(definition, resolved);
-    const workflow = WorkflowDefinitionSchema.parse(definition) as Workflow;
+    const workflow = S.decodeUnknownSync(WorkflowDefinitionSchema)(definition) as Workflow;
     this.resolveToolsPaths(workflow, resolved);
 
     if (workflow.imports) {
@@ -110,7 +111,7 @@ export class DefinitionReader {
 
     this.resolveExtends(workflow);
 
-    const parsed = WorkflowSchema.parse(this.applyRunConfigDefaults(workflow)) as Workflow;
+    const parsed = S.decodeUnknownSync(WorkflowSchema)(this.applyRunConfigDefaults(workflow)) as Workflow;
     const selectionWarnings = this.validateCommandTemplates(parsed);
     this.validateChildJobs(parsed);
     warnings?.push(...selectionWarnings);
@@ -177,12 +178,15 @@ export class DefinitionReader {
             context: { workflowPath, reference: String(reference) },
           });
       if (declaration?.tools !== undefined) {
-        declaration.tools = resolve(dirname(workflowPath), WorkflowToolsPathSchema.parse(declaration.tools));
+        declaration.tools = resolve(
+          dirname(workflowPath),
+          S.decodeUnknownSync(WorkflowToolsPathSchema)(declaration.tools),
+        );
       }
       if (declaration?.instructions !== undefined) {
         declaration.instructions = resolve(
           dirname(workflowPath),
-          WorkflowInstructionsPathSchema.parse(declaration.instructions),
+          S.decodeUnknownSync(WorkflowInstructionsPathSchema)(declaration.instructions),
         );
       }
     }

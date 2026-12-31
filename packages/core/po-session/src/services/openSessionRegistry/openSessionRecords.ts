@@ -1,3 +1,4 @@
+import { isRecord } from '@agimon-ai/po-contract/json';
 import type { OpenSessionRecord } from '@agimon-ai/po-core/history';
 import {
   parsePoSessionWorkflowStep,
@@ -15,10 +16,6 @@ type IsAbsolute = Path.Path['isAbsolute'];
 
 /** The id becomes a journal filename, so it is constrained exactly as SQLite storage constrains it. */
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]+$/u;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function optionalText(value: unknown): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined;

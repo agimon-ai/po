@@ -1,4 +1,5 @@
-import { Type } from 'typebox';
+import { Struct } from 'effect';
+import { RecordFromPattern, StringKey, Type } from 'typebox';
 import { Check } from 'typebox/value';
 
 import type { CalendarEventDraft } from '../types/calendar';
@@ -12,8 +13,14 @@ import {
 
 export const CalendarDraftSchema = Type.Object(
   {
-    ...Type.Omit(CalendarEventInputSchema, ['owner', 'centralJob', 'createdBy']).properties,
-    centralJob: Type.Optional(Type.Partial(CalendarCentralJobSchema)),
+    ...Struct.omit(CalendarEventInputSchema.properties, ['owner', 'centralJob', 'createdBy']),
+    centralJob: Type.Optional(
+      Type.Object({
+        ...CalendarCentralJobSchema.properties,
+        origin: Type.Optional(CalendarCentralJobSchema.properties.origin),
+        lane: Type.Optional(CalendarCentralJobSchema.properties.lane),
+      }),
+    ),
   },
   { additionalProperties: false },
 );
@@ -71,7 +78,7 @@ export const CalendarCancelInputSchema = Type.Object(
 export const CalendarUpdateInputSchema = Type.Object(
   {
     id: Type.String({ minLength: 1, maxLength: 256 }),
-    patch: Type.Record(Type.String(), Type.Unknown()),
+    patch: RecordFromPattern(StringKey, Type.Unknown()),
   },
   { additionalProperties: false },
 );

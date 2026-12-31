@@ -273,13 +273,15 @@ overrides:
     };
     expect(
       await check(
-        "import z from 'zod'; throw new Error(); export const ConfigSchema=z.object({NAME:z.string().min(32).optional().meta({}),MODE:z.enum(['on','off'])})",
+        "import { Schema } from 'effect'; throw new Error(); export const ConfigSchema=Schema.Struct({NAME:Schema.optional(Schema.String.check(Schema.isMinLength(32))).annotate({}),MODE:Schema.Literals(['on','off'])})",
       ),
     ).toBeNull();
-    expect(await check('export const ConfigSchema=z.object({A:z.string(),A:z.number()})')).toContain('duplicate');
-    expect(await check('export const ConfigSchema=z.object({A:load()})')).toContain('scalar');
-    expect(await check('const ConfigSchema=z.object({})')).toContain('Export');
-    expect(await check('export const ConfigSchema=z.object({')).toContain('syntax');
+    expect(await check('export const ConfigSchema=Schema.Struct({A:Schema.String,A:Schema.Number})')).toContain(
+      'duplicate',
+    );
+    expect(await check('export const ConfigSchema=Schema.Struct({A:load()})')).toContain('scalar');
+    expect(await check('const ConfigSchema=Schema.Struct({})')).toContain('Export');
+    expect(await check('export const ConfigSchema=Schema.Struct({')).toContain('syntax');
     expect(await core!.rules['env-schema-config-generatable']!.check!('/repo/a.ts', '/repo')).toBeNull();
   });
 

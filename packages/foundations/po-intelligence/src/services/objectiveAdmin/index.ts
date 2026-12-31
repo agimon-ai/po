@@ -2,17 +2,11 @@ import { PO_APPROVAL_TEXT_LIMITS } from '@agimon-ai/po-core/approval';
 import type { PoCodemodeNamespace } from '@agimon-ai/po-core/codemode';
 import { PO_HELP_WHEN } from '@agimon-ai/po-core/help';
 import { formatMessage } from '@agimon-ai/po-core/locale';
-import { Check } from 'typebox/value';
 
-import {
-  ConfirmResultSchema,
-  type ObjectiveSetup,
-  ObjectiveSetupSchema,
-  RuleScopeSchema,
-} from '../../schemas/objectiveAdmin';
-import { ObjectiveAnswerSchema } from '../../schemas/objectiveDecisions';
-import { type ImprovementAnswer, ImprovementAnswerSchema } from '../../schemas/objectiveReviews';
-import { ObjectiveReportQuerySchema } from '../../schemas/objectives';
+import { isConfirmResult, type ObjectiveSetup, isObjectiveSetup, isRuleScope } from '../../schemas/objectiveAdmin';
+import { isObjectiveAnswer } from '../../schemas/objectiveDecisions';
+import { type ImprovementAnswer, isImprovementAnswer } from '../../schemas/objectiveReviews';
+import { isObjectiveReportQuery } from '../../schemas/objectives';
 import { metricSource } from '../objectiveBook/measurements';
 import { ORGANIZATION_ID } from '../objectiveBook/reference';
 import { REVIEW_DECLARATIONS } from '../objectiveBook/reviewDeclarations';
@@ -43,22 +37,22 @@ export function createObjectiveAdminNamespace(options: ObjectiveAdminOptions): P
     return positions;
   };
   const parseSetup = (input: unknown): BookSetup & Pick<ObjectiveSetup, 'reason'> => {
-    if (!Check(ObjectiveSetupSchema, input))
+    if (!isObjectiveSetup(input))
       throw new Error('Expected { reason, rules?, objectives? } with at least one change. ' + NOTHING_RAN);
     const { reason, rules = [], objectives = [] } = input;
     return { reason, rules, objectives: objectives as BookSetup['objectives'] };
   };
   const parseAnswer = (input: unknown): DecisionAnswer => {
-    if (!Check(ObjectiveAnswerSchema, input))
+    if (!isObjectiveAnswer(input))
       throw new Error('Expected { decisionId, itemRevision, digest, answer, reason? }. ' + NOTHING_RAN);
     return input;
   };
   const parseImprovement = (input: unknown): ImprovementAnswer => {
-    if (!Check(ImprovementAnswerSchema, input)) throw new Error('Expected { requestId, answer, note }. ' + NOTHING_RAN);
+    if (!isImprovementAnswer(input)) throw new Error('Expected { requestId, answer, note }. ' + NOTHING_RAN);
     return input;
   };
   const parseConfirm = (input: unknown): { readonly readingId: string } => {
-    if (!Check(ConfirmResultSchema, input)) throw new Error('Expected { readingId }. ' + NOTHING_RAN);
+    if (!isConfirmResult(input)) throw new Error('Expected { readingId }. ' + NOTHING_RAN);
     return { readingId: input.readingId };
   };
   const card = (content: string) => {
@@ -354,8 +348,7 @@ declare const objectiveAdmin: {
         },
         async read(scope?: unknown) {
           check();
-          if (scope !== undefined && !Check(RuleScopeSchema, scope))
-            throw new Error('Expected { scopeType, scopeId }.');
+          if (scope !== undefined && !isRuleScope(scope)) throw new Error('Expected { scopeType, scopeId }.');
           const book = current(false);
           const place = (scope ?? { scopeType: 'organization', scopeId: ORGANIZATION_ID }) as RuleScope;
           const rules = await book.rules(place);
@@ -375,7 +368,7 @@ declare const objectiveAdmin: {
         },
         async report(input: unknown) {
           check();
-          if (!Check(ObjectiveReportQuerySchema, input) || input.positionId === undefined)
+          if (!isObjectiveReportQuery(input) || input.positionId === undefined)
             throw new Error('Expected { positionId, periodStart? }.');
           const report = await current(false).reports.read(input.positionId, input.periodStart);
           check();

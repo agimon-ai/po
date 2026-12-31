@@ -2,7 +2,7 @@ import type { ConfigResolution, ConfigWriteResult } from '@agimon-ai/po-config/c
 import { ConfigStoreUnavailableError } from '@agimon-ai/po-config/configStore';
 import { scopedNamespace } from '@agimon-ai/po-db/testing';
 import { createTestPoDb } from '@agimon-ai/po-db/testing';
-import { Value } from 'typebox/value';
+import { Result, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 
 import migrations, { models } from '../../../generated/migrations';
@@ -134,8 +134,11 @@ describe('wake planner and evaluator settings in po-config', () => {
   });
 
   it('accepts tier names in the evaluator schema', () => {
-    expect(Value.Check(WakeEvaluatorSettingsSchema, { models: ['fast', 'strong', 'a/b'] })).toBe(true);
-    expect(Value.Check(WakeEvaluatorSettingsSchema, { models: ['huge'] })).toBe(false);
+    const decode = Schema.decodeUnknownResult(WakeEvaluatorSettingsSchema, { onExcessProperty: 'error' });
+    expect(Result.isSuccess(decode({ models: ['fast', 'strong', 'a/b'] }))).toBe(true);
+    expect(Result.isFailure(decode({ models: ['huge'] }))).toBe(true);
+    expect(Result.isFailure(decode({ models: ['fast', 'fast'] }))).toBe(true);
+    expect(Result.isFailure(decode({ extra: true }))).toBe(true);
   });
 });
 

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { Schema } from 'effect';
 import { Check } from 'typebox/value';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -51,17 +52,20 @@ vi.mock('node:child_process', async (importOriginal) => {
   };
 });
 
-const catalog = pluginCatalogSchema.parse(curated);
+const catalog = Schema.decodeUnknownSync(pluginCatalogSchema)(curated);
 
 describe('trusted plugin catalog', () => {
   it('is serializable and gives unlisted packages no authority to promote themselves', () => {
-    expect(pluginCatalogSchema.parse(JSON.parse(JSON.stringify(catalog)))).toEqual(catalog);
+    expect(Schema.decodeUnknownSync(pluginCatalogSchema)(JSON.parse(JSON.stringify(catalog)))).toEqual(catalog);
     const manifest = { name: '@third-party/plugin', tier: 'core' };
     expect(tierOf(manifest.name, catalog)).toBe('plugin');
     expect(tierOf('toString', catalog)).toBe('plugin');
     expect(tierOf('@agimon-ai/po-domain', catalog)).toBe('foundation');
     expect(tierOf('@agimon-ai/po-calendar', catalog)).toBe('plugin');
-    expect(pluginCatalogSchema.safeParse({ ...catalog, packageTiers: { unknown: 'admin' } }).success).toBe(false);
+    expect(
+      Schema.decodeUnknownResult(pluginCatalogSchema)({ ...catalog, packageTiers: { unknown: 'admin' } })._tag ===
+        'Success',
+    ).toBe(false);
   });
 
   it('puts every first-party layer package on a card, with the agreed names', () => {
@@ -118,7 +122,7 @@ describe('trusted plugin catalog', () => {
     const outDir = fs.mkdtempSync(path.join(import.meta.dirname, '.catalog-'));
     try {
       const result = writePackageCatalog({ root: path.resolve(import.meta.dirname, '../../../..'), outDir });
-      expect(pluginCatalogSchema.parse(result.pluginCatalog)).toEqual(result.pluginCatalog);
+      expect(Schema.decodeUnknownSync(pluginCatalogSchema)(result.pluginCatalog)).toEqual(result.pluginCatalog);
       const spreadsheet = result.pluginCatalog.layers.find((layer) => layer.id === 'spreadsheet');
       expect(spreadsheet?.tools?.[0]?.operations).toHaveLength(9);
       expect(spreadsheet?.skills).toHaveLength(2);
@@ -250,12 +254,17 @@ it('embeds a plugin logo from its package as an image data URI, and refuses anyt
     const logo = pluginLogo(root, './logo.svg');
     expect(logo).toMatch(/^data:image\/svg\+xml;base64,/u);
     const layer = { ...catalog.layers[0]!, logo };
-    expect(pluginCatalogSchema.safeParse({ ...catalog, layers: [layer] }).success).toBe(true);
+    expect(Schema.decodeUnknownResult(pluginCatalogSchema)({ ...catalog, layers: [layer] })._tag === 'Success').toBe(
+      true,
+    );
     expect(() => pluginLogo(root, '../outside.svg')).toThrow('outside its package');
     expect(() => pluginLogo(root, './logo.html')).toThrow('.svg or .png');
     expect(() => pluginLogo(root, './big.png')).toThrow('over 32 KB');
     for (const bad of ['https://evil.test/logo.png', 'data:text/html;base64,PHNjcmlwdD4=', 'javascript:alert(1)'])
-      expect(pluginCatalogSchema.safeParse({ ...catalog, layers: [{ ...layer, logo: bad }] }).success).toBe(false);
+      expect(
+        Schema.decodeUnknownResult(pluginCatalogSchema)({ ...catalog, layers: [{ ...layer, logo: bad }] })._tag ===
+          'Success',
+      ).toBe(false);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -361,7 +370,9 @@ it('accepts old wire payloads and bounds additive metadata on both projections',
   };
   const validate = (fields: object, valid: boolean) => {
     const layer = { ...old, ...fields };
-    expect(pluginCatalogSchema.safeParse({ packageTiers: {}, layers: [layer] }).success).toBe(valid);
+    expect(
+      Schema.decodeUnknownResult(pluginCatalogSchema)({ packageTiers: {}, layers: [layer] })._tag === 'Success',
+    ).toBe(valid);
     expect(
       Check(PluginMarketplaceCatalogSchema, { layers: [{ ...layer, installed: false, installable: false }] }),
     ).toBe(valid);

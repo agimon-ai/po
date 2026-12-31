@@ -1,5 +1,5 @@
 import type { PoCodemodeCall, PoCodemodeNamespace } from '@agimon-ai/po-core/codemode';
-import { Check } from 'typebox/value';
+import { Result, Schema } from 'effect';
 
 import { WakeScheduleParametersSchema } from '../../schemas/wakeSchedule';
 import type { WakeNamespaceOptions, WakePlanner } from './type';
@@ -8,11 +8,12 @@ const MINUTE_MS = 60_000;
 
 /** The `wake.schedule` receipt. Replaces any earlier planned wake. */
 export async function scheduleSelfWake(plan: WakePlanner, input: unknown) {
-  if (!Check(WakeScheduleParametersSchema, input))
+  const decoded = Schema.decodeUnknownResult(WakeScheduleParametersSchema, { onExcessProperty: 'error' })(input);
+  if (Result.isFailure(decoded))
     throw new Error('Provide inMinutes (5 to 10080) and a prompt of 1 to 4000 characters.');
-  const prompt = input.prompt.trim();
+  const prompt = decoded.success.prompt.trim();
   if (!prompt) throw new Error('The prompt is blank.');
-  const planned = await plan(input.inMinutes * MINUTE_MS, prompt, 'agent');
+  const planned = await plan(decoded.success.inMinutes * MINUTE_MS, prompt, 'agent');
   if (!planned) throw new Error('Only a trusted assistant session can schedule its own wake.');
   const details = { scheduled: planned.written, at: new Date(planned.at).toISOString() };
   return {

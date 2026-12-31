@@ -15,6 +15,7 @@ import type {
   PoWorkflowContextService,
   PoWorkflowExpectedIdentity,
 } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { Cause, Clock, Deferred, Effect, Exit, Option } from 'effect';
 
 import { WorkflowAuthorizationError } from '../../dataTypes/WorkflowAuthorizationError';
@@ -149,10 +150,11 @@ export function cloudWorkflowLaunchRefusal(
  * leaves such keys unchecked.
  */
 export function parsePoRunConfig(runConfig: unknown, template?: RunConfigTemplate): PoRunConfig {
-  const parsed = (template === undefined ? poRunConfigSchema : poTemplateRunConfigSchema).safeParse(runConfig ?? {});
-  if (!parsed.success) {
-    const problems = parsed.error.issues.map((issue) => `${issue.path.join('.') || 'runConfig'}: ${issue.message}`);
-    throw new WorkflowConfigurationError({ message: `Invalid runConfig: ${problems.join('; ')}` });
+  const parsed = S.decodeUnknownResult(template === undefined ? poRunConfigSchema : poTemplateRunConfigSchema)(
+    runConfig ?? {},
+  );
+  if (parsed._tag === 'Failure') {
+    throw new WorkflowConfigurationError({ message: `Invalid runConfig: ${parsed.failure.message}` });
   }
   if (template?.reads !== undefined && typeof runConfig === 'object' && runConfig !== null) {
     const reads = new Set(template.reads);
@@ -163,7 +165,7 @@ export function parsePoRunConfig(runConfig: unknown, template?: RunConfigTemplat
       });
     }
   }
-  return parsed.data;
+  return parsed.success;
 }
 
 /** The selection a step session is pinned to; unset keys keep the workspace defaults. */

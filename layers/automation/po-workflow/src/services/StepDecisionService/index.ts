@@ -20,6 +20,7 @@ import type {
   PoWorkflowStepOutcome,
   PoWorkflowStepOutcomeSession,
 } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 
 import { WorkflowAuthorizationError } from '../../dataTypes/workflowErrors';
 import { StepCompleteInputSchema, StepFailInputSchema, StepFixInputSchema } from '../../schemas/stepDecision';
@@ -127,11 +128,11 @@ export function createStepOutcomeSession(
 /** Validates the agent's input for one outcome tool. */
 export function parseStepOutcome(kind: PoWorkflowStepOutcome['kind'], input: unknown): PoWorkflowStepOutcome {
   if (kind === 'complete') {
-    const { summary } = StepCompleteInputSchema.parse(input ?? {});
+    const { summary } = S.decodeUnknownSync(StepCompleteInputSchema)(input ?? {});
     return { kind, ...(summary === undefined ? {} : { summary }) };
   }
-  if (kind === 'fail') return { kind, reason: StepFailInputSchema.parse(input).reason };
-  const { restartFrom, reason } = StepFixInputSchema.parse(input);
+  if (kind === 'fail') return { kind, reason: S.decodeUnknownSync(StepFailInputSchema)(input).reason };
+  const { restartFrom, reason } = S.decodeUnknownSync(StepFixInputSchema)(input);
   return { kind, restartFrom, reason };
 }
 

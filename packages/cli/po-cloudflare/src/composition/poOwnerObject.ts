@@ -122,7 +122,7 @@ import { importProviderKey, openProviderOwner, type OwnerSearchPolicy, type Prov
 import { R2FileStore } from './r2FileStore';
 import { orgShelfPrefix, purgePrefixesFor, r2Id, type PurgePrefix } from './r2Keys';
 import { withAccountScaffolds, createOwnerScaffoldAuthority, ownerScaffoldRoutes, scaffoldTenancy } from './scaffolds';
-import { loadEdgePackages } from './serverPackages';
+import { loadEdgePackages, loadPackageResources } from './serverPackages';
 import {
   createSessionAttentionTable,
   writeSessionAttention,
@@ -1545,6 +1545,7 @@ export class PoOwnerObject extends DurableObject<PoWorkerEnv> {
   }
 
   protected cloudWebEnabled(): boolean {
+    if (typeof __PO_PERSONAL__ !== 'undefined' && __PO_PERSONAL__) return false;
     return this.env.PO_CLOUD_WEB === 'on';
   }
 
@@ -1784,7 +1785,7 @@ export class PoOwnerObject extends DurableObject<PoWorkerEnv> {
   }
 
   #metricsStore(): Promise<LogMetricsService> {
-    if (this.env.PO_CLOUD_MODE === 'signed-in') {
+    if ((typeof __PO_PERSONAL__ !== 'undefined' && __PO_PERSONAL__) || this.env.PO_CLOUD_MODE === 'signed-in') {
       return (this.#metrics ??= Promise.resolve(createUnsupportedLogMetricsService()));
     }
     return (this.#metrics ??= this.#platformOf()
@@ -1814,10 +1815,12 @@ export class PoOwnerObject extends DurableObject<PoWorkerEnv> {
         // The engine's signed-in mode shares this owner between orgs; there each org keeps its own Calendar.
         if (this.env.PO_CLOUD_MODE !== 'signed-in')
           await scope.bind(CALENDAR_CLOUD_ROOT_SERVICE, (await this.#calendarAuthority()).root);
-        await scope.bind(PO_LOG_METRICS_CONTRACT, await this.#metricsStore());
-        // Signed-in mode shares this owner across orgs; do not expose shared quota or artifact totals.
-        if (this.env.PO_CLOUD_MODE !== 'signed-in') {
-          await scope.bind(PO_LOG_HOST_USAGE_CONTRACT, { read: () => this.#usage() });
+        if (typeof __PO_PERSONAL__ === 'undefined' || !__PO_PERSONAL__) {
+          await scope.bind(PO_LOG_METRICS_CONTRACT, await this.#metricsStore());
+          // Signed-in mode shares this owner across orgs; do not expose shared quota or artifact totals.
+          if (this.env.PO_CLOUD_MODE !== 'signed-in') {
+            await scope.bind(PO_LOG_HOST_USAGE_CONTRACT, { read: () => this.#usage() });
+          }
         }
         await scope.bind(PO_BROWSE_REMOTE_CONTRACT, { read: () => this.#browserStatus() });
         await scope.bind(PO_SPACE_COORDINATOR_CONTRACT, createOwnerSpaceCoordinator(this));
@@ -1898,6 +1901,7 @@ export class PoOwnerObject extends DurableObject<PoWorkerEnv> {
             ),
           );
         }
+        await loadPackageResources(this.env.ASSETS);
         await hub.serveScope(
           { scope: 'host', homeDirectory: platform.homeDirectory, environment: {}, onNotice },
           await loadEdgePackages('owner', onNotice),
@@ -2203,6 +2207,7 @@ export class PoOwnerObject extends DurableObject<PoWorkerEnv> {
   /** The Worker's credential owner (scope `owner`), built once per object life. */
   #providerOwner(): Promise<ProviderOwnerEntry> {
     this.#providers ??= (async () => {
+      await loadPackageResources(this.env.ASSETS);
       const entry = openProviderOwner(
         this.ctx.storage.sql,
         'owner',
@@ -2257,6 +2262,7 @@ export class PoOwnerObject extends DurableObject<PoWorkerEnv> {
     return this.env.PO_SESSIONS.get(this.env.PO_SESSIONS.idFromName(`${workspaceId}/${sessionId}`)).purgeOwnerSession(
       workspaceId,
       sessionId,
+      this.env.PO_ARTIFACTS ? undefined : 'local',
     );
   }
 
@@ -2265,3 +2271,5 @@ export class PoOwnerObject extends DurableObject<PoWorkerEnv> {
     return Date.now();
   }
 }
+
+declare const __PO_PERSONAL__: boolean;

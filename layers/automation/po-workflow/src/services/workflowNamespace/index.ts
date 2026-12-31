@@ -8,8 +8,8 @@ import type {
   ExecutionObservation,
 } from '@agimon-ai/po-core/sharedModels';
 import type { PoWorkflowChildrenSession, PoWorkflowStepOutcomeSession } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { Effect } from 'effect';
-import { z } from 'zod';
 
 import {
   DELETE_WORKFLOW_DEFINITION_TOOL_NAME,
@@ -28,6 +28,7 @@ import { WorkflowConfigurationError } from '../../dataTypes/WorkflowConfiguratio
 import { WorkflowLifecycleError } from '../../dataTypes/WorkflowLifecycleError';
 import { StepCompleteInputSchema, StepFailInputSchema, StepFixInputSchema } from '../../schemas/stepDecision';
 import { WorkflowRunRecordSchema } from '../../schemas/workflowEngine';
+import { workflowToolJson } from '../../schemas/workflowSchema';
 import {
   WorkflowChildStatusSchema,
   WorkflowChildrenSchema,
@@ -71,32 +72,32 @@ const CHILD_TOOL_NAMES: Record<ChildMethod, string> = {
 export function createWorkflowChildMethods(capability?: PoWorkflowChildrenSession) {
   const methods: Partial<Record<ChildMethod, (input?: unknown) => Promise<unknown>>> = {};
   if (capability?.role === 'lead' && capability.spawnChild) {
-    methods.spawnChild = (input) => capability.spawnChild!(WorkflowSpawnChildSchema.parse(input));
+    methods.spawnChild = (input) => capability.spawnChild!(S.decodeUnknownSync(WorkflowSpawnChildSchema)(input));
   }
   if (capability?.role === 'lead' && capability.childStatus) {
-    methods.childStatus = (input) => capability.childStatus!(WorkflowChildStatusSchema.parse(input));
+    methods.childStatus = (input) => capability.childStatus!(S.decodeUnknownSync(WorkflowChildStatusSchema)(input));
   }
   if (capability?.role === 'lead' && capability.children) {
     methods.children = (input) => {
-      WorkflowChildrenSchema.parse(input ?? {});
+      S.decodeUnknownSync(WorkflowChildrenSchema)(input ?? {});
       return capability.children!();
     };
   }
   if (capability?.role === 'child' && capability.reportCriteria) {
     methods.reportCriteria = async (input) => {
-      await capability.reportCriteria!(WorkflowReportCriteriaSchema.parse(input));
+      await capability.reportCriteria!(S.decodeUnknownSync(WorkflowReportCriteriaSchema)(input));
       return null;
     };
   }
   if (capability?.role === 'child' && capability.reviewArtifacts) {
     methods.reviewArtifacts = (input) => {
-      WorkflowChildrenSchema.parse(input ?? {});
+      S.decodeUnknownSync(WorkflowChildrenSchema)(input ?? {});
       return capability.reviewArtifacts!();
     };
   }
   if (capability?.role === 'child' && capability.assignment) {
     methods.assignment = (input) => {
-      WorkflowChildrenSchema.parse(input ?? {});
+      S.decodeUnknownSync(WorkflowChildrenSchema)(input ?? {});
       return capability.assignment!();
     };
   }
@@ -112,7 +113,7 @@ export function createWorkflowChildTools(options: {
     name: CHILD_TOOL_NAMES[name as ChildMethod],
     label: `Workflow ${name}`,
     description: WORKFLOW_CHILD_DECLARATIONS[name as ChildMethod],
-    parameters: z.toJSONSchema(CHILD_SCHEMAS[name as ChildMethod]),
+    parameters: workflowToolJson(CHILD_SCHEMAS[name as ChildMethod]),
     mainAgentOnly: true,
     executionMode: 'serial',
     async execute(_toolCallId, input, signal, _onUpdate, context) {
@@ -150,7 +151,7 @@ export function createWorkflowStepMethods(outcome?: PoWorkflowStepOutcomeSession
   const methods: Partial<Record<StepMethod, (input?: unknown) => Promise<unknown>>> = {};
   if (outcome === undefined) return methods;
   methods.context = (input) => {
-    WorkflowChildrenSchema.parse(input ?? {});
+    S.decodeUnknownSync(WorkflowChildrenSchema)(input ?? {});
     return outcome.context();
   };
   methods.complete = (input) => outcome.record(parseStepOutcome('complete', input));
@@ -169,7 +170,7 @@ export function createWorkflowStepTools(options: {
     name: STEP_TOOL_NAMES[name as StepMethod],
     label: `Workflow step ${name}`,
     description: WORKFLOW_STEP_DECLARATIONS[name as StepMethod],
-    parameters: z.toJSONSchema(STEP_SCHEMAS[name as StepMethod]),
+    parameters: workflowToolJson(STEP_SCHEMAS[name as StepMethod]),
     mainAgentOnly: true,
     executionMode: 'serial',
     async execute(_toolCallId, input, signal, _onUpdate, context) {
@@ -258,10 +259,10 @@ function approvalDetail(label: string, value: string) {
 
 /** Keep the stored replacement identical to the record validation execution uses. */
 function resolveRepair(input: unknown) {
-  const repair = WorkflowRepairRunSchema.parse(input);
+  const repair = S.decodeUnknownSync(WorkflowRepairRunSchema)(input);
   if (repair.record !== undefined) {
-    WorkflowRepairRecordJsonSchema.parse(repair.record);
-    repair.record = WorkflowRunRecordSchema.parse(repair.record);
+    S.decodeUnknownSync(WorkflowRepairRecordJsonSchema)(repair.record);
+    repair.record = S.decodeUnknownSync(WorkflowRunRecordSchema)(repair.record);
   }
   return repair;
 }
@@ -300,8 +301,8 @@ async function describeRepair(input: unknown, operations: WorkflowOperations, is
         message: 'Cannot safely compare a missing run record.',
         code: 'WORKFLOW_REPAIR_RECORD_MISSING',
       });
-    const before = WorkflowRepairRecordJsonSchema.parse(JSON.parse(raw));
-    const after = WorkflowRepairRecordJsonSchema.parse(repair.record);
+    const before = S.decodeUnknownSync(WorkflowRepairRecordJsonSchema)(JSON.parse(raw));
+    const after = S.decodeUnknownSync(WorkflowRepairRecordJsonSchema)(repair.record);
     if (!isHelpActive() && changesBudget(before as Parameters<typeof changesBudget>[0], after))
       throw new WorkflowAuthorizationError({
         message: 'Lowering a workflow budget needs Help mode.',
@@ -472,9 +473,9 @@ export function workflowApprovalPolicies(isHelpActive: () => boolean, operations
     },
     helpRepair: {
       requirement: 'human' as const,
-      resolve: ([input]: unknown[]) => [WorkflowHelpRepairSchema.parse(input)],
+      resolve: ([input]: unknown[]) => [S.decodeUnknownSync(WorkflowHelpRepairSchema)(input)],
       describe(input: unknown) {
-        const repair = WorkflowHelpRepairSchema.parse(input);
+        const repair = S.decodeUnknownSync(WorkflowHelpRepairSchema)(input);
         return {
           source: 'Workflow',
           title: `Adjust recovery limits for ${repair.runKey}?`,
@@ -507,7 +508,7 @@ export function workflowApprovalPolicies(isHelpActive: () => boolean, operations
         return [{ source, key, expectedSha256: sha256 }];
       },
       describe(input: unknown) {
-        const { source, key, expectedSha256 } = WorkflowDeleteDefinitionSchema.parse(input);
+        const { source, key, expectedSha256 } = S.decodeUnknownSync(WorkflowDeleteDefinitionSchema)(input);
         return {
           source: 'Workflow',
           title: clip(`Delete stored workflow ${key}`, 120),

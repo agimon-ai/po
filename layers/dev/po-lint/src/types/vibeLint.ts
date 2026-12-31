@@ -1,5 +1,3 @@
-import type { z } from 'zod';
-
 import type {
   severitySchema,
   ruleOptionsSchema,
@@ -13,13 +11,13 @@ import type {
   reviewRuleSettingSchema,
 } from '../schemas/vibeLint';
 
-export type Severity = z.infer<typeof severitySchema>;
+export type Severity = typeof severitySchema.Type;
 
-export type RuleOptions = z.infer<typeof ruleOptionsSchema>;
+export type RuleOptions = typeof ruleOptionsSchema.Type;
 
 /** A scalar changes severity only; a tuple also replaces the complete option object. */
-export type RuleSetting = z.infer<typeof ruleSettingSchema>;
-export type RuleDefinition = z.infer<typeof ruleDefinitionSchema> & {
+export type RuleSetting = typeof ruleSettingSchema.Type;
+export type RuleDefinition = typeof ruleDefinitionSchema.Type & {
   enrichContext?: (files: string[], configRoot: string) => Promise<ContextEnrichment | null>;
   check?: (filePath: string, configRoot: string, context?: RuleCheckContext) => string | null | Promise<string | null>;
 };
@@ -35,7 +33,7 @@ export interface RuleCheckContext {
   options?: Readonly<RuleOptions>;
 }
 
-export type PatternDefinition = z.infer<typeof patternDefinitionSchema>;
+export type PatternDefinition = typeof patternDefinitionSchema.Type;
 
 export interface ContextEnrichment {
   text: string;
@@ -60,14 +58,14 @@ export interface VibeLintPlugin {
   configs?: Record<string, PluginConfigPreset>;
 }
 
-export type BoundaryConfig = z.infer<typeof boundaryConfigSchema>;
+export type BoundaryConfig = typeof boundaryConfigSchema.Type;
 
-export type OverrideConfig = z.infer<typeof overrideConfigSchema>;
+export type OverrideConfig = typeof overrideConfigSchema.Type;
 
-export type VibeLintConfig = z.infer<typeof vibeLintConfigSchema>;
+export type VibeLintConfig = typeof vibeLintConfigSchema.Type;
 
-export type ReviewRule = z.infer<typeof reviewRuleSchema>;
-export type ReviewRuleSetting = z.infer<typeof reviewRuleSettingSchema>;
+export type ReviewRule = typeof reviewRuleSchema.Type;
+export type ReviewRuleSetting = typeof reviewRuleSettingSchema.Type;
 
 export interface LocatedConfig {
   config: VibeLintConfig;

@@ -1,7 +1,7 @@
 import type { ComputerControlScreen } from '@agimon-ai/po-core/liveDesktop';
 import { Check } from 'typebox/value';
 
-import { ActorIn, ActorOut } from '../../schemas/fastComputerUse';
+import { isActorIn, ActorOut } from '../../schemas/fastComputerUse';
 import { bindAction, type BoundOperation, type CatalogEntry } from './catalog';
 import type { ContextTimeline } from './contextTimeline';
 import { plain, type Goal, type Turn } from './intent';
@@ -181,7 +181,7 @@ export function sealRead(frame: ReadFrame, view: Projection): ReadSnapshot {
     actions: frame.catalog.map((entry) => entry.key),
     ...(turn && { turn }),
   };
-  if (!Check(ActorIn, input)) throw new Error('Invalid Fast read.');
+  if (!isActorIn(input)) throw new Error('Invalid Fast read.');
   return Object.freeze({
     ...frame,
     role: 'actor',

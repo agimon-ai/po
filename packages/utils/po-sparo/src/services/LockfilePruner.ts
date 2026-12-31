@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { parse, stringify } from 'yaml';
 
 import { LINK_PREFIX } from '../constants/index.js';
@@ -92,14 +93,14 @@ export class LockfilePruner {
   }
 
   parse(content: string): PnpmLockfileShape {
-    const parsed = PnpmLockfile.safeParse(parse(content));
-    if (!parsed.success)
+    const parsed = Schema.decodeUnknownResult(PnpmLockfile)(parse(content));
+    if (parsed._tag === 'Failure')
       throw new SparoError({
         code: 'INVALID_LOCKFILE',
-        message: `pnpm-lock.yaml: ${parsed.error.message}`,
-        cause: parsed.error,
+        message: `pnpm-lock.yaml: ${parsed.failure.message}`,
+        cause: parsed.failure,
       });
-    return parsed.data;
+    return parsed.success;
   }
 
   stringify(lockfile: PnpmLockfileShape): string {

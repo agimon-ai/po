@@ -428,6 +428,20 @@ describe('read-only log query reader', () => {
     expect(JSON.parse(stdout)).toEqual({ available: false, reason: 'missing-database' });
   }, 15_000);
 
+  it('keeps optional filters, calendar dates, and strict query fields consistent', () => {
+    const startTime = '2024-02-29T12:30+05:30';
+    expect(parseLogQueryInput('search', { startTime, query: '  text ', service: undefined })).toEqual({
+      startTime,
+      query: 'text',
+    });
+    expect(() => parseLogQueryInput('search', { startTime: '2025-02-29T12:30Z' })).toThrow();
+    expect(() => parseLogQueryInput('search', { unexpected: undefined })).toThrow();
+    expect(LOG_QUERY_INPUT_SCHEMAS.search.properties).toMatchObject({
+      traceId: { pattern: '^[a-fA-F0-9]{32}$' },
+      query: { minLength: 1, maxLength: 4096 },
+    });
+  });
+
   it('validates all calls before worker creation and exposes matching strict JSON schemas', async () => {
     const factory = vi.fn(() => new FakeWorker() as unknown as Worker);
     const reader = track(createAsyncLogQueryReader({ dbPath, workerFactory: factory }));

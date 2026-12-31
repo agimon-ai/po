@@ -1,11 +1,10 @@
 import type { PoPosition } from '@agimon-ai/po-core/hubChannel';
 import { poApiCallerFrom, type PoApiHandler } from '@agimon-ai/po-core/packageApi';
 import { Context, Effect, References } from 'effect';
-import { Check } from 'typebox/value';
 
 import { ObjectiveBookError } from '../../dataTypes/objectiveBookErrors';
-import { ObjectiveAnswerBodySchema } from '../../schemas/objectiveDecisions';
-import { ViewCorrectionSchema } from '../../schemas/objectiveViews';
+import { isObjectiveAnswerBody } from '../../schemas/objectiveDecisions';
+import { isViewCorrection } from '../../schemas/objectiveViews';
 import type { ObjectiveAlert } from '../objectiveBook/alertDuty';
 import type { TeamRow } from '../objectiveBook/team';
 import type { ObjectiveBook } from '../objectiveBook/type';
@@ -128,7 +127,7 @@ export function createObjectivesApi(
       if (correcting) {
         const [positionId, viewId] = [idOf(correcting[1]!), idOf(correcting[2]!)];
         const body: unknown = await request.json().catch(() => undefined);
-        if (positionId === undefined || viewId === undefined || !Check(ViewCorrectionSchema, body))
+        if (positionId === undefined || viewId === undefined || !isViewCorrection(body))
           return respond({ error: 'Invalid correction.' }, 400);
         try {
           return respond(await corrections.write(positionId, viewId, body));
@@ -209,8 +208,7 @@ export function createObjectivesApi(
         if (reviewed === null) return respond({ error: 'Open the decision before you answer it.' }, 428);
         const digest = REVIEWED.exec(reviewed)?.[1];
         const body: unknown = await request.json().catch(() => undefined);
-        if (decisionId === undefined || !Check(ObjectiveAnswerBodySchema, body))
-          return respond({ error: 'Invalid answer.' }, 400);
+        if (decisionId === undefined || !isObjectiveAnswerBody(body)) return respond({ error: 'Invalid answer.' }, 400);
         if (digest === undefined) return respond({ error: 'This decision changed. Open it again.' }, 412);
         const outcome = await decisions.decide('owner', { decisionId, digest, ...body });
         const status = outcome.state === 'replaced' ? 412 : outcome.state === 'closed' ? 409 : 200;

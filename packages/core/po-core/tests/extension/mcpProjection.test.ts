@@ -1,11 +1,10 @@
-import { Check } from 'typebox/value';
 import { describe, expect, it } from 'vitest';
 
 import {
   createDisabledPoMcpProjection,
   createPoMcpProjectionService,
   PO_MCP_PROJECTION_CONTRACT,
-  PoMcpProjectionSchema,
+  isPoMcpProjection,
 } from '../../src/schemas/mcpProjection';
 import { PoServerScope } from '../../src/server/serverScope';
 
@@ -34,10 +33,10 @@ const enabledProjection = {
 
 describe('Po MCP projection contract', () => {
   it('validates native and Agent Plugin sources as a closed versioned document', () => {
-    expect(Check(PoMcpProjectionSchema, enabledProjection)).toBe(true);
-    expect(Check(PoMcpProjectionSchema, { ...enabledProjection, unknown: true })).toBe(false);
+    expect(isPoMcpProjection(enabledProjection)).toBe(true);
+    expect(isPoMcpProjection({ ...enabledProjection, unknown: true })).toBe(false);
     expect(
-      Check(PoMcpProjectionSchema, {
+      isPoMcpProjection({
         ...enabledProjection,
         sources: [{ ...enabledProjection.sources[0], mcpSchemaUrl: undefined }],
       }),

@@ -19,7 +19,6 @@
 
 import { Effect } from 'effect';
 import { FetchHttpClient, HttpClient, HttpClientRequest } from 'effect/http';
-import * as yaml from 'js-yaml';
 
 import { type ProxyHostService, requireProxyHost } from '../host';
 import type { RemoteMcpConfiguration } from '../types';
@@ -30,6 +29,7 @@ import {
   type RemoteConfigSource,
   validateRemoteConfigSource,
 } from '../utils/mcpConfigSchema';
+import { parseYaml } from '../utils/parseYaml';
 import type { LoggerLike } from './logger';
 import { RemoteConfigCacheService } from './RemoteConfigCacheService';
 
@@ -265,12 +265,7 @@ export class ConfigFetcherService {
       const isYaml = source.path.endsWith('.yaml') || source.path.endsWith('.yml');
 
       if (isYaml) {
-        // js-yaml 5 rejects empty input in load(), but an empty layer still contributes nothing.
-        const documents = yaml.loadAll(content);
-        if (documents.length > 1) {
-          throw new yaml.YAMLException('expected a single document in the stream, but found more');
-        }
-        return documents[0] ?? null;
+        return parseYaml(content) ?? null;
       }
       return JSON.parse(content) ?? null;
     } catch (error) {

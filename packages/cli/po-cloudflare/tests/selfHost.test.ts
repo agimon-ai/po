@@ -19,7 +19,7 @@ import { build } from 'tsdown';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestHarness, type TestHarness } from 'wrangler';
 
-import { copyShell, SELF_HOST_META } from '../scripts/copyShell.mjs';
+import { copyShell, copyWorkerResources, SELF_HOST_META } from '../scripts/copyShell.mjs';
 import { revisionFrom, signingKeyFrom } from '../scripts/signShell.mjs';
 import workerBuild from '../tsdown.config';
 import { ownerRestartPlugin, restartOwner } from './fixtures/restartOwner';
@@ -71,6 +71,7 @@ function signedAssets(): string {
   writeFileSync(join(plugins, 'slots/mcp.js.map'), '{}');
   const out = join(TEST_ROOT, 'signed-assets');
   signed = copyShell({ web, out, signingKey: TEST_KEY, revision: REVISION, plugins })!;
+  copyWorkerResources(TEST_ROOT, out);
   return out;
 }
 
@@ -93,6 +94,7 @@ beforeAll(async () => {
   writeFileSync(join(assets, 'assets/app.js'), 'export const shell = true;');
   writeFileSync(join(assets, 'pwa/manifest.webmanifest'), '{"name":"Po"}');
   writeFileSync(join(assets, 'pwa/sw.js'), 'self.skipWaiting();');
+  copyWorkerResources(TEST_ROOT, assets);
   const config = readFileSync(resolve(ROOT, 'wrangler.jsonc'), 'utf8')
     .replace('"main": "dist/worker.js"', `"main": ${JSON.stringify(join(TEST_ROOT, 'worker.js'))}`)
     .replace('"directory": "dist/assets"', `"directory": ${JSON.stringify(assets)}`)
@@ -260,6 +262,18 @@ describe('refusals', () => {
 });
 
 describe('happy path', () => {
+  it('deletes a session on a standalone Worker without an R2 binding', async () => {
+    const cookie = await ownerCookie(signedServer);
+    const headers = { cookie, origin: ORIGIN, ...CSRF, 'content-type': 'application/json' };
+    const base = `${ORIGIN}/api/workspaces/default/sessions`;
+    const created = await signedServer.fetch(base, { method: 'POST', headers, body: '{}' });
+    expect(created.status).toBe(201);
+    const { sessionId } = (await created.json()) as { sessionId: string };
+    const path = `${base}/${sessionId}`;
+    expect((await signedServer.fetch(path, { method: 'DELETE', headers })).status).toBe(204);
+    expect((await signedServer.fetch(path, { headers })).status).toBe(404);
+  });
+
   it('signs in, serves the marked shell, lists, creates, chats in and deletes a session, then signs out', async () => {
     const cookie = await ownerCookie();
     const shell = await get('/', { cookie, accept: 'text/html' });
@@ -627,7 +641,10 @@ describe('signed offline bundle', () => {
     let afterChange: string[] = [];
     let view = await read();
     const layers = () => view.presets.find(({ name }) => name === view.defaultPreset)!.layers.map(({ name }) => name);
-    expect(layers()).toEqual(expect.arrayContaining(['team', 'browser', 'calendar', 'workflow', 'spreadsheet']));
+    const personal = process.env.PO_CLOUDFLARE_PERSONAL === '1';
+    const defaults = personal ? ['team', 'browser'] : ['team', 'browser', 'workflow'];
+    expect(layers()).toEqual(expect.arrayContaining([...defaults, 'calendar', 'spreadsheet']));
+    if (personal) expect(layers()).not.toContain('workflow');
     const removeLayer = async (layer: string) => {
       const removed = await send(
         'PUT',
@@ -681,7 +698,7 @@ describe('signed offline bundle', () => {
     view = await read();
     expect(layers()).toContain('calendar');
     expect(await commandsOnBoot()).toContain('loops');
-    for (const layer of ['team', 'browser', 'workflow']) {
+    for (const layer of defaults) {
       await commandsOnBoot(async () => {
         await removeLayer(layer);
         const disabled = await commandsOnBoot();
@@ -693,7 +710,7 @@ describe('signed offline bundle', () => {
       expect(await restored.json()).toMatchObject({ layer, state: 'succeeded', membershipCommitted: true });
       await restartOwner(server);
       view = await read();
-      expect(layers()).toEqual(expect.arrayContaining(['team', 'browser', 'calendar', 'workflow']));
+      expect(layers()).toEqual(expect.arrayContaining([...defaults, 'calendar']));
       const enabled = await commandsOnBoot();
       expect(enabled, layer).toContain('notify');
       expect(enabled, layer).toContain('loops');

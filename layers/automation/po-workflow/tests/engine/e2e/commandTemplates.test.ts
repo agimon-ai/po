@@ -11,6 +11,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { Schema as S } from 'effect';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { StepSchema, WorkflowSchema } from '../../../src/schemas/workflowEngine';
@@ -107,63 +108,84 @@ const inProcessOnlyStep: Step = { ...templatedStep, interactiveRun: [{ command: 
 
 describe('StepSchema templated interactiveRun', () => {
   it('accepts a command list with a step prompt and choice', () => {
-    expect(StepSchema.safeParse(templatedStep).success).toBe(true);
+    expect(S.decodeUnknownResult(StepSchema)(templatedStep)._tag === 'Success').toBe(true);
   });
 
   it('requires a prompt on the step or on every command', () => {
-    expect(StepSchema.safeParse({ interactiveRun: [{ command: 'pi' }] }).success).toBe(false);
-    expect(StepSchema.safeParse({ interactiveRun: [{ command: 'pi', prompt: 'go' }] }).success).toBe(true);
+    expect(S.decodeUnknownResult(StepSchema)({ interactiveRun: [{ command: 'pi' }] })._tag === 'Success').toBe(false);
+    expect(
+      S.decodeUnknownResult(StepSchema)({ interactiveRun: [{ command: 'pi', prompt: 'go' }] })._tag === 'Success',
+    ).toBe(true);
   });
 
   it('keeps prompt, systemPrompt and choice to templated steps', () => {
-    expect(StepSchema.safeParse({ run: 'echo', prompt: 'go' }).success).toBe(false);
-    expect(StepSchema.safeParse({ interactiveRun: 'claude', choice: 'deep' }).success).toBe(false);
+    expect(S.decodeUnknownResult(StepSchema)({ run: 'echo', prompt: 'go' })._tag === 'Success').toBe(false);
+    expect(S.decodeUnknownResult(StepSchema)({ interactiveRun: 'claude', choice: 'deep' })._tag === 'Success').toBe(
+      false,
+    );
   });
 
   it('refuses a templated interactiveRun beside run or customRun', () => {
-    expect(StepSchema.safeParse({ ...templatedStep, run: 'echo' }).success).toBe(false);
+    expect(S.decodeUnknownResult(StepSchema)({ ...templatedStep, run: 'echo' })._tag === 'Success').toBe(false);
   });
 
   it('keeps restart-from to run steps', () => {
-    expect(StepSchema.safeParse({ run: 'pnpm test', 'restart-from': 'develop' }).success).toBe(true);
-    expect(StepSchema.safeParse({ ...templatedStep, 'restart-from': 'develop' }).success).toBe(false);
+    expect(S.decodeUnknownResult(StepSchema)({ run: 'pnpm test', 'restart-from': 'develop' })._tag === 'Success').toBe(
+      true,
+    );
+    expect(S.decodeUnknownResult(StepSchema)({ ...templatedStep, 'restart-from': 'develop' })._tag === 'Success').toBe(
+      false,
+    );
   });
 
   it('accepts a parallel group of at least two steps and rejects nesting or extra keys', () => {
     const group = { name: 'Checks', parallel: [{ run: 'a' }, { run: 'b' }] };
-    expect(StepSchema.safeParse(group).success).toBe(true);
-    expect(StepSchema.safeParse({ parallel: [{ run: 'a' }] }).success).toBe(false);
-    expect(StepSchema.safeParse({ ...group, env: { A: '1' } }).success).toBe(false);
-    expect(StepSchema.safeParse({ parallel: [{ run: 'a' }, { parallel: [{ run: 'b' }, { run: 'c' }] }] }).success).toBe(
-      false,
-    );
+    expect(S.decodeUnknownResult(StepSchema)(group)._tag === 'Success').toBe(true);
+    expect(S.decodeUnknownResult(StepSchema)({ parallel: [{ run: 'a' }] })._tag === 'Success').toBe(false);
+    expect(S.decodeUnknownResult(StepSchema)({ ...group, env: { A: '1' } })._tag === 'Success').toBe(false);
+    expect(
+      S.decodeUnknownResult(StepSchema)({ parallel: [{ run: 'a' }, { parallel: [{ run: 'b' }, { run: 'c' }] }] })
+        ._tag === 'Success',
+    ).toBe(false);
   });
 
   it.each(['subagentModel', 'subagentThinking'])('validates %s at base and command scope', (key) => {
     const workflow = { jobs: {} };
     for (const value of ['provider/child', '', 42, null, {}, []]) {
       for (const choice of [{ [key]: value }, { pi: { [key]: value } }]) {
-        expect(WorkflowSchema.safeParse({ ...workflow, choices: { default: choice } }).success).toBe(
-          value === 'provider/child',
-        );
+        expect(
+          S.decodeUnknownResult(WorkflowSchema)({ ...workflow, choices: { default: choice } })._tag === 'Success',
+        ).toBe(value === 'provider/child');
       }
     }
-    expect(WorkflowSchema.safeParse({ ...workflow, choices: { default: { pi: { typo: 'x' } } } }).success).toBe(false);
-    expect(StepSchema.safeParse({ customRun: { prompt: 'go' }, choice: 'default' }).success).toBe(false);
+    expect(
+      S.decodeUnknownResult(WorkflowSchema)({ ...workflow, choices: { default: { pi: { typo: 'x' } } } })._tag ===
+        'Success',
+    ).toBe(false);
+    expect(
+      S.decodeUnknownResult(StepSchema)({ customRun: { prompt: 'go' }, choice: 'default' })._tag === 'Success',
+    ).toBe(false);
   });
 
   it('rejects a choice override that is not an object, or a base setting that is not a string', () => {
     const workflow = { jobs: { a: { steps: [{ run: 'echo' }] } } };
-    expect(WorkflowSchema.safeParse({ ...workflow, choices: CHOICES }).success).toBe(true);
-    expect(WorkflowSchema.safeParse({ ...workflow, choices: { bad: { claude: 'opus' } } }).success).toBe(false);
-    expect(WorkflowSchema.safeParse({ ...workflow, choices: { bad: { model: { id: 'x' } } } }).success).toBe(false);
+    expect(S.decodeUnknownResult(WorkflowSchema)({ ...workflow, choices: CHOICES })._tag === 'Success').toBe(true);
+    expect(
+      S.decodeUnknownResult(WorkflowSchema)({ ...workflow, choices: { bad: { claude: 'opus' } } })._tag === 'Success',
+    ).toBe(false);
+    expect(
+      S.decodeUnknownResult(WorkflowSchema)({ ...workflow, choices: { bad: { model: { id: 'x' } } } })._tag ===
+        'Success',
+    ).toBe(false);
   });
 
   it('lets only an in-process command leave out run', () => {
     const workflow = { jobs: {} };
-    expect(WorkflowSchema.safeParse({ ...workflow, commands: { po: { inProcess: true } } }).success).toBe(true);
+    expect(
+      S.decodeUnknownResult(WorkflowSchema)({ ...workflow, commands: { po: { inProcess: true } } })._tag === 'Success',
+    ).toBe(true);
     for (const po of [{}, { inProcess: false }]) {
-      expect(WorkflowSchema.safeParse({ ...workflow, commands: { po } }).success).toBe(false);
+      expect(S.decodeUnknownResult(WorkflowSchema)({ ...workflow, commands: { po } })._tag === 'Success').toBe(false);
     }
   });
 });
@@ -450,7 +472,7 @@ describe('StepRunnerService templated command resolution', () => {
 
 describe('catalog commands and choices', () => {
   const workflow = (steps: Step[]): Workflow =>
-    WorkflowSchema.parse({ commands: COMMANDS, choices: CHOICES, jobs: { a: { steps } } }) as Workflow;
+    S.decodeUnknownSync(WorkflowSchema)({ commands: COMMANDS, choices: CHOICES, jobs: { a: { steps } } }) as Workflow;
 
   it('offers the commands every templated step has, in the first step order', () => {
     expect(

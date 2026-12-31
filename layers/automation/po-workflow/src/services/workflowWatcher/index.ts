@@ -1,3 +1,4 @@
+import { Schema as S } from 'effect';
 import { Effect } from 'effect';
 
 import { workflowBoundaryFailure } from '../../dataTypes/workflowBoundaryFailure';
@@ -78,10 +79,10 @@ function readHome(
       Effect.gen(function* () {
         const targetJob = parsed.targetJob ?? null;
         if (parsed.configurationWorkflow !== undefined) {
-          const checked = WorkflowSchema.safeParse(parsed.configurationWorkflow);
-          if (checked.success) {
+          const checked = S.decodeUnknownResult(WorkflowSchema)(parsed.configurationWorkflow);
+          if (checked._tag === 'Success') {
             const snapshotPlan = yield* Effect.try({
-              try: () => planWorkflowJobs(checked.data, parser.resolveJobOrder(checked.data.jobs, targetJob)),
+              try: () => planWorkflowJobs(checked.success, parser.resolveJobOrder(checked.success.jobs, targetJob)),
               catch: workflowBoundaryFailure,
             }).pipe(Effect.orElseSucceed(() => undefined));
             if (snapshotPlan !== undefined) return snapshotPlan;

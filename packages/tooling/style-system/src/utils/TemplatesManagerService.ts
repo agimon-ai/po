@@ -68,18 +68,18 @@ export class TemplatesManagerService {
     const resolvedHost = requireStyleSystemHost(host, 'TemplatesManagerService');
     const { fs, path } = resolvedHost;
     const workspaceRoot = await TemplatesManagerService.findWorkspaceRoot(startPath, resolvedHost);
-    const yaml = await import('js-yaml');
+    const { parseYaml } = await import('./parseYaml');
     const toolkitFolder = path.join(workspaceRoot, TemplatesManagerService.TOOLKIT_FOLDER);
     const settingsPath = path.join(toolkitFolder, TemplatesManagerService.SETTINGS_FILE);
     const settingsLocalPath = path.join(toolkitFolder, TemplatesManagerService.SETTINGS_LOCAL_FILE);
 
     if (await pathExists(settingsPath, fs)) {
       const baseContent = await fs.readFile(settingsPath, 'utf-8');
-      const base = yaml.load(baseContent) as ToolkitConfig;
+      const base = parseYaml(baseContent) as ToolkitConfig;
 
       if (await pathExists(settingsLocalPath, fs)) {
         const localContent = await fs.readFile(settingsLocalPath, 'utf-8');
-        const local = yaml.load(localContent) as ToolkitConfig;
+        const local = parseYaml(localContent) as ToolkitConfig;
         return TemplatesManagerService.mergeToolkitConfigs(base, local);
       }
 
@@ -92,7 +92,7 @@ export class TemplatesManagerService {
     }
 
     const content = await fs.readFile(legacyConfigPath, 'utf-8');
-    return yaml.load(content) as ToolkitConfig;
+    return parseYaml(content) as ToolkitConfig;
   }
 
   static async getWorkspaceRoot(startPath?: string, host?: StyleSystemHost): Promise<string> {

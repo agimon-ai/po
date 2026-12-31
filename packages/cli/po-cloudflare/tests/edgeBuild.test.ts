@@ -109,10 +109,23 @@ describe('offline plugin selection', () => {
     return selectedPackages(selectionFile);
   };
 
+  it('omits the personal exclusions from both inventories without changing the full build', async () => {
+    const personal = await buildComposition(undefined, { personal: true });
+    const full = selectedPackages();
+    for (const name of ['voice', 'style-system', 'workflow', 'log']) {
+      const id = '@agimon-ai/po-' + name;
+      expect(personal.serverPackages).not.toContain(id);
+      expect(personal.webPackages).not.toContain(id);
+      expect(personal.contentRevisions).not.toHaveProperty(id);
+      expect(full).toContain(id);
+    }
+    expect(personal.serverPackages).toContain('@agimon-ai/po-codemode');
+  });
+
   it('canonicalizes layers but binds the exact selection bytes and Nx input at the same path', async () => {
     const digest = () =>
       execFileSync(process.execPath, [path.join(import.meta.dirname, '../scripts/selectionDigest.mjs')], {
-        env: { ...process.env, PO_PLUGIN_SELECTION: selectionFile },
+        env: { ...process.env, PO_CLOUDFLARE_PERSONAL: undefined, PO_PLUGIN_SELECTION: selectionFile },
         encoding: 'utf8',
       }).trim();
     const packages = select(['template', 'team', 'template']);

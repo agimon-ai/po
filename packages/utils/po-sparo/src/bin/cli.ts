@@ -2,6 +2,8 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
+import { Schema } from 'effect';
+
 import { isSparoError } from '../dataTypes/sparoErrors.js';
 import { SparsePolicy } from '../schemas/SparsePolicy.js';
 import { buildProgram } from '../server/commands/index.js';
@@ -43,7 +45,7 @@ async function main(): Promise<void> {
   }
   if (!input) throw new Error('Pass --policy <file> or --policy-json <json> with the sparse policy');
   const text = args[index] === '--policy-json' ? input : await readFile(input, 'utf8');
-  const policy = SparsePolicy.parse(JSON.parse(text) as unknown);
+  const policy = Schema.decodeUnknownSync(SparsePolicy, { onExcessProperty: 'error' })(JSON.parse(text) as unknown);
   args.splice(index, 2);
   const controller = new AbortController();
   const abort = () => {

@@ -60,11 +60,11 @@ test('basic test', async ({ page }) => {
     writeFileSync(
       join(specsDir, 'parameterized.spec.ts'),
       `import { test, expect } from '@playwright/test';
-import { z } from 'zod';
+import * as Schema from 'effect/Schema';
 
-export const argsSchema = z.object({
-  username: z.string(),
-  password: z.string(),
+export const argsSchema = Schema.Struct({
+  username: Schema.String,
+  password: Schema.String,
 });
 
 test('parameterized test', async ({ page }) => {

@@ -1,24 +1,32 @@
 import { ExecutionProbeSchema, type RemoteExecutionService } from '@agimon-ai/po-core/sharedModels';
-import { Type } from 'typebox';
+import { Option, Schema } from 'effect';
 import { Check } from 'typebox/value';
 
-const attemptId = Type.String({ pattern: '^[a-f0-9-]{36}$' });
-const schema = Type.Union([
-  Type.Object({ action: Type.Literal('read'), attemptId }, { additionalProperties: false }),
-  Type.Object(
-    { action: Type.Literal('launch'), attemptId, hostId: Type.String(), name: Type.String(), brief: Type.String() },
-    { additionalProperties: false },
-  ),
-]);
+const attemptId = Schema.String.check(Schema.isPattern(/^[a-f0-9-]{36}$/));
+const decodeLaunch = Schema.decodeUnknownOption(
+  Schema.Union([
+    Schema.Struct({ action: Schema.Literal('read'), attemptId }),
+    Schema.Struct({
+      action: Schema.Literal('launch'),
+      attemptId,
+      hostId: Schema.String,
+      name: Schema.String,
+      brief: Schema.String,
+    }),
+  ]),
+  { onExcessProperty: 'error' },
+);
 
 /** Never accept a caller-supplied placement, principal, grant, or coordinator generation. */
 export async function browserLaunch(
   execution: RemoteExecutionService,
   networkId: string,
   workspaceId: string,
-  body: unknown,
+  input: unknown,
 ) {
-  if (!Check(schema, body)) return;
+  const decoded = decodeLaunch(input);
+  if (Option.isNone(decoded)) return;
+  const body = decoded.value;
   if (body.action === 'read') return execution.read(body.attemptId);
   const probe = {
     kind: 'session',

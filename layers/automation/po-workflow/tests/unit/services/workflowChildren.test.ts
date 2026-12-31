@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import type { PoWorkflowContextService } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -42,7 +43,7 @@ async function fixture(launch?: WorkflowChildrenOptions['launch']) {
     baseEnvironment: {},
     workflowStore: store,
   });
-  const workflow = WorkflowSchema.parse({
+  const workflow = S.decodeUnknownSync(WorkflowSchema)({
     jobs: {
       lead: {
         children: ['review', 'research'],
@@ -605,13 +606,13 @@ describe('workflow child authority', () => {
     await lead.capability.spawnChild!(spawnReview);
     expect((await lead.guard()).action).toBe('notify');
     expect((await lead.guard()).action).toBe('allow');
-    const workflow = WorkflowSchema.parse(context.config.workflow);
+    const workflow = S.decodeUnknownSync(WorkflowSchema)(context.config.workflow);
     const edit = (revision: string, jobs: Record<string, unknown>) => ({
       ...context,
       config: {
         ...context.config,
         revision,
-        workflow: WorkflowSchema.parse({ ...workflow, jobs: { ...workflow.jobs, ...jobs } }),
+        workflow: S.decodeUnknownSync(WorkflowSchema)({ ...workflow, jobs: { ...workflow.jobs, ...jobs } }),
       },
     });
     const unrelated = edit('definition-v2', { foreign: { steps: [{ run: 'echo edited' }] } });

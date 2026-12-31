@@ -3,6 +3,7 @@ import { verifyDeviceSignature, type WebSecurityCryptoService } from '@agimon-ai
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthEndpoint } from 'better-auth/api';
 import { redeemDeviceCode, type DeviceAuthorizationGrant } from 'better-auth/plugins';
+import { Schema } from 'effect';
 import { Base64Url } from 'effect/encoding';
 import * as z from 'zod';
 
@@ -89,6 +90,7 @@ const sha256 = async (value: string) =>
  */
 export function privateRelayDeviceGrant(database: () => SqliteDatabase): DeviceAuthorizationGrant {
   return {
+    // Better Auth extends its Zod device-code schema with these raw fields.
     requestSchemaFields: {
       hostId: z.string().max(64).optional(),
       publicKey: z.string().max(512).optional(),
@@ -139,7 +141,12 @@ export function privateRelayLinkFinish(
         '/private-relay/link/finish',
         {
           method: 'POST',
-          body: z.object({ device_code: z.string().min(1).max(191), signature: z.string().min(1).max(1024) }),
+          body: Schema.toStandardSchemaV1(
+            Schema.Struct({
+              device_code: Schema.String.check(Schema.isBetweenLength(1, 191)),
+              signature: Schema.String.check(Schema.isBetweenLength(1, 1024)),
+            }),
+          ),
           metadata: { noStore: true },
         },
         async (ctx) => {

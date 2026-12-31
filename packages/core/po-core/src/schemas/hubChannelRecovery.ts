@@ -1,3 +1,4 @@
+import { isRecord as isPlainRecord } from '@agimon-ai/po-contract/json';
 export const PO_SESSION_RECOVERY_KINDS = ['profile', 'preset', 'domain', 'mode', 'model'] as const;
 export type PoSessionRecoveryKind = (typeof PO_SESSION_RECOVERY_KINDS)[number];
 
@@ -28,10 +29,6 @@ export interface PoHubSessionReviveOptions {
 }
 
 const RECOVERY_KIND_SET: ReadonlySet<string> = new Set(PO_SESSION_RECOVERY_KINDS);
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function hasOnlyKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {
   const keys = Object.keys(record);

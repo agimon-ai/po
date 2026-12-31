@@ -1,4 +1,5 @@
 import { getOrThrow, pathExists } from '@agimon-ai/po-core/platform';
+import { Schema as S } from 'effect';
 import { Effect, Layer } from 'effect';
 
 import { errnoCode } from '../../dataTypes/workflowPlatform';
@@ -101,7 +102,7 @@ export class WorkflowRepairService {
     const content = getOrThrow(
       await this.runtime.fs.readTextFile(this.repairPath(runDir, repairId), this.runtime.ioContext),
     );
-    return WorkflowRepairRecordSchema.parse(JSON.parse(content));
+    return S.decodeUnknownSync(WorkflowRepairRecordSchema)(JSON.parse(content));
   }
 
   /** Every repair of a run, oldest first. */
@@ -351,7 +352,7 @@ export class WorkflowRepairService {
   }
 
   private async writeRepair(runDir: string, repair: WorkflowRepairRecord): Promise<WorkflowRepairRecord> {
-    const validated = WorkflowRepairRecordSchema.parse(repair);
+    const validated = S.decodeUnknownSync(WorkflowRepairRecordSchema)(repair);
     const targetPath = this.repairPath(runDir, repair.repairId);
     const tempPath = `${targetPath}.${this.runtime.workflowHost.processId}.${Date.now()}.tmp`;
     try {

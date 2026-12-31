@@ -1,7 +1,7 @@
 import type { ReviewSeverity } from '@agimon-ai/po-core/review';
 import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
 import { Effect } from 'effect';
-import { load as parseYaml } from 'js-yaml';
+import { parseDocument } from 'yaml';
 
 import { REVIEW_TOOLS, type ConfiguredReviewRule } from '../reviewsConfig/type';
 
@@ -119,7 +119,10 @@ function parseRule(id: string, value: unknown, filePath: string): ConfiguredRevi
 
 /** Prepare one document only. Precedence and policy belong to the calling session. */
 export function prepareDocument(filePath: string, text: string) {
-  const parsed = parseYaml(text) ?? {};
+  const document = parseDocument(text, { resolveKnownTags: false });
+  const issue = document.errors[0] ?? document.warnings[0];
+  if (issue) throw issue;
+  const parsed: unknown = document.toJS() ?? {};
   if (!isRecord(parsed)) throw new Error(`${filePath}: YAML root must be a mapping.`);
   const hasCodeLintKeys = CODE_LINT_KEYS.some((key) => Object.hasOwn(parsed, key) && parsed[key] !== undefined);
   const reviews = parsed.reviews ?? {};

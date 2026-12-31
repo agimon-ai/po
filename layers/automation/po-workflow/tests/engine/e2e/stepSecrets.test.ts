@@ -8,6 +8,7 @@
 /// <reference types="node" />
 import { tmpdir } from 'node:os';
 
+import { Schema as S } from 'effect';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StepSchema } from '../../../src/schemas/workflowEngine';
@@ -73,10 +74,10 @@ describe('run step secrets validation', () => {
     const input = { run: 'echo hi', secrets: ['API_TOKEN', 'API_USER'] };
 
     // Act
-    const parsed = StepSchema.safeParse(input);
+    const parsed = S.decodeUnknownResult(StepSchema)(input);
 
     // Assert
-    expect(parsed.success).toBe(true);
+    expect(parsed._tag === 'Success').toBe(true);
   });
 
   it.each([
@@ -85,24 +86,29 @@ describe('run step secrets validation', () => {
     ['a run beside a customRun', { run: 'echo hi', customRun: { prompt: 'Do it' }, secrets: ['API_TOKEN'] }],
   ])('rejects secrets on %s step', (_label, input) => {
     // Arrange, Act
-    const parsed = StepSchema.safeParse(input);
+    const parsed = S.decodeUnknownResult(StepSchema)(input);
 
     // Assert
-    expect(parsed.success).toBe(false);
-    expect(JSON.stringify(parsed.error?.issues)).toContain('secrets are only supported on run steps.');
+    expect(parsed._tag === 'Success').toBe(false);
+    expect(parsed._tag === 'Failure' ? parsed.failure.message : '').toContain(
+      'secrets are only supported on run steps.',
+    );
   });
 
   it('rejects a secret name that is not an environment variable name', () => {
     // Arrange, Act
-    const parsed = StepSchema.safeParse({ run: 'echo hi', secrets: ['api-token'] });
+    const parsed = S.decodeUnknownResult(StepSchema)({ run: 'echo hi', secrets: ['api-token'] });
 
     // Assert
-    expect(parsed.success).toBe(false);
+    expect(parsed._tag === 'Success').toBe(false);
   });
 
   it('accepts a launch profile on the run tool', () => {
     // Arrange, Act
-    const parsed = RunWorkflowInputSchema.parse({ workflowPath: 'a.workflow.yml', profile: 'receiptnote-us-smb' });
+    const parsed = S.decodeUnknownSync(RunWorkflowInputSchema)({
+      workflowPath: 'a.workflow.yml',
+      profile: 'receiptnote-us-smb',
+    });
 
     // Assert
     expect(parsed.profile).toBe('receiptnote-us-smb');

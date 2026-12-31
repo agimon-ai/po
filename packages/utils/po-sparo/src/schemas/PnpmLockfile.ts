@@ -1,26 +1,35 @@
-import { z } from 'zod';
+import { Schema, SchemaGetter } from 'effect';
 
-import type { PnpmLockfile as PnpmLockfileShape } from '../types/index.js';
+const Dependency = Schema.Struct({ specifier: Schema.String, version: Schema.String });
+const DependencyMap = Schema.Record(Schema.String, Dependency);
+const VersionMap = Schema.Record(Schema.String, Schema.String);
 
-const Dependency = z.object({ specifier: z.string(), version: z.string() });
-const DependencyMap = z.record(z.string(), Dependency);
-const VersionMap = z.record(z.string(), z.string());
+const Importer = Schema.StructWithRest(
+  Schema.Struct({
+    dependencies: Schema.optional(DependencyMap),
+    devDependencies: Schema.optional(DependencyMap),
+    optionalDependencies: Schema.optional(DependencyMap),
+  }),
+  [Schema.Record(Schema.String, Schema.Unknown)],
+);
 
-const Importer = z.looseObject({
-  dependencies: DependencyMap.optional(),
-  devDependencies: DependencyMap.optional(),
-  optionalDependencies: DependencyMap.optional(),
-});
-
-const Snapshot = z.looseObject({
-  dependencies: VersionMap.optional(),
-  optionalDependencies: VersionMap.optional(),
-});
+const Snapshot = Schema.StructWithRest(
+  Schema.Struct({
+    dependencies: Schema.optional(VersionMap),
+    optionalDependencies: Schema.optional(VersionMap),
+  }),
+  [Schema.Record(Schema.String, Schema.Unknown)],
+);
 
 /** Validates only what the pruner walks; unknown keys (settings, overrides, patches) pass through. */
-export const PnpmLockfile: z.ZodType<PnpmLockfileShape> = z.looseObject({
-  lockfileVersion: z.union([z.string(), z.number()]).transform(String),
-  importers: z.record(z.string(), Importer),
-  packages: z.record(z.string(), z.unknown()).optional(),
-  snapshots: z.record(z.string(), Snapshot).optional(),
-});
+export const PnpmLockfile = Schema.StructWithRest(
+  Schema.Struct({
+    lockfileVersion: Schema.Union([Schema.String, Schema.Finite]).pipe(
+      Schema.decodeTo(Schema.String, { decode: SchemaGetter.transform(String), encode: SchemaGetter.passthrough() }),
+    ),
+    importers: Schema.Record(Schema.String, Importer),
+    packages: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+    snapshots: Schema.optional(Schema.Record(Schema.String, Snapshot)),
+  }),
+  [Schema.Record(Schema.String, Schema.Unknown)],
+);

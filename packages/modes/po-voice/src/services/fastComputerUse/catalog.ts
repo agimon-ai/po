@@ -1,8 +1,7 @@
 import { desktopKeyTarget, type ComputerControlScreen, type RecordingBinding } from '@agimon-ai/po-core/liveDesktop';
 import { fingerprint } from '@agimon-ai/po-reconcile';
-import { Check } from 'typebox/value';
 
-import { DesktopInput, type ActorAction } from '../../schemas/fastComputerUse';
+import { isDesktopKind, type DesktopInput, type ActorAction } from '../../schemas/fastComputerUse';
 import { deed, finalStep, onlyShows, windowOf } from './hands';
 
 type Element = ComputerControlScreen['elements'][number];
@@ -144,7 +143,7 @@ export function createCatalog(
       nativeActions: Object.freeze([...(source.nativeActions ?? [])]),
     });
     for (const kind of new Set(node.actions)) {
-      if (!Check(DesktopInput.properties.kind, kind) || kind === 'launch') continue;
+      if (!isDesktopKind(kind) || kind === 'launch') continue;
       if (showOnly && !onlyShows(kind, node)) continue;
       const key = kind + ':' + short;
       const base = { kind, ref };

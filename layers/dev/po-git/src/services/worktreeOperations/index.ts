@@ -2,7 +2,7 @@ import type { PoHubSessionService } from '@agimon-ai/po-core/hubChannel';
 import { sha256 } from '@agimon-ai/po-core/runtimeIdentity';
 import type { PoSessionDeliveryService } from '@agimon-ai/po-session';
 import { ConeFolder, profilePath, SparsePolicy, SparoError, type GitEngineService } from '@agimon-ai/po-sparo';
-import { Cause, Effect } from 'effect';
+import { Cause, Effect, Schema } from 'effect';
 
 import { PoGitExpectedError, HubUnavailableError } from '../../dataTypes/gitErrors';
 import { WORKTREE_RECORD_VERSION } from '../../types/worktreeRegistry';
@@ -507,7 +507,9 @@ export function createWorktreeOperations(deps: WorktreeOperationsDeps): Worktree
           });
         const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
         // Snapshot and validate the policy before any checkout or child exists.
-        const policy = JSON.stringify(SparsePolicy.parse(config.sparse));
+        const policy = JSON.stringify(
+          Schema.decodeUnknownSync(SparsePolicy, { onExcessProperty: 'error' })(config.sparse),
+        );
         setupCommand = `${quote(cli)} --policy-json ${quote(policy)} install . && ${setup}`;
       }
       const useRift = sparseProfile === undefined && (await rift.enabled(root));
@@ -1135,11 +1137,7 @@ export function createWorktreeOperations(deps: WorktreeOperationsDeps): Worktree
       return locked(context, () => operations.spawn(context, request, options), options?.signal);
     },
     expand: (context, id, folders, options) => {
-      if (
-        !Array.isArray(folders) ||
-        folders.length === 0 ||
-        !folders.every((folder) => ConeFolder.safeParse(folder).success)
-      )
+      if (!Array.isArray(folders) || folders.length === 0 || !folders.every(Schema.is(ConeFolder)))
         return Promise.reject(
           new PoGitExpectedError({
             code: 'invalid_request',

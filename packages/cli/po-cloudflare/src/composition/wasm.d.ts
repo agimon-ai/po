@@ -14,6 +14,12 @@ declare module 'virtual:po-plugin-catalog' {
   export { catalog as default };
 }
 
+declare module 'virtual:po-bundle' {
+  export const resourceDigest: string;
+  const files: Record<string, string>;
+  export default files;
+}
+
 declare module 'virtual:po-package-locales' {
   export const localePaths: Readonly<Record<string, string>> | undefined;
   export const packageLocales: Readonly<

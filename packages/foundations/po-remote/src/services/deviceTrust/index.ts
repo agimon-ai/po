@@ -12,6 +12,7 @@
  */
 
 import type { PoHostCryptoService } from '@agimon-ai/po-contract';
+import { isRecord } from '@agimon-ai/po-contract/json';
 import { verifyDeviceSignature, type WebSecurityCryptoInput } from '@agimon-ai/po-web-security/deviceProof';
 import { Result } from 'effect';
 import { Base64Url } from 'effect/encoding';
@@ -91,10 +92,6 @@ export type RegistrationVerdict =
 export type AuthenticationVerdict =
   | { ok: true; record: TrustedDeviceRecord; channels: DeviceChannelKeys }
   | { ok: false };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function isBase64Url(value: unknown, maximum: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= maximum && BASE64URL.test(value);

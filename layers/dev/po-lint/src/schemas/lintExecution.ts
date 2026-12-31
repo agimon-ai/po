@@ -1,60 +1,57 @@
-import { z } from 'zod';
+import { Effect, Schema } from 'effect';
 
-const path = z
-  .string()
-  .min(1)
-  .max(512)
-  .refine(
+const path = Schema.String.check(Schema.isBetweenLength(1, 512)).check(
+  Schema.makeFilter(
     (file) =>
       !/[\\:%]/u.test(file) &&
       !Array.from(file).some((char) => char.charCodeAt(0) < 32) &&
       file.split('/').every((part) => part && part !== '.' && part !== '..'),
-  );
-const files = z
-  .array(path)
-  .min(1)
-  .max(100)
-  .refine((items) => new Set(items).size === items.length);
-const mode = z.enum(['rules', 'preflight', 'full']);
-export const requestSchema = z.strictObject({ files, mode: mode.default('full') });
-const identifier = z
-  .string()
-  .min(1)
-  .max(256)
-  .refine((value) => value.trim() === value);
+  ),
+);
+const files = Schema.mutable(Schema.Array(path))
+  .check(Schema.isBetweenLength(1, 100))
+  .check(Schema.makeFilter((items) => new Set(items).size === items.length));
+const mode = Schema.Literals(['rules', 'preflight', 'full']);
+export const requestSchema = Schema.Struct({
+  files,
+  mode: mode.pipe(Schema.withDecodingDefault(Effect.succeed('full'))),
+});
+const identifier = Schema.String.check(Schema.isBetweenLength(1, 256)).check(Schema.isTrimmed());
 const identity = {
-  abi: z.literal(1),
+  abi: Schema.Literal(1),
   snapshotId: identifier,
   revision: identifier,
   configHash: identifier,
   rulesHash: identifier,
 };
-const severity = z.enum(['warn', 'error']);
-export const snapshotSchema = z.discriminatedUnion('tier', [
-  z.strictObject({
+const severity = Schema.Literals(['warn', 'error']);
+export const snapshotSchema = Schema.Union([
+  Schema.Struct({
     ...identity,
-    tier: z.literal('portable'),
-    rule: z.literal('lint/coverage@1'),
+    tier: Schema.Literal('portable'),
+    rule: Schema.Literal('lint/coverage@1'),
     severity,
     // Only literal pattern includes, not executable rules or workspace globs.
-    includes: z.array(path.regex(/^[a-zA-Z0-9_./-]+$/u)).max(256),
+    includes: Schema.mutable(Schema.Array(path.check(Schema.isPattern(/^[a-zA-Z0-9_./-]+$/u)))).check(
+      Schema.isMaxLength(256),
+    ),
   }),
-  z.strictObject({ ...identity, tier: z.literal('project') }),
+  Schema.Struct({ ...identity, tier: Schema.Literal('project') }),
 ]);
-export const resultSchema = z.strictObject({
+export const resultSchema = Schema.Struct({
   ...identity,
   mode,
-  status: z.literal('complete'),
+  status: Schema.Literal('complete'),
   filesReviewed: files,
-  violations: z
-    .array(
-      z.strictObject({
+  violations: Schema.mutable(
+    Schema.Array(
+      Schema.Struct({
         file: path,
         severity,
-        message: z.string().trim().min(1).max(2048),
-        ruleId: z.string().trim().min(1).max(128),
-        line: z.number().int().positive().optional(),
+        message: Schema.Trim.check(Schema.isBetweenLength(1, 2048)),
+        ruleId: Schema.Trim.check(Schema.isBetweenLength(1, 128)),
+        line: Schema.optional(Schema.Int.check(Schema.isGreaterThan(0))),
       }),
-    )
-    .max(100),
+    ),
+  ).check(Schema.isMaxLength(100)),
 });

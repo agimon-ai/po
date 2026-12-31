@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
 import type { PoWorkflowContextService } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { Clock, Deferred, Effect, Exit, Scope, SynchronizedRef } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -198,7 +199,7 @@ describe('workflowChildren (scoped SynchronizedRef registry & invocation boundar
       configuration: {},
     });
     await store.admitAttempt({ runId, job: 'lead', step: 'draft', retry: 0, fence });
-    const workflow = WorkflowSchema.parse({
+    const workflow = S.decodeUnknownSync(WorkflowSchema)({
       jobs: {
         lead: {
           children: ['review'],

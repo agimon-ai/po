@@ -1,3 +1,5 @@
+import { Schema } from 'effect';
+
 import {
   CONFIG_BACKUP_FILE_NAME,
   GIT_TRUE,
@@ -89,7 +91,7 @@ export class SparoEngine {
     const ref = createBranch ? input.base : input.branch;
     const extras = buildCone(
       (input.extraFolders ?? [])
-        .map((folder) => ConeFolder.parse(folder))
+        .map((folder) => Schema.decodeUnknownSync(ConeFolder)(folder))
         .filter((folder) => !isExcludedFolder(folder, this.deps.policy)),
     );
     const plan = await this.deps.profiles.plan(repoRoot, ref, input.profile, extras);
@@ -182,7 +184,7 @@ export class SparoEngine {
     const loaded = await this.load(worktreePath);
     if (loaded.state.full)
       throw new SparoError({ code: 'INVALID_PROFILE', message: 'The full profile has no cone to expand' });
-    const added = folders.map((folder) => ConeFolder.parse(folder));
+    const added = folders.map((folder) => Schema.decodeUnknownSync(ConeFolder)(folder));
     const excluded = added.filter((folder) => isExcludedFolder(folder, this.deps.policy));
     if (excluded.length > 0)
       throw new SparoError({

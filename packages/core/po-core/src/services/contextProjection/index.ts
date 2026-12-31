@@ -1,4 +1,5 @@
 import { TOKEN_ESTIMATOR } from '@agimon-ai/po-agent/tokenCount';
+import { isRecord as isRecordValue } from '@agimon-ai/po-contract/json';
 /** What admitted a package into the composition. */
 export interface PackageAttribution {
   /** `preset` for a layer package, `domain` for a plugin a domain carries. */
@@ -204,10 +205,6 @@ function readState(value: unknown): Record<string, string[]> | undefined {
 /** The notice for a session whose saved selection predates the preset and mode rename. */
 export const RETIRED_SESSION_NOTICE =
   'This session was saved by an older Po. Its preset and modes were not restored. Choose them again with /preset and /mode.';
-
-function isRecordValue(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /**
  * Whether the newest saved selection was written before the rename, so it could not be restored.

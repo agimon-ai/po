@@ -17,6 +17,9 @@
     "dist",
     "container",
     "wrangler.jsonc",
+    "wrangler.images.jsonc",
+    "wrangler.providers.jsonc",
+    "wrangler.codemode.jsonc",
     "README.md",
     "NOTICE",
     "!dist/**/*.{js,mjs,cjs,ts,mts,cts,css}.map"
@@ -120,6 +123,7 @@
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "@types/node": "25.9.13",
     "better-auth": "1.7.32",
+    "binaryen": "123.0.0",
     "drizzle-orm": "0.45.4",
     "effect": "4.2.2",
     "jose": "6.3.1",

@@ -1,3 +1,4 @@
+import { getOrThrow, pathExists, writeFileAtomic } from '@agimon-ai/po-core/platform';
 /**
  * BackgroundServiceManager
  *
@@ -14,8 +15,7 @@
  * - Mixing concerns (keep focused on single domain)
  * - Direct tool implementation (services should be tool-agnostic)
  */
-
-import { getOrThrow, pathExists, writeFileAtomic } from '@agimon-ai/po-core/platform';
+import { Schema as S } from 'effect';
 import { Cause, Deferred, Effect, Exit, Layer, Option, Schedule, Semaphore } from 'effect';
 
 import { workflowBoundaryFailure, type WorkflowBoundaryFailure } from '../../dataTypes/workflowBoundaryFailure';
@@ -65,7 +65,7 @@ function serviceIdentity(
 export async function killRunServices(runtime: WorkflowRuntimeContext, runDir: string): Promise<void> {
   const path = join(runDir, SERVICES_FILENAME);
   if (!(await pathExists(runtime.fs, path, runtime.ioContext))) return;
-  const services = ServiceProcessesSchema.parse(
+  const services = S.decodeUnknownSync(ServiceProcessesSchema)(
     JSON.parse(getOrThrow(await runtime.fs.readTextFile(path, runtime.ioContext))),
   );
   for (const service of services) {
@@ -212,7 +212,7 @@ export class BackgroundServiceManager {
         if (identity) {
           const path = join(runDir, SERVICES_FILENAME);
           const saved = (await pathExists(this.runtime.fs, path, this.runtime.ioContext))
-            ? ServiceProcessesSchema.parse(
+            ? S.decodeUnknownSync(ServiceProcessesSchema)(
                 JSON.parse(getOrThrow(await this.runtime.fs.readTextFile(path, this.runtime.ioContext))),
               )
             : [];

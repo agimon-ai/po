@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { Schema as S } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WorkflowRunRecordSchema, type WorkflowRunRecord } from '../../../src/schemas/workflowEngine';
@@ -381,7 +382,7 @@ describe('legacy workflow records readable, retired execution refused', () => {
       const harness = createService();
       delete harness.record.runId;
       harness.record.cliAgent = cliAgent;
-      expect(WorkflowRunRecordSchema.parse(harness.record).cliAgent).toBe(cliAgent);
+      expect(S.decodeUnknownSync(WorkflowRunRecordSchema)(harness.record).cliAgent).toBe(cliAgent);
       await expect(harness.service.recover({ runKey: 'auth-run', workspace: 'agiflow' })).rejects.toThrow(
         'Retired workflow execution',
       );

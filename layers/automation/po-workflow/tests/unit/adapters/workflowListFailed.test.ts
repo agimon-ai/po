@@ -12,6 +12,7 @@ import {
 import type { PoServerHostService } from '@agimon-ai/po-core/serverPlugin';
 import { createPoDb } from '@agimon-ai/po-db';
 import { openNodeSqliteDatabase } from '@agimon-ai/po-host-node';
+import { Schema as S } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WORKFLOW_TOOLS_TOOL_NAME } from '../../../src/constants/workflow';
@@ -262,16 +263,20 @@ describe('workflow_tools list-failed', () => {
   });
 
   it('allows optional runKey and env only for list-failed without weakening recovery validation', () => {
-    expect(workflowToolsInputSchema.safeParse({ action: LIST_FAILED }).success).toBe(true);
-    expect(workflowToolsInputSchema.safeParse({ action: LIST_FAILED, runKey: 'key', env: { LOOP: '1' } }).success).toBe(
-      true,
-    );
+    expect(S.decodeUnknownResult(workflowToolsInputSchema)({ action: LIST_FAILED })._tag === 'Success').toBe(true);
+    expect(
+      S.decodeUnknownResult(workflowToolsInputSchema)({ action: LIST_FAILED, runKey: 'key', env: { LOOP: '1' } })
+        ._tag === 'Success',
+    ).toBe(true);
     for (const action of ['recover', 'recovery-evidence']) {
-      expect(workflowToolsInputSchema.safeParse({ action }).success).toBe(false);
-      expect(workflowToolsInputSchema.safeParse({ action, runKey: '' }).success).toBe(false);
-      expect(workflowToolsInputSchema.safeParse({ action, runKey: 'key', env: {} }).success).toBe(false);
+      expect(S.decodeUnknownResult(workflowToolsInputSchema)({ action })._tag === 'Success').toBe(false);
+      expect(S.decodeUnknownResult(workflowToolsInputSchema)({ action, runKey: '' })._tag === 'Success').toBe(false);
       expect(
-        workflowToolsInputSchema.safeParse({ action, runKey: 'key', dryRun: true, runner: 'runner' }).success,
+        S.decodeUnknownResult(workflowToolsInputSchema)({ action, runKey: 'key', env: {} })._tag === 'Success',
+      ).toBe(false);
+      expect(
+        S.decodeUnknownResult(workflowToolsInputSchema)({ action, runKey: 'key', dryRun: true, runner: 'runner' })
+          ._tag === 'Success',
       ).toBe(true);
     }
     for (const extra of [
@@ -281,7 +286,9 @@ describe('workflow_tools list-failed', () => {
       { runner: 'runner' },
       { unknown: true },
     ]) {
-      expect(workflowToolsInputSchema.safeParse({ action: LIST_FAILED, ...extra }).success).toBe(false);
+      expect(
+        S.decodeUnknownResult(workflowToolsInputSchema)({ action: LIST_FAILED, ...extra })._tag === 'Success',
+      ).toBe(false);
     }
   });
 });

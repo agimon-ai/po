@@ -1,6 +1,5 @@
 import { BACKGROUND_CONTEXT, withAbortSignal, getOrThrow, type FileSystem } from '@agimon-ai/po-core/platform';
-import { Effect } from 'effect';
-import * as yaml from 'js-yaml';
+import { Effect, Schema } from 'effect';
 
 import { CONFIG_DIRECTORIES, CONFIG_FILENAMES } from '../../constants/config';
 import { ReviewFailure } from '../../dataTypes/reviewErrors';
@@ -13,6 +12,7 @@ import type {
   ResolvedConfig,
   VibeLintConfig,
 } from '../../types/vibeLint';
+import { parseYaml } from '../parseYaml';
 import { reviewIO, runReview } from '../reviewLimiter';
 import type { ConfigLoaderOptions } from './type';
 
@@ -29,7 +29,8 @@ export class ConfigLoader implements IConfigLoader {
     pluginResolver: IPluginResolver,
     configMerger: IConfigMerger,
     private readonly options: ConfigLoaderOptions,
-    private readonly prepareDocument = (text: string): VibeLintConfig => vibeLintConfigSchema.parse(yaml.load(text)),
+    private readonly prepareDocument = (text: string): VibeLintConfig =>
+      Schema.decodeUnknownSync(vibeLintConfigSchema)(parseYaml(text)),
   ) {
     this.#configMerger = configMerger;
     this.#pluginResolver = pluginResolver;

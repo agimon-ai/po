@@ -2,6 +2,7 @@ import type { PoCodemodeNamespace, PoCodemodeService } from '@agimon-ai/po-core/
 import type { PoHeadlessHostService } from '@agimon-ai/po-core/headless';
 import { BACKGROUND_CONTEXT, getOrThrow, withAbortSignal } from '@agimon-ai/po-core/platform';
 import type { PoWorkflowContextService } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 
 import { WorkflowConfigurationError } from '../../dataTypes/workflowErrors';
 import { WorkflowToolsPathSchema, type Workflow } from '../../schemas/workflowEngine';
@@ -46,7 +47,10 @@ function detach(value: unknown): unknown {
 
 /** Importing executes trusted local code. This is not a sandbox or an agent-authored script loader. */
 export async function loadJobTools(options: WorkflowJobToolsOptions): Promise<WorkflowJobTools> {
-  if (!isAbsolute(options.directory) || !WorkflowToolsPathSchema.safeParse(options.directory).success)
+  if (
+    !isAbsolute(options.directory) ||
+    S.decodeUnknownResult(WorkflowToolsPathSchema)(options.directory)._tag === 'Failure'
+  )
     throw new WorkflowConfigurationError({
       message: 'Workflow tools must have an absolute parser-resolved filesystem path.',
     });
@@ -76,7 +80,7 @@ export async function loadJobTools(options: WorkflowJobToolsOptions): Promise<Wo
             acceptedArtifacts: async (input: { job: string }) => {
               signal.throwIfAborted();
               const result = await options.workflow.children!.acceptedArtifacts!(
-                WorkflowAcceptedArtifactsSchema.parse(input),
+                S.decodeUnknownSync(WorkflowAcceptedArtifactsSchema)(input),
               );
               signal.throwIfAborted();
               return detach(result) as Awaited<ReturnType<NonNullable<WorkflowJobToolsContext['acceptedArtifacts']>>>;
@@ -120,7 +124,7 @@ export async function loadJobTools(options: WorkflowJobToolsOptions): Promise<Wo
           context: withAbortSignal(runSignal, BACKGROUND_CONTEXT),
           async runJson(input) {
             runSignal.throwIfAborted();
-            const request = WorkflowRunJsonSchema.parse(input);
+            const request = S.decodeUnknownSync(WorkflowRunJsonSchema)(input);
             const spawn = options.workflowHost.spawn?.bind(options.workflowHost);
             const signal = options.workflowHost.signal?.bind(options.workflowHost);
             const platform = options.workflowHost.platform;

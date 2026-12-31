@@ -1,3 +1,4 @@
+import { isRecord } from '@agimon-ai/po-contract/json';
 import type { ScopedPoDbNamespace, ScopedPoDbSessionHook, ScopedPoDbTransaction } from '@agimon-ai/po-db';
 import { sql } from 'drizzle-orm';
 
@@ -59,10 +60,6 @@ type Executor = ScopedPoDbTransaction;
 // One process holds one Po database, so every store hears every committed change, even one created before
 // its scope could see the database.
 const listeners = new Set<() => void>();
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function validatedVariables(input: unknown): EnvironmentVariables['variables'] {
   if (!Array.isArray(input) || input.length > 256)

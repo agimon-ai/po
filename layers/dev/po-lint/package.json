@@ -94,12 +94,12 @@
     "@agimon-ai/po-theme": "workspace:*",
     "@agimon-ai/po-web-components": "workspace:*",
     "@agimon-ai/po-web-security": "workspace:*",
-    "effect": "4.2.2",
+    "effect": "catalog:",
     "hono": "4.13.26",
-    "js-yaml": "5.6.1",
     "minimatch": "11.0.28",
     "typebox": "1.4.9",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",
@@ -111,7 +111,6 @@
     "@earendil-works/pi-coding-agent": "1.10.0",
     "@tanstack/react-store": "0.11.4",
     "@tanstack/store": "0.11.3",
-    "@types/js-yaml": "4.0.9",
     "@types/node": "25.9.13",
     "@types/react": "19.3.4",
     "@vitest/coverage-v8": "5.1.2",
@@ -120,13 +119,11 @@
     "react-native": "0.88.2",
     "react-native-unistyles": "3.9.1",
     "tsdown": "0.23.13",
-    "vitest": "5.1.2",
-    "zod": "4.6.7"
+    "vitest": "5.1.2"
   },
   "peerDependencies": {
     "@agimon-ai/po-codemode": "workspace:*",
-    "@earendil-works/pi-coding-agent": "1.10.0",
-    "zod": "^4.4.3"
+    "@earendil-works/pi-coding-agent": "1.10.0"
   },
   "peerDependenciesMeta": {
     "@agimon-ai/po-codemode": {

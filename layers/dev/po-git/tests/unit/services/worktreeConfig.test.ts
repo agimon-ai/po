@@ -35,11 +35,14 @@ describe('worktree configuration', () => {
       { sparse: { ...sparse, excludeFolders: ['/private'] } },
       { sparse: { ...sparse, baseFolders: ['private/nested'] } },
       { sparse: { ...sparse, unexpected: true } },
+      { sparse: { ...sparse, profilePattern: '.git/{profile}.json' } },
       [],
       'text',
     ])
       expect(() => parseWorktreeConfig(JSON.stringify(value))).toThrow('invalid_request');
     expect(() => parseWorktreeConfig('sparse: [')).toThrow('invalid_request');
+    expect(() => parseWorktreeConfig('setup: !unknown command')).toThrow('invalid_request');
+    expect(() => parseWorktreeConfig('setup: first\n---\nsetup: second')).toThrow('invalid_request');
   });
 
   it('prefers metadata.git, including an empty object, and only reads legacy metadata.sparo.profile', () => {

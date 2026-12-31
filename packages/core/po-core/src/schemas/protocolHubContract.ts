@@ -1,5 +1,6 @@
 import { definePoContract, type PoRef } from '@agimon-ai/po-contract';
-import { Type, type Static } from 'typebox';
+import { Struct } from 'effect';
+import { RecordFromPattern, StringKey, Type, type Static } from 'typebox';
 
 import type { HomeSnapshot } from './home';
 import { NativeCompositionSchema, SessionSummarySchema, WorkspaceSchema } from './httpApiContracts';
@@ -10,7 +11,7 @@ const Text = Type.String();
 const Json = Type.Unsafe<JsonValue>({});
 
 /** A live session frame every hub client needs (notification entries and agent dialogs) until it is acknowledged. */
-export const HubNoticeSchema = Type.Object({ id: Text, sessionId: Text, frame: Type.Record(Text, Json) });
+export const HubNoticeSchema = Type.Object({ id: Text, sessionId: Text, frame: RecordFromPattern(StringKey, Json) });
 export type HubNotice = Static<typeof HubNoticeSchema>;
 /**
  * Native UI delivery, bot settings and assistant identity are not part of the pinned po.hub@1 wire shape. Changing that
@@ -20,7 +21,7 @@ export type HubNotice = Static<typeof HubNoticeSchema>;
  */
 export const HubSessionSchema = Type.Object({
   // po-assistant-terminology: ignore - `bot` is the fenced legacy wire field name
-  ...Type.Omit(SessionSummarySchema, [
+  ...Struct.omit(SessionSummarySchema.properties, [
     // po-assistant-terminology: ignore - `bot` is the fenced legacy wire field name
     'bot',
     'botRevision',
@@ -29,9 +30,9 @@ export const HubSessionSchema = Type.Object({
     'workflowStep',
     'workflows',
     'backgroundWorkActive',
-  ]).properties,
+  ]),
   backgroundWorkActive: Type.Optional(Type.Boolean()),
-  nativeComposition: Type.Optional(Type.Omit(NativeCompositionSchema, ['uiEntry'])),
+  nativeComposition: Type.Optional(Type.Object(Struct.omit(NativeCompositionSchema.properties, ['uiEntry']))),
 });
 // Written out: naming the summary schema here would pull most of po-core into every sessionProtocol consumer's types.
 export type HubSessionView = Static<typeof HubSessionSchema> & {
@@ -45,15 +46,15 @@ export type HubSessionView = Static<typeof HubSessionSchema> & {
   backgroundWorkUnknown?: true;
 };
 /** Instructions are HTTP-only so existing po.hub@1 clients keep the same wire contract. */
-export const HubWorkspaceSchema = Type.Omit(WorkspaceSchema, ['instructions']);
+export const HubWorkspaceSchema = Type.Object(Struct.omit(WorkspaceSchema.properties, ['instructions']));
 export type HubWorkspaceView = Static<typeof HubWorkspaceSchema>;
 
 /** Per shared mount (`global` on the wire for the host, `workspace:<id>`), a counter that rises when its plugin composition changes. */
-export const HubCompositionsSchema = Type.Record(Text, Type.Integer({ minimum: 0 }));
+export const HubCompositionsSchema = RecordFromPattern(StringKey, Type.Integer({ minimum: 0 }));
 
 const HubState = {
-  sessions: Type.Record(Text, HubSessionSchema),
-  workspaces: Type.Record(Text, HubWorkspaceSchema),
+  sessions: RecordFromPattern(StringKey, HubSessionSchema),
+  workspaces: RecordFromPattern(StringKey, HubWorkspaceSchema),
   pending: Type.Array(HubNoticeSchema),
   compositions: HubCompositionsSchema,
 };
@@ -86,7 +87,7 @@ export type HubRef = PoRef<typeof PoHubContract>;
  * client fetches it again instead of polling. A separate contract: a host without it leaves clients on
  * fetch-on-open rather than refusing the whole hub as out of date.
  */
-export const HubRevisionsSchema = Type.Record(Text, Type.Integer({ minimum: 0 }));
+export const HubRevisionsSchema = RecordFromPattern(StringKey, Type.Integer({ minimum: 0 }));
 
 export const PoHubRevisionsContract = definePoContract('po.hub.revisions', {
   version: 1,
@@ -101,7 +102,7 @@ export type HubRevisionsRef = PoRef<typeof PoHubRevisionsContract>;
 export const PoHubAccessContract = definePoContract('po.hub.access', {
   version: 1,
   params: {},
-  state: { interact: Type.Record(Text, Type.Boolean()) },
+  state: { interact: RecordFromPattern(StringKey, Type.Boolean()) },
   methods: {},
 });
 
@@ -112,7 +113,10 @@ export const PoHubAssistantSettingsContract = definePoContract('po.hub.bot-setti
   params: {},
   state: {
     // po-assistant-terminology: ignore - `bot` is the fenced legacy wire field name
-    settings: Type.Record(Text, Type.Pick(SessionSummarySchema, ['bot', 'botRevision'])),
+    settings: RecordFromPattern(
+      StringKey,
+      Type.Object(Struct.pick(SessionSummarySchema.properties, ['bot', 'botRevision'])),
+    ),
   },
   methods: {},
 });
@@ -158,7 +162,7 @@ export type HubLifecycleSnapshot = Static<typeof HubLifecycleSnapshotSchema>;
 export const PoHubLifecycleContract = definePoContract('po.hub.lifecycle', {
   version: 1,
   params: {},
-  state: { sessions: Type.Record(Text, HubLifecycleSnapshotSchema) },
+  state: { sessions: RecordFromPattern(StringKey, HubLifecycleSnapshotSchema) },
   methods: {},
 });
 

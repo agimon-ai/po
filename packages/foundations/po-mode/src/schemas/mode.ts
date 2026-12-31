@@ -2,7 +2,7 @@ import { defineServiceContract } from '@agimon-ai/po-contract/serverContract';
 import type { PoClientMetadata } from '@agimon-ai/po-core/clientMetadata';
 import type { PoHubMediaRegistration } from '@agimon-ai/po-core/hubChannel';
 import type { PoExtensionContext } from '@agimon-ai/po-core/pluginAbi';
-import { type Static, Type } from 'typebox';
+import { RecordFromPattern, type Static, Type } from 'typebox';
 
 export const MODE_CATALOG_SOURCE = '@agimon-ai/po/mode-catalog';
 export const PO_MODE_CATALOG_SERVICE = 'po/mode-catalog';
@@ -46,10 +46,11 @@ export const ModeIdSchema = Type.String({
   maxLength: MAX_ID_LENGTH,
   pattern: '^[a-z0-9][a-z0-9._:-]*$',
 });
+const modeParameterPattern: string = '^[a-z][A-Za-z0-9._:-]*$';
 export const ModeParameterNameSchema = Type.String({
   minLength: 1,
   maxLength: MAX_ID_LENGTH,
-  pattern: '^[a-z][A-Za-z0-9._:-]*$',
+  pattern: modeParameterPattern,
 });
 const GenerationSchema = Type.String({ minLength: 1, maxLength: MAX_GENERATION_LENGTH });
 const LabelSchema = Type.String({ minLength: 1, maxLength: MAX_LABEL_LENGTH });
@@ -261,7 +262,7 @@ export const ModeCatalogSnapshotSchema = Type.Object(
 );
 export type ModeCatalogSnapshot = Static<typeof ModeCatalogSnapshotSchema>;
 
-export const ModeArgumentsSchema = Type.Record(ModeParameterNameSchema, ModeScalarSchema, {
+export const ModeArgumentsSchema = Object.assign(RecordFromPattern(modeParameterPattern, ModeScalarSchema), {
   maxProperties: MODE_MAX_PARAMETERS,
 });
 export type ModeArguments = Static<typeof ModeArgumentsSchema>;

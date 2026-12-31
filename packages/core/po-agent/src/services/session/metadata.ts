@@ -1,3 +1,5 @@
+import { isRecord } from '@agimon-ai/po-contract/json';
+
 import type { EntryRecord } from './types';
 
 /** Scalar value allowed in entry metadata attributes. */
@@ -64,10 +66,6 @@ export const HISTORY_TAGS = {
 } as const;
 
 const encoder = new TextEncoder();
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function wellFormed(value: string): boolean {
   return value.isWellFormed() && !value.includes('\0');

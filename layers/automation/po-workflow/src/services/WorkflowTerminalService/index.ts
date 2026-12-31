@@ -1,3 +1,4 @@
+import { getOrThrow } from '@agimon-ai/po-core/platform';
 /**
  * WorkflowTerminalService
  *
@@ -26,8 +27,7 @@
  * - Throwing for an unreadable run: a screen answers with a line saying why,
  *   because every caller renders that answer somewhere
  */
-
-import { getOrThrow } from '@agimon-ai/po-core/platform';
+import { Schema as S } from 'effect';
 import { Effect, Layer } from 'effect';
 
 import { WorkflowExecutionError } from '../../dataTypes/WorkflowExecutionError';
@@ -293,9 +293,9 @@ export class WorkflowTerminalService {
     } catch {
       return undefined;
     }
-    const parsed = terminalReplaySchema.safeParse(payload);
-    if (!parsed.success) return undefined;
-    const lines = renderGridLines(parsed.data.render_grid, limit);
+    const parsed = S.decodeUnknownResult(terminalReplaySchema)(payload);
+    if (parsed._tag === 'Failure') return undefined;
+    const lines = renderGridLines(parsed.success.render_grid, limit);
     return lines.length > 0 ? lines : undefined;
   }
 

@@ -1,6 +1,6 @@
 import type { PoApiScope } from '@agimon-ai/po-core/packageApi';
 import { definePoPluginMethod } from '@agimon-ai/po-core/pluginProtocol';
-import { type Static, Type } from 'typebox';
+import { RecordFromPattern, StringKey, type Static, Type } from 'typebox';
 
 const AuthorCapabilityNameSchema = Type.String({
   minLength: 1,
@@ -23,7 +23,7 @@ export const AuthorUseToolsInputSchema = Type.Object(
     alias: Type.Optional(AuthorAliasSchema),
     catalogToken: Type.String({ minLength: 1, maxLength: 256 }),
     name: AuthorCapabilityNameSchema,
-    arguments: Type.Record(Type.String(), Type.Unknown()),
+    arguments: RecordFromPattern(StringKey, Type.Unknown()),
   },
   { additionalProperties: false },
 );
@@ -49,7 +49,7 @@ export const AuthorBridgeMessageSchema = Type.Union([
             name: Type.String({ minLength: 1 }),
             label: Type.String(),
             description: Type.String(),
-            inputSchema: Type.Record(Type.String(), Type.Unknown()),
+            inputSchema: RecordFromPattern(StringKey, Type.Unknown()),
           },
           { additionalProperties: false },
         ),

@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT, getOrThrow, withAbortSignal, type FileSystem } from '@agimon-ai/po-core/platform';
-import { type Path, Effect, Exit, Cause, Schedule } from 'effect';
+import { type Path, Effect, Exit, Cause, Schedule, Schema } from 'effect';
 import { parseDocument, stringify } from 'yaml';
 
 import { SCAFFOLD_SETTINGS_FILE, SCAFFOLD_WORKSPACE_DIRECTORY } from '../../constants/scaffold';
@@ -279,9 +279,9 @@ export function createScaffoldLibrary({
     } catch {
       throw new Error(`Invalid ${scope} scaffold settings.json.`);
     }
-    const parsed = scaffoldSettingsSchema.safeParse(raw);
-    if (!parsed.success) throw new Error(`Invalid ${scope} scaffold settings.json.`);
-    return { disabled: new Set(parsed.data.disabled), enabled: new Set(parsed.data.enabled) };
+    const parsed = Schema.decodeUnknownResult(scaffoldSettingsSchema)(raw);
+    if (parsed._tag === 'Failure') throw new Error(`Invalid ${scope} scaffold settings.json.`);
+    return { disabled: new Set(parsed.success.disabled), enabled: new Set(parsed.success.enabled) };
   };
 
   const allSettings = async (
@@ -422,7 +422,7 @@ export function createScaffoldLibrary({
     const flatNames = new Set<string>();
     for (const entry of getOrThrow(await fs.listDir(directory, BACKGROUND_CONTEXT))) {
       signal.throwIfAborted();
-      if (entry.kind === 'directory' && scaffoldSetId.safeParse(entry.name).success) {
+      if (entry.kind === 'directory' && Schema.is(scaffoldSetId)(entry.name)) {
         candidateNames.add(entry.name);
         flatNames.add(entry.name);
       }
@@ -432,7 +432,7 @@ export function createScaffoldLibrary({
       if (await exists(fs, revsDir)) {
         for (const entry of getOrThrow(await fs.listDir(revsDir, BACKGROUND_CONTEXT))) {
           signal.throwIfAborted();
-          if (entry.kind === 'directory' && scaffoldSetId.safeParse(entry.name).success) {
+          if (entry.kind === 'directory' && Schema.is(scaffoldSetId)(entry.name)) {
             candidateNames.add(entry.name);
           }
         }
@@ -448,7 +448,7 @@ export function createScaffoldLibrary({
         const pointer = await authority.readPointer({ tenantKey, scope, sourceId: name }, signal);
         if (pointer?.deleted) return undefined;
         if (pointer) {
-          revId = scaffoldRevIdSchema.parse(pointer.revId);
+          revId = Schema.decodeUnknownSync(scaffoldRevIdSchema)(pointer.revId);
           root = path.join(directory, '_revs', name, revId);
         } else if (!flatNames.has(name)) {
           // Staged/unpublished _revs entry without an active pointer stays hidden until commit.
@@ -1087,7 +1087,7 @@ export function createScaffoldLibrary({
   const locate = async (scope: ScaffoldSetScope, id: string, signal: AbortSignal) => {
     const { folders, identity, authority, levels, ordered } = await collect(signal);
     const directory = requireDirectory(folders, scope);
-    const parsedId = scaffoldSetId.parse(id);
+    const parsedId = Schema.decodeUnknownSync(scaffoldSetId)(id);
     const usesPointers = authority.readPointer !== undefined && authority.pointerScopes?.includes(scope) === true;
 
     let target = path.join(directory, parsedId);
@@ -1096,7 +1096,7 @@ export function createScaffoldLibrary({
       const tenantKey = tenantKeyFor(scope, identity, configuredIdentity !== undefined);
       const pointer = await authority.readPointer({ tenantKey, scope, sourceId: parsedId }, signal);
       if (pointer && !pointer.deleted) {
-        const revId = scaffoldRevIdSchema.parse(pointer.revId);
+        const revId = Schema.decodeUnknownSync(scaffoldRevIdSchema)(pointer.revId);
         target = path.join(directory, '_revs', parsedId, revId);
         existing = await readSet(target, signal);
       } else if (!pointer) {
@@ -1126,7 +1126,7 @@ export function createScaffoldLibrary({
   };
 
   const prepareSave = async (input: ScaffoldSetDraft, signal: AbortSignal): Promise<ScaffoldPreparedSave> => {
-    const draft = scaffoldSetDraftSchema.parse(input);
+    const draft = Schema.decodeUnknownSync(scaffoldSetDraftSchema, { onExcessProperty: 'error' })(input);
     const files = new Map<string, string>();
     for (const [file, content] of Object.entries(draft.files)) files.set(safeRelative(file, 'Set file'), content);
     const config = parseScaffoldConfig(files.get('scaffold.yaml') ?? '', `Set ${draft.id}`);
@@ -1418,11 +1418,11 @@ export function createScaffoldLibrary({
         );
       }
 
-      const replaces: ScaffoldTemplateReplacesRef = {
+      const replaces = {
         origin: winner.candidate.origin,
         sourceId: winner.candidate.sourceId,
         ...(winner.candidate.owner === undefined ? {} : { owner: winner.candidate.owner }),
-      };
+      } satisfies ScaffoldTemplateReplacesRef;
 
       const singleConfig = {
         label: `${found.view.label} (${templateName})`,
@@ -1469,7 +1469,7 @@ export function createScaffoldLibrary({
 
       const draft: ScaffoldSetDraft = {
         scope: workspaceRoot ? 'workspace' : 'host',
-        id: scaffoldSetId.safeParse(suggestedId).success ? suggestedId : 'custom-overlay',
+        id: Schema.is(scaffoldSetId)(suggestedId) ? suggestedId : 'custom-overlay',
         label: singleConfig.label.slice(0, 80),
         description: singleConfig.description.slice(0, 400),
         files,
@@ -1592,7 +1592,7 @@ export function createScaffoldLibrary({
     },
 
     async setEnabled({ scope, id, enabled }, signal) {
-      scaffoldSetId.parse(id);
+      Schema.decodeUnknownSync(scaffoldSetId)(id);
       const folders = await directories(signal);
       const identity = await resolveIdentity(signal);
       const authority = await getAuthority(folders);

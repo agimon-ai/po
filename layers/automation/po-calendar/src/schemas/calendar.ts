@@ -1,5 +1,5 @@
 import { PoWorkflowDefinitionRefSchema, PoWorkflowRunRefSchema } from '@agimon-ai/po-core/workflow';
-import { Type } from 'typebox';
+import { RecordFromPattern, StringKey, Type } from 'typebox';
 import { Check } from 'typebox/value';
 
 import {
@@ -111,7 +111,7 @@ export const CalendarWorkflowSchema = Type.Object(
   {
     key: Type.String({ minLength: 1, maxLength: 512 }),
     inputs: Type.Optional(
-      Type.Record(Type.String({ minLength: 1, maxLength: 128 }), Type.String({ maxLength: 8192 }), {
+      Object.assign(RecordFromPattern(StringKey, Type.String({ maxLength: 8192 })), {
         maxProperties: 64,
       }),
     ),
@@ -120,7 +120,7 @@ export const CalendarWorkflowSchema = Type.Object(
   { additionalProperties: false },
 );
 export const CalendarActionSchema = Type.Object(
-  { launcherId: id, input: Type.Record(Type.String({ maxLength: 256 }), Type.Unknown()) },
+  { launcherId: id, input: RecordFromPattern(StringKey, Type.Unknown()) },
   { additionalProperties: false },
 );
 export const CalendarEventSourceSchema = Type.Object(

@@ -1,7 +1,6 @@
-import { Check } from 'typebox/value';
 import { expect, it } from 'vitest';
 
-import { ActorIn } from '../src/schemas/fastComputerUse';
+import { isActorIn } from '../src/schemas/fastComputerUse';
 import { createCatalog } from '../src/services/fastComputerUse/catalog';
 import { ContextTimeline } from '../src/services/fastComputerUse/contextTimeline';
 import { admittedGoal } from '../src/services/fastComputerUse/intent';
@@ -54,7 +53,7 @@ function parse(read: ReturnType<typeof sealRead>, args: unknown) {
 it('binds the single chosen action to its own immutable observation', () => {
   const read = sealRead(sample().frame, new ContextTimeline().project('actor', 9, 4));
   const input = JSON.parse(read.serializedInput);
-  expect(Check(ActorIn, input)).toBe(true);
+  expect(isActorIn(input)).toBe(true);
   expect(input).toMatchObject({ turn: 'Find the entry', actions: ['launch', 'scroll:e1'] });
   expect(input).not.toHaveProperty('options');
   for (const action of [up, down])

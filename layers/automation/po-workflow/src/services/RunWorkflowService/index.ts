@@ -2,7 +2,7 @@ import { formatMessage } from '@agimon-ai/po-core/locale';
 import { getOrThrow } from '@agimon-ai/po-core/platform';
 import type { PoWorkflowAllocation, PoWorkflowAssignments } from '@agimon-ai/po-core/workflow';
 import { Context, Effect, Layer } from 'effect';
-import { dump as serializeYaml, load as parseYaml } from 'js-yaml';
+import { stringify as serializeYaml } from 'yaml';
 
 import { type WorkflowBoundaryFailure, workflowBoundaryCause } from '../../dataTypes/workflowBoundaryFailure';
 import { WorkflowCapacityError } from '../../dataTypes/WorkflowCapacityError';
@@ -55,6 +55,7 @@ import {
   workflowIdentityRequirements,
 } from '../jobIdentity';
 import { JobRunnerLayer, JobRunnerService } from '../JobRunnerService';
+import { parseYaml } from '../parseYaml';
 import { RunDirectoryLayer, RunDirectoryService } from '../RunDirectoryService';
 import { StepRunnerLayer, StepRunnerService } from '../StepRunnerService';
 import { TriggerRunnerLayer, TriggerService } from '../TriggerService';
@@ -2191,7 +2192,7 @@ export class RunWorkflowService {
     getOrThrow(
       await this.runtime.fs.writeFile(
         artifactPath,
-        serializeYaml(artifact, { lineWidth: -1, noRefs: true }),
+        serializeYaml(artifact, { aliasDuplicateObjects: false, lineWidth: 0 }),
         this.runtime.ioContext,
       ),
     );

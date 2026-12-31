@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 import { BaseBundlerService } from './BaseBundlerService';
 import {
   childReplySchema,
@@ -128,13 +128,13 @@ export class ChildBundlerService extends BaseBundlerService {
       child.once('disconnect', () => fail(new Error('Vite child disconnected.')));
       child.on('message', (message: unknown) => {
         if (this.child !== child) return;
-        const parsed = childReplySchema.safeParse(message);
-        if (!parsed.success) {
+        const parsed = Schema.decodeUnknownResult(childReplySchema)(message);
+        if (parsed._tag === 'Failure') {
           this.fail(new Error('Invalid Vite child reply.'));
           if (child.connected) child.disconnect();
           return;
         }
-        const reply = parsed.data;
+        const reply = parsed.success;
         const pending = this.pending.get(reply.id);
         if (!pending) return;
         this.state = reply.state;
@@ -144,8 +144,8 @@ export class ChildBundlerService extends BaseBundlerService {
           if (reply.error.stack) error.stack = reply.error.stack;
           pending.reject(error);
         } else {
-          const result = childResultSchemas[pending.method].safeParse(reply.result);
-          if (result.success) pending.resolve(result.data);
+          const result = Schema.decodeUnknownResult(childResultSchemas[pending.method])(reply.result);
+          if (result._tag === 'Success') pending.resolve(result.success);
           else {
             this.fail(new Error(`Invalid Vite child ${pending.method} result.`));
             if (child.connected) child.disconnect();

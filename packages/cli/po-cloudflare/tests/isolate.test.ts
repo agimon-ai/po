@@ -51,6 +51,21 @@ describe('edge isolate', () => {
     expect(seen).toEqual([{ url: 'https://x.test' }]);
   });
 
+  it('keeps late namespace access frozen and stable after guest built-ins change', async () => {
+    const result = await run(
+      `const name = 'too' + 'ls';
+       const listed = Object.keys(globalThis).includes(name);
+       Object.keys = Object.freeze = Object.hasOwn = () => { throw new Error('guest override'); };
+       const first = globalThis[name];
+       return [listed, first === tools, Object.isFrozen(first), Object.isFrozen(first.deep),
+         first.deep.read === tools.deep.read, await first.deep.read(), typeof args];`,
+      {
+        globals: { tools: { deep: { read: () => 42 } }, args: {} },
+        guestSources: { args: '() => undefined' },
+      },
+    );
+    expect(result).toEqual({ ok: true, value: [true, true, true, true, true, 42, 'undefined'] });
+  });
   it('reads a wall clock in a time zone through the host Intl, which QuickJS lacks', async () => {
     const result = await run(
       `const at = Date.UTC(2026, 10, 13, 7, 4), timeZone = 'Australia/Sydney';
@@ -227,7 +242,10 @@ describe('edge isolate', () => {
   it('stops while(true){} at the deadline', async () => {
     const started = Date.now();
     const result = await run('while (true) {}', { deadlineMs: 200 });
-    expect(result).toMatchObject({ ok: false, error: { kind: 'timeout' } });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { kind: 'timeout', message: expect.stringContaining('Check for completed writes') },
+    });
     expect(Date.now() - started).toBeLessThan(2_000);
   });
 
@@ -236,7 +254,10 @@ describe('edge isolate', () => {
       deadlineMs: 100,
       globals: { hang: () => new Promise(() => undefined) },
     });
-    expect(result).toMatchObject({ ok: false, error: { kind: 'timeout' } });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { kind: 'timeout', message: expect.stringContaining('Check for completed writes') },
+    });
   });
 
   it('stops on abort, while running and while waiting', async () => {
@@ -366,7 +387,7 @@ describe('edge isolate', () => {
       broken.run({ source: 'return 1;', globals: {}, deadlineMs: 1_000, signal: new AbortController().signal }),
     ).resolves.toEqual({
       ok: false,
-      error: { kind: 'error', name: 'Unavailable', message: 'Code mode is not available on this host' },
+      error: { kind: 'error', name: 'Unavailable', message: expect.stringContaining('No script ran') },
     });
   });
 });

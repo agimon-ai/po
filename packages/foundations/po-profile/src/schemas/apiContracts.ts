@@ -4,7 +4,7 @@ import {
   SessionPickResponse,
   jsonApiResponses,
 } from '@agimon-ai/po-core/apiContracts';
-import { type Static, type TSchema, Type } from 'typebox';
+import { RecordFromPattern, StringKey, type Static, type TSchema, Type } from 'typebox';
 
 import { PERSONA_PRESETS } from '../constants/personaPresets';
 import {
@@ -549,7 +549,7 @@ function scriptRoutes(scope: 'host' | 'workspace', [list, promote, remove]: read
 
 const profileEditResult = Type.Union([
   Type.Object({ revision }, { additionalProperties: false }),
-  Type.Object({ revisions: Type.Record(Type.String(), revision) }, { additionalProperties: false }),
+  Type.Object({ revisions: RecordFromPattern(StringKey, revision) }, { additionalProperties: false }),
 ]);
 const editResponses = {
   ...jsonApiResponses(Type.Object({ revision }, { additionalProperties: false })),

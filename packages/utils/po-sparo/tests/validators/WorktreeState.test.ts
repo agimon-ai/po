@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 
 import { WorktreeState } from '../../src/schemas/index.js';
@@ -14,11 +15,11 @@ const valid = {
 
 describe('WorktreeState', () => {
   it('accepts current state', () => {
-    expect(WorktreeState.parse(valid)).toEqual(valid);
+    expect(Schema.decodeUnknownSync(WorktreeState)(valid)).toEqual(valid);
   });
 
   it('rejects other versions and bad folders', () => {
-    expect(WorktreeState.safeParse({ ...valid, version: 2 }).success).toBe(false);
-    expect(WorktreeState.safeParse({ ...valid, coneFolders: ['../x'] }).success).toBe(false);
+    expect(Schema.is(WorktreeState)({ ...valid, version: 2 })).toBe(false);
+    expect(Schema.is(WorktreeState)({ ...valid, coneFolders: ['../x'] })).toBe(false);
   });
 });

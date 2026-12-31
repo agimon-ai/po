@@ -4,6 +4,7 @@ import type {
   PoWorkflowChildrenStatus,
   PoWorkflowContextService,
 } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { Effect, Layer, SynchronizedRef } from 'effect';
 
 import { WorkflowAuthorizationError } from '../../dataTypes/WorkflowAuthorizationError';
@@ -323,7 +324,7 @@ export function createWorkflowChildren(options: WorkflowChildrenOptions): Workfl
     return { state, context };
   };
   const acceptedArtifacts = async (consumer: PoWorkflowContextService, input: { job: string }) => {
-    const { job } = AcceptedArtifactsQuerySchema.parse(input);
+    const { job } = S.decodeUnknownSync(AcceptedArtifactsQuerySchema)(input);
     const workflow = consumer.config.workflow as Workflow;
     const needs = workflow.jobs[consumer.job]?.needs;
     if (!(typeof needs === 'string' ? [needs] : (needs ?? [])).includes(job))
@@ -518,7 +519,7 @@ export function createWorkflowChildren(options: WorkflowChildrenOptions): Workfl
         role: 'lead',
         children: status,
         childStatus: async (input: Parameters<NonNullable<PoWorkflowChildrenSession['childStatus']>>[0]) => {
-          const { invocationId } = ChildInvocationQuerySchema.parse(input);
+          const { invocationId } = S.decodeUnknownSync(ChildInvocationQuerySchema)(input);
           const value = (await status()).invocations.find((item) => item.invocationId === invocationId);
           if (!value)
             throw new WorkflowAuthorizationError({ message: 'Child invocation does not belong to this lead.' });
@@ -529,7 +530,7 @@ export function createWorkflowChildren(options: WorkflowChildrenOptions): Workfl
             await assertActive();
             if (draining)
               throw new WorkflowLifecycleError({ message: 'Child execution generation is draining for replacement.' });
-            const request = Spawn.parse(input);
+            const request = S.decodeUnknownSync(Spawn)(input);
             if (!job.children?.includes(request.job))
               throw new WorkflowAuthorizationError({ message: 'Child job is not allowed by this lead.' });
             const definition: Job | undefined = workflow['child-jobs']?.[request.job];
@@ -546,7 +547,7 @@ export function createWorkflowChildren(options: WorkflowChildrenOptions): Workfl
                 if (field.required) throw new WorkflowConfigurationError({ message: `Missing child input: ${name}` });
                 continue;
               }
-              Primitive.parse(value);
+              S.decodeUnknownSync(Primitive)(value);
               if (typeof value !== (field.type ?? 'string') || (field.options && !field.options.includes(value)))
                 throw new WorkflowConfigurationError({ message: `Invalid child input: ${name}` });
               values[name] = value;
@@ -563,7 +564,7 @@ export function createWorkflowChildren(options: WorkflowChildrenOptions): Workfl
               state.invocations.some((item) => item.job === request.job && item.state === 'running')
                 ? undefined
                 : state.stepSessions[request.job];
-            const invocation = Invocation.parse({
+            const invocation = S.decodeUnknownSync(Invocation)({
               invocationId: crypto.randomUUID(),
               job: request.job,
               state: 'running',
@@ -631,7 +632,7 @@ export function createWorkflowChildren(options: WorkflowChildrenOptions): Workfl
                     throw new WorkflowLifecycleError({
                       message: 'Call workflow.reviewArtifacts() for this verification first.',
                     });
-                  const report = Report.parse(input);
+                  const report = S.decodeUnknownSync(Report)(input);
                   if (!Object.keys(report.results).length)
                     throw new WorkflowConfigurationError({ message: 'No criteria were reported.' });
                   for (const [name, result] of Object.entries(report.results)) {

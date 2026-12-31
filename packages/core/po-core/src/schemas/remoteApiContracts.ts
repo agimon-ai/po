@@ -1,4 +1,4 @@
-import { Type, type TSchema } from 'typebox';
+import { RecordFromPattern, StringKey, Type, type TSchema } from 'typebox';
 
 import type { PoHttpContract } from './apiContracts';
 import { ApiErrorSchema, ApiOkSchema, jsonApiResponses } from './httpApiContracts';
@@ -7,8 +7,8 @@ const Text = Type.String();
 const NumberValue = Type.Number();
 const Optional = Type.Optional;
 const Flag = Type.Boolean();
-const JsonObject = Type.Record(
-  Text,
+const JsonObject = RecordFromPattern(
+  StringKey,
   Type.Unknown({
     description: 'WebAuthn ceremony fields supplied and verified by the installed WebAuthn implementation.',
   }),
@@ -32,6 +32,14 @@ const Settings = Type.Object({
   idleMinutes: NumberValue,
   absoluteHours: NumberValue,
   tunnel: Tunnel,
+});
+const SettingsPatch = Type.Object({
+  autoCloseEnabled: Optional(Flag),
+  autoCloseMinutes: Optional(NumberValue),
+  sessionExpiryEnabled: Optional(Flag),
+  idleMinutes: Optional(NumberValue),
+  absoluteHours: Optional(NumberValue),
+  tunnel: Optional(Tunnel),
 });
 const State = Type.Object({
   status: Type.Union([Type.Literal('off'), Type.Literal('starting'), Type.Literal('on'), Type.Literal('failed')]),
@@ -159,7 +167,7 @@ const direct: PoHttpContract[] = [
   route('approve', '/pairing/{id}/approve', 'POST', StateResponse),
   route('deny', '/pairing/{id}/deny', 'POST', StateResponse),
   route('revoke', '/devices/{id}', 'DELETE', StateResponse),
-  route('settings', '/settings', 'PUT', Type.Object({ settings: Settings }), Type.Partial(Settings)),
+  route('settings', '/settings', 'PUT', Type.Object({ settings: Settings }), SettingsPatch),
   route(
     'passkeys',
     '/passkeys',

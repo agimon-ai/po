@@ -1,4 +1,4 @@
-import { type Static, Type } from 'typebox';
+import { RecordFromPattern, StringKey, type Static, Type } from 'typebox';
 
 import type { JsonValue } from './json';
 
@@ -17,7 +17,7 @@ export const ModelGatewayRequestSchema = Type.Object(
     op: ModelGatewayOpSchema,
     model: Type.Object({ provider: Id, id: Id }, { additionalProperties: false }),
     context: Type.Object({ messages: Type.Array(Json) }, { additionalProperties: true }),
-    options: Type.Record(Type.String(), Json),
+    options: RecordFromPattern(StringKey, Json),
   },
   { additionalProperties: false },
 );

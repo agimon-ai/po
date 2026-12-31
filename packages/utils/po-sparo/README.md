@@ -5,8 +5,6 @@ FSL-1.1-MIT-licensed sparse Git worktrees and scoped pnpm installs. This utility
 Requires Node.js 24+ and Git with worktree and sparse-checkout support. Install pnpm if you
 will run a scoped install (including `create` without `--no-install`).
 
-The CLI and library share the consumer's Zod 4 instance. If your package manager does not install peers automatically, install `@agimon-ai/po-sparo` and `zod@^4.6.7` together.
-
 ## Policy
 
 Pass an explicit, validated policy:

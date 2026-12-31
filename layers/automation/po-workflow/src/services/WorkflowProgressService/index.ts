@@ -1,3 +1,4 @@
+import { Schema as S } from 'effect';
 /**
  * Progress log for a workflow run, kept as events in the workflow store.
  *
@@ -18,7 +19,6 @@
  * - Reading progress from files: the store is the only authority
  * - Throwing from `record`: the run is the product, this is the commentary
  */
-
 import { Effect, Layer } from 'effect';
 
 import { WorkflowExecutionError } from '../../dataTypes/WorkflowExecutionError';
@@ -155,8 +155,8 @@ function progressEvents(events: readonly WorkflowEvent[]): WorkflowProgressEvent
   const parsed: WorkflowProgressEvent[] = [];
   for (const event of events) {
     if (event.kind !== PROGRESS_EVENT_KIND) continue;
-    const result = WorkflowProgressEventSchema.safeParse(event.payload);
-    if (result.success) parsed.push(result.data);
+    const result = S.decodeUnknownResult(WorkflowProgressEventSchema)(event.payload);
+    if (result._tag === 'Success') parsed.push(result.success);
   }
   return parsed;
 }

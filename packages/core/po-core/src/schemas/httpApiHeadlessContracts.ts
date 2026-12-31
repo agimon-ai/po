@@ -1,4 +1,4 @@
-import { Type } from 'typebox';
+import { RecordFromPattern, StringKey, Type } from 'typebox';
 
 import type { PoHttpContract } from './apiContracts';
 import {
@@ -44,7 +44,7 @@ const ProviderGrant = Type.Object({
     callingHostId: Text,
     targetHostId: Text,
     operations: Strings,
-    constraints: Type.Record(Text, Type.Union([Text, NumberValue, Flag, Type.Null()])),
+    constraints: RecordFromPattern(StringKey, Type.Union([Text, NumberValue, Flag, Type.Null()])),
     issuedAt: NumberValue,
     notBefore: NumberValue,
     expiresAt: NumberValue,
@@ -97,9 +97,8 @@ export const headlessHttpContracts: PoHttpContract[] = [
             count: Optional(NumberValue),
             level: Optional(Type.Literal('warn')),
             attributes: Optional(
-              Type.Record(
-                Type.String({ pattern: '^[a-z_]{1,32}$' }),
-                Type.Union([Type.String({ maxLength: 256 }), NumberValue]),
+              Object.assign(
+                RecordFromPattern('^[a-z_]{1,32}$', Type.Union([Type.String({ maxLength: 256 }), NumberValue])),
                 { maxProperties: 12 },
               ),
             ),

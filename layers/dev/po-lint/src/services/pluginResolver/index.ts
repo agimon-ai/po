@@ -1,11 +1,11 @@
 import { BACKGROUND_CONTEXT, getOrThrow, type FileSystem } from '@agimon-ai/po-core/platform';
 import type { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import type { PO_MODULE_LOADER_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
-import type { Path } from 'effect';
-import * as yaml from 'js-yaml';
+import { type Path, Schema } from 'effect';
 
 import { vibeLintConfigSchema } from '../../schemas/vibeLint';
 import type { IPluginResolver, VibeLintConfig, VibeLintPlugin } from '../../types/vibeLint';
+import { parseYaml } from '../parseYaml';
 import { runReview } from '../reviewLimiter';
 
 const PLUGIN_PACKAGE_PREFIX = '@agimon-ai/vibe-lint-plugin-';
@@ -63,7 +63,10 @@ export class PluginResolver implements IPluginResolver {
       throw new Error(`Cannot resolve vibe-lint rig "${ref}" from ${resolveFrom}`);
     }
     const text = getOrThrow(await this.fs.readTextFile(resolved, BACKGROUND_CONTEXT));
-    return { config: vibeLintConfigSchema.parse(yaml.load(text)), resolvedDir: this.path.dirname(resolved) };
+    return {
+      config: Schema.decodeUnknownSync(vibeLintConfigSchema)(parseYaml(text)),
+      resolvedDir: this.path.dirname(resolved),
+    };
   }
 
   /**

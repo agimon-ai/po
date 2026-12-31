@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 
+import { Schema as S } from 'effect';
 import { describe, expect, it } from 'vitest';
 
 import { WorkflowSchema } from '../../../src/schemas/workflowEngine';
@@ -101,7 +102,7 @@ describe('workflow selection', () => {
   });
   it('retains hooks and transitive dependencies, narrowing only known jobs', () => {
     const block = { steps: [{ run: 'true' }] };
-    const workflow = WorkflowSchema.parse({
+    const workflow = S.decodeUnknownSync(WorkflowSchema)({
       pre: block,
       post: block,
       jobs: { a: block, b: { ...block, needs: 'a' }, c: { ...block, needs: ['b'] }, unused: block },

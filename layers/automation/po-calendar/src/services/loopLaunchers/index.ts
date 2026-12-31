@@ -1,4 +1,4 @@
-import { Compile, Meta } from 'typebox/schema';
+import { Check, Meta } from 'typebox/schema';
 
 import { MAX_CALENDAR_SUMMARY_LENGTH } from '../../constants/calendar';
 import { isCalendarJson } from '../../schemas/calendar';
@@ -11,7 +11,7 @@ import type {
 } from '../../schemas/loopLaunchers';
 import type { CalendarJson } from '../../types/calendar';
 
-const ACTION_SCHEMA_VALIDATOR = Compile(Meta['https://json-schema.org/draft/2020-12/schema']);
+const ACTION_META_SCHEMA = Meta['https://json-schema.org/draft/2020-12/schema'];
 
 const MAX_ID_LENGTH = 256;
 const MAX_GENERATION_LENGTH = 256;
@@ -151,9 +151,9 @@ export function createPoLoopLaunchersService({
     try {
       valid =
         isCalendarJson(input) &&
-        ACTION_SCHEMA_VALIDATOR.Check(action.schema) &&
+        Check(ACTION_META_SCHEMA, action.schema) &&
         !hasRemoteRef(action.schema) &&
-        Compile(action.schema as Record<string, unknown>).Check(input);
+        Check(action.schema as Record<string, unknown>, input);
     } catch {
       valid = false;
     }

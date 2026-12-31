@@ -10,6 +10,8 @@ export declare function copyShell(options: {
   plugins?: string;
 }): SignedBundleManifest | undefined;
 
+export declare function copyWorkerResources(resourceRoot: string, out: string): void;
+
 export declare function matchingComposition<T extends { contentRevisions: Record<string, string> }>(
   readWorker: () => string,
   readCurrent: () => Promise<T>,

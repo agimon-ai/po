@@ -1,11 +1,11 @@
-import type { Static } from 'typebox';
+import type { Types } from 'effect';
 
 import type { CanvasComment, CanvasEdgeKind, CanvasNodeRef } from '../../schemas/canvasDocument';
 import type { CanvasNodeInputSchema, CanvasNodePatchSchema } from '../../schemas/canvasNamespace';
 import type { PoInfiniteCanvasService } from '../canvasService/type';
 
-export type CanvasNodeInput = Static<typeof CanvasNodeInputSchema>;
-export type CanvasNodePatch = Static<typeof CanvasNodePatchSchema>;
+export type CanvasNodeInput = Types.DeepMutable<typeof CanvasNodeInputSchema.Type>;
+export type CanvasNodePatch = Types.DeepMutable<typeof CanvasNodePatchSchema.Type>;
 
 export interface CanvasOutline {
   path: string;

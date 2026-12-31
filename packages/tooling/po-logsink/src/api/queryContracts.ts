@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
 import type { Log } from '../models/schema.js';
 import type {
@@ -14,144 +14,156 @@ import type {
   UsageReport,
   UsageSort,
 } from '../types/log.types.js';
+import { isoTimestamp } from './isoTimestamp.js';
 export type { LogQueryPage } from '../types/log.types.js';
 
-const text = z.string().trim().min(1).max(1024);
-const names = z.union([text, z.array(text).min(1).max(100)]);
-const timestamp = z.iso.datetime({ offset: true });
+const text = Schema.Trim.check(Schema.isMinLength(1)).check(Schema.isMaxLength(1024));
+const names = Schema.Union([
+  text,
+  Schema.mutable(Schema.Array(text)).check(Schema.isMinLength(1)).check(Schema.isMaxLength(100)),
+]);
+const timestamp = isoTimestamp(true);
 const MAX_PAGE_LIMIT = 1000;
-const limit = z.number().int().min(1).max(MAX_PAGE_LIMIT).optional();
-const offset = z
-  .number()
-  .int()
-  .min(0)
-  .max(Number.MAX_SAFE_INTEGER - MAX_PAGE_LIMIT)
-  .optional()
-  .describe(
+const limit = Schema.optionalKey(
+  Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).check(Schema.isLessThanOrEqualTo(MAX_PAGE_LIMIT)),
+);
+const offset = Schema.optionalKey(
+  Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).check(
+    Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER - MAX_PAGE_LIMIT),
+  ),
+).annotate({
+  description:
     'Zero-based list offset. Continue with pagination.nextOffset using the same filters and limit. Live data is not a snapshot.',
-  );
+});
 const common = {
-  sessionId: text.optional(),
-  workflowRunId: text.optional(),
-  workflowName: text.optional(),
-  jobName: text.optional(),
-  jobId: text.optional(),
-  agentName: text.optional(),
-  workflowRunKey: text.optional(),
-  workflowWorkspace: text.optional(),
-  stepName: text.optional(),
-  phase: text.optional(),
-  service: names.optional(),
-  startTime: timestamp.optional(),
-  endTime: timestamp.optional(),
+  sessionId: Schema.optionalKey(text),
+  workflowRunId: Schema.optionalKey(text),
+  workflowName: Schema.optionalKey(text),
+  jobName: Schema.optionalKey(text),
+  jobId: Schema.optionalKey(text),
+  agentName: Schema.optionalKey(text),
+  workflowRunKey: Schema.optionalKey(text),
+  workflowWorkspace: Schema.optionalKey(text),
+  stepName: Schema.optionalKey(text),
+  phase: Schema.optionalKey(text),
+  service: Schema.optionalKey(names),
+  startTime: Schema.optionalKey(timestamp),
+  endTime: Schema.optionalKey(timestamp),
 };
-const chronological = (value: { startTime?: string; endTime?: string }, context: z.RefinementCtx): void => {
-  if (value.startTime && value.endTime && Date.parse(value.startTime) > Date.parse(value.endTime)) {
-    context.addIssue({ code: 'custom', message: 'startTime must not be after endTime', path: ['endTime'] });
-  }
+const chronological = (value: { startTime?: string; endTime?: string }) => {
+  if (value.startTime && value.endTime && Date.parse(value.startTime) > Date.parse(value.endTime))
+    return { issue: 'startTime must not be after endTime', path: ['endTime'] };
+  return true;
 };
-const levels = z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']);
-const usageType = z.enum(['tool', 'codemode', 'skill']);
-const usageSort = z.enum(['calls', 'sessions', 'failures', 'last-used', 'name', 'type', 'package']);
-const traceId = z.string().regex(/^[a-fA-F0-9]{32}$/, 'Expected a 32-character hexadecimal trace ID');
+const levels = Schema.Literals(['trace', 'debug', 'info', 'warn', 'error', 'fatal']);
+const usageType = Schema.Literals(['tool', 'codemode', 'skill']);
+const usageSort = Schema.Literals(['calls', 'sessions', 'failures', 'last-used', 'name', 'type', 'package']);
+const traceId = Schema.String.check(
+  Schema.isPattern(/^[a-fA-F0-9]{32}$/u, { message: 'Expected a 32-character hexadecimal trace ID' }),
+);
 const schemas = {
-  status: z.object({}).strict(),
-  search: z
-    .object({
-      ...common,
-      query: z.string().trim().min(1).max(4096).optional(),
-      // NOTE: Filter/FTS only until semantic queries can run without backfilling caches.
-      mode: z.literal('fts').optional(),
-      level: z.union([levels, z.array(levels).min(1).max(6)]).optional(),
-      traceId: traceId.optional(),
-      spanId: z
-        .string()
-        .regex(/^[a-fA-F0-9]{16}$/)
-        .optional(),
-      errorType: text.optional(),
-      parentSessionId: text.optional(),
-      workflowId: text.optional(),
-      signalType: z.enum(['log', 'span']).optional(),
-      order: z
-        .enum(['asc', 'desc', 'relevance'])
-        .optional()
-        .describe('Newest first by default. Relevance requires a text query.'),
-      includeTotal: z.boolean().optional().describe('Request an exact count across the window. Off by default.'),
-      limit,
-      offset,
-    })
-    .strict()
-    .superRefine(chronological)
-    .refine((input) => input.query !== undefined || input.order !== 'relevance', {
-      message: 'Relevance requires a text query.',
-      path: ['order'],
-    })
-    .refine((input) => !input.mode || !!input.query, { message: 'FTS requires a text query.', path: ['mode'] }),
-  agentIssues: z
-    .object({ ...common, limit, offset, scanLimit: z.number().int().min(1).max(100000).optional() })
-    .strict()
-    .superRefine(chronological),
-  trace: z
-    .object({ ...common, traceId, limit, offset })
-    .strict()
-    .superRefine(chronological),
-  stats: z
-    .object({
-      ...common,
-      groupBy: z.enum(['level', 'service', 'both', 'agent', 'workflow', 'job', 'signal']).optional(),
-      signalType: z.enum(['log', 'span', 'all']).optional(),
-      limit,
-      offset,
-    })
-    .strict()
-    .superRefine(chronological),
-  services: z
-    .object({ ...common, limit, offset })
-    .strict()
-    .superRefine(chronological),
-  metrics: z
-    .object({
-      ...common,
-      model: names.optional(),
-      provider: names.optional(),
-      limit: limit.describe('Groups per page, default 50, maximum 1000.'),
-      offset: offset.describe(
-        'Group offset, default 0. Continue with pagination.groups.nextOffset and unchanged filters.',
+  status: Schema.Struct({}),
+  search: Schema.Struct({
+    ...common,
+    query: Schema.optionalKey(Schema.Trim.check(Schema.isMinLength(1)).check(Schema.isMaxLength(4096))),
+    // NOTE: Filter/FTS only until semantic queries can run without backfilling caches.
+    mode: Schema.optionalKey(Schema.Literal('fts')),
+    level: Schema.optionalKey(
+      Schema.Union([
+        levels,
+        Schema.mutable(Schema.Array(levels)).check(Schema.isMinLength(1)).check(Schema.isMaxLength(6)),
+      ]),
+    ),
+    traceId: Schema.optionalKey(traceId),
+    spanId: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-fA-F0-9]{16}$/u))),
+    errorType: Schema.optionalKey(text),
+    parentSessionId: Schema.optionalKey(text),
+    workflowId: Schema.optionalKey(text),
+    signalType: Schema.optionalKey(Schema.Literals(['log', 'span'])),
+    order: Schema.optionalKey(Schema.Literals(['asc', 'desc', 'relevance'])).annotate({
+      description: 'Newest first by default. Relevance requires a text query.',
+    }),
+    includeTotal: Schema.optionalKey(Schema.Boolean).annotate({
+      description: 'Request an exact count across the window. Off by default.',
+    }),
+    limit,
+    offset,
+  })
+    .check(Schema.makeFilter(chronological))
+    .check(
+      Schema.makeFilter(
+        (input) =>
+          input.query !== undefined ||
+          input.order !== 'relevance' || {
+            issue: 'Relevance requires a text query.',
+            path: ['order'],
+          },
       ),
-      toolLimit: limit.describe('Tools per page, default 20, maximum 1000.'),
-      toolOffset: offset.describe(
-        'Tool offset, default 0. Continue with pagination.tools.nextOffset and unchanged filters.',
+    )
+    .check(
+      Schema.makeFilter(
+        (input) => !input.mode || !!input.query || { issue: 'FTS requires a text query.', path: ['mode'] },
       ),
-      timelineLimit: limit.describe('Timeline buckets per page, default 100, maximum 1000.'),
-      timelineOffset: offset.describe(
-        'Timeline offset, default 0. Continue with pagination.timeline.nextOffset and unchanged filters.',
-      ),
-      groupBy: z
-        .enum(['session', 'workflow-run', 'workflow-name', 'job', 'step', 'agent', 'model', 'provider'])
-        .optional(),
-      sort: z.enum(['last-seen', 'total-tokens', 'issues']).optional(),
-      toolSort: z.enum(['p90-total-tokens', 'avg-total-tokens', 'invocations']).optional(),
-      period: z.enum(['day', 'week', 'month', 'all']).optional(),
-      bucket: z.enum(['hour', 'day', 'week', 'month']).optional(),
-    })
-    .strict()
-    .superRefine(chronological),
-  usage: z
-    .object({
-      ...common,
-      type: z.union([usageType, z.array(usageType).min(1).max(3)]).optional(),
-      package: names.optional(),
-      sort: usageSort.optional(),
-      order: z.enum(['asc', 'desc']).optional(),
-      limit,
-      offset,
-    })
-    .strict()
-    .superRefine(chronological),
+    ),
+  agentIssues: Schema.Struct({
+    ...common,
+    limit,
+    offset,
+    scanLimit: Schema.optionalKey(
+      Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).check(Schema.isLessThanOrEqualTo(100000)),
+    ),
+  }).check(Schema.makeFilter(chronological)),
+  trace: Schema.Struct({ ...common, traceId, limit, offset }).check(Schema.makeFilter(chronological)),
+  stats: Schema.Struct({
+    ...common,
+    groupBy: Schema.optionalKey(Schema.Literals(['level', 'service', 'both', 'agent', 'workflow', 'job', 'signal'])),
+    signalType: Schema.optionalKey(Schema.Literals(['log', 'span', 'all'])),
+    limit,
+    offset,
+  }).check(Schema.makeFilter(chronological)),
+  services: Schema.Struct({ ...common, limit, offset }).check(Schema.makeFilter(chronological)),
+  metrics: Schema.Struct({
+    ...common,
+    model: Schema.optionalKey(names),
+    provider: Schema.optionalKey(names),
+    limit: limit.annotate({ description: 'Groups per page, default 50, maximum 1000.' }),
+    offset: offset.annotate({
+      description: 'Group offset, default 0. Continue with pagination.groups.nextOffset and unchanged filters.',
+    }),
+    toolLimit: limit.annotate({ description: 'Tools per page, default 20, maximum 1000.' }),
+    toolOffset: offset.annotate({
+      description: 'Tool offset, default 0. Continue with pagination.tools.nextOffset and unchanged filters.',
+    }),
+    timelineLimit: limit.annotate({ description: 'Timeline buckets per page, default 100, maximum 1000.' }),
+    timelineOffset: offset.annotate({
+      description: 'Timeline offset, default 0. Continue with pagination.timeline.nextOffset and unchanged filters.',
+    }),
+    groupBy: Schema.optionalKey(
+      Schema.Literals(['session', 'workflow-run', 'workflow-name', 'job', 'step', 'agent', 'model', 'provider']),
+    ),
+    sort: Schema.optionalKey(Schema.Literals(['last-seen', 'total-tokens', 'issues'])),
+    toolSort: Schema.optionalKey(Schema.Literals(['p90-total-tokens', 'avg-total-tokens', 'invocations'])),
+    period: Schema.optionalKey(Schema.Literals(['day', 'week', 'month', 'all'])),
+    bucket: Schema.optionalKey(Schema.Literals(['hour', 'day', 'week', 'month'])),
+  }).check(Schema.makeFilter(chronological)),
+  usage: Schema.Struct({
+    ...common,
+    type: Schema.optionalKey(
+      Schema.Union([
+        usageType,
+        Schema.mutable(Schema.Array(usageType)).check(Schema.isMinLength(1)).check(Schema.isMaxLength(3)),
+      ]),
+    ),
+    package: Schema.optionalKey(names),
+    sort: Schema.optionalKey(usageSort),
+    order: Schema.optionalKey(Schema.Literals(['asc', 'desc'])),
+    limit,
+    offset,
+  }).check(Schema.makeFilter(chronological)),
 };
 
 export type LogQueryMethod = keyof typeof schemas;
-export type LogQueryInputs = { [K in LogQueryMethod]: z.infer<(typeof schemas)[K]> };
+export type LogQueryInputs = { [K in LogQueryMethod]: (typeof schemas)[K]['Type'] };
 /** Database dates are ISO strings at every public query boundary. */
 export type LogQueryJson<T> = T extends Date
   ? string
@@ -190,20 +202,32 @@ export interface LogQueryResults {
   metrics: LogQueryJson<LogMetricsReport> & { pagination: Record<'groups' | 'tools' | 'timeline', LogQueryPage> };
   usage: LogQueryJson<UsageReport>;
 }
+function queryJsonSchema(schema: Schema.Top) {
+  return { ...Schema.toJsonSchemaDocument(Schema.toType(schema), { onExcessProperty: 'error' }).schema };
+}
 export const LOG_QUERY_INPUT_SCHEMAS = {
-  status: z.toJSONSchema(schemas.status, { io: 'input', reused: 'inline' }),
-  search: z.toJSONSchema(schemas.search, { io: 'input', reused: 'inline' }),
-  agentIssues: z.toJSONSchema(schemas.agentIssues, { io: 'input', reused: 'inline' }),
-  trace: z.toJSONSchema(schemas.trace, { io: 'input', reused: 'inline' }),
-  stats: z.toJSONSchema(schemas.stats, { io: 'input', reused: 'inline' }),
-  services: z.toJSONSchema(schemas.services, { io: 'input', reused: 'inline' }),
-  metrics: z.toJSONSchema(schemas.metrics, { io: 'input', reused: 'inline' }),
-  usage: z.toJSONSchema(schemas.usage, { io: 'input', reused: 'inline' }),
+  status: queryJsonSchema(schemas.status),
+  search: queryJsonSchema(schemas.search),
+  agentIssues: queryJsonSchema(schemas.agentIssues),
+  trace: queryJsonSchema(schemas.trace),
+  stats: queryJsonSchema(schemas.stats),
+  services: queryJsonSchema(schemas.services),
+  metrics: queryJsonSchema(schemas.metrics),
+  usage: queryJsonSchema(schemas.usage),
 } satisfies Record<LogQueryMethod, Record<string, unknown>>;
 
 export function parseLogQueryInput<K extends LogQueryMethod>(method: K, input: unknown): LogQueryInputs[K] {
   if (!Object.hasOwn(schemas, method)) throw new Error(`Unknown log query method: ${String(method)}`);
-  return schemas[method].parse(input) as LogQueryInputs[K];
+  // In-process callers explicitly set absent filters to undefined. Only omit known
+  // fields so that strict decoding still rejects unrecognized keys.
+  if (input !== null && typeof input === 'object' && !Array.isArray(input)) {
+    input = Object.fromEntries(
+      Object.entries(input).filter(
+        ([key, value]) => value !== undefined || !Object.hasOwn(schemas[method].fields, key),
+      ),
+    );
+  }
+  return Schema.decodeUnknownSync(schemas[method], { onExcessProperty: 'error' })(input) as LogQueryInputs[K];
 }
 
 /** Resolve once after scope checks, before intersecting with authorized retention. */

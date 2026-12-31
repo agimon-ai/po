@@ -1,4 +1,4 @@
-import { type Static, Type } from 'typebox';
+import { Schema } from 'effect';
 
 import type { PoAppliedProfileIdentity } from './hubChannelPeers';
 
@@ -46,17 +46,14 @@ const MAX_PROFILE_NAME_LENGTH = 128;
 export const PROFILE_ICON_MIME_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] as const;
 export type ProfileIconMimeType = (typeof PROFILE_ICON_MIME_TYPES)[number];
 
-export const ProfileIdentityProjectionSchema = Type.Object(
-  {
-    profile: Type.Union([Type.String({ minLength: 1, maxLength: MAX_PROFILE_NAME_LENGTH }), Type.Null()]),
-    name: Type.Optional(Type.String({ minLength: 1, maxLength: MAX_PROFILE_NAME_LENGTH })),
-    icon: Type.Optional(Type.String({ minLength: 1, maxLength: PROFILE_ICON_MAX_DATA_URL_LENGTH })),
-  },
-  { additionalProperties: false },
-);
+export const ProfileIdentityProjectionSchema = Schema.Struct({
+  profile: Schema.Union([Schema.String.check(Schema.isBetweenCodePoints(1, MAX_PROFILE_NAME_LENGTH)), Schema.Null]),
+  name: Schema.optional(Schema.String.check(Schema.isBetweenCodePoints(1, MAX_PROFILE_NAME_LENGTH))),
+  icon: Schema.optional(Schema.String.check(Schema.isBetweenCodePoints(1, PROFILE_ICON_MAX_DATA_URL_LENGTH))),
+});
 
 /** The persona a message was produced under: the profile name, plus optional display name and icon. */
-export type ProfileIdentityProjection = Static<typeof ProfileIdentityProjectionSchema>;
+export type ProfileIdentityProjection = typeof ProfileIdentityProjectionSchema.Type;
 
 /** Structural view of an applied profile's ownership identity, matching `PoAppliedProfileIdentity`. */
 export interface ProfileOwnerIdentity {

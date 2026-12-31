@@ -12,7 +12,7 @@
  */
 
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import type { Path } from 'effect';
+import { type Path, Schema } from 'effect';
 import { z } from 'zod';
 
 import type { IBrowserService } from '../services/BrowserService.js';
@@ -68,11 +68,11 @@ export const DownloadToolInputSchema = ElementSelectorSchema.extend({
   downloadDirectory: z.string().optional().describe('Absolute parent folder for the download; set by the host'),
 });
 
-const ExtensionDownloadSchema = z.object({
-  guid: z.string().regex(/^[A-Za-z0-9-]{1,64}$/),
-  suggestedFilename: z.string(),
-  receivedBytes: z.number().optional(),
-  totalBytes: z.number().optional(),
+const ExtensionDownloadSchema = Schema.Struct({
+  guid: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9-]{1,64}$/)),
+  suggestedFilename: Schema.String,
+  receivedBytes: Schema.optional(Schema.Finite),
+  totalBytes: Schema.optional(Schema.Finite),
 });
 
 export interface SavedDownload {
@@ -134,7 +134,7 @@ async function createDownloadFolder(
 /** Checks what Chrome wrote, names it `<stem>.csv`, and leaves it as the folder's only file. */
 async function keepCsv(
   folder: string,
-  reported: z.infer<typeof ExtensionDownloadSchema>,
+  reported: typeof ExtensionDownloadSchema.Type,
   requestedName: string | undefined,
   maxBytes: number,
   paths: Pick<Path.Path, 'extname' | 'join' | 'parse'>,
@@ -228,9 +228,9 @@ export class DownloadTool extends BaseTool<DownloadToolInput> {
         const text = (task.result?.content?.[0] as { text?: string } | undefined)?.text ?? '';
         if (!task.success || task.result?.isError) throw new Error(task.error ?? (text || 'The download failed.'));
 
-        const reported = ExtensionDownloadSchema.safeParse(JSON.parse(text));
-        if (!reported.success) throw new Error('The extension returned an unusable download result.');
-        const saved = await keepCsv(folder, reported.data, input.filename, maxBytes, this.paths, this.fs);
+        const reported = Schema.decodeUnknownOption(ExtensionDownloadSchema)(JSON.parse(text));
+        if (reported._tag === 'None') throw new Error('The extension returned an unusable download result.');
+        const saved = await keepCsv(folder, reported.value, input.filename, maxBytes, this.paths, this.fs);
         return this.successJson({ ...saved, sourceUrl: sanitizeSourceUrl(pageEntry.url) });
       } catch (error) {
         await this.fs.rm(folder, { recursive: true, force: true });

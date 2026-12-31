@@ -1,3 +1,4 @@
+import { isRecord } from '@agimon-ai/po-contract/json';
 import { isPoHeadlessPromptAdmissionError } from '@agimon-ai/po-core/headless';
 import type { PoServerScopeService } from '@agimon-ai/po-core/serverPlugin';
 import { Clock, Deferred, Effect, Exit, Queue, Scope } from 'effect';
@@ -55,10 +56,6 @@ interface DeliveryAck {
   readonly heldAtAdmission?: AdmissionHold;
   readonly deliveryId: string;
   readonly state: PoSessionDeliveryInboxState;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isMode(value: unknown): value is PoSessionDeliveryMode {

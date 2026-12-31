@@ -1,6 +1,6 @@
 import type { PoLogger } from '@agimon-ai/po-contract/observability';
+import { Schema, Effect } from 'effect';
 import { Hono } from 'hono';
-import { z } from 'zod';
 
 import { normalizeLogSearch, type LogQueryResults } from '../../../api/queryContracts.js';
 import {
@@ -22,41 +22,58 @@ export interface DashboardServices {
 /**
  * Query parameter schema for /api/logs endpoint
  */
-const logsQuerySchema = z.object({
-  service: z.string().optional(),
-  level: z.string().optional(),
-  traceId: z.string().optional(),
-  search: z.string().optional(),
-  includeTotal: z
-    .enum(['true', 'false'])
-    .transform((value) => value === 'true')
-    .optional(),
-  startTime: z.string().optional(),
-  endTime: z.string().optional(),
-  limit: z.coerce.number().min(1).max(1000).default(25),
-  offset: z.coerce.number().min(0).default(0),
+const logsQuerySchema = Schema.Struct({
+  service: Schema.optional(Schema.String),
+  level: Schema.optional(Schema.String),
+  traceId: Schema.optional(Schema.String),
+  search: Schema.optional(Schema.String),
+  includeTotal: Schema.optional(Schema.Literals(['true', 'false'])),
+  startTime: Schema.optional(Schema.String),
+  endTime: Schema.optional(Schema.String),
+  limit: Schema.NumberFromString.check(Schema.isFinite())
+    .check(Schema.isGreaterThanOrEqualTo(1))
+    .check(Schema.isLessThanOrEqualTo(1000))
+    .pipe(Schema.withDecodingDefaultType(Effect.succeed(25))),
+  offset: Schema.NumberFromString.check(Schema.isFinite())
+    .check(Schema.isGreaterThanOrEqualTo(0))
+    .pipe(Schema.withDecodingDefaultType(Effect.succeed(0))),
 });
 
-const metricsQuerySchema = z.object({
-  groupBy: z.enum(['session', 'workflow-run', 'workflow-name', 'job', 'step', 'agent', 'model', 'provider']).optional(),
-  startTime: z.string().optional(),
-  endTime: z.string().optional(),
-  period: z.enum(['day', 'week', 'month', 'all']).optional(),
-  bucket: z.enum(['hour', 'day', 'week', 'month']).optional(),
-  sessionId: z.string().optional(),
-  workflowRunId: z.string().optional(),
-  workflowName: z.string().optional(),
-  jobName: z.string().optional(),
-  stepName: z.string().optional(),
-  agentName: z.string().optional(),
-  service: z.array(z.string()).optional(),
-  model: z.array(z.string()).optional(),
-  provider: z.array(z.string()).optional(),
-  limit: z.coerce.number().min(1).max(500).optional(),
-  sort: z.enum(['last-seen', 'total-tokens', 'issues']).optional(),
-  toolLimit: z.coerce.number().min(1).max(500).optional(),
-  toolSort: z.enum(['p90-total-tokens', 'avg-total-tokens', 'invocations']).optional(),
-  timelineLimit: z.coerce.number().int().min(1).max(1000).optional(),
+const metricsQuerySchema = Schema.Struct({
+  groupBy: Schema.optional(
+    Schema.Literals(['session', 'workflow-run', 'workflow-name', 'job', 'step', 'agent', 'model', 'provider']),
+  ),
+  startTime: Schema.optional(Schema.String),
+  endTime: Schema.optional(Schema.String),
+  period: Schema.optional(Schema.Literals(['day', 'week', 'month', 'all'])),
+  bucket: Schema.optional(Schema.Literals(['hour', 'day', 'week', 'month'])),
+  sessionId: Schema.optional(Schema.String),
+  workflowRunId: Schema.optional(Schema.String),
+  workflowName: Schema.optional(Schema.String),
+  jobName: Schema.optional(Schema.String),
+  stepName: Schema.optional(Schema.String),
+  agentName: Schema.optional(Schema.String),
+  service: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
+  model: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
+  provider: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
+  limit: Schema.optional(
+    Schema.NumberFromString.check(Schema.isFinite())
+      .check(Schema.isGreaterThanOrEqualTo(1))
+      .check(Schema.isLessThanOrEqualTo(500)),
+  ),
+  sort: Schema.optional(Schema.Literals(['last-seen', 'total-tokens', 'issues'])),
+  toolLimit: Schema.optional(
+    Schema.NumberFromString.check(Schema.isFinite())
+      .check(Schema.isGreaterThanOrEqualTo(1))
+      .check(Schema.isLessThanOrEqualTo(500)),
+  ),
+  toolSort: Schema.optional(Schema.Literals(['p90-total-tokens', 'avg-total-tokens', 'invocations'])),
+  timelineLimit: Schema.optional(
+    Schema.NumberFromString.check(Schema.isFinite())
+      .check(Schema.isInt())
+      .check(Schema.isGreaterThanOrEqualTo(1))
+      .check(Schema.isLessThanOrEqualTo(1000)),
+  ),
 });
 
 function queryList(
@@ -98,10 +115,11 @@ export function createApiRouter(
    */
   app.get('/logs', async (c) => {
     try {
-      const { search, level, ...params } = logsQuerySchema.parse(c.req.query());
+      const { search, level, includeTotal: total, ...params } = Schema.decodeSync(logsQuerySchema)(c.req.query());
       const levels = level ? (level.split(',') as LogLevel[]) : undefined;
       const { startTime, endTime, limit, offset, includeTotal, query } = normalizeLogSearch({
         ...params,
+        includeTotal: total === undefined ? undefined : total === 'true',
         query: search,
         level: levels,
       });
@@ -133,7 +151,7 @@ export function createApiRouter(
         hasMore: pagination.hasMore,
       });
     } catch (error) {
-      if (error instanceof z.ZodError || error instanceof RangeError)
+      if (Schema.isSchemaError(error) || error instanceof RangeError)
         return c.json({ error: 'Invalid log filters' }, 400);
       logger.error('Failed to query logs', { error });
       return c.json(
@@ -206,7 +224,7 @@ export function createApiRouter(
    */
   app.get('/metrics', async (c) => {
     try {
-      const queryParams = metricsQuerySchema.parse({
+      const queryParams = Schema.decodeUnknownSync(metricsQuerySchema)({
         groupBy: c.req.query('groupBy'),
         startTime: c.req.query('startTime'),
         endTime: c.req.query('endTime'),

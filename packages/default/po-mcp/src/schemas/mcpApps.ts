@@ -1,10 +1,10 @@
 import { definePoPluginMethod } from '@agimon-ai/po-core/pluginProtocol';
-import { Type } from 'typebox';
+import { RecordFromPattern, StringKey, Type } from 'typebox';
 
 export type { McpAppOpenResult } from '../types/webMcp';
 
 const Lease = Type.String({ minLength: 1, maxLength: 128 });
-const JsonObject = Type.Record(Type.String(), Type.Unknown());
+const JsonObject = RecordFromPattern(StringKey, Type.Unknown());
 const Empty = Type.Object({}, { additionalProperties: false });
 const Result = Type.Object({
   content: Type.Array(Type.Unknown()),

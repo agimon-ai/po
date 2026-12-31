@@ -55,7 +55,7 @@ import { DO_HOME, DO_WORKSPACE, DoFileStore, DoFileSystem, type DoFileStorage, t
 import { DurableObjectDatabase } from './durableObjectDatabase';
 import { durableObjectPath } from './durableObjectPath';
 import { type EdgeLogBindings, edgeLogLevelLayer, resolveEdgeLogLevel } from './edgeLogger';
-import { createQuickJsIsolate } from './isolate';
+import { createSessionIsolate } from './isolate';
 import { openCloudRegistries } from './registry';
 import { WorkerWebSecurityCryptoLive, workerWebSecurityCrypto } from './workerWebSecurityCrypto';
 
@@ -309,7 +309,7 @@ export function createDurableObjectPlatform(
     dbAdapter: sqliteDbAdapter(sqlite, DURABLE_OBJECT_SQLITE_DB_CAPABILITIES),
     sessions: createDurableObjectSessions(database, options.objectId, options.storage),
     protocol: poProtocol,
-    isolate: createQuickJsIsolate(),
+    isolate: createSessionIsolate(options.objectId),
     ...(options.browser ? { browser: options.browser } : {}),
     ...(options.browserSession ? { browserSession: options.browserSession } : {}),
     ...(options.agentWake ? { agentWake: options.agentWake } : {}),

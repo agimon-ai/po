@@ -232,6 +232,7 @@ import {
 import {
   EDGE_PACKAGE_ENTRIES,
   edgeLocales,
+  loadPackageResources,
   edgePackageEntries,
   bindPlanSettings,
   loadEdgePackages,
@@ -367,6 +368,7 @@ async function readChatBody(request: Request, max: number): Promise<unknown> {
 const SESSION_STARTER_KEY = 'session-starter';
 /** Durable KV tombstone written after clearing session data so late requests after DO eviction stay refused. */
 interface SessionPurge {
+  local?: boolean;
   orgId?: string;
   workspaceId: string;
   sessionId: string;
@@ -617,10 +619,12 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
   }
 
   protected cloudWebEnabled(): boolean {
+    if (typeof __PO_PERSONAL__ !== 'undefined' && __PO_PERSONAL__) return false;
     return this.env.PO_CLOUD_WEB === 'on';
   }
 
   protected cloudComputerEnabled(): boolean {
+    if (typeof __PO_PERSONAL__ !== 'undefined' && __PO_PERSONAL__) return false;
     return this.env.PO_CLOUD_COMPUTER === 'on';
   }
 
@@ -1434,7 +1438,7 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
   }
 
   /** Binding-only purge for a bearer-mode session, named `<workspace>/<session>`. Never a tenant object. */
-  async purgeOwnerSession(workspaceId: string, sessionId: string): Promise<void> {
+  async purgeOwnerSession(workspaceId: string, sessionId: string, storage?: 'local'): Promise<void> {
     if (
       this.env.PO_CLOUD_MODE === 'signed-in' ||
       this.ctx.id.toString() !==
@@ -1443,7 +1447,13 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
         ).toString()
     )
       throw new Error('Wrong session');
-    await this.#purge({ orgId: this.subagentHostTag(), workspaceId, sessionId, status: 'pending' });
+    await this.#purge({
+      orgId: this.subagentHostTag(),
+      workspaceId,
+      sessionId,
+      local: storage === 'local',
+      status: 'pending',
+    });
   }
 
   /** Binding-only purge. Never accepts a legacy bearer-mode object name. */
@@ -1492,6 +1502,8 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
     r2Id(target.workspaceId);
     this.#purged = true;
     const job = saved && saved !== true ? saved : target;
+    // An owner retry can identify an unmounted session fenced by a previous deployment.
+    if (target.local) job.local = true;
     storage.kv.put(SESSION_PURGED_KEY, job);
     if (!job.receipt) this.#purger.begin();
     return (this.#purging = this.#drainSession(job).finally(() => {
@@ -1525,9 +1537,16 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
         sessionId,
         ownerDoId: mode === 'bearer' ? this.env.PO_OWNER.idFromName('owner').toString() : undefined,
       });
-      let result = await this.#purger.step(prefixes, this.env, schedule);
-      for (let i = 1; result.status === 'pending' && i < 2 * prefixes.length + 2; i++)
-        result = await this.#purger.step(prefixes, this.env, schedule);
+      // Both mounts record their prefix before use. A removed binding must not hide earlier R2 data.
+      const local =
+        job.local &&
+        mode === 'bearer' &&
+        !this.#bucket &&
+        this.ctx.storage.kv.get(ARTIFACT_FOLDER_KEY) === undefined &&
+        this.ctx.storage.kv.get(RUNNER_LOG_FOLDER_KEY) === undefined;
+      const step = () => this.#purger.step(prefixes, this.env, schedule, local ? 'v1-local-session' : undefined);
+      let result = await step();
+      for (let i = 1; result.status === 'pending' && i < 2 * prefixes.length + 2; i++) result = await step();
       if (result.status !== 'complete') throw new Error('Session purge pending');
       if (layout === 'v2') {
         const ns = this.env.PO_WORKSPACES;
@@ -3176,7 +3195,10 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
       await this.ctx.storage.put(RUNNER_LOG_FOLDER_KEY, hostedKeys?.logs ?? runnerLogPrefix(artifactOwner, sessionId));
     }
     // Workflow sets: rows in the owner, the starter's own and their org's while they belong to it, or the host's.
-    const workflowLibrary = await sessionWorkflowLibrary(owner, startedBy, shared ? sharedOrg : undefined, stillShared);
+    const personal = typeof __PO_PERSONAL__ !== 'undefined' && __PO_PERSONAL__;
+    const workflowLibrary = personal
+      ? undefined
+      : await sessionWorkflowLibrary(owner, startedBy, shared ? sharedOrg : undefined, stillShared);
     // The hosted wrapper binds owner to this org. The engine's separate signed-in mode uses a shared owner, so does not admit its plugins.
     const agentPlugins = tenant ? undefined : await owner.hostedAgentPlugins(orgProfile ? undefined : privateCaller);
     let sessionBlobs: SessionBlobs | undefined;
@@ -3222,7 +3244,7 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
           this.ctx.storage,
           orgMutations,
         )),
-        ...workflowLibrary.routes,
+        ...(workflowLibrary?.routes ?? []),
         ...(agentPlugins ? cloudAgentRoutes(agentPlugins) : []),
       ],
     });
@@ -3845,6 +3867,7 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
       const parent = parentId && hub.session(parentId);
       if (!parent) throw new Error('A cloud workflow session requires a live parent in this Durable Object.');
       const step = request.workflowContext;
+      if (step && !workflowHost) throw new Error('Workflow steps are unavailable on this host.');
       const run = step?.run;
       if (
         calendarLaunch &&
@@ -3936,7 +3959,7 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
           // Step sessions can park without a LauncherBoot. Keep their launch choice before they can run.
           if (childNone && !savedNone) await storage.put(`${WORKFLOW_NO_PROFILE_KEY}${childId}`, true);
           let pinned: Awaited<ReturnType<typeof bindDoWorkflowStepAuthority>> | undefined;
-          if (orgProfile && spaceOrg && workspaceId && step && run) {
+          if (workflowHost && orgProfile && spaceOrg && workspaceId && step && run) {
             pinned = await bindDoWorkflowStepAuthority(
               storage,
               {
@@ -4263,83 +4286,88 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
         }),
       );
     }
-    const workflowHost = createDoWorkflowHost(this.ctx.storage, store, sessionBlobs);
-    // Join the lookup result while the lifecycle authority owns the opening reservation.
-    const revivalResults = new Map<string, Promise<'revived' | 'not_found'>>();
-    const reviveLauncher = (id: string): Promise<'revived' | 'not_found'> => {
-      const pending = revivalResults.get(id);
-      if (pending) return pending;
-      if (this.#purged || this.#roleFence) return Promise.resolve('not_found');
-      // The primary may still be activating while its children restore. Never construct it twice.
-      if (id === sessionId || hub.session(id)) return Promise.resolve('revived');
-      const creating = creatingChildren.get(id);
-      if (creating) return creating.then(() => 'revived');
-      const attempt = hub.lifecycle.begin(id, 'wake');
-      const restoring = Promise.resolve()
-        .then(async (): Promise<'revived' | 'not_found'> => {
-          if (this.#purged || this.#roleFence) return 'not_found';
-          const boot = await this.ctx.storage.get<LauncherBoot>(`${WORKFLOW_LAUNCHER_KEY}${id}`);
-          if (this.#purged || this.#roleFence) return 'not_found';
-          workflowHost.durable!.assertOwnership();
-          attempt.signal.throwIfAborted();
-          if (!boot?.parentSessionId || boot.workspaceId !== this.#workspaceId || !hub.session(boot.parentSessionId))
-            return 'not_found';
-          await createWorkflowSession({ ...boot, reopenSessionId: id }, true, attempt);
-          return 'revived';
-        })
-        .then(
-          (result) => {
-            if (result === 'not_found')
-              hub.lifecycle.fail(id, attempt.id, new Error('Workflow launcher not found.'), {
-                cancelled: false,
-                recorded: false,
-              });
-            return result;
-          },
-          (error: unknown) => {
-            hub.lifecycle.fail(id, attempt.id, error, { cancelled: attempt.signal.aborted, recorded: true });
-            throw error instanceof Error ? error : new Error('Workflow launcher revival failed.', { cause: error });
-          },
-        )
-        .finally(() => revivalResults.delete(id));
-      revivalResults.set(id, restoring);
-      return restoring;
-    };
-    await parentScope.bind(
-      { name: PO_WORKFLOW_HOST_SERVICE, scope: 'host' },
-      {
-        ...workflowHost,
-        durable: {
-          ...workflowHost.durable!,
-          policyTable: createWorkflowPolicyTable(),
-          reviveLauncher,
-          ...(orgProfile && workspaceId && spaceOrg
-            ? bindDoWorkflowAuthority(
-                this.ctx.storage,
-                sessionId,
-                spaceOrg,
-                orgProfile,
-                () => {
-                  workflowHost.durable!.assertOwnership();
-                  if (this.#purged || this.#roleFence) throw new Error(ORG_PROFILE_CHILD_UNAVAILABLE);
-                },
-                async (member) => {
-                  const result = await owner.pinOrgProfile(member, workspaceId, sessionId, 'read');
-                  return 'pin' in result ? result.pin : undefined;
-                },
-              )
-            : {}),
-          setRunActive: async (runId: string, active: boolean) => {
+    const workflowHost = personal ? undefined : createDoWorkflowHost(this.ctx.storage, store, sessionBlobs);
+    if (workflowHost && workflowLibrary) {
+      // Join the lookup result while the lifecycle authority owns the opening reservation.
+      const revivalResults = new Map<string, Promise<'revived' | 'not_found'>>();
+      const reviveLauncher = (id: string): Promise<'revived' | 'not_found'> => {
+        const pending = revivalResults.get(id);
+        if (pending) return pending;
+        if (this.#purged || this.#roleFence) return Promise.resolve('not_found');
+        // The primary may still be activating while its children restore. Never construct it twice.
+        if (id === sessionId || hub.session(id)) return Promise.resolve('revived');
+        const creating = creatingChildren.get(id);
+        if (creating) return creating.then(() => 'revived');
+        const attempt = hub.lifecycle.begin(id, 'wake');
+        const restoring = Promise.resolve()
+          .then(async (): Promise<'revived' | 'not_found'> => {
+            if (this.#purged || this.#roleFence) return 'not_found';
+            const boot = await this.ctx.storage.get<LauncherBoot>(`${WORKFLOW_LAUNCHER_KEY}${id}`);
+            if (this.#purged || this.#roleFence) return 'not_found';
             workflowHost.durable!.assertOwnership();
-            await this.#alarms().workflowRun(runId, active);
+            attempt.signal.throwIfAborted();
+            if (!boot?.parentSessionId || boot.workspaceId !== this.#workspaceId || !hub.session(boot.parentSessionId))
+              return 'not_found';
+            await createWorkflowSession({ ...boot, reopenSessionId: id }, true, attempt);
+            return 'revived';
+          })
+          .then(
+            (result) => {
+              if (result === 'not_found')
+                hub.lifecycle.fail(id, attempt.id, new Error('Workflow launcher not found.'), {
+                  cancelled: false,
+                  recorded: false,
+                });
+              return result;
+            },
+            (error: unknown) => {
+              hub.lifecycle.fail(id, attempt.id, error, { cancelled: attempt.signal.aborted, recorded: true });
+              throw error instanceof Error ? error : new Error('Workflow launcher revival failed.', { cause: error });
+            },
+          )
+          .finally(() => revivalResults.delete(id));
+        revivalResults.set(id, restoring);
+        return restoring;
+      };
+      await parentScope.bind(
+        { name: PO_WORKFLOW_HOST_SERVICE, scope: 'host' },
+        {
+          ...workflowHost,
+          durable: {
+            ...workflowHost.durable!,
+            policyTable: createWorkflowPolicyTable(),
+            reviveLauncher,
+            ...(orgProfile && workspaceId && spaceOrg
+              ? bindDoWorkflowAuthority(
+                  this.ctx.storage,
+                  sessionId,
+                  spaceOrg,
+                  orgProfile,
+                  () => {
+                    workflowHost.durable!.assertOwnership();
+                    if (this.#purged || this.#roleFence) throw new Error(ORG_PROFILE_CHILD_UNAVAILABLE);
+                  },
+                  async (member) => {
+                    const result = await owner.pinOrgProfile(member, workspaceId, sessionId, 'read');
+                    return 'pin' in result ? result.pin : undefined;
+                  },
+                )
+              : {}),
+            setRunActive: async (runId: string, active: boolean) => {
+              workflowHost.durable!.assertOwnership();
+              await this.#alarms().workflowRun(runId, active);
+            },
           },
+          stepExecutor: createCloudWorkflowExecutor(platform.env(WORKSPACE), undefined, workflowHost.durable),
+          // Without a container this session runs no commands: workflows mount without a shell.
+          ...(files?.computer ? {} : { noShell: true as const }),
         },
-        stepExecutor: createCloudWorkflowExecutor(platform.env(WORKSPACE), undefined, workflowHost.durable),
-        // Without a container this session runs no commands: workflows mount without a shell.
-        ...(files?.computer ? {} : { noShell: true as const }),
-      },
-    );
-    await parentScope.bind({ name: PO_WORKFLOW_LIBRARY_SERVICE, scope: 'host' }, { sources: workflowLibrary.sources });
+      );
+      await parentScope.bind(
+        { name: PO_WORKFLOW_LIBRARY_SERVICE, scope: 'host' },
+        { sources: workflowLibrary.sources },
+      );
+    }
     await bindSessionWorkspaceRegistry(parentScope, this.#workspaceId, WORKSPACE);
     if (!tenant && this.#workspaceId && !subagent) {
       await owner.registerHostedSession(this.#workspaceId, sessionId);
@@ -4366,10 +4394,11 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
       parentScope.own(
         await providePluginVaults(parentScope.service(), broker, reportPluginVaultError, platform.hostCrypto),
       );
-      await parentScope.bind(PO_LOG_METRICS_CONTRACT, {
-        record: (entries: Parameters<typeof owner.recordMetrics>[0]) => owner.recordMetrics(entries),
-        query: (params: Parameters<typeof owner.queryMetrics>[0]) => owner.queryMetrics(params),
-      });
+      if (!personal)
+        await parentScope.bind(PO_LOG_METRICS_CONTRACT, {
+          record: (entries: Parameters<typeof owner.recordMetrics>[0]) => owner.recordMetrics(entries),
+          query: (params: Parameters<typeof owner.queryMetrics>[0]) => owner.queryMetrics(params),
+        });
       if (this.cloudMcpEnabled()) {
         let state: ReturnType<typeof owner.savedMcp> | undefined;
         const saved = () => (state ??= owner.savedMcp());
@@ -4443,6 +4472,7 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
       PO_SCAFFOLD_AUTHORITY_CONTRACT,
       layout === 'v2' ? withAccountScaffolds(remoteScaffolds, () => authority) : remoteScaffolds,
     );
+    await loadPackageResources(this.env.ASSETS);
     const locales = await edgeLocales(entries, this.env.ASSETS);
     await parentScope.bind(PO_COMPOSITION_LOCALES_CONTRACT, () => locales);
     // This one-session host owns its global queue in the same tenant-isolated DO storage.
@@ -5159,3 +5189,5 @@ export class PoSessionObject extends withWorkspaceContainer(class extends Durabl
     };
   }
 }
+
+declare const __PO_PERSONAL__: boolean;

@@ -7,9 +7,9 @@ import {
   type PoWorkflowDefinitionRef,
   type PoWorkflowRequirementsReport,
 } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { Effect, Semaphore } from 'effect';
 import { Check } from 'typebox/value';
-import type { z } from 'zod';
 
 import { MAX_UNATTENDED_RECOVERIES, STOPPED_WHILE_WAITING } from '../../constants/workflow';
 import { WorkflowAuthorizationError } from '../../dataTypes/WorkflowAuthorizationError';
@@ -234,7 +234,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     const approvals = options.approvals?.();
     return approvals === undefined || (await waitDecided(approvals, wait, options.runtime));
   };
-  const selectedRun = async (input: z.infer<typeof WorkflowRunSelectorSchema>): Promise<ParsedWorkflowRun> => {
+  const selectedRun = async (input: typeof WorkflowRunSelectorSchema.Type): Promise<ParsedWorkflowRun> => {
     const runs = (await options.snapshot()).filter(
       (run) =>
         (runBelongsToSession(run, options.sessionId) || runLaunchedBySession(run, options.sessionId)) &&
@@ -261,7 +261,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
         }
       : run;
   };
-  const failedRun = async (input: z.infer<typeof WorkflowRunSelectorSchema>) => {
+  const failedRun = async (input: typeof WorkflowRunSelectorSchema.Type) => {
     const registries = await options.registries();
     const matches = (
       await Promise.all(
@@ -281,7 +281,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     return matches[0];
   };
   /** Read-only lookup for recovery: includes stale running runs whose process is gone without mutating disk. */
-  const recoverableRun = async (input: z.infer<typeof WorkflowRunSelectorSchema>) => {
+  const recoverableRun = async (input: typeof WorkflowRunSelectorSchema.Type) => {
     const registries = await options.registries();
     const matches = (
       await Promise.all(
@@ -359,7 +359,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
         });
     }
   };
-  const runStates = async (input: z.infer<typeof WorkflowInspectRunSchema>) => {
+  const runStates = async (input: typeof WorkflowInspectRunSchema.Type) => {
     const registries = await options.registries();
     return (
       await Promise.all(
@@ -399,7 +399,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
       ...(target.workspace ? { 'workflow.workspace': target.workspace } : {}),
     });
   };
-  const liveSteerTarget = async (input: z.infer<typeof WorkflowSteerInputSchema>, selected: ParsedWorkflowRun) => {
+  const liveSteerTarget = async (input: typeof WorkflowSteerInputSchema.Type, selected: ParsedWorkflowRun) => {
     if (!runBelongsToSession(selected, options.sessionId))
       throw new WorkflowAuthorizationError({
         message: `This run belongs to workflow session ${selected.view.ownerSessionId ?? 'unknown'}; steer it there.`,
@@ -427,7 +427,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
   };
   type ControlContext = { approvedCall?: boolean; source: 'namespace' | 'direct-tool' | 'mounted-admission' };
   const runAction = (parameters: unknown, signal?: AbortSignal, controlContext?: ControlContext) => {
-    const input = workflowRunToolInputSchema.parse(parameters);
+    const input = S.decodeUnknownSync(workflowRunToolInputSchema)(parameters);
     return perform(input.action, input.action !== 'status', signal, async () => {
       const selected = await selectedRun(input);
       check(input.action, signal);
@@ -561,7 +561,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     sourceDefinition?: PoWorkflowDefinitionRef,
     recoveryDefinition?: Workflow,
   ) => {
-    const input = WorkflowValidateInputSchema.parse(parameters);
+    const input = S.decodeUnknownSync(WorkflowValidateInputSchema)(parameters);
     return perform('validate', false, signal, async () => {
       const workflowPath = resolve(cwd, input.workflowPath);
       // A legacy runner-applied snapshot can differ from the definition pinned by the allocation.
@@ -686,7 +686,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     /** Trusted preparation retains provider evidence; ordinary validation never returns bindings. */
     prepareValidation,
     list(parameters: unknown = {}, cwd: string, signal?: AbortSignal) {
-      const input = ListWorkflowsInputSchema.parse(parameters);
+      const input = S.decodeUnknownSync(ListWorkflowsInputSchema)(parameters);
       return perform('list', false, signal, () =>
         listWorkflows(options.runtime, resolve(cwd, input.directory ?? '.'), {
           ...input,
@@ -698,7 +698,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     },
     /** Read and hash a stored definition before asking the person to delete it. */
     deleteDefinitionTarget(parameters: unknown, signal?: AbortSignal) {
-      const input = WorkflowDeleteDefinitionSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowDeleteDefinitionSchema)(parameters);
       return perform('deleteDefinitionTarget', false, signal, async () => {
         const { runtime } = options;
         const set = runtime.library?.find(({ source }) => source === input.source);
@@ -717,7 +717,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
       });
     },
     deleteDefinition(parameters: unknown, signal?: AbortSignal) {
-      const input = WorkflowDeleteDefinitionSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowDeleteDefinitionSchema)(parameters);
       return perform('deleteDefinition', true, signal, async () => {
         const { runtime } = options;
         const set = runtime.library?.find(({ source }) => source === input.source);
@@ -752,7 +752,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
       /** Supplied only by the trusted source-relative admissions bridge, never tool input. */
       sourceDefinition?: PoWorkflowDefinitionRef,
     ): Promise<PoWorkflowRequirementsReport> {
-      const input = WorkflowRequirementsInputSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowRequirementsInputSchema)(parameters);
       return perform('requirements', false, signal, async () => {
         const workflowPath = resolve(cwd, input.workflowPath);
         const definition = workflowDefinitionRef(
@@ -799,7 +799,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
       return (await prepareValidation(parameters, cwd, signal)).report;
     },
     launch(parameters: unknown, cwd: string, signal?: AbortSignal, repoRoot?: string) {
-      const input = RunWorkflowInputSchema.parse(parameters);
+      const input = S.decodeUnknownSync(RunWorkflowInputSchema)(parameters);
       return perform('launch', true, signal, () =>
         options.launch({ ...input, workflowPath: resolve(cwd, input.workflowPath) }, cwd, repoRoot, {
           helpActive: options.isHelpActive,
@@ -807,18 +807,18 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
       );
     },
     async status(parameters: unknown, signal?: AbortSignal): Promise<WorkflowRunView> {
-      const input = WorkflowRunSelectorSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowRunSelectorSchema)(parameters);
       return perform('status', false, signal, async () => statusOf(await selectedRun(input)));
     },
     runAction,
     pause: (parameters: unknown, signal?: AbortSignal) =>
-      runAction({ ...WorkflowPauseInputSchema.parse(parameters), action: 'pause' }, signal),
+      runAction({ ...S.decodeUnknownSync(WorkflowPauseInputSchema)(parameters), action: 'pause' }, signal),
     resume: (parameters: unknown, signal?: AbortSignal) =>
-      runAction({ ...WorkflowResumeInputSchema.parse(parameters), action: 'resume' }, signal),
+      runAction({ ...S.decodeUnknownSync(WorkflowResumeInputSchema)(parameters), action: 'resume' }, signal),
     stop: (parameters: unknown, signal?: AbortSignal) =>
-      runAction({ ...WorkflowStopInputSchema.parse(parameters), action: 'stop' }, signal),
+      runAction({ ...S.decodeUnknownSync(WorkflowStopInputSchema)(parameters), action: 'stop' }, signal),
     async steerTarget(parameters: unknown) {
-      const input = WorkflowSteerInputSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowSteerInputSchema)(parameters);
       const { reason } = input;
       if (reason === undefined)
         throw new WorkflowConfigurationError({
@@ -832,9 +832,13 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
       };
     },
     steer: (parameters: unknown, signal?: AbortSignal, controlContext?: ControlContext) =>
-      runAction({ ...WorkflowSteerInputSchema.parse(parameters), action: 'steer' }, signal, controlContext),
+      runAction(
+        { ...S.decodeUnknownSync(WorkflowSteerInputSchema)(parameters), action: 'steer' },
+        signal,
+        controlContext,
+      ),
     listFailed(parameters: unknown = {}, signal?: AbortSignal) {
-      const input = WorkflowFailedFilterSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowFailedFilterSchema)(parameters);
       return perform('listFailed', false, signal, async () => {
         const registries = await options.registries();
         const records = (
@@ -862,7 +866,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     },
     /** Every run's summary, in any stage, from every registry home. */
     listRuns(parameters: unknown = {}, signal?: AbortSignal) {
-      const input = WorkflowRunListFilterSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowRunListFilterSchema)(parameters);
       return perform('listRuns', false, signal, async () => {
         const registries = await options.registries();
         const records = (
@@ -888,7 +892,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     },
     /** A workflow or template definition, parsed without running it: the same function repository scripts call. */
     inspectDefinition(parameters: unknown, cwd: string, signal?: AbortSignal) {
-      const input = WorkflowInspectDefinitionSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowInspectDefinitionSchema)(parameters);
       return perform('inspectDefinition', false, signal, () =>
         inspectWorkflowDefinition(options.runtime, resolve(cwd, input.path), {
           ...(input.template === undefined ? {} : { template: input.template }),
@@ -897,7 +901,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
       );
     },
     recoveryEvidence(parameters: unknown, signal?: AbortSignal): Promise<WorkflowRecoveryEvidence> {
-      const input = WorkflowRunSelectorSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowRunSelectorSchema)(parameters);
       return perform('recoveryEvidence', false, signal, async () => {
         const { record, registry } = await recoverableRun(input);
         options.evidenceRequested({ runId: record.runId, runKey: record.runKey, workspace: record.workspace });
@@ -922,7 +926,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
       });
     },
     recover(parameters: unknown, signal?: AbortSignal) {
-      const input = WorkflowRecoverSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowRecoverSchema)(parameters);
       return perform('recover', true, signal, async () => {
         let telemetryTarget: { runId?: string; runKey?: string; workspace?: string } = {
           runId: input.expectedRunId,
@@ -993,7 +997,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     },
     /** The failed run a recovery would replay, and the recoveries already chosen for it, for the approval. */
     recoverTarget(parameters: unknown, signal?: AbortSignal) {
-      const input = WorkflowRecoverSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowRecoverSchema)(parameters);
       return perform('recoverTarget', false, signal, async () => {
         const { record, home } = await recoverableRun(input);
         const effectiveDryRun = input.dryRun ?? record.dryRun;
@@ -1019,7 +1023,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     },
     /** Resolve the approval target through the same failed-run lookup used by abandon. */
     abandonTarget(parameters: unknown, signal?: AbortSignal) {
-      const input = WorkflowAbandonSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowAbandonSchema)(parameters);
       return perform('abandonTarget', false, signal, async () => {
         const { record } = await failedRun(input);
         const owner = workflowRunOwner(record);
@@ -1044,7 +1048,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
      * recovered. The only way to free a held lock without recovering, so a failed run never blocks its job.
      */
     abandon(parameters: unknown, signal?: AbortSignal) {
-      const input = WorkflowAbandonSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowAbandonSchema)(parameters);
       return perform('abandon', true, signal, async () => {
         const { record, registry } = await failedRun(input);
         check('abandon', signal);
@@ -1074,7 +1078,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     },
     /** Every stage directory of one run as it is on disk, including a run.json listing skips as invalid. */
     inspectRun(parameters: unknown, signal?: AbortSignal) {
-      const input = WorkflowInspectRunSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowInspectRunSchema)(parameters);
       return perform('inspectRun', false, signal, async () => {
         const states = await runStates(input);
         const approvalQueue = options.approvals?.();
@@ -1088,7 +1092,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     },
     /** Read-only step evidence: bounded live messages or CLI screen, sealed artifacts, and criteria ledger. */
     inspectStep(parameters: unknown, signal?: AbortSignal): Promise<WorkflowStepInspection> {
-      const input = WorkflowInspectStepSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowInspectStepSchema)(parameters);
       return perform('inspectStep', false, signal, async () => {
         const selected = await selectedRun(input);
         const home = selected.registryHome ?? options.ownHome;
@@ -1199,7 +1203,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     },
     /** Applies a person-approved repair; the namespace gates it, this only re-checks what changed since. */
     repairRun(parameters: unknown, signal?: AbortSignal) {
-      const { force, ...input } = WorkflowRepairRunSchema.parse(parameters);
+      const { force, ...input } = S.decodeUnknownSync(WorkflowRepairRunSchema)(parameters);
       return perform('repairRun', true, signal, async () => {
         const target = await repairTarget('repairRun', input, force, signal);
         if (input.record && !options.isHelpActive?.() && changesBudget(target.record, input.record))
@@ -1209,7 +1213,7 @@ export function createWorkflowOperations(options: WorkflowOperationsOptions) {
     },
     /** Applies a human-approved budget repair against the inspected revision. */
     helpRepair(parameters: unknown, signal?: AbortSignal) {
-      const input = WorkflowHelpRepairSchema.parse(parameters);
+      const input = S.decodeUnknownSync(WorkflowHelpRepairSchema)(parameters);
       return perform('helpRepair', true, signal, async () => {
         const target = await repairTarget('helpRepair', input, false, signal);
         return { ...(await target.registry.helpRepairRunState(input)), home: target.home };

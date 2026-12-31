@@ -1,5 +1,5 @@
 import { ConeFolder, ProfileName } from '@agimon-ai/po-sparo';
-import { Cause, Effect, Schedule } from 'effect';
+import { Cause, Effect, Schedule, Schema } from 'effect';
 import { Check } from 'typebox/value';
 
 import { PoGitExpectedError } from '../../dataTypes/gitErrors';
@@ -86,12 +86,11 @@ export function parseWorktreeRegistry(value: unknown, path?: Pick<GitHostPath, '
       return malformedRegistry();
     const normalized = { ...record, version: WORKTREE_RECORD_VERSION };
     if (!Check(WorktreeRecordSchema, normalized) || normalized.id === '') return malformedRegistry();
-    if (Object.hasOwn(record, 'sparseProfile') && !ProfileName.safeParse(record.sparseProfile).success)
+    if (Object.hasOwn(record, 'sparseProfile') && !Schema.is(ProfileName)(record.sparseProfile))
       return malformedRegistry();
     if (
       Object.hasOwn(record, 'extraFolders') &&
-      (!Array.isArray(record.extraFolders) ||
-        !record.extraFolders.every((folder) => ConeFolder.safeParse(folder).success))
+      (!Array.isArray(record.extraFolders) || !record.extraFolders.every(Schema.is(ConeFolder)))
     )
       return malformedRegistry();
     return normalized;

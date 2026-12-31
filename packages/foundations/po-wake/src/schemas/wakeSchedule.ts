@@ -1,4 +1,4 @@
-import { Type, type Static } from 'typebox';
+import { Schema } from 'effect';
 
 import {
   EVALUATOR_MAX_MAX_TURNS,
@@ -13,50 +13,31 @@ import {
 const MINUTE_MS = 60_000;
 
 /** `wake.schedule` input. */
-export const WakeScheduleParametersSchema = Type.Object(
-  {
-    inMinutes: Type.Integer({
-      minimum: SELF_WAKE_MIN_DELAY_MS / MINUTE_MS,
-      maximum: SELF_WAKE_MAX_DELAY_MS / MINUTE_MS,
-      description: 'Minutes from now, 5 to 10080 (7 days).',
-    }),
-    prompt: Type.String({
-      minLength: 1,
-      maxLength: SELF_WAKE_MAX_PROMPT,
-      description: 'What to do when woken, written to your future self. Private to this session.',
-    }),
-  },
-  { additionalProperties: false },
-);
+export const WakeScheduleParametersSchema = Schema.Struct({
+  inMinutes: Schema.Int.check(
+    Schema.isBetween({ minimum: SELF_WAKE_MIN_DELAY_MS / MINUTE_MS, maximum: SELF_WAKE_MAX_DELAY_MS / MINUTE_MS }),
+  ).annotate({ description: 'Minutes from now, 5 to 10080 (7 days).' }),
+  prompt: Schema.String.check(Schema.isBetweenCodePoints(1, SELF_WAKE_MAX_PROMPT)).annotate({
+    description: 'What to do when woken, written to your future self. Private to this session.',
+  }),
+});
+export type WakeScheduleParameters = typeof WakeScheduleParametersSchema.Type;
 
-export type WakeScheduleParameters = Static<typeof WakeScheduleParametersSchema>;
-
-/** Supported reasoning levels for wake planner and evaluator overrides. */
-export const WakeThinkingLevelSchema = Type.Union([
-  Type.Literal('off'),
-  Type.Literal('minimal'),
-  Type.Literal('low'),
-  Type.Literal('medium'),
-  Type.Literal('high'),
-  Type.Literal('xhigh'),
-  Type.Literal('max'),
-]);
-
-/** A tier name (`fast`, `standard`, `strong`) or `provider/model-id`, optionally with `:level`. */
-const WakeModelList = Type.Array(
-  Type.String({ minLength: 3, maxLength: 256, pattern: '^(?:fast|standard|strong|[^/\\s]+/[^/\\s]+(?:/[^/\\s]+)*)$' }),
-  { uniqueItems: true },
-);
-/** Host-wide wake evaluator overrides, stored under `wake.evaluator` in the host config.yaml (legacy: `po_wake_settings`). */
-export const WakeEvaluatorSettingsSchema = Type.Object(
-  {
-    models: Type.Optional(Type.Array(WakeModelList.items, { uniqueItems: true, minItems: 1 })),
-    enabled: Type.Optional(Type.Boolean()),
-    steeringPacketEnabled: Type.Optional(Type.Boolean()),
-    model: Type.Optional(Type.String({ minLength: 3, maxLength: 256 })),
-    thinkingLevel: Type.Optional(WakeThinkingLevelSchema),
-    maxTurns: Type.Optional(Type.Integer({ minimum: EVALUATOR_MIN_MAX_TURNS, maximum: EVALUATOR_MAX_MAX_TURNS })),
-    timeoutMs: Type.Optional(Type.Number({ minimum: EVALUATOR_MIN_TIMEOUT_MS, maximum: EVALUATOR_MAX_TIMEOUT_MS })),
-  },
-  { additionalProperties: false },
-);
+export const WakeThinkingLevelSchema = Schema.Literals(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+const modelName = Schema.String.check(Schema.isBetweenCodePoints(3, 256));
+/** A tier or provider/model-id, optionally with a reasoning level. */
+const model = modelName.check(Schema.isPattern(/^(?:fast|standard|strong|[^/\s]+(?:\/[^/\s]+)+)$/u));
+/** Host-wide evaluator overrides stored under wake.evaluator. */
+export const WakeEvaluatorSettingsSchema = Schema.Struct({
+  models: Schema.optional(Schema.Array(model).check(Schema.isMinLength(1), Schema.isUnique())),
+  enabled: Schema.optional(Schema.Boolean),
+  steeringPacketEnabled: Schema.optional(Schema.Boolean),
+  model: Schema.optional(modelName),
+  thinkingLevel: Schema.optional(WakeThinkingLevelSchema),
+  maxTurns: Schema.optional(
+    Schema.Int.check(Schema.isBetween({ minimum: EVALUATOR_MIN_MAX_TURNS, maximum: EVALUATOR_MAX_MAX_TURNS })),
+  ),
+  timeoutMs: Schema.optional(
+    Schema.Finite.check(Schema.isBetween({ minimum: EVALUATOR_MIN_TIMEOUT_MS, maximum: EVALUATOR_MAX_TIMEOUT_MS })),
+  ),
+});

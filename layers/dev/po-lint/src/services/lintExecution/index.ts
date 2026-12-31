@@ -1,5 +1,5 @@
 import type { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { COVERAGE_MESSAGE, COVERAGE_RULE_ID } from '../../constants/coverage';
 import { ReviewFailure } from '../../dataTypes/reviewErrors';
@@ -13,13 +13,15 @@ const timeoutMs = 15_000;
 const LINT_OUTPUT_SAFETY_BYTES = 256 * 1024;
 
 async function evaluate(host: LintExecution, input: unknown, signal: AbortSignal): Promise<EvalResult> {
-  const request = requestSchema.safeParse(input);
-  if (!request.success) throw new Error('Lint blocked: invalid or unbounded request.');
-  const { files, mode } = request.data;
-  const snapshot = snapshotSchema.safeParse(await host.snapshot({ files: [...files], mode }, signal));
+  const request = Schema.decodeUnknownResult(requestSchema, { onExcessProperty: 'error' })(input);
+  if (request._tag === 'Failure') throw new Error('Lint blocked: invalid or unbounded request.');
+  const { files, mode } = request.success;
+  const snapshot = Schema.decodeUnknownResult(snapshotSchema, { onExcessProperty: 'error' })(
+    await host.snapshot({ files: [...files], mode }, signal),
+  );
   signal.throwIfAborted();
-  if (!snapshot.success) throw new Error('Lint unsupported: unrecognized snapshot or rule configuration.');
-  const plan = snapshot.data;
+  if (snapshot._tag === 'Failure') throw new Error('Lint unsupported: unrecognized snapshot or rule configuration.');
+  const plan = snapshot.success;
   let violations: Violation[];
   if (plan.tier === 'portable') {
     if (mode !== 'preflight') throw new Error('Lint unsupported: coverage only supports preflight.');
@@ -46,9 +48,9 @@ async function evaluate(host: LintExecution, input: unknown, signal: AbortSignal
       signal,
     );
     signal.throwIfAborted();
-    const parsed = resultSchema.safeParse(response);
-    if (!parsed.success) throw new Error('Lint blocked: invalid or incomplete project response.');
-    const result = parsed.data;
+    const parsed = Schema.decodeUnknownResult(resultSchema, { onExcessProperty: 'error' })(response);
+    if (parsed._tag === 'Failure') throw new Error('Lint blocked: invalid or incomplete project response.');
+    const result = parsed.success;
     if (
       result.snapshotId !== plan.snapshotId ||
       result.revision !== plan.revision ||

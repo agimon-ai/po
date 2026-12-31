@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 
 import { reviewRuleSettingSchema, vibeLintConfigSchema } from '../../src/schemas/vibeLint';
@@ -15,15 +16,20 @@ const human = (overrides: Partial<ReviewRule> = {}) => rule({ severity: 'human',
 
 describe('review config', () => {
   it('validates review rules', () => {
-    expect(reviewRuleSettingSchema.safeParse('off').success).toBe(true);
-    expect(reviewRuleSettingSchema.safeParse(rule()).success).toBe(true);
-    expect(reviewRuleSettingSchema.safeParse({ severity: 'warn', match: { subject: 'x' } }).success).toBe(false);
-    expect(reviewRuleSettingSchema.safeParse(human({ after: 'Looks fine.' })).success).toBe(false);
-    expect(reviewRuleSettingSchema.safeParse(human({ before: undefined, after: 'Looks fine.' })).success).toBe(false);
-    expect(reviewRuleSettingSchema.safeParse(rule({ severity: 'warn', unavailable: 'block' })).success).toBe(false);
-    expect(reviewRuleSettingSchema.safeParse(rule({ unavailable: 'block' })).success).toBe(true);
-    expect(reviewRuleSettingSchema.safeParse({ ...rule(), tools: ['x'] }).success).toBe(false);
-    expect(vibeLintConfigSchema.safeParse({ reviews: { 'bad id!': rule() } }).success).toBe(false);
+    expect(Schema.is(reviewRuleSettingSchema)('off')).toBe(true);
+    expect(Schema.is(reviewRuleSettingSchema)(rule())).toBe(true);
+    expect(
+      Schema.is(reviewRuleSettingSchema)({
+        severity: 'warn',
+        match: { subject: 'x' },
+      }),
+    ).toBe(false);
+    expect(Schema.is(reviewRuleSettingSchema)(human({ after: 'Looks fine.' }))).toBe(false);
+    expect(Schema.is(reviewRuleSettingSchema)(human({ before: undefined, after: 'Looks fine.' }))).toBe(false);
+    expect(Schema.is(reviewRuleSettingSchema)(rule({ severity: 'warn', unavailable: 'block' }))).toBe(false);
+    expect(Schema.is(reviewRuleSettingSchema)(rule({ unavailable: 'block' }))).toBe(true);
+    expect(Schema.is(reviewRuleSettingSchema)({ ...rule(), tools: ['x'] })).toBe(false);
+    expect(Schema.is(vibeLintConfigSchema)({ reviews: { 'bad id!': rule() } })).toBe(false);
   });
 
   it.each([
@@ -31,7 +37,7 @@ describe('review config', () => {
     { invalid: { severity: 'not-supported' } },
     'not a rules object',
   ])('strips unsupported legacy forms without losing lint or review config: %j', (forms) => {
-    const parsed = vibeLintConfigSchema.parse({
+    const parsed = Schema.decodeUnknownSync(vibeLintConfigSchema)({
       forms,
       rules: { 'some-rule': 'warn' },
       reviews: { tone: rule() },
@@ -41,7 +47,7 @@ describe('review config', () => {
     expect(merged).not.toHaveProperty('forms');
     expect(merged.rules.get('some-rule')).toBe('warn');
     expect(merged.reviews).toEqual({ tone: rule() });
-    expect(vibeLintConfigSchema.parse({ forms }).reviews).toBeUndefined();
+    expect(Schema.decodeUnknownSync(vibeLintConfigSchema)({ forms }).reviews).toBeUndefined();
   });
 
   it('replaces a review rule whole by id across layers, and preserves off for inherited rules', () => {

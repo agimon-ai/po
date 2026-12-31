@@ -1,5 +1,6 @@
 import { ConeFolder, ProfileName, SparsePolicy } from '@agimon-ai/po-sparo';
-import { loadAll } from 'js-yaml';
+import { Schema } from 'effect';
+import { parseDocument } from 'yaml';
 
 import { WORKTREE_CONFIG_FILE } from '../../constants/git';
 import { invalidRequest } from '../errors';
@@ -15,7 +16,7 @@ function invalid(field: string): never {
 
 /** Sparse checkout names are separate from the launcher's selection.profile. */
 export function validSparseProfile(value: unknown): value is string {
-  return ProfileName.safeParse(value).success;
+  return Schema.is(ProfileName)(value);
 }
 
 /** Only this plugin's supplied fields are consumed; unrelated workspace metadata is left alone. */
@@ -31,7 +32,7 @@ export function readWorktreeSparseDefaults(metadata: unknown): WorktreeSparseDef
     return invalid(`metadata.${field}.${profileKey}`);
   if (
     Object.hasOwn(value, 'extraFolders') &&
-    (!Array.isArray(value.extraFolders) || !value.extraFolders.every((folder) => ConeFolder.safeParse(folder).success))
+    (!Array.isArray(value.extraFolders) || !value.extraFolders.every(Schema.is(ConeFolder)))
   )
     return invalid(`metadata.${field}.extraFolders`);
   return {
@@ -44,9 +45,10 @@ export function readWorktreeSparseDefaults(metadata: unknown): WorktreeSparseDef
 export function parseWorktreeConfig(text: string): WorktreeConfig {
   let value: unknown;
   try {
-    const documents = loadAll(text);
-    if (documents.length > 1) return invalid(WORKTREE_CONFIG_FILE);
-    value = documents[0];
+    const document = parseDocument(text, { resolveKnownTags: false });
+    const issue = document.errors[0] ?? document.warnings[0];
+    if (issue) throw issue;
+    value = document.toJS();
   } catch {
     return invalid(WORKTREE_CONFIG_FILE);
   }
@@ -62,9 +64,9 @@ export function parseWorktreeConfig(text: string): WorktreeConfig {
     if (setup !== '') result.setup = setup;
   }
   if (Object.hasOwn(value, 'sparse')) {
-    const sparse = SparsePolicy.safeParse(value.sparse);
-    if (!sparse.success) return invalid(`${WORKTREE_CONFIG_FILE} sparse`);
-    result.sparse = sparse.data;
+    const sparse = Schema.decodeUnknownResult(SparsePolicy, { onExcessProperty: 'error' })(value.sparse);
+    if (sparse._tag === 'Failure') return invalid(`${WORKTREE_CONFIG_FILE} sparse`);
+    result.sparse = sparse.success;
   }
   return result;
 }

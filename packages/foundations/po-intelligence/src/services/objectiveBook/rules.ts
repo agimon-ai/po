@@ -1,10 +1,9 @@
 import type { PoPosition } from '@agimon-ai/po-core/hubChannel';
 import type { ScopedPoDbTransaction } from '@agimon-ai/po-db';
 import { and, desc, eq } from 'drizzle-orm';
-import { Check } from 'typebox/value';
 
 import { ObjectiveBookError, ObjectiveRevisionError } from '../../dataTypes/objectiveBookErrors';
-import { type ObjectiveRules, ObjectiveRulesSchema } from '../../schemas/objectiveRules';
+import { type ObjectiveRules, isObjectiveRules } from '../../schemas/objectiveRules';
 import { store } from '../storage';
 import { ORGANIZATION_ID } from './reference';
 import type { ObjectiveOwnerType } from './type';
@@ -43,7 +42,7 @@ export async function readRules(db: ScopedPoDbTransaction, scope: RuleScope): Pr
   if (!row) return { scope, revision: 0, rules: {} };
   const rules: unknown = JSON.parse(row.rules_json);
   // Rules this version cannot read grant nothing.
-  if (!Check(ObjectiveRulesSchema, rules)) return { scope, revision: Number(row.revision), rules: {} };
+  if (!isObjectiveRules(rules)) return { scope, revision: Number(row.revision), rules: {} };
   return { scope, revision: Number(row.revision), rules };
 }
 
@@ -55,7 +54,7 @@ export async function writeRules(
   rules: ObjectiveRules,
   now: number,
 ): Promise<SavedRules> {
-  if (!Check(ObjectiveRulesSchema, rules))
+  if (!isObjectiveRules(rules))
     throw new ObjectiveBookError({ fault: 'invalid', detail: 'These rules are not valid.' });
   if (rules.paused !== undefined && scope.scopeType !== 'organization')
     throw new ObjectiveBookError({ fault: 'invalid', detail: 'Only the whole organization can be paused.' });
@@ -145,7 +144,7 @@ export async function reviewRules(
     }));
     for (const row of rows) {
       const rules: unknown = JSON.parse(row.rules_json);
-      history.push({ level, rules: Check(ObjectiveRulesSchema, rules) ? rules : {}, at: Number(row.created_at) });
+      history.push({ level, rules: isObjectiveRules(rules) ? rules : {}, at: Number(row.created_at) });
     }
   }
   const current: ObjectiveRules[] = [{}, {}, {}];

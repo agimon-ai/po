@@ -7,6 +7,7 @@ import type { PoCodemodeRun } from '@agimon-ai/po-core/codemode';
 import type { PoHeadlessExecutionContext } from '@agimon-ai/po-core/headless';
 import { sanitizeTelemetryAttributes } from '@agimon-ai/po-core/telemetry';
 import type { PoWorkflowChildrenSession } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WORKFLOW_SKELETONS } from '../../../src/constants/workflowSkeleton';
@@ -1906,21 +1907,23 @@ jobs:
 
   it('steers a live non-identity/secret-bound agent step in Help mode via workflow.steer and workflow_run without invoking control.stop', async () => {
     // Positional options[1..3] remain intact, options[4] is steer
-    expect(WorkflowPauseInputSchema.parse({ runKey: 'r', expectedRunId: 'gen', reason: 'p' })).toEqual({
+    expect(S.decodeUnknownSync(WorkflowPauseInputSchema)({ runKey: 'r', expectedRunId: 'gen', reason: 'p' })).toEqual({
       runKey: 'r',
       expectedRunId: 'gen',
       reason: 'p',
     });
-    expect(WorkflowResumeInputSchema.parse({ runKey: 'r', expectedRunId: 'gen' })).toEqual({
+    expect(S.decodeUnknownSync(WorkflowResumeInputSchema)({ runKey: 'r', expectedRunId: 'gen' })).toEqual({
       runKey: 'r',
       expectedRunId: 'gen',
     });
-    expect(WorkflowStopInputSchema.parse({ runKey: 'r', expectedRunId: 'gen', reason: 's' })).toEqual({
+    expect(S.decodeUnknownSync(WorkflowStopInputSchema)({ runKey: 'r', expectedRunId: 'gen', reason: 's' })).toEqual({
       runKey: 'r',
       expectedRunId: 'gen',
       reason: 's',
     });
-    expect(WorkflowSteerInputSchema.parse({ runKey: 'r', expectedRunId: 'gen', message: 'check logs' })).toEqual({
+    expect(
+      S.decodeUnknownSync(WorkflowSteerInputSchema)({ runKey: 'r', expectedRunId: 'gen', message: 'check logs' }),
+    ).toEqual({
       runKey: 'r',
       expectedRunId: 'gen',
       message: 'check logs',
