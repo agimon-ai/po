@@ -62,7 +62,7 @@
     "@agimon-ai/foundation-validator": "0.27.15",
     "@agimon-ai/po-logsink": "workspace:*",
     "@agimon-ai/po-registry-client": "workspace:*",
-    "@hono/node-server": "2.2.0",
+    "@hono/node-server": "2.1.12",
     "@modelcontextprotocol/client": "2.6.0",
     "@modelcontextprotocol/core": "2.6.0",
     "@modelcontextprotocol/node": "2.1.3",

@@ -169,7 +169,7 @@
     "@agimon-ai/po-web-security": "workspace:*",
     "@zip.js/zip.js": "2.29.0",
     "effect": "4.2.2",
-    "typebox": "1.4.13",
+    "typebox": "1.4.9",
     "yaml": "2.9.1"
   },
   "devDependencies": {

@@ -80,7 +80,7 @@
     "@agimon-ai/po-ui": "workspace:*",
     "@agimon-ai/po-web-components": "workspace:*",
     "effect": "4.2.2",
-    "typebox": "1.4.13"
+    "typebox": "1.4.9"
   },
   "devDependencies": {
     "@agimon-ai/po-agent": "workspace:*",

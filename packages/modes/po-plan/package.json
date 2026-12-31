@@ -106,7 +106,7 @@
     "@agimon-ai/po-web-security": "workspace:*",
     "effect": "4.2.2",
     "hono": "4.13.26",
-    "typebox": "1.4.13"
+    "typebox": "1.4.9"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",

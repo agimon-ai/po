@@ -67,7 +67,7 @@
     "@agimon-ai/po-web-components": "workspace:*",
     "effect": "4.2.2",
     "minimatch": "11.0.28",
-    "typebox": "1.4.13"
+    "typebox": "1.4.9"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",

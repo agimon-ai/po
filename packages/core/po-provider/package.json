@@ -75,7 +75,7 @@
     "@earendil-works/pi-ai": "1.10.0",
     "@earendil-works/pi-coding-agent": "1.10.0",
     "effect": "4.2.2",
-    "typebox": "1.4.13"
+    "typebox": "1.4.9"
   },
   "devDependencies": {
     "@types/node": "25.9.13",

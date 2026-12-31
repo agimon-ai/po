@@ -67,7 +67,7 @@
     "@agimon-ai/po-core": "workspace:*",
     "@earendil-works/pi-ai": "1.10.0",
     "effect": "4.2.2",
-    "typebox": "1.4.13"
+    "typebox": "1.4.9"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",

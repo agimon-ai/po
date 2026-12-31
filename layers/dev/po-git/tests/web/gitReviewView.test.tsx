@@ -17,12 +17,8 @@ import {
   type GitSyncBarProps,
 } from '../../src/extensions/workspaces/sessions/(frontend)/_components/GitSyncBar';
 
-// Radix selects its layout effect when it loads, so portals only mount under the per-test JSDOM
-// if a document exists at import time. Removed again below so the static renders never see it.
-vi.hoisted(() => {
-  Object.defineProperty(globalThis, 'document', { value: {}, configurable: true, writable: true });
-});
-Reflect.deleteProperty(globalThis, 'document');
+const { releaseImportDom } = await vi.hoisted(() => import('../../../../../tests/support/radixDom'));
+releaseImportDom();
 const entries = Array.from({ length: 300 }, (_, index) => ({
   path: `src/file-${String(index)}.ts`,
   status: 'modified' as const,
@@ -398,6 +394,7 @@ describe('Git review component events (simulated DOM, not browser layout)', () =
     vi.stubGlobal('NodeFilter', dom.window.NodeFilter);
     vi.stubGlobal('Node', dom.window.Node);
     vi.stubGlobal('Element', dom.window.Element);
+    vi.stubGlobal('EventTarget', dom.window.EventTarget);
     vi.stubGlobal('HTMLElement', dom.window.HTMLElement);
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const { createRoot } = requireWebFixture('react-dom/client') as { createRoot: (container: Element) => Root };
@@ -451,6 +448,7 @@ describe('Git review component events (simulated DOM, not browser layout)', () =
     vi.stubGlobal('NodeFilter', dom.window.NodeFilter);
     vi.stubGlobal('Node', dom.window.Node);
     vi.stubGlobal('Element', dom.window.Element);
+    vi.stubGlobal('EventTarget', dom.window.EventTarget);
     vi.stubGlobal('HTMLElement', dom.window.HTMLElement);
     vi.stubGlobal('CSS', { escape: (value: string) => value });
     vi.stubGlobal(

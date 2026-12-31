@@ -34,7 +34,7 @@ let server: TestHarness;
 
 beforeAll(async () => {
   const wrangler = createRequire(import.meta.resolve('wrangler/package.json'));
-  expect(wrangler('workerd/package.json').version).toBe('1.20261208.1');
+  expect(wrangler('workerd/package.json').version).toBe('1.20261217.1');
   await new Promise<void>((done) => collector.listen(0, '127.0.0.1', done));
   await build({
     entry: { worker: join(import.meta.dirname, 'fixtures/eventTelemetry/entry.ts') },

@@ -51,7 +51,7 @@
   "dependencies": {
     "@agimon-ai/po-contract": "workspace:*",
     "effect": "4.2.2",
-    "typebox": "1.4.13"
+    "typebox": "1.4.9"
   },
   "devDependencies": {
     "@types/node": "25.9.13",

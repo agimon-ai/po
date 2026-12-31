@@ -123,7 +123,7 @@
     "clsx": "2.1.1",
     "effect": "4.2.2",
     "qrcode-generator": "^2.0.4",
-    "radix-ui": "1.10.1",
+    "radix-ui": "1.8.4",
     "react-markdown": "10.1.0",
     "rehype-raw": "^7.0.0",
     "rehype-sanitize": "^6.0.0",

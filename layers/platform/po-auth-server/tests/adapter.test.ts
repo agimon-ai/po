@@ -55,6 +55,8 @@ it('adapter supports literal predicates, one-row mutation, counts, transaction-l
     ).rejects.toThrow('rollback');
     expect(await adapter.count({ model: 'user' })).toBe(3);
     await adapter.delete({ model: 'user', where: [] });
+    expect(await adapter.count({ model: 'user' })).toBe(3);
+    await adapter.delete({ model: 'user', where: [{ field: 'id', operator: 'in', value: ['one', 'two'] }] });
     expect(await adapter.deleteMany({ model: 'user', where: [] })).toBe(2);
     await expect(adapter.findOne({ model: 'user; DROP TABLE user', where: [] })).rejects.toThrow();
   } finally {

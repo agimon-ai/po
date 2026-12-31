@@ -111,7 +111,7 @@
     "@agimon-ai/po-core": "workspace:*",
     "@agimon-ai/po-mode": "workspace:*",
     "effect": "4.2.2",
-    "typebox": "1.4.13"
+    "typebox": "1.4.9"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",

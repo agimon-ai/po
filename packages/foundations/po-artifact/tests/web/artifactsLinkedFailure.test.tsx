@@ -6,6 +6,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { releaseImportDom } = await vi.hoisted(() => import('../../../../../tests/support/radixDom'));
+releaseImportDom();
+
 const api = vi.hoisted(() => ({ refreshArtifacts: vi.fn(), fetchArtifacts: vi.fn() }));
 vi.mock('../../src/extensions/workspaces/sessions/(frontend)/_lib/artifactsApi', async (original) => ({
   ...(await original<object>()),
@@ -26,7 +29,16 @@ let close: () => void;
 beforeEach(() => {
   const dom = new JSDOM('<div id="root"></div>');
   close = () => dom.window.close();
-  for (const name of ['window', 'document', 'HTMLElement', 'Node', 'MutationObserver', 'getComputedStyle'] as const)
+  for (const name of [
+    'window',
+    'document',
+    'HTMLElement',
+    'Element',
+    'EventTarget',
+    'Node',
+    'MutationObserver',
+    'getComputedStyle',
+  ] as const)
     vi.stubGlobal(name, dom.window[name]);
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   root = createRoot(document.getElementById('root')!);

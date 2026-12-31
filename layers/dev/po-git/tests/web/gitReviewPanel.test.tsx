@@ -17,12 +17,8 @@ import {
 } from '../../src/extensions/workspaces/sessions/(frontend)/_lib/gitReviewApi';
 import { gitReview } from '../../src/extensions/workspaces/sessions/(frontend)/_lib/gitReviewStore';
 
-// Radix selects its layout effect when it loads, so portals only mount under the per-test JSDOM
-// if a document exists at import time. Removed again below so nothing else sees it.
-vi.hoisted(() => {
-  Object.defineProperty(globalThis, 'document', { value: {}, configurable: true, writable: true });
-});
-Reflect.deleteProperty(globalThis, 'document');
+const { releaseImportDom } = await vi.hoisted(() => import('../../../../../tests/support/radixDom'));
+releaseImportDom();
 vi.mock('../../src/extensions/workspaces/sessions/(frontend)/_lib/gitReviewApi', () => ({
   fetchReviewSummary: vi.fn(),
   fetchReviewFile: vi.fn(),
@@ -102,6 +98,7 @@ describe('Git review panel requests (simulated DOM, not layout)', () => {
     vi.stubGlobal('NodeFilter', dom.window.NodeFilter);
     vi.stubGlobal('Node', dom.window.Node);
     vi.stubGlobal('Element', dom.window.Element);
+    vi.stubGlobal('EventTarget', dom.window.EventTarget);
     vi.stubGlobal('HTMLElement', dom.window.HTMLElement);
     vi.stubGlobal('CSS', { escape: (value: string) => value });
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

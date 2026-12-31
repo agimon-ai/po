@@ -77,6 +77,7 @@ declare module 'virtual:po-worker-spreadsheet' {
 }
 
 declare module 'virtual:po-worker-crypto' {
+  export const Buffer: typeof import('../../workerCrypto').Buffer;
   export const ECDH: typeof import('../../workerCrypto').ECDH;
   export const randomBytes: typeof import('../../workerCrypto').randomBytes;
   export const timingSafeEqual: typeof import('../../workerCrypto').timingSafeEqual;

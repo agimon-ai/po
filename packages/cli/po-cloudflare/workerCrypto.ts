@@ -1,5 +1,7 @@
 /// <reference types="node" />
 
+export { Buffer } from './workerBuffer';
+
 /** Synchronous cryptography provided by workerd nodejs_compat. */
 export {
   ECDH,

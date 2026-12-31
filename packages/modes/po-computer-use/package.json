@@ -84,7 +84,7 @@
     "@agimon-ai/po-web-security": "workspace:*",
     "effect": "4.2.2",
     "quickjs-emscripten": "0.32.0",
-    "typebox": "1.4.13",
+    "typebox": "1.4.9",
     "xstate": "5.33.5"
   },
   "devDependencies": {

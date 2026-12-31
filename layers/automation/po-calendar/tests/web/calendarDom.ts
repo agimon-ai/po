@@ -18,6 +18,7 @@ vi.stubGlobal('window', dom.window);
 vi.stubGlobal('document', dom.window.document);
 vi.stubGlobal('HTMLElement', dom.window.HTMLElement);
 vi.stubGlobal('Element', dom.window.Element);
+vi.stubGlobal('EventTarget', dom.window.EventTarget);
 vi.stubGlobal('Node', dom.window.Node);
 vi.stubGlobal('NodeFilter', dom.window.NodeFilter);
 vi.stubGlobal('CustomEvent', dom.window.CustomEvent);

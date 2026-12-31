@@ -162,7 +162,7 @@
   "dependencies": {
     "@noble/hashes": "2.5.1",
     "effect": "4.2.2",
-    "typebox": "1.4.13"
+    "typebox": "1.4.9"
   },
   "devDependencies": {
     "@types/node": "25.9.13",
