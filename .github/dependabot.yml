@@ -33,7 +33,7 @@ updates:
       - dependency-name: "react-native"
         update-types: [version-update:semver-minor, version-update:semver-major]
       # Earendil releases its family at one version and Po pins it in many places. A grouped bump would move half of them. The weekly
-      # earendil-latest workflow reports releases; bump with scripts/earendil-deps.mjs --set.
+      # Bump Earendil packages with scripts/earendil-deps.mjs --set.
       - dependency-name: "@earendil-works/*"
     commit-message:
       prefix: "chore(root)"
