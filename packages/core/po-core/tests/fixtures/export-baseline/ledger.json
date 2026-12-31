@@ -943,7 +943,7 @@
       },
       "declarationImports": [
         "@agimon-ai/po-contract/serverContract",
-        "typebox"
+        "effect"
       ]
     },
     "./packageApi": {

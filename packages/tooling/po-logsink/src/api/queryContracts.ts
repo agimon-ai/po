@@ -62,7 +62,7 @@ const traceId = Schema.String.check(
   Schema.isPattern(/^[a-fA-F0-9]{32}$/u, { message: 'Expected a 32-character hexadecimal trace ID' }),
 );
 const schemas = {
-  status: Schema.Struct({}),
+  status: Schema.Record(Schema.String, Schema.Never),
   search: Schema.Struct({
     ...common,
     query: Schema.optionalKey(Schema.Trim.check(Schema.isMinLength(1)).check(Schema.isMaxLength(4096))),
@@ -220,14 +220,13 @@ export function parseLogQueryInput<K extends LogQueryMethod>(method: K, input: u
   if (!Object.hasOwn(schemas, method)) throw new Error(`Unknown log query method: ${String(method)}`);
   // In-process callers explicitly set absent filters to undefined. Only omit known
   // fields so that strict decoding still rejects unrecognized keys.
-  if (input !== null && typeof input === 'object' && !Array.isArray(input)) {
+  const schema = schemas[method];
+  if ('fields' in schema && input !== null && typeof input === 'object' && !Array.isArray(input)) {
     input = Object.fromEntries(
-      Object.entries(input).filter(
-        ([key, value]) => value !== undefined || !Object.hasOwn(schemas[method].fields, key),
-      ),
+      Object.entries(input).filter(([key, value]) => value !== undefined || !Object.hasOwn(schema.fields, key)),
     );
   }
-  return Schema.decodeUnknownSync(schemas[method], { onExcessProperty: 'error' })(input) as LogQueryInputs[K];
+  return Schema.decodeUnknownSync(schema, { onExcessProperty: 'error' })(input) as LogQueryInputs[K];
 }
 
 /** Resolve once after scope checks, before intersecting with authorized retention. */

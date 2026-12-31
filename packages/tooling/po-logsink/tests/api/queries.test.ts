@@ -488,6 +488,9 @@ describe('read-only log query reader', () => {
       'trace',
       'usage',
     ]);
+    expect(LOG_QUERY_INPUT_SCHEMAS.status).toMatchObject({ type: 'object', additionalProperties: false });
+    expect(parseLogQueryInput('status', {})).toEqual({});
+    expect(() => parseLogQueryInput('status', { unexpected: true })).toThrow();
     expect(LOG_QUERY_INPUT_SCHEMAS.search.additionalProperties).toBe(false);
     expect(parseLogQueryInput('search', { ...session, limit: 10 })).toEqual({ ...session, limit: 10 });
   });
