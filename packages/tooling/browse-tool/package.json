@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-browse-tool",
-  "version": "0.0.0-alpha.355",
+  "version": "0.0.0-alpha.356",
   "description": "MCP server for browser automation using Playwright with profile management, page registry, and multi-browser support",
   "keywords": [
     "browser-automation",

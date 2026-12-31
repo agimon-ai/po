@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-web",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Web cockpit for Po: serves a browser session console and bridges it to an authenticated po-server socket",
   "keywords": [
     "cockpit",

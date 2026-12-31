@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-provider",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Po model provider contracts: portable gateway schemas, JSON wire helpers, shared provider shapes and definePoProvider; ./piRuntime holds the Pi-typed half.",
   "keywords": [
     "ai",

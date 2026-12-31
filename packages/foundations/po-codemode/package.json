@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-codemode",
-  "version": "0.0.1-alpha.336",
+  "version": "0.0.1-alpha.337",
   "description": "Code mode for Po sessions: discover and exec over namespaces other packages contribute",
   "keywords": [
     "ai",

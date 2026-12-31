@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-image-gen",
-  "version": "0.0.0-alpha.362",
+  "version": "0.0.0-alpha.363",
   "description": "Generate and edit images using a ChatGPT subscription.",
   "keywords": [
     "coding-agent",

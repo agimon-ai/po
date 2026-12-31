@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-edit",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Snapshot-bound hashline edit tool for Pi and Po.",
   "keywords": [
     "ai",

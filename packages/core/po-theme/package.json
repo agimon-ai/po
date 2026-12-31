@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-theme",
-  "version": "0.0.2-alpha.143",
+  "version": "0.0.2-alpha.144",
   "description": "Po palette and theme tokens with no framework or runtime dependencies, shared by web, native and server-rendered pages.",
   "keywords": [
     "ai",

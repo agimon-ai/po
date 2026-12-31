@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-mode",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Mode ownership, catalog, commands, and session lifecycle.",
   "keywords": [
     "ai",

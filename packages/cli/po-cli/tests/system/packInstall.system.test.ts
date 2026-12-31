@@ -379,14 +379,14 @@ describe('packed package identity and closure', () => {
     SYSTEM_HOOK_TIMEOUT_MS,
   );
 
-  it('splits frozen-commit prepare-only and publish workflows on self-hosted macOS ARM64 without in-place bumping', () => {
+  it('splits frozen-commit prepare-only and publish workflows on GitHub-hosted Ubuntu without in-place bumping', () => {
     const prepare = readPrepareWorkflow();
     const publish = readReleaseWorkflow();
 
     expect(prepare).toContain('name: Release Prepare\n');
     expect(prepare).toContain('  workflow_dispatch:');
     expect(prepare).not.toContain('  push:');
-    expect(prepare).toContain('runs-on: [self-hosted, generic, macOS, ARM64]');
+    expect(prepare).toContain('runs-on: ubuntu-latest');
     expect(prepare).toContain('contents: read');
     expect(prepare).not.toContain('contents: write');
     expect(prepare).not.toContain('npm-release');
@@ -401,7 +401,7 @@ describe('packed package identity and closure', () => {
     expect(publish).toContain('name: Release Publish\n');
     expect(publish).toContain('  workflow_dispatch:');
     expect(publish).not.toContain('  push:');
-    expect(publish).toContain('runs-on: [self-hosted, generic, macOS, ARM64]');
+    expect(publish).toContain('runs-on: ubuntu-latest');
     expect(publish).toContain('contents: write');
     expect(publish).toContain('id-token: write');
     expect(publish).toContain('actions: read');
@@ -414,8 +414,8 @@ describe('packed package identity and closure', () => {
     expect(publish).not.toContain('Push the version commit');
     expect(publish).not.toContain('pnpm build');
     expect(publish).not.toMatch(/vitest run|test:e2e|gh pr create/);
-    expect(publish).toContain('if: always()');
-    expect(publish).toContain('rm -f "${NPM_CONFIG_USERCONFIG}"');
+    expect(publish).toContain('Install npm with trusted publishing and dist-tag support');
+    expect(publish).not.toMatch(/NPM_CONFIG_USERCONFIG|NPM_TOKEN|NODE_AUTH_TOKEN/);
   });
 
   it('validates and tests before uploading candidate artifacts and verifies before publishing retained tarballs', () => {
@@ -448,9 +448,9 @@ describe('packed package identity and closure', () => {
       '- name: Verify downloaded candidate bundle',
       '- name: Enforce anti-rollback guard on alpha and latest',
       '- name: Select the versions that are missing from the registry',
-      'npm publish "${CANDIDATE_DIR}/${filename}" --tag alpha \\',
+      'npm publish "${CANDIDATE_DIR}/${filename}" --tag alpha --provenance \\',
       '- name: Reconcile every release version with the alpha tag',
-      'npm publish "${tarball}" --tag alpha ||',
+      'npm publish "${tarball}" --tag alpha --provenance ||',
       '- name: Verify every Po package catalogue pin resolves on the registry',
       '- name: Tag the published versions',
       '- name: Promote the published versions to latest',
@@ -678,8 +678,7 @@ describe('packed package identity and closure', () => {
         const publishes = result.stdout.match(/^PUBLISH .+$/gm) ?? [];
         expect(publishes).toHaveLength(scenario.visibleAfter === 0 ? 0 : 7);
         if (publishes.length > 0) {
-          // npm rejects provenance from the private source repository.
-          expect(publishes.every((line) => line.includes('--tag alpha') && !line.includes('--provenance'))).toBe(true);
+          expect(publishes.every((line) => line.includes('--tag alpha') && line.includes('--provenance'))).toBe(true);
           const publishedNames = publishes
             .map((line) => line.match(/agimon-ai-(test-\d+)-0\.0\.1-alpha\.91\.tgz/)?.[1] ?? '')
             .sort((left, right) => left.localeCompare(right));
@@ -993,7 +992,8 @@ describe('packed CLI crash recovery', () => {
       const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('PO_') && !key.startsWith('LOG_SINK_')));
       const home = path.join(root, 'home');
       fs.mkdirSync(home);
-      const env = { ...environment, HOME: home, USERPROFILE: home, PI_CODING_AGENT_DIR: path.join(home, '.po', 'agent') };
+      // Exercise the installed tarballs, not a background sync of unpublished catalogue versions.
+      const env = { ...environment, HOME: home, USERPROFILE: home, PI_CODING_AGENT_DIR: path.join(home, '.po', 'agent'), PO_AUTO_SYNC: '0' };
       // Installed remote contract only: no cloudflared process or external network.
       const remoteHome = path.join(root, 'remote-home');
       let launches = 0;

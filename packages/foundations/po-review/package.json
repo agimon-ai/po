@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-review",
-  "version": "0.0.1-alpha.130",
+  "version": "0.0.1-alpha.131",
   "description": "Human-language operation review rules, guardrails, and pre-check for Po",
   "keywords": [
     "ai",

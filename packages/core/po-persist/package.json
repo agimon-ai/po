@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-persist",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Po's session persistence: storage contracts, the po/session-storage key and session identity everywhere, host-neutral SQLite storage and the Cloudflare driver. Node session files live in @agimon-ai/po-host-node.",
   "keywords": [
     "ai",

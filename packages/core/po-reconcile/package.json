@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-reconcile",
-  "version": "0.0.0-alpha.362",
+  "version": "0.0.0-alpha.363",
   "description": "Optimistic dependency tracking and conditional reconciliation for concurrent Po operations.",
   "keywords": [
     "ai",

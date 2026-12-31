@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-log",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Session metrics, findings, and sink status for headless agent observability.",
   "keywords": [
     "agent-observability",

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-artifact",
-  "version": "0.0.0-alpha.362",
+  "version": "0.0.0-alpha.363",
   "description": "Durable session artifacts, prompt guidance, and web/native artifact views.",
   "keywords": [
     "ai",

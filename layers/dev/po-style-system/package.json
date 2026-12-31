@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-style-system",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Optional Po story preview integration for the style-system package.",
   "keywords": [
     "ai",
