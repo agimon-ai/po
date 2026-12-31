@@ -1154,8 +1154,10 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
   });
   /** Compiles and loads packages once per content; every scope and session selects from it. */
   let capabilityRevision = 0;
+  let packageBuildEvents = 0;
   const bundler = createBundlerService({
     recordBuild: (fields) => {
+      packageBuildEvents += 1;
       void telemetry.recordEvent('po_server.package_build', fields).catch(() => undefined);
     },
     files: hostFiles,
@@ -1779,9 +1781,11 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
   };
   const revivalRetries = new Map<string, { timer: ReturnType<typeof setTimeout>; count: number }>();
   const recovery = createSessionRecovery();
-  const reportRecovery = recoveryReporter((fields) =>
-    telemetry.recordEvent('po_server.session_recovery', { host_run_id: hostRunId, ...fields }),
-  );
+  let sessionRecoveryEvents = 0;
+  const reportRecovery = recoveryReporter((fields) => {
+    sessionRecoveryEvents += 1;
+    return telemetry.recordEvent('po_server.session_recovery', { host_run_id: hostRunId, ...fields });
+  });
   const automaticRevivals = new Map<string, ReturnType<NonNullable<PoHubSessionService['revive']>>>();
   const pendingRecovery = new Set<Promise<void>>();
   const trackRecovery = (job: Promise<void>) => {
@@ -3258,7 +3262,13 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
     monitorRuntimeResources({
       watchStats: () => hostWatchRegistry.stats(),
       hostRunId,
-      record: (attributes) => telemetry.recordDebug('po_server.resources', attributes),
+      record: (attributes) => telemetry.recordEvent('po_server.resources', attributes),
+      // Telemetry drops strings over 128 characters.
+      recordSpike: (attributes) =>
+        telemetry.recordWarning('po_server.memory_spike', undefined, {
+          ...attributes,
+          job_name: ([...recentJobs].join(':') || 'none').slice(0, 128),
+        }),
       counts: () => {
         const budget = executionBudget.getSnapshot();
         const system = resourceManager.snapshot();
@@ -3276,6 +3286,8 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
           ...(system.totalMemoryBytes === undefined ? {} : { system_total_bytes: system.totalMemoryBytes }),
           superseded_module_count: idleRestart.supersededCount(),
           idle_restart_pending_age_ms: idleRestart.pendingAgeMs(),
+          package_build_event_count: packageBuildEvents,
+          session_recovery_event_count: sessionRecoveryEvents,
         };
       },
       warn: notice,
