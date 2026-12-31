@@ -149,6 +149,9 @@ function rewriteWorkspaceDependencies(
 function createPackStagingRoot(packageRoot: string, packDestination: string, sourceManifest: PackageManifest): string {
   const stagingRoot = path.join(packDestination, 'staging');
   fs.mkdirSync(stagingRoot, { recursive: true });
+  // Let pnpm resolve catalog: specs just as it does when packing in the repository.
+  const workspaceFile = 'pnpm-workspace.yaml';
+  fs.copyFileSync(path.join(REPOSITORY_ROOT, workspaceFile), path.join(stagingRoot, workspaceFile));
   for (const relative of sourceManifest.files ?? ['dist']) {
     const source = path.join(packageRoot, relative);
     if (fs.existsSync(source)) fs.cpSync(source, path.join(stagingRoot, relative), { recursive: true });
