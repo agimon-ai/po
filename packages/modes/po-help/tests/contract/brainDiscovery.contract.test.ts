@@ -17,7 +17,7 @@ import { parseSkillRelations } from '@agimon-ai/po-core/skills';
 import { mountPackageApi } from '@agimon-ai/po-core/testing';
 import { createNodePlatform } from '@agimon-ai/po-host-node';
 import { Effect, Exit } from 'effect';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   HELP_BRAIN_SKILL,
@@ -253,10 +253,10 @@ async function realOffers(): Promise<PoLatentOffer[]> {
   return lists.flat();
 }
 
-async function fixture(): Promise<
-  Omit<BrainHealthSnapshot, 'namespaces'> & { namespaces: readonly FixtureNamespace[] }
-> {
-  const [skills, namespaces, latent] = await Promise.all([packageSkills(), realNamespaces(), realOffers()]);
+async function fixture(
+  skills: Awaited<ReturnType<typeof packageSkills>>,
+): Promise<Omit<BrainHealthSnapshot, 'namespaces'> & { namespaces: readonly FixtureNamespace[] }> {
+  const [namespaces, latent] = await Promise.all([realNamespaces(), realOffers()]);
   return { skills: [...skills, ...helpSkills], namespaces, latent };
 }
 
@@ -399,8 +399,15 @@ const OBJECTIVE_NEEDS: readonly {
 ];
 
 describe('Brain discovery contract', () => {
+  let catalog: Awaited<ReturnType<typeof packageSkills>>;
+  let snapshot: Awaited<ReturnType<typeof fixture>>;
+
+  beforeAll(async () => {
+    catalog = await packageSkills();
+    snapshot = await fixture(catalog);
+  }, 60_000);
+
   it('reaches the read-only status call from Voice in a fresh Help session', async () => {
-    const catalog = await packageSkills();
     const capabilities: PoHeadlessCapability[] = catalog.map(({ read: _read, pinned: _pinned, ...skill }) => ({
       ...skill,
       kind: 'skill',
@@ -428,7 +435,6 @@ describe('Brain discovery contract', () => {
   });
 
   it('finds no discovery defect in the real packages', async () => {
-    const snapshot = await fixture();
     expect(snapshot.skills.length).toBeGreaterThan(40);
     expect(new Set(snapshot.latent.map((offer) => offer.source)).size).toBeGreaterThanOrEqual(15);
     const report = auditBrainHealth(snapshot);
@@ -444,7 +450,6 @@ describe('Brain discovery contract', () => {
       const text = await readFile(new URL(`${source}/src/prompts/${guide}/SKILL.md`, root), 'utf8');
       const { relations, codemodeLinks } = parseSkillRelations(text);
       const listed = namespace && (await namespace());
-      const catalog = await packageSkills();
       const shipped = [...catalog, ...helpSkills].find(({ name }) => name === guide);
       // The objectives guide is registered with its namespace, so it has no resource file of its own.
       if (guide !== 'codemode-how-to-objectives') expect(shipped, guide).toBeDefined();
@@ -587,7 +592,6 @@ describe('Brain discovery contract', () => {
   });
 
   it('answers /skills, /latent, /health and /proposals exactly as code mode does', async () => {
-    const snapshot = await fixture();
     const host = await PoServerScope.open('host');
     try {
       const workspace = await PoServerScope.open('workspace', host);

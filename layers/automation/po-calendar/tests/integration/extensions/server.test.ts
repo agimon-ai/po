@@ -266,6 +266,7 @@ it('keeps the canonical path failure as a private cause', async () => {
   await expect(creation.catch((error: unknown) => Object.keys(error as Error))).resolves.not.toContain('cause');
 });
 
+// Allow for the cold Workflow import and both sequential 5s completion waits.
 it('runs a session-owned Calendar workflow directly in its owner session, never in one created for the run', async () => {
   const f = await fixture();
   // Calendar has no production dependency on optional Workflow. Load its real generated entry
@@ -364,7 +365,7 @@ it('runs a session-owned Calendar workflow directly in its owner session, never 
     { timeout: 5000 },
   );
   expect(f.spans.filter((span) => span.name === 'workflow.step.attempt')).toHaveLength(1);
-});
+}, 15_000);
 
 it('recovers a Calendar workflow notice with no Workflow session mounted and commits it once on recipient wake', async () => {
   const f = await fixture();

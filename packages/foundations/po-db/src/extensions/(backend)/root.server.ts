@@ -95,7 +95,7 @@ export default defineRoot(
       (release) => Effect.promise(release),
     );
     const namespaces = namespaceFactory(handle, readiness.ready);
-    yield* Effect.addFinalizer(() => Effect.promise(namespaces.close));
+    yield* Effect.addFinalizer(() => Effect.promise(() => namespaces.close()));
     yield* Effect.acquireRelease(
       Effect.promise(() => scope.provide(PO_DB_SCOPED_PROVIDER, namespaces)),
       (release) => Effect.promise(release),

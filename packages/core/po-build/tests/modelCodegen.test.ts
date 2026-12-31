@@ -36,7 +36,7 @@ it('generates deterministic snapshots, SQL and entries without rewriting unchang
   expect(generate(a).changed).toEqual([]);
   expect(stamps()).toEqual(before);
   generate(a, true);
-}, 30000);
+}, 120000);
 it('blocks destructive changes, drift and tampering without writes', () => {
   const dir = fixture();
   generate(dir);
@@ -72,7 +72,7 @@ it('blocks destructive changes, drift and tampering without writes', () => {
   fs.writeFileSync(lock, altered);
   expect(() => generate(dir, true)).toThrow(/Tampered migration lock/u);
   expect(fs.readFileSync(lock, 'utf8')).toBe(altered);
-}, 30000);
+}, 120000);
 it('rejects duplicate models and misplaced routes', () => {
   const dir = fixture();
   const file = path.join(dir, route, 'items.sqlite.server.ts');

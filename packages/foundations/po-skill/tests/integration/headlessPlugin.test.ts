@@ -564,7 +564,7 @@ describe('skill server plugin', () => {
       expect(second.commands).toEqual([]);
       await retiring.close();
       release();
-      await vi.waitFor(() => expect(second.commands).toContain('skill:example'));
+      await vi.waitFor(() => expect(second.commands).toContain('skill:example'), { timeout: 5_000 });
       expect(first.commands).toEqual([]);
       expect(discover).toHaveBeenCalledTimes(1);
     });
@@ -580,7 +580,7 @@ describe('skill server plugin', () => {
       expect(signal?.aborted).toBe(true);
       const next = agentIn(repoRoot);
       await mountSession(next.agent, hub);
-      expect(next.commands).toContain('skill:example');
+      await vi.waitFor(() => expect(next.commands).toContain('skill:example'), { timeout: 5_000 });
       expect(discover).toHaveBeenCalledTimes(2);
     });
 

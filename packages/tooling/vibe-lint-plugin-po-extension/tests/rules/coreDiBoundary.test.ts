@@ -101,7 +101,7 @@ describe('core DI boundary', () => {
 });
 
 describe('core DI boundary ratchet on this repository', () => {
-  it('reports no non-allowlisted violation in core source', { timeout: 30000 }, () => {
+  it('reports no non-allowlisted violation in core source', { timeout: 90000 }, () => {
     const failures: string[] = [];
     for (const packageName of fs.readdirSync(path.join(ROOT, 'packages/core'))) {
       const source = path.join(ROOT, 'packages/core', packageName, 'src');

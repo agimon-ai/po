@@ -1310,8 +1310,10 @@ describe('SpacePage page-first workspace', () => {
     expect(document.querySelector('[data-testid="space-missing-banner"]')).not.toBeNull();
     await act(async () => {
       document.querySelector<HTMLButtonElement>('[data-testid="space-missing-recreate"]')!.click();
-      await new Promise((resolve) => setTimeout(resolve, 10));
     });
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-testid="space-editor-status"]')?.textContent).toBe('Saved'),
+    );
     expect(api.writeSpaceFile).toHaveBeenCalledTimes(3);
 
     // Dirty -> trigger unsaved guard via New page -> Discard, plus beforeunload check

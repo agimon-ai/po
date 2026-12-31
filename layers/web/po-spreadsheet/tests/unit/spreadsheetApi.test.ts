@@ -35,7 +35,7 @@ function withPart(
   zip: Uint8Array,
   name: string,
   content: string | Buffer,
-  { deflate = false, claim }: { deflate?: boolean; claim?: number } = {},
+  { deflate = false, claim }: { deflate?: boolean | Buffer; claim?: number } = {},
 ): Uint8Array {
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
   let end = zip.byteLength - 22;
@@ -43,8 +43,8 @@ function withPart(
   const count = view.getUint16(end + 10, true);
   const directory = view.getUint32(end + 16, true);
   const file = Buffer.from(name);
-  const raw = Buffer.from(content);
-  const data = deflate ? deflateRawSync(raw) : raw;
+  const raw = Buffer.isBuffer(content) ? content : Buffer.from(content);
+  const data = Buffer.isBuffer(deflate) ? deflate : deflate ? deflateRawSync(raw) : raw;
   const size = claim ?? raw.length;
   const crc = crc32(raw);
   const local = Buffer.alloc(30);
@@ -183,8 +183,10 @@ it('refuses zip bombs, lying headers, oversized and unsafe archives before the e
   // 51 parts of 2 MiB, each under the ratio limit (a random byte every 200), together past 100 MiB.
   const part = Buffer.alloc(2 * 1024 * 1024);
   for (let at = 0; at < part.length; at += 200) part[at] = (at * 7919) % 251;
+  const compressed = deflateRawSync(part);
   let big: Uint8Array = plain;
-  for (let index = 0; index < 51; index += 1) big = withPart(big, `xl/media/p${index}.bin`, part, { deflate: true });
+  for (let index = 0; index < 51; index += 1)
+    big = withPart(big, `xl/media/p${index}.bin`, part, { deflate: compressed });
   expect(big.byteLength).toBeLessThan(25 * 1024 * 1024);
   expect(await refusal(big)).toMatchObject({ status: 413, message: expect.stringContaining('past 100 MiB') });
   for (const name of ['../evil.xml', '/abs.xml', 'xl\\back.xml', 'C:/drive.xml', 'xl/./dot.xml'])
