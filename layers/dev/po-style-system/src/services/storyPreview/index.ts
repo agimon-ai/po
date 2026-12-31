@@ -3,7 +3,9 @@ import {
   getOrThrow,
   withAbortSignal,
   writeFileAtomic,
+  type FileError,
   type FileSystem,
+  type Result,
 } from '@agimon-ai/po-core/platform';
 import type { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import { sha256 } from '@agimon-ai/po-core/runtimeIdentity';
@@ -264,6 +266,14 @@ export function createStyleSystemOs(
   };
 }
 
+/** Unwrap a Po file result for the Node-shaped host, whose callers detect missing files by `ENOENT`. */
+function unwrapNodeResult<T>(result: Result<T, FileError>): T {
+  if (!result.ok && result.error.code === 'not_found') {
+    throw Object.assign(new Error(result.error.message, { cause: result.error }), { code: 'ENOENT' });
+  }
+  return getOrThrow(result);
+}
+
 /** Adapt injected platform capabilities to the tooling StyleSystemHost contract. */
 export function createStyleSystemHost(
   fs: FileSystem,
@@ -282,52 +292,54 @@ export function createStyleSystemHost(
     filePath: string,
     readOptions?: { withFileTypes: true },
   ): Promise<string[] | StyleSystemDirEntry[]> {
-    const entries = getOrThrow(await fs.listDir(filePath, context));
+    const entries = unwrapNodeResult(await fs.listDir(filePath, context));
     return readOptions?.withFileTypes ? entries.map(toStyleSystemDirEntry) : entries.map((entry) => entry.name);
   }
   async function readFile(filePath: string, encoding: BufferEncoding): Promise<string>;
   async function readFile(filePath: string): Promise<Uint8Array>;
   async function readFile(filePath: string, encoding?: BufferEncoding): Promise<string | Uint8Array> {
-    if (encoding === undefined) return getOrThrow(await fs.readBinaryFile(filePath, context));
+    if (encoding === undefined) return unwrapNodeResult(await fs.readBinaryFile(filePath, context));
     if (encoding !== 'utf8' && encoding !== 'utf-8') {
       throw new Error(`Unsupported text encoding: ${encoding}`);
     }
-    return getOrThrow(await fs.readTextFile(filePath, context));
+    return unwrapNodeResult(await fs.readTextFile(filePath, context));
   }
   const hostFs: StyleSystemFileSystemService = {
     access: async (filePath, mode) => {
       if (fs.access) {
-        getOrThrow(await fs.access(filePath, mode, context));
+        unwrapNodeResult(await fs.access(filePath, mode, context));
         return;
       }
       if (mode !== undefined && mode !== 0) {
         throw new Error('File access mode checks are unavailable on this host.');
       }
-      const exists = getOrThrow(await fs.exists(filePath, context));
+      const exists = unwrapNodeResult(await fs.exists(filePath, context));
       if (!exists) {
         throw Object.assign(new Error(`ENOENT: no such file or directory, access '${filePath}'`), {
           code: 'ENOENT',
         });
       }
     },
-    lstat: async (filePath) => toStyleSystemStats(getOrThrow(await fs.fileInfo(filePath, context))),
+    lstat: async (filePath) => toStyleSystemStats(unwrapNodeResult(await fs.fileInfo(filePath, context))),
     mkdir: async (filePath, mkdirOptions) => {
-      getOrThrow(await fs.createDir(filePath, mkdirOptions, context));
+      unwrapNodeResult(await fs.createDir(filePath, mkdirOptions, context));
       return undefined;
     },
     readdir,
     readFile,
-    realpath: async (filePath) => getOrThrow(await fs.canonicalPath(filePath, context)),
-    rm: async (filePath, rmOptions) => getOrThrow(await fs.remove(filePath, rmOptions, BACKGROUND_CONTEXT)),
+    realpath: async (filePath) => unwrapNodeResult(await fs.canonicalPath(filePath, context)),
+    rm: async (filePath, rmOptions) => unwrapNodeResult(await fs.remove(filePath, rmOptions, BACKGROUND_CONTEXT)),
     stat: async (filePath) => {
-      const info = getOrThrow(await (fs.statInfo ? fs.statInfo(filePath, context) : fs.fileInfo(filePath, context)));
+      const info = unwrapNodeResult(
+        await (fs.statInfo ? fs.statInfo(filePath, context) : fs.fileInfo(filePath, context)),
+      );
       return toStyleSystemStats(info);
     },
     writeFile: async (filePath, data, encoding) => {
       if (typeof data === 'string' && encoding !== undefined && encoding !== 'utf8' && encoding !== 'utf-8') {
         throw new Error(`Unsupported text encoding: ${encoding}`);
       }
-      getOrThrow(await fs.writeFile(filePath, data, context));
+      unwrapNodeResult(await fs.writeFile(filePath, data, context));
     },
   };
   const moduleLoader = options.moduleLoader;
@@ -513,9 +525,12 @@ export class StoryPreviewService {
       searchRoots: [],
       host: this.dependencies.host ?? createReadOnlyStyleSystemHost(this.dependencies.files, this.path),
     });
-    await index.initialize();
+    const { failures } = await index.initialize();
     const component = index.getComponentByFilePath(storyPath);
-    if (component === undefined) throw new Error('The requested story file could not be indexed.');
+    if (component === undefined) {
+      const reason = failures[0]?.error ?? 'its default export has no title';
+      throw new Error(`The requested story file could not be indexed: ${reason}`);
+    }
     return component;
   }
 

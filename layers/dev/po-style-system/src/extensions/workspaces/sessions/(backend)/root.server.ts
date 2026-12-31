@@ -604,5 +604,11 @@ export default defineRoot(
     });
     return value;
   }),
-  { exclusive: true, id: '@agimon-ai/po-style-system/session', inject: [PO_FS_CONTRACT] },
+  {
+    exclusive: true,
+    id: '@agimon-ai/po-style-system/session',
+    inject: [PO_FS_CONTRACT],
+    // Undeclared capabilities are withheld, and story indexing and bundling fail without these.
+    optionalHostCapabilities: [PO_HOST_RUNTIME_CONTRACT, PO_HOST_PROCESS_CONTRACT, PO_MODULE_LOADER_CONTRACT],
+  },
 );

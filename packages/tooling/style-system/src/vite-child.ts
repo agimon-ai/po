@@ -1,4 +1,4 @@
-import { createNodeIpcChildHost } from './bin/nodeHost';
+import { createNodeIpcChildHost, createNodeStyleSystemHost } from './bin/nodeHost';
 import { childRequestSchema, type ChildState } from './services/BundlerService/childProtocol';
 import type { BaseBundlerService } from './services/BundlerService/BaseBundlerService';
 import { ViteReactBundlerService } from './services/BundlerService/ViteReactBundlerService';
@@ -44,7 +44,7 @@ ipc.onMessage((message: unknown) => {
       if (bundler) throw new Error('Vite child is already initialized.');
       const Service =
         request.params.bundler === 'vite-react-native' ? ViteReactNativeBundlerService : ViteReactBundlerService;
-      bundler = new Service({}, request.params.workspaceRoot);
+      bundler = new Service({}, request.params.workspaceRoot, createNodeStyleSystemHost());
       return null;
     }
     if (!bundler) throw new Error('Vite child is not initialized.');

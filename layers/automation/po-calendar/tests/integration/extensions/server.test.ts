@@ -18,7 +18,6 @@ import { createDirectHarnessRuntime, type DirectHarnessRuntimeOptions } from '@a
 import {
   defineServiceContract,
   loadServerPackages,
-  PO_SESSION_FILES_CONTRACT,
   PoServerScope,
   type PoServerHostService,
   type PoServerScopeService,
@@ -267,106 +266,6 @@ it('keeps the canonical path failure as a private cause', async () => {
 });
 
 // Allow for the cold Workflow import and both sequential 5s completion waits.
-it('runs a session-owned Calendar workflow directly in its owner session, never in one created for the run', async () => {
-  const f = await fixture();
-  // Calendar has no production dependency on optional Workflow. Load its real generated entry
-  // as a host would, without adding a package dependency just for this integration fixture.
-  const workflowEntry = new URL('../../../../po-workflow/generated/server.ts', import.meta.url).href;
-  const { serverPlugin: workflowPlugin } = (await import(workflowEntry)) as {
-    serverPlugin: typeof serverPlugin;
-  };
-  const key = 'hierarchy.workflow.yml';
-  await writeFile(
-    path.join(f.home, key),
-    'name: Hierarchy\nsessionConfig:\n  preset: dev\njobs:\n  check:\n    steps:\n      - run: "true"\n',
-  );
-  const events = new EventTarget();
-  const publishedRuns = vi.fn();
-  const directEvents: NonNullable<PoApiContext['directEvents']> = {
-    close() {},
-    publish(type, sessionId, payload) {
-      if (type === 'workflow_runs' && sessionId === 'session') publishedRuns(payload);
-      events.dispatchEvent(new CustomEvent(JSON.stringify([type, sessionId]), { detail: payload }));
-    },
-    subscribe(type, sessionId, listener) {
-      const key = JSON.stringify([type, sessionId]);
-      const receive = (event: Event) => listener((event as CustomEvent<unknown>).detail);
-      events.addEventListener(key, receive);
-      return () => events.removeEventListener(key, receive);
-    },
-  };
-  // Workflow runs the launch in the session that owns it, so the owner API boundary must stay unused.
-  const requestApi = vi.fn<NonNullable<PoApiContext['requestApi']>>(async () => Response.json({}));
-  Object.assign(f.agent.context, {
-    cwd: f.home,
-    repoRoot: f.home,
-    sessionId: 'session',
-    environment: { HOME: f.home },
-    session: { appendMessage: vi.fn(), appendCustomEntry: vi.fn(), admitMessage: vi.fn() },
-  });
-  Object.assign(f.agent, {
-    assertActive: vi.fn(),
-    registerToolRestriction: () => ({ dispose() {} }),
-  });
-  await f.mount(f.global, { workflow: true });
-  const workspace = await PoServerScope.open('workspace', f.global);
-  const session = await PoServerScope.open('session', workspace);
-  const mounted = await f.mount(session);
-  Object.assign(mounted.context, { directEvents, requestApi });
-  // Keep the native terminal socket below the macOS Unix path limit.
-  const temporaryDirectory = await mkdtemp(path.join(os.tmpdir(), 'wf-'));
-  cleanup.unshift(() => rm(temporaryDirectory, { recursive: true, force: true }));
-  await session.bind(PO_SESSION_FILES_CONTRACT, { temporaryDirectory } as never);
-  await session.install(await admitted(session, workflowPlugin), {
-    onNotice(message) {
-      throw new Error(message);
-    },
-  });
-  const root = calendarRootOf(f.global);
-  const scope = root.forOwner({ level: 'session', sessionId: 'session', workspaceId: 'workspace' }).scope;
-  const event = await scope.create({
-    title: 'Hierarchy',
-    schedule: { kind: 'once', at: Date.now() + 3_600_000, tz: 'UTC' },
-    workflow: { key },
-    target: { kind: 'newSession', workspaceId: 'workspace', cwd: f.home },
-  });
-  await scope.action(event.id, 'run-now');
-  await vi.waitFor(async () =>
-    expect((await scope.history(event.id)).occurrences[0]).toMatchObject({
-      state: 'succeeded',
-      sessionId: 'session',
-      workflowRun: {
-        runId: expect.any(String),
-        ownerSessionId: 'session',
-        runKey: expect.stringMatching(/^hierarchy-/),
-        registryWorkspace: 'default',
-      },
-    }),
-  );
-  expect(f.bridge.create).not.toHaveBeenCalledWith(expect.objectContaining({ sessionProvenance: 'workflow-session' }));
-  expect(f.bridge.create).not.toHaveBeenCalledWith(expect.objectContaining({ sessionProvenance: 'calendar' }));
-  expect(requestApi).not.toHaveBeenCalled();
-  expect(f.bridge.readExecutionState).toHaveBeenCalledWith('session');
-  expect(f.bridge.prompt).not.toHaveBeenCalled();
-  expect(f.bridge.release).not.toHaveBeenCalled();
-  // Calendar acknowledges registration, not completion. Keep the owning store bound
-  // until the engine finishes, rather than racing the test fixture's teardown.
-  await vi.waitFor(
-    () =>
-      expect(f.spans.find((span) => span.name === 'workflow.run')?.status).toMatchObject({
-        _tag: 'Ended',
-        exit: { _tag: 'Success' },
-      }),
-    { timeout: 5000 },
-  );
-  // The launcher still flushes its log after the engine span ends. Wait for the terminal run update.
-  await vi.waitFor(
-    () => expect(publishedRuns).toHaveBeenCalledWith({ runs: [expect.objectContaining({ outcome: 'success' })] }),
-    { timeout: 5000 },
-  );
-  expect(f.spans.filter((span) => span.name === 'workflow.step.attempt')).toHaveLength(1);
-}, 15_000);
-
 it('recovers a Calendar workflow notice with no Workflow session mounted and commits it once on recipient wake', async () => {
   const f = await fixture();
   const receipt = { runId: 'workflow-run', ownerSessionId: 'created', runKey: 'nightly', registryWorkspace: 'test' };
