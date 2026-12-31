@@ -1,19 +1,16 @@
-import { type Static, Type } from 'typebox';
-import { Check, Errors } from 'typebox/value';
+import { Result, Schema, SchemaIssue } from 'effect';
 
 import { type PoMcpProjectionSource, PoMcpProjectionSourceSchema } from './mcpProjection';
 
 /** Environment variable carrying the neutral MCP session wire document. */
 export const PO_MCP_SESSION_ENV_VAR = 'PO_MCP_SESSION';
 
-export const PoMcpSessionAllowlistSchema = Type.Object(
-  {
-    servers: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),
-    proxy: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),
-  },
-  { additionalProperties: false },
-);
-export type PoMcpSessionAllowlist = Static<typeof PoMcpSessionAllowlistSchema>;
+const allowlistNames = Schema.mutableKey(Schema.optional(Schema.mutable(Schema.Array(Schema.NonEmptyString))));
+export const PoMcpSessionAllowlistSchema = Schema.Struct({
+  servers: allowlistNames,
+  proxy: allowlistNames,
+});
+export type PoMcpSessionAllowlist = typeof PoMcpSessionAllowlistSchema.Type;
 
 export interface PoMcpSessionConfig {
   enabled?: boolean;
@@ -25,27 +22,27 @@ export interface PoMcpSessionConfig {
   allowlist?: PoMcpSessionAllowlist;
 }
 
-export const PoMcpSessionConfigSchema = Type.Object(
-  {
-    enabled: Type.Optional(Type.Boolean()),
-    repoRoot: Type.String({ minLength: 1 }),
-    stagingDirectory: Type.String({ minLength: 1 }),
-    generatedConfigPath: Type.Optional(Type.String({ minLength: 1 })),
-    pluginConfigPaths: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),
-    sources: Type.Optional(Type.Array(PoMcpProjectionSourceSchema)),
-    allowlist: Type.Optional(PoMcpSessionAllowlistSchema),
-  },
-  { additionalProperties: false },
-);
+export const PoMcpSessionConfigSchema = Schema.Struct({
+  enabled: Schema.optional(Schema.Boolean),
+  repoRoot: Schema.NonEmptyString,
+  stagingDirectory: Schema.NonEmptyString,
+  generatedConfigPath: Schema.optional(Schema.NonEmptyString),
+  pluginConfigPaths: Schema.optional(Schema.mutable(Schema.Array(Schema.NonEmptyString))),
+  sources: Schema.optional(Schema.Array(PoMcpProjectionSourceSchema)),
+  allowlist: Schema.optional(PoMcpSessionAllowlistSchema),
+});
 
-function sessionConfigError(value: unknown): Error {
-  const [first] = Errors(PoMcpSessionConfigSchema, value);
-  return new Error(`Invalid Po MCP session config${first ? ` at ${first.instancePath || '/'}: ${first.message}` : ''}`);
-}
+const decodeSession = Schema.decodeUnknownResult(PoMcpSessionConfigSchema, { onExcessProperty: 'error' });
 
 /** Serializes one validated session document for a child process boundary. */
 export function serializePoMcpSessionConfig(config: PoMcpSessionConfig): string {
-  if (!Check(PoMcpSessionConfigSchema, config)) throw sessionConfigError(config);
+  const result = decodeSession(config);
+  if (Result.isFailure(result)) {
+    const [issue] = SchemaIssue.makeFormatterStandardSchemaV1()(result.failure.issue).issues;
+    throw new Error(
+      `Invalid Po MCP session config at /${issue?.path?.map((part) => (typeof part === 'object' ? part.key : part)).join('/') ?? ''}: ${issue?.message ?? result.failure.message}`,
+    );
+  }
   return JSON.stringify(config);
 }
 
@@ -57,7 +54,7 @@ export function parsePoMcpSessionConfig(value: string): PoMcpSessionConfig | und
   } catch {
     return undefined;
   }
-  return Check(PoMcpSessionConfigSchema, parsed) ? parsed : undefined;
+  return Result.getOrUndefined(decodeSession(parsed));
 }
 
 /** Reads a session document without adding feature-specific fallback policy. */

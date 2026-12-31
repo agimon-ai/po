@@ -15,7 +15,7 @@ import {
 import type { HookMetadata } from '@agimon-ai/po-core/pluginAbi';
 import type { ReviewerRegistration, ReviewerSnapshot } from '@agimon-ai/po-core/review';
 import { splitLines } from '@agimon-ai/po-hashline';
-import { Cause, Effect, Exit, Latch, Semaphore } from 'effect';
+import { Cause, Effect, Exit, Latch, Semaphore, Schema } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { MAX_FILE_SIZE_BYTES, REQUEST_MESSAGE_TYPE, REVIEW_MESSAGE_TYPE } from '../../constants/codeReview';
@@ -221,7 +221,11 @@ export async function createSessionReview(input: SessionReviewOptions): Promise<
     policyInput = Object.assign({}, ...configs.map((config) => config.config));
   }
   // Concurrency belongs to this registration. Model selection and timeout are live policy.
-  const policy = packageConfigSchema.parse({ ...policyInput, reviewModel: undefined, reviewTimeoutMs: undefined });
+  const policy = Schema.decodeUnknownSync(packageConfigSchema, { onExcessProperty: 'error' })({
+    ...policyInput,
+    reviewModel: undefined,
+    reviewTimeoutMs: undefined,
+  });
   const directConfig = !options.reviewConfig && options.snapshot ? createPoConfigService(options.snapshot) : undefined;
   const ownedConfig = options.reviewConfig
     ? undefined
@@ -1412,7 +1416,9 @@ export async function createSessionReview(input: SessionReviewOptions): Promise<
     },
     view,
     async request(input) {
-      const { kind, keys, comment } = codeReviewRequestSchema.parse(input);
+      const { kind, keys, comment } = Schema.decodeUnknownSync(codeReviewRequestSchema, { onExcessProperty: 'error' })(
+        input,
+      );
       const wanted = new Set(keys);
       const entries = (await listFindings(state.findings(), digest)).filter((entry) => wanted.has(entry.key));
       if (!entries.length) throw new Error('None of these findings are current any more.');

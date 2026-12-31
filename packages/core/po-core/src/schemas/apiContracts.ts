@@ -1,4 +1,4 @@
-import { type Static, Type } from 'typebox';
+import { RecordFromPattern, StringKey, type Static, Type } from 'typebox';
 import { Check } from 'typebox/value';
 
 import { requireCurrentScope } from '../services/scopeInput';
@@ -7,21 +7,24 @@ import type { PoServerBundleOwner } from './serverBundle';
 
 export const PO_API_CONTRACT_VERSION = 1;
 export const PO_API_CONTRACT_FILE = 'contracts.json';
-const Schema = Type.Unsafe<object | boolean>(Type.Union([Type.Boolean(), Type.Record(Type.String(), Type.Unknown())]));
+const Schema = Type.Unsafe<object | boolean>(
+  Type.Union([Type.Boolean(), RecordFromPattern(StringKey, Type.Unknown())]),
+);
 const Scope = Type.Union([Type.Literal('host'), Type.Literal('workspace'), Type.Literal('session')]);
 const Named = Type.String({ minLength: 1 });
+const responseKeyPattern: string = '^(?:[1-5][0-9]{2}|default)$';
 const ResponseSchema = Type.Object({
   description: Named,
   contentType: Type.Optional(Named),
   schema: Type.Optional(Schema),
-  events: Type.Optional(Type.Record(Named, Schema)),
+  events: Type.Optional(RecordFromPattern(StringKey, Schema)),
 });
 
 /** Data-only package entry. Schemas use JSON Schema draft-07, including TypeBox output; OpenAPI export translates tuple keywords. */
 export const PoApiContractSchema = Type.Object({
   version: Type.Literal(PO_API_CONTRACT_VERSION),
-  protocols: Type.Optional(Type.Record(Named, Named)),
-  schemas: Type.Optional(Type.Record(Named, Schema)),
+  protocols: Type.Optional(RecordFromPattern(StringKey, Named)),
+  schemas: Type.Optional(RecordFromPattern(StringKey, Schema)),
   http: Type.Array(
     Type.Object({
       id: Named,
@@ -59,7 +62,7 @@ export const PoApiContractSchema = Type.Object({
           schema: Schema,
         }),
       ),
-      responses: Type.Record(Type.String({ pattern: '^(?:[1-5][0-9]{2}|default)$' }), ResponseSchema, {
+      responses: Object.assign(RecordFromPattern(responseKeyPattern, ResponseSchema), {
         minProperties: 1,
       }),
     }),
@@ -209,7 +212,7 @@ export const SessionPickResponse = Type.Object({
     Type.Literal('unchanged'),
   ]),
   winners: Type.Optional(
-    Type.Record(Type.String(), Type.Object({ requestId: Type.String(), revision: Type.Integer() })),
+    RecordFromPattern(StringKey, Type.Object({ requestId: Type.String(), revision: Type.Integer() })),
   ),
 });
 export const SessionPickOptions = Type.Object({

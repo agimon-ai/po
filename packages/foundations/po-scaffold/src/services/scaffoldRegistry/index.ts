@@ -1,3 +1,5 @@
+import { Schema } from 'effect';
+
 import { scaffoldSetId } from '../../schemas/scaffoldInputs';
 import type { PoScaffoldRegistry, RegisteredScaffoldSet } from './type';
 
@@ -12,7 +14,7 @@ export function createScaffoldRegistry(): PoScaffoldRegistry {
   let gen = 0;
   return {
     register(source, owner) {
-      scaffoldSetId.parse(source.id);
+      Schema.decodeUnknownSync(scaffoldSetId)(source.id);
       const existing = sets.get(source.id);
       if (existing && existing.owner !== owner) {
         throw new Error(`Template set "${source.id}" is already registered by ${existing.owner}.`);

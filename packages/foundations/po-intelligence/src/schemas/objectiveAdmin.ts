@@ -1,34 +1,30 @@
-import { type Static, Type } from 'typebox';
+import { Schema } from 'effect';
 
 import { ObjectiveChangeSchema } from './objectiveDecisions';
+import { mutableStruct, nonnegativeInteger, objectiveGuard, objectiveText } from './objectiveFields';
 import { ObjectiveRulesSchema } from './objectiveRules';
 
-const strict = { additionalProperties: false } as const;
+const RuleScopeSchema = mutableStruct({
+  scopeType: Schema.Literals(['organization', 'workspace', 'position']),
+  scopeId: objectiveText(200),
+});
 
-export const RuleScopeSchema = Type.Object(
-  {
-    scopeType: Type.Union([Type.Literal('organization'), Type.Literal('workspace'), Type.Literal('position')]),
-    scopeId: Type.String({ minLength: 1, maxLength: 200 }),
-  },
-  strict,
-);
+const ConfirmResultSchema = mutableStruct({ readingId: objectiveText(500) });
 
-export const ConfirmResultSchema = Type.Object({ readingId: Type.String({ minLength: 1, maxLength: 500 }) }, strict);
-
-export const ObjectiveSetupSchema = Type.Object(
-  {
-    rules: Type.Optional(
-      Type.Array(
-        Type.Object(
-          { scope: RuleScopeSchema, expectedRevision: Type.Integer({ minimum: 0 }), rules: ObjectiveRulesSchema },
-          strict,
-        ),
-        { minItems: 1, maxItems: 100 },
+const ObjectiveSetupSchema = mutableStruct({
+  rules: Schema.optional(
+    Schema.mutable(
+      Schema.Array(
+        mutableStruct({ scope: RuleScopeSchema, expectedRevision: nonnegativeInteger, rules: ObjectiveRulesSchema }),
       ),
-    ),
-    objectives: Type.Optional(Type.Array(ObjectiveChangeSchema, { minItems: 1, maxItems: 100 })),
-    reason: Type.String({ minLength: 1, maxLength: 2_000 }),
-  },
-  { ...strict, minProperties: 2 },
-);
-export type ObjectiveSetup = Static<typeof ObjectiveSetupSchema>;
+    ).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+  ),
+  objectives: Schema.optional(
+    Schema.mutable(Schema.Array(ObjectiveChangeSchema)).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+  ),
+  reason: objectiveText(2_000),
+}).check(Schema.isMinProperties(2));
+export type ObjectiveSetup = typeof ObjectiveSetupSchema.Type;
+export const isConfirmResult = objectiveGuard(ConfirmResultSchema);
+export const isObjectiveSetup = objectiveGuard(ObjectiveSetupSchema);
+export const isRuleScope = objectiveGuard(RuleScopeSchema);

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { Schema as S } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { STOPPED_WHILE_WAITING } from '../src/constants/workflow';
@@ -83,8 +84,8 @@ function record(overrides: Partial<WorkflowRunRecord> = {}): WorkflowRunRecord {
 /** Only well-formed progress events, as the store-backed reader returns. */
 function valid(events: object[]) {
   return events.flatMap((event) => {
-    const parsed = WorkflowProgressEventSchema.safeParse(event);
-    return parsed.success ? [parsed.data] : [];
+    const parsed = S.decodeUnknownResult(WorkflowProgressEventSchema)(event);
+    return parsed._tag === 'Success' ? [parsed.success] : [];
   });
 }
 /**

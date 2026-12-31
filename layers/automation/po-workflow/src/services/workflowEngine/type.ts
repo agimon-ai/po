@@ -6,7 +6,7 @@ import type {
   PoWorkflowIdentityService,
 } from '@agimon-ai/po-core/workflow';
 import type { CallToolResult } from '@modelcontextprotocol/server';
-import type { z } from 'zod';
+import { Schema as S } from 'effect';
 
 import type { WorkflowProcess } from '../../dataTypes/workflowPlatform';
 import type {
@@ -49,11 +49,11 @@ export interface ToolDefinition {
  */
 export interface Tool<TInput = unknown> {
   getDefinition(): ToolDefinition;
-  getInputSchema(): z.ZodObject<z.ZodRawShape>;
+  getInputSchema(): S.Decoder<TInput>;
   execute(input: TInput): Promise<CallToolResult>;
 }
 
-// ─── Runtime types (not expressible as Zod schemas) ─────────────────────────
+// ─── Runtime types (not expressible as Effect schemas) ─────────────────────────
 
 export interface RunningService {
   name: string;

@@ -1,4 +1,4 @@
-import { type Static, Type } from 'typebox';
+import { RecordFromPattern, StringKey, type Static, Type } from 'typebox';
 
 const NonEmptyString = () => Type.String({ minLength: 1, pattern: '\\S' });
 const ISO_TIMESTAMP_PATTERN =
@@ -313,8 +313,8 @@ export const IntelligenceInspectionSchema = Type.Object(
     kind: Type.Literal('inspection'),
     namespace: NonEmptyString(),
     operation: NonEmptyString(),
-    argumentSchema: Type.Record(Type.String(), Type.Unknown()),
-    resultSchema: Type.Record(Type.String(), Type.Unknown()),
+    argumentSchema: RecordFromPattern(StringKey, Type.Unknown()),
+    resultSchema: RecordFromPattern(StringKey, Type.Unknown()),
     limits: IntelligenceInspectionLimitsSchema,
     appliesTo: Type.Array(IntelligenceReferenceSchema),
   },

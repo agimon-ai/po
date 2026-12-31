@@ -1,101 +1,126 @@
-import { type Static, Type } from 'typebox';
+import { Schema, type Types } from 'effect';
 
+import { CANVAS_MAX_NOTE_LENGTH, CANVAS_MAX_REFERENCE_LENGTH } from '../constants/infiniteCanvas';
 import {
   CANVAS_ID_PATTERN,
+  CANVAS_NODE_TYPE_PATTERN,
+  CANVAS_MAX_LABEL_LENGTH,
   CANVAS_MAX_COMMENT_LENGTH,
-  CanvasEdgeKindSchema,
-  CanvasNodeRefSchema,
-  CanvasNodeSchema,
+  CANVAS_EDGE_KINDS,
 } from './canvasDocument';
+const CanvasEdgeKindSchema = Schema.Literals(CANVAS_EDGE_KINDS);
+const Point = Schema.Struct({ x: Schema.Finite, y: Schema.Finite });
+const PreviewDimension = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8192 }));
+const Label = Schema.String.check(Schema.isMaxCodePoints(CANVAS_MAX_LABEL_LENGTH));
+const Id = Schema.String.check(Schema.isPattern(new RegExp(CANVAS_ID_PATTERN, 'u')));
 
-const node = CanvasNodeSchema.properties;
-const Path = Type.String({ minLength: 1, maxLength: 1024 });
-const Id = Type.String({ pattern: CANVAS_ID_PATTERN });
-const Sha = Type.String({ pattern: '^[a-f0-9]{64}$' });
-const nullable = <T extends Parameters<typeof Type.Union>[0][number]>(schema: T) =>
-  Type.Optional(Type.Union([schema, Type.Null()]));
-
-export const CanvasNodeInputSchema = Type.Object({
-  id: Type.Optional(Id),
-  type: node.type,
-  position: Type.Optional(node.position),
-  size: node.size,
-  label: node.label,
-  ref: node.ref,
-  text: node.text,
-  data: node.data,
+/** Every field is optional here; per-type requirements are checked after the shape. Extra keys are preserved. */
+const CanvasNodeRefSchema = Schema.Struct({
+  path: Schema.optional(Schema.String.check(Schema.isMaxCodePoints(CANVAS_MAX_REFERENCE_LENGTH))),
+  timeSeconds: Schema.optional(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),
+  projectPath: Schema.optional(Schema.String.check(Schema.isMaxCodePoints(CANVAS_MAX_REFERENCE_LENGTH))),
+  storyPath: Schema.optional(Schema.String.check(Schema.isMaxCodePoints(CANVAS_MAX_REFERENCE_LENGTH))),
+  storyExport: Schema.optional(Schema.String.check(Schema.isMaxCodePoints(CANVAS_MAX_LABEL_LENGTH))),
+  previewViewport: Schema.optional(Schema.Struct({ width: PreviewDimension, height: PreviewDimension })),
+  capture: Schema.optional(Schema.String.check(Schema.isMaxCodePoints(CANVAS_MAX_REFERENCE_LENGTH))),
 });
 
-export const CanvasNodePatchSchema = Type.Object(
-  {
-    type: Type.Optional(node.type),
-    position: Type.Optional(node.position),
-    size: nullable(Type.Object({ width: Type.Number({ minimum: 0 }), height: Type.Number({ minimum: 0 }) })),
-    label: nullable(Type.String({ maxLength: 200 })),
-    ref: nullable(CanvasNodeRefSchema),
-    text: nullable(Type.String({ maxLength: 4000 })),
-    data: nullable(Type.Unknown()),
-  },
-  { additionalProperties: false },
-);
+const NodeType = Schema.String.check(Schema.isPattern(new RegExp(CANVAS_NODE_TYPE_PATTERN, 'u')));
+const Text = Schema.String.check(Schema.isMaxCodePoints(CANVAS_MAX_NOTE_LENGTH));
+const Size = Schema.Struct({
+  width: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+  height: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+});
 
-const Write = { path: Path, expectedSha256: Type.Optional(Sha) };
+// Only the patch and export options themselves are closed, not their nested objects.
+function closed<const F extends Schema.Struct.Fields>(fields: F) {
+  return Schema.StructWithRest(Schema.Struct(fields), [Schema.Record(Schema.String, Schema.Unknown)]).check(
+    Schema.makeFilter(
+      (value) => Object.keys(value).every((key) => Object.hasOwn(fields, key)) || 'Unexpected property',
+    ),
+  );
+}
+const Path = Schema.String.check(Schema.isBetweenCodePoints(1, 1024));
+const Sha = Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u));
+const nullable = <T extends Schema.Constraint>(schema: T) => Schema.optional(Schema.NullOr(schema));
+export const CanvasNodeInputSchema = Schema.Struct({
+  id: Schema.optional(Id),
+  type: NodeType,
+  position: Schema.optional(Point),
+  size: Schema.optional(Size),
+  label: Schema.optional(Label),
+  ref: Schema.optional(CanvasNodeRefSchema),
+  text: Schema.optional(Text),
+  data: Schema.optional(Schema.Unknown),
+});
+
+export const CanvasNodePatchSchema = closed({
+  type: Schema.optional(NodeType),
+  position: Schema.optional(Point),
+  size: nullable(Size),
+  label: nullable(Label),
+  ref: nullable(CanvasNodeRefSchema),
+  text: nullable(Text),
+  data: nullable(Schema.Unknown),
+});
+
+const Write = { path: Path, expectedSha256: Schema.optional(Sha) };
 
 /** The `canvas` namespace's inputs, checked before any work. The saved board is validated again on write. */
 export const CANVAS_NAMESPACE_INPUTS = {
-  create: Type.Object({
+  create: Schema.Struct({
     path: Path,
-    title: Type.Optional(Type.String({ maxLength: 200 })),
-    document: Type.Optional(Type.Unknown()),
+    title: Schema.optional(Label),
+    document: Schema.optional(Schema.Unknown),
   }),
-  read: Type.Object({ path: Path }),
-  outline: Type.Object({ path: Path }),
-  addNodes: Type.Object({ ...Write, nodes: Type.Array(CanvasNodeInputSchema, { minItems: 1, maxItems: 500 }) }),
-  updateNode: Type.Object({ ...Write, id: Id, patch: CanvasNodePatchSchema }),
-  removeNodes: Type.Object({ ...Write, ids: Type.Array(Id, { minItems: 1, maxItems: 500 }) }),
-  connect: Type.Object({
+  read: Schema.Struct({ path: Path }),
+  outline: Schema.Struct({ path: Path }),
+  addNodes: Schema.Struct({
     ...Write,
-    id: Type.Optional(Id),
+    nodes: Schema.Array(CanvasNodeInputSchema).check(Schema.isBetweenLength(1, 500)),
+  }),
+  updateNode: Schema.Struct({ ...Write, id: Id, patch: CanvasNodePatchSchema }),
+  removeNodes: Schema.Struct({ ...Write, ids: Schema.Array(Id).check(Schema.isBetweenLength(1, 500)) }),
+  connect: Schema.Struct({
+    ...Write,
+    id: Schema.optional(Id),
     source: Id,
     target: Id,
-    label: Type.Optional(Type.String({ maxLength: 200 })),
-    kind: Type.Optional(CanvasEdgeKindSchema),
+    label: Schema.optional(Label),
+    kind: Schema.optional(CanvasEdgeKindSchema),
   }),
-  disconnect: Type.Object({
+  disconnect: Schema.Struct({
     ...Write,
-    ids: Type.Optional(Type.Array(Id, { minItems: 1, maxItems: 2000 })),
-    source: Type.Optional(Id),
-    target: Type.Optional(Id),
+    ids: Schema.optional(Schema.Array(Id).check(Schema.isBetweenLength(1, 2000))),
+    source: Schema.optional(Id),
+    target: Schema.optional(Id),
   }),
-  preview: Type.Object({ path: Path, nodeIds: Type.Array(Id, { minItems: 1, maxItems: 50 }) }),
-  reply: Type.Object({
+  preview: Schema.Struct({ path: Path, nodeIds: Schema.Array(Id).check(Schema.isBetweenLength(1, 50)) }),
+  reply: Schema.Struct({
     ...Write,
     threadId: Id,
-    body: Type.String({ minLength: 1, maxLength: CANVAS_MAX_COMMENT_LENGTH }),
-    resolve: Type.Optional(Type.Boolean()),
+    body: Schema.String.check(Schema.isBetweenCodePoints(1, CANVAS_MAX_COMMENT_LENGTH)),
+    resolve: Schema.optional(Schema.Boolean),
   }),
-  exportImage: Type.Object(
-    {
-      path: Path,
-      area: Type.Optional(
-        Type.Object({
-          x: Type.Number(),
-          y: Type.Number(),
-          width: Type.Number({ exclusiveMinimum: 0 }),
-          height: Type.Number({ exclusiveMinimum: 0 }),
-        }),
-      ),
-      nodeIds: Type.Optional(Type.Array(Id, { minItems: 1, maxItems: 2000 })),
-      padding: Type.Optional(Type.Number({ minimum: 0, maximum: 1000 })),
-      scale: Type.Optional(Type.Number({ minimum: 0.25, maximum: 2 })),
-      theme: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
-      outputPath: Type.Optional(Path),
-      overwrite: Type.Optional(Type.Boolean()),
-    },
-    { additionalProperties: false },
-  ),
+  exportImage: closed({
+    path: Path,
+    area: Schema.optional(
+      Schema.Struct({
+        x: Schema.Finite,
+        y: Schema.Finite,
+        width: Schema.Finite.check(Schema.isGreaterThan(0)),
+        height: Schema.Finite.check(Schema.isGreaterThan(0)),
+      }),
+    ),
+    nodeIds: Schema.optional(Schema.Array(Id).check(Schema.isBetweenLength(1, 2000))),
+    padding: Schema.optional(Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 1000 }))),
+    scale: Schema.optional(Schema.Finite.check(Schema.isBetween({ minimum: 0.25, maximum: 2 }))),
+    theme: Schema.optional(Schema.String.check(Schema.isBetweenCodePoints(1, 100))),
+    outputPath: Schema.optional(Path),
+    overwrite: Schema.optional(Schema.Boolean),
+  }),
 };
 
 export type CanvasNamespaceInputs = {
-  [K in keyof typeof CANVAS_NAMESPACE_INPUTS]: Static<(typeof CANVAS_NAMESPACE_INPUTS)[K]>;
+  [K in keyof typeof CANVAS_NAMESPACE_INPUTS]: Types.DeepMutable<(typeof CANVAS_NAMESPACE_INPUTS)[K]['Type']>;
 };

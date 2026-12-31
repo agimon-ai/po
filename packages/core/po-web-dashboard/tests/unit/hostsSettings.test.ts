@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { DeploymentSettings } from '../../src/web/features/settings/DeploymentSettings';
 import {
   EmptyHost,
   HostList,
@@ -11,6 +12,7 @@ import {
   isQuickTunnel,
   namedHosts,
 } from '../../src/web/features/settings/HostsSettings';
+import { setWebPluginHostPlatform } from '../../src/web/lib/pluginRegistry';
 import { settingsSection, settingsSectionGroups, settingsSections } from '../../src/web/lib/settingsSections';
 
 describe('hosts settings', () => {
@@ -67,6 +69,31 @@ describe('hosts settings', () => {
     expect(markup).toContain('data-testid="hosts-settings"');
     expect(markup).toContain('role="status"');
   });
+  it('offers deployment only on Desktop and opens Cloudflare without passing credentials', () => {
+    expect(settingsSection('deployment')).toBeUndefined();
+    setWebPluginHostPlatform('desktop');
+    try {
+      expect(settingsSection('deployment')?.label).toBe('Deployment');
+      expect(settingsSection('deployment', true)).toBeUndefined();
+      const groups = settingsSectionGroups([], false, 'general', { scope: 'host' });
+      expect(groups.flatMap(({ sections }) => sections).filter(({ id }) => id === 'deployment')).toHaveLength(1);
+      const remote = '11111111-1111-4111-8111-111111111111';
+      expect(settingsSection(remote + '/deployment')).toBeUndefined();
+      const html = renderToStaticMarkup(createElement(DeploymentSettings));
+      const links = [...html.matchAll(/<a [^>]+>/g)].map(([tag]) => tag);
+      expect(links).toHaveLength(4);
+      for (const [index, project] of ['images', 'providers', 'codemode', 'main'].entries()) {
+        expect(links[index]).toContain(
+          `href="https://deploy.workers.cloudflare.com/?url=https://github.com/agimon-ai/po/tree/main/templates/po-cloudflare-worker/${project}"`,
+        );
+        expect(links[index]).toContain('target="_blank"');
+        expect(links[index]).toContain('rel="noopener noreferrer"');
+      }
+    } finally {
+      setWebPluginHostPlatform(undefined);
+    }
+  });
+
   it('offers Hosts only when the local presentation origin admits host management', () => {
     expect(settingsSection('hosts')).toBeUndefined();
     expect(settingsSections('general').some(({ id }) => id === 'hosts')).toBe(false);

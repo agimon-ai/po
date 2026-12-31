@@ -1,8 +1,8 @@
 import type { ParentContextCursor } from '@agimon-ai/po-core/childSession';
 import type { IntelligenceAuthorityContext, SteeringPacket } from '@agimon-ai/po-core/intelligence';
-import { Check } from 'typebox/value';
+import { Option } from 'effect';
 
-import { WakeCheckpointSchema } from '../../schemas/wakeCheckpoint';
+import { decodeWakeCheckpoint } from '../../schemas/wakeCheckpoint';
 import { isWakeCheckpointNotes } from '../../schemas/wakeDecision';
 import { digest } from '../wake';
 import type { WakeEvaluationRequest } from '../wake/type';
@@ -41,14 +41,16 @@ export async function checkpointScope(
 }
 
 async function verifiedCheckpoint(
-  data: unknown,
+  input: unknown,
   scope: Awaited<ReturnType<typeof checkpointScope>>,
   now: number,
   forkAt: ParentContextCursor | undefined,
   observer: WakeMainSessionObserver,
 ) {
+  const decoded = decodeWakeCheckpoint(input);
+  if (Option.isNone(decoded)) return undefined;
+  const data = decoded.value;
   if (
-    !Check(WakeCheckpointSchema, data) ||
     data.scope !== scope.scope ||
     (data.generation === scope.generation && data.fingerprint !== scope.fingerprint) ||
     data.at > now ||

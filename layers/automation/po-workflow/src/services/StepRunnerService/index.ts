@@ -1,4 +1,5 @@
 import { getOrThrow, pathExists } from '@agimon-ai/po-core/platform';
+import { Schema as S } from 'effect';
 import { Deferred, Effect, Exit, Fiber, FiberMap, Layer, Queue, Schedule, type Scope, Semaphore } from 'effect';
 
 import { WorkflowAuthorizationError } from '../../dataTypes/WorkflowAuthorizationError';
@@ -2306,7 +2307,7 @@ export class StepRunnerService {
     }
 
     try {
-      const parsedTimeoutMinutes = StepTimeoutMinutesSchema.parse(timeoutMinutes);
+      const parsedTimeoutMinutes = S.decodeUnknownSync(StepTimeoutMinutesSchema)(timeoutMinutes);
       return Math.ceil(parsedTimeoutMinutes * MINUTE_IN_MS);
     } catch (error) {
       throw new WorkflowStepTimeoutConfigError({
@@ -2326,7 +2327,7 @@ export class StepRunnerService {
   private resolveTimeoutRetries(step: Step, stepName: string): number {
     const rawValue = step[STEP_TIMEOUT_RETRIES_KEY];
     try {
-      return StepTimeoutRetriesSchema.parse(rawValue);
+      return S.decodeUnknownSync(StepTimeoutRetriesSchema)(rawValue);
     } catch (error) {
       throw new WorkflowStepTimeoutConfigError({
         context: {

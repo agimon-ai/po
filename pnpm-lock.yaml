@@ -796,9 +796,6 @@ importers:
       hono:
         specifier: 4.13.26
         version: 4.13.26
-      js-yaml:
-        specifier: 5.6.1
-        version: 5.6.1
       liquidjs:
         specifier: 10.31.1
         version: 10.31.1
@@ -808,6 +805,9 @@ importers:
       typebox:
         specifier: 1.4.9
         version: 1.4.9
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
     devDependencies:
       '@agimon-ai/po-build':
         specifier: workspace:*
@@ -842,9 +842,6 @@ importers:
       '@tanstack/store':
         specifier: 0.11.3
         version: 0.11.3
-      '@types/js-yaml':
-        specifier: 4.0.9
-        version: 4.0.9
       '@types/node':
         specifier: 25.9.13
         version: 25.9.13
@@ -927,12 +924,12 @@ importers:
       effect:
         specifier: 4.2.2
         version: 4.2.2
-      js-yaml:
-        specifier: 5.6.1
-        version: 5.6.1
       typebox:
         specifier: 1.4.9
         version: 1.4.9
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
     devDependencies:
       '@agimon-ai/po-build':
         specifier: workspace:*
@@ -1130,9 +1127,6 @@ importers:
       hono:
         specifier: 4.13.26
         version: 4.13.26
-      js-yaml:
-        specifier: 5.6.1
-        version: 5.6.1
       minimatch:
         specifier: 11.0.28
         version: 11.0.28
@@ -1142,6 +1136,9 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
     devDependencies:
       '@agimon-ai/po-build':
         specifier: workspace:*
@@ -1170,9 +1167,6 @@ importers:
       '@tanstack/store':
         specifier: 0.11.3
         version: 0.11.3
-      '@types/js-yaml':
-        specifier: 4.0.9
-        version: 4.0.9
       '@types/node':
         specifier: 25.9.13
         version: 25.9.13
@@ -1200,9 +1194,6 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@25.9.13)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1))(vite@8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
 
   layers/dev/po-sandbox:
     dependencies:
@@ -2746,6 +2737,9 @@ importers:
       better-auth:
         specifier: 1.7.32
         version: 1.7.32(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@cloudflare/workers-types@5.20261223.1)(@electric-sql/pglite@0.6.4)(@opentelemetry/api@1.9.1)(@types/better-sqlite3@9.6.0)(@types/pg@8.23.1)(@types/sql.js@1.4.9)(better-sqlite3@13.2.0)(bun-types@1.5.0)(expo-sqlite@58.0.20(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(react@19.3.1))(kysely@0.29.7)(pg@8.23.1)(sql.js@1.17.0))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
+      binaryen:
+        specifier: 123.0.0
+        version: 123.0.0
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261223.1)(@electric-sql/pglite@0.6.4)(@opentelemetry/api@1.9.1)(@types/better-sqlite3@9.6.0)(@types/pg@8.23.1)(@types/sql.js@1.4.9)(better-sqlite3@13.2.0)(bun-types@1.5.0)(expo-sqlite@58.0.20(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(react@19.3.1))(kysely@0.29.7)(pg@8.23.1)(sql.js@1.17.0)
@@ -3742,9 +3736,6 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@25.9.13)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1))(vite@8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
 
   packages/core/po-di:
     dependencies:
@@ -7036,9 +7027,6 @@ importers:
       ip-address:
         specifier: 10.7.8
         version: 10.7.8
-      js-yaml:
-        specifier: 5.6.1
-        version: 5.6.1
       minimatch:
         specifier: 11.0.28
         version: 11.0.28
@@ -7048,6 +7036,9 @@ importers:
       typebox:
         specifier: 1.4.9
         version: 1.4.9
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
     devDependencies:
       '@agimon-ai/po-build':
         specifier: workspace:*
@@ -7061,9 +7052,6 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 1.10.0
         version: 1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(supports-color@11.0.0)(zod@4.6.7))(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1(supports-color@11.0.0))(supports-color@11.0.0)(zod@4.6.7)
-      '@types/js-yaml':
-        specifier: 4.0.9
-        version: 4.0.9
       '@types/node':
         specifier: 25.9.13
         version: 25.9.13
@@ -7504,9 +7492,6 @@ importers:
       effect:
         specifier: 4.2.2
         version: 4.2.2
-      typebox:
-        specifier: 1.4.9
-        version: 1.4.9
     devDependencies:
       '@agimon-ai/po-build':
         specifier: workspace:*
@@ -8240,9 +8225,6 @@ importers:
       '@hono/node-server':
         specifier: 2.1.12
         version: 2.1.12(hono@4.13.26)
-      '@hono/zod-validator':
-        specifier: 0.9.3
-        version: 0.9.3(hono@4.13.26)(zod@4.6.7)
       '@modelcontextprotocol/server':
         specifier: 2.6.0
         version: 2.6.0
@@ -8364,9 +8346,6 @@ importers:
       glob:
         specifier: 15.0.14
         version: 15.0.14
-      js-yaml:
-        specifier: 5.6.1
-        version: 5.6.1
       pino:
         specifier: 10.4.0
         version: 10.4.0
@@ -8391,6 +8370,9 @@ importers:
       vite-plugin-singlefile:
         specifier: ^2.3.4
         version: 2.3.4(vite@8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
     devDependencies:
       '@agimon-ai/po-build':
         specifier: workspace:*
@@ -8695,15 +8677,15 @@ importers:
       hono:
         specifier: 4.13.26
         version: 4.13.26
-      js-yaml:
-        specifier: 5.6.1
-        version: 5.6.1
       liquidjs:
         specifier: 10.31.1
         version: 10.31.1
       proper-lockfile:
         specifier: 4.1.2
         version: 4.1.2
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
     devDependencies:
       '@agimon-ai/po-build':
         specifier: workspace:*
@@ -8711,9 +8693,6 @@ importers:
       '@modelcontextprotocol/sdk-v1':
         specifier: npm:@modelcontextprotocol/sdk@1.32.1
         version: '@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@11.0.0)(zod@4.6.7)'
-      '@types/js-yaml':
-        specifier: 4.0.9
-        version: 4.0.9
       '@types/node':
         specifier: 25.9.13
         version: 25.9.13
@@ -8823,9 +8802,6 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@25.9.13)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1))(vite@8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
 
   tests/po-cloudflare-sample:
     dependencies:
@@ -11144,12 +11120,6 @@ packages:
     engines: {node: '>=22.12.0'}
     peerDependencies:
       hono: 4.13.26
-
-  '@hono/zod-validator@0.9.3':
-    resolution: {integrity: sha512-QSFMEU++rM9Y8RYI1KWR7kvHEgC/uIRHsVDYijJ8I1VIyCz9H4nv/x6gC05WhYJeJ5340cgbS9HqD/cpxBv13Q==}
-    peerDependencies:
-      hono: 4.13.26
-      zod: 4.6.7
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -14781,9 +14751,6 @@ packages:
   '@types/istanbul-reports@3.0.4':
     resolution: {integrity: sha512-pk2B1NWalF9toCRu6gjBzR69syFjP4Od8WRAX+0mmf9lAjCRicLOWc+ZrxZHx/0XRjotgkF9t6iaMJ+aXcOdZQ==}
 
-  '@types/js-yaml@4.0.9':
-    resolution: {integrity: sha512-k4MGaQl5TGo/iipqb2UDG2UwjXziSWkh0uysQelTlJpX1qGlpUZYm8PnO4DxG1qBomtJUdYJ6qR6xdIah10JLg==}
-
   '@types/jsesc@3.0.3':
     resolution: {integrity: sha512-YZZ9ZOAiiSVC6KApWd/fTCDTdTOOMiRU4Lq3/VSmXNPse8IvCVOn5kYRRLu900Ub1lTPurVZFI5unEqLDJR7wg==}
 
@@ -15612,6 +15579,10 @@ packages:
   binary-extensions@2.3.0:
     resolution: {integrity: sha512-Ceh+7ox5qe7LJuLHoY0feh3pHuUDHAcRUeyL2VYghZwfpkNIy/+8Ocg0a3UuSoYzavmylwuLWQOf3hl0jjMMIw==}
     engines: {node: '>=8'}
+
+  binaryen@123.0.0:
+    resolution: {integrity: sha512-/hls/a309aZCc0itqP6uhoR+5DsKSlJVfB8Opd2BY9Ndghs84IScTunlyidyF4r2Xe3lQttnfBNIDjaNpj6mTw==}
+    hasBin: true
 
   bl@4.1.0:
     resolution: {integrity: sha512-1W07cM9gS6DcLperZfFSj+bWLtaPGSOHWhPiGzXmvVJbRLdG82sH/Kn8EtW1VqWVA54AKf2h5k5BbnIbwF3h6w==}
@@ -23924,11 +23895,6 @@ snapshots:
     dependencies:
       hono: 4.13.26
 
-  '@hono/zod-validator@0.9.3(hono@4.13.26)(zod@4.6.7)':
-    dependencies:
-      hono: 4.13.26
-      zod: 4.6.7
-
   '@iconify/types@2.0.0': {}
 
   '@iconify/utils@3.1.5':
@@ -27327,8 +27293,6 @@ snapshots:
     dependencies:
       '@types/istanbul-lib-report': 3.0.3
 
-  '@types/js-yaml@4.0.9': {}
-
   '@types/jsesc@3.0.3': {}
 
   '@types/json-schema@7.0.15': {}
@@ -28074,6 +28038,8 @@ snapshots:
   bignumber.js@9.3.1: {}
 
   binary-extensions@2.3.0: {}
+
+  binaryen@123.0.0: {}
 
   bl@4.1.0:
     dependencies:

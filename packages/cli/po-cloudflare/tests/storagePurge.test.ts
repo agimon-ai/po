@@ -133,6 +133,21 @@ it('rearms before missing bindings and rejects changed scope or foreign keys', a
   expect(open().status()).toEqual(pending);
 });
 
+it('resumes an unmounted local session without losing the pinned scope', async () => {
+  const { open, schedule } = fixture();
+  open().begin();
+  await expect(open().step(prefixes, {}, schedule)).rejects.toThrow('Missing purge bucket');
+  expect((await open().step(prefixes, {}, schedule, 'v1-local-session')).status).toBe('complete');
+});
+
+it('never treats an interrupted R2 sweep as local storage', async () => {
+  const { open, schedule, step } = fixture();
+  open().begin();
+  expect(await step()).toEqual(pending);
+  await expect(open().step(prefixes, {}, schedule, 'v1-local-session')).rejects.toThrow('Missing purge bucket');
+  expect(open().status()).toEqual(pending);
+});
+
 it('requires explicit unmounted workspace and blocks outstanding job references', async () => {
   const { open, schedule, storage } = fixture();
   open().begin();

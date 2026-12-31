@@ -2,12 +2,12 @@ import { resolveRootSessionId } from '@agimon-ai/po-session/childProcess';
 import type { AgentToolUpdateCallback, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { Clock, Effect } from 'effect';
-import { z } from 'zod';
 
 import { WorkflowAuthorizationError } from '../../dataTypes/WorkflowAuthorizationError';
 import { WorkflowConfigurationError } from '../../dataTypes/WorkflowConfigurationError';
 import { WorkflowExecutionError } from '../../dataTypes/WorkflowExecutionError';
 import { type Workflow, type WorkflowRunRecord, type WorkflowAdmissionMetadata } from '../../schemas/workflowEngine';
+import type { RunWorkflowToolInput } from '../../schemas/workflowTools';
 import {
   launchedRunSummary,
   launchHandoffSummary,
@@ -28,7 +28,7 @@ const AGIFLOW_PROJECT_ID_ENV = 'AGIFLOW_PROJECT_ID';
 
 import { WORKFLOW_LAUNCH_ID_ENV, LAUNCH_WORKFLOW_TOOL_NAME } from '../../constants/workflow';
 
-export type WorkflowLaunchInput = z.infer<ReturnType<EmbeddedWorkflowFeature['runTool']['getInputSchema']>> & {
+export type WorkflowLaunchInput = RunWorkflowToolInput & {
   admission?: WorkflowAdmissionMetadata;
   /** Host-only: the launcher's validated copy, run instead of the file at workflowPath. */
   definition?: Workflow;

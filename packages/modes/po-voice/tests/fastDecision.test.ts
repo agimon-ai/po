@@ -2,17 +2,18 @@ import type { ComputerControlScreen } from '@agimon-ai/po-core/liveDesktop';
 import { Check } from 'typebox/value';
 import { expect, it } from 'vitest';
 
-import { ActorIn, ActorOut } from '../src/schemas/fastComputerUse';
+import { isActorIn, ActorOut } from '../src/schemas/fastComputerUse';
 import { ScreenDecisions } from '../src/services/fastComputerUse/decision';
 import { MainReview } from '../src/services/fastComputerUse/mainReview';
 import { Reactions } from '../src/services/fastComputerUse/reactions';
 
 it('requires a closed, nonblank role input and a unique action list', () => {
   const base = { goal: 'Show #42. Read only.', state: 'List visible.' };
-  expect(Check(ActorIn, { ...base, actions: [] })).toBe(true);
-  for (const actions of [['x', 'x'], [' '], [1], undefined]) expect(Check(ActorIn, { ...base, actions })).toBe(false);
-  expect(Check(ActorIn, { ...base, turn: 'Status?', actions: [] })).toBe(true);
-  expect(Check(ActorIn, { ...base, actions: ['press:e1'] })).toBe(true);
+  expect(isActorIn({ ...base, actions: [] })).toBe(true);
+  expect(isActorIn({ ...base, turn: undefined, actions: [] })).toBe(true);
+  for (const actions of [['x', 'x'], [' '], [1], undefined]) expect(isActorIn({ ...base, actions })).toBe(false);
+  expect(isActorIn({ ...base, turn: 'Status?', actions: [] })).toBe(true);
+  expect(isActorIn({ ...base, actions: ['press:e1'] })).toBe(true);
   for (const extra of [
     { options: { D: 'Open' } },
     { options: { B: '\t' } },
@@ -21,7 +22,7 @@ it('requires a closed, nonblank role input and a unique action list', () => {
     { state: '\n' },
     { options: {} },
   ])
-    expect(Check(ActorIn, { ...base, actions: [], ...extra })).toBe(false);
+    expect(isActorIn({ ...base, actions: [], ...extra })).toBe(false);
 });
 
 it('accepts one closed action with evidence, never alternatives or a letter', () => {

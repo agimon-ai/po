@@ -55,7 +55,7 @@ async function installFixture({ dir }: { dir: string }) {
 
 describe('parseNpmSpecifier', () => {
   it.each([
-    ['npm:zod', 'zod', '*', 'zod'],
+    ['npm:effect', 'effect', '*', 'effect'],
     ['npm:csv-parse@^5/sync', 'csv-parse', '^5', 'csv-parse/sync'],
     ['npm:@scope/pkg@1.2.3/sub/path.js', '@scope/pkg', '1.2.3', '@scope/pkg/sub/path.js'],
     ['npm:pkg@>=1 <3', 'pkg', '>=1 <3', 'pkg'],
@@ -69,7 +69,7 @@ describe('parseNpmSpecifier', () => {
   });
 
   it.each([
-    'zod',
+    'effect',
     'node:fs',
     'npm:https://example.com/a',
     'npm:file:../x',

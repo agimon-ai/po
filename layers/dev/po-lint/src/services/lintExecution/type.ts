@@ -1,9 +1,7 @@
-import type { z } from 'zod';
-
 import type { requestSchema, resultSchema, snapshotSchema } from '../../schemas/lintExecution';
 
-export type LintSnapshot = z.infer<typeof snapshotSchema>;
-type Request = z.infer<typeof requestSchema>;
+export type LintSnapshot = typeof snapshotSchema.Type;
+type Request = typeof requestSchema.Type;
 export type LintProjectJob = Extract<LintSnapshot, { tier: 'project' }> &
   Request & {
     operation: 'lint-plugin';
@@ -16,5 +14,5 @@ export type LintProjectJob = Extract<LintSnapshot, { tier: 'project' }> &
  * Only the isolated supervisor may attest completion of every requested check. */
 export interface LintExecution {
   snapshot(request: Request, signal: AbortSignal): Promise<LintSnapshot>;
-  execute?(job: LintProjectJob, signal: AbortSignal): Promise<z.infer<typeof resultSchema>>;
+  execute?(job: LintProjectJob, signal: AbortSignal): Promise<typeof resultSchema.Type>;
 }

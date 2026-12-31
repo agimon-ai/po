@@ -8,8 +8,8 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 
-import { load as parseYaml } from 'js-yaml';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 
 import type { WorkflowRunRecord } from '../../../src/schemas/workflowEngine';
 import { RecoverWorkflowService } from '../../../src/services/RecoverWorkflowService';

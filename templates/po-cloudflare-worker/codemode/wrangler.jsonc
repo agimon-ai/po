@@ -1,0 +1,23 @@
+{
+  "name": "po-cloudflare-codemode",
+  "main": "po/packages/cli/po-cloudflare/dist/codemode.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "no_nodejs_global_timers"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "minify": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PO_CODEMODE",
+        "class_name": "CodeModeObject",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["CodeModeObject"],
+    },
+  ],
+}

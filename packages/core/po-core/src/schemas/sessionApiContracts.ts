@@ -1,5 +1,5 @@
 import type { PoMethodSchemas } from '@agimon-ai/po-contract';
-import { Type, type Static, type TProperties, type TSchema } from 'typebox';
+import { RecordFromPattern, StringKey, Type, type Static, type TProperties, type TSchema } from 'typebox';
 
 import type { PoSocketContract } from './apiContracts';
 import { ChannelFrameSchema, PoChannelsStateSchema } from './protocolChannelsContract';
@@ -93,7 +93,7 @@ const Lifecycle = Type.Object({
     }),
   ),
 });
-const Frame = Type.Intersect([Type.Object({ type: Text }), Type.Record(Text, Json)], {
+const Frame = Type.Intersect([Type.Object({ type: Text }), RecordFromPattern(StringKey, Json)], {
   description: 'Discriminated extension presentation frame; selected channel schemas describe package payloads.',
 });
 const ProtocolEvent = Type.Object({ sequence: NumberValue, frame: Frame });
@@ -124,8 +124,8 @@ export const SessionServiceStateSchema = Type.Object({
           timestamp: NumberValue,
         }),
       ),
-      tools: Type.Record(
-        Text,
+      tools: RecordFromPattern(
+        StringKey,
         Type.Object({
           toolCallId: Text,
           toolName: Text,
@@ -342,8 +342,8 @@ const documented = (
 // Separate schemas keep the po.session@1 contract and fingerprint intact.
 const requestId = Type.String({ minLength: 1, maxLength: 256 });
 const revision = Type.Integer({ minimum: 0 });
-const revisions = Type.Record(Text, revision);
-const winners = Optional(Type.Record(Text, Type.Object({ requestId, revision })));
+const revisions = RecordFromPattern(StringKey, revision);
+const winners = Optional(RecordFromPattern(StringKey, Type.Object({ requestId, revision })));
 const switchAdmission = Type.Object({
   id: Text,
   status: Type.Union([Type.Literal('accepted'), Type.Literal('unchanged')]),

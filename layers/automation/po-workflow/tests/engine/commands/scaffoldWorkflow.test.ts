@@ -2,8 +2,9 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { load as parseYaml } from 'js-yaml';
+import { Schema as S } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 
 import { WorkflowSchema } from '../../../src/schemas/workflowEngine';
 import { createWorkflowSkeleton, scaffoldWorkflow } from '../../../src/services/scaffoldWorkflow';
@@ -25,7 +26,7 @@ describe('createWorkflowSkeleton', () => {
   it('is a valid workflow and documents every supported configuration group', () => {
     const skeleton = createWorkflowSkeleton();
 
-    expect(() => WorkflowSchema.parse(parseYaml(skeleton))).not.toThrow();
+    expect(() => S.decodeUnknownSync(WorkflowSchema)(parseYaml(skeleton))).not.toThrow();
     expect(skeleton).toContain('# on:');
     expect(skeleton).toContain('# env:');
     expect(skeleton).toContain('# run-directory:');

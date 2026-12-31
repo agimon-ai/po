@@ -1,4 +1,5 @@
 // The server packages the session object installs.
+
 import { PO_WORKSPACE_CONFIG_CONTRACT } from '@agimon-ai/po-config';
 import { PO_WORKSPACE_CONFIG_STORE_CONTRACT } from '@agimon-ai/po-config/configStore';
 import type { PoHeadlessTool } from '@agimon-ai/po-core/headless';
@@ -165,6 +166,25 @@ async function projectLocales(selected: ReadonlySet<string>, assets?: Fetcher) {
     ),
   );
 }
+// The edge package reader holds this same map. Only publish complete, verified build data,
+// never an in-flight request or tenant data, across activations in the same isolate.
+let resourcesReady = false;
+export async function loadPackageResources(assets?: Fetcher) {
+  if (resourcesReady) return;
+  const tables = await import('virtual:po-bundle');
+  if (!('resourceDigest' in tables)) return;
+  const { default: files, resourceDigest } = tables;
+  if (!assets) throw new Error('Missing package asset binding');
+  const response = await assets.fetch(`https://assets.internal/po-resources/${resourceDigest}.json`);
+  if (!response.ok) throw new Error('Package resources unavailable');
+  const body = await response.text();
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
+  if (Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('') !== resourceDigest)
+    throw new Error('Package resources do not match this Worker');
+  Object.assign(files, JSON.parse(body));
+  resourcesReady = true;
+}
+
 /**
  * Loads the packages declared for this host level. Each is `required`, so a package that fails
  * to load fails the boot instead of becoming a notice: on the edge a missing package is a build bug.

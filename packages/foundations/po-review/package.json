@@ -99,17 +99,16 @@
     "effect": "4.2.2",
     "htmlparser2": "10.1.0",
     "ip-address": "10.7.8",
-    "js-yaml": "5.6.1",
     "minimatch": "11.0.28",
     "react": "19.3.1",
-    "typebox": "1.4.9"
+    "typebox": "1.4.9",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",
     "@agimon-ai/po-codemode": "workspace:*",
     "@agimon-ai/po-host-node": "workspace:*",
     "@earendil-works/pi-coding-agent": "1.10.0",
-    "@types/js-yaml": "4.0.9",
     "@types/node": "25.9.13",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

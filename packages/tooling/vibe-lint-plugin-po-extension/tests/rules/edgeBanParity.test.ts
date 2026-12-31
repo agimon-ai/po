@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const TOOLING = 'packages/tooling/vibe-lint-plugin-';
 const lintRoot = path.join(ROOT, 'layers/dev/po-lint');
-const yaml = createRequire(path.join(lintRoot, 'package.json'))('js-yaml');
+const yaml = createRequire(path.join(lintRoot, 'package.json'))('yaml');
 
 type Config = {
   plugins?: string[];
@@ -79,7 +79,7 @@ describe('edge ban list parity', () => {
       .filter(Boolean);
     expect(files).toContain('po-lint.config.yaml');
     for (const file of files) {
-      const config: Config = yaml.load(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+      const config: Config = yaml.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
       const plugins = config.plugins ?? [];
       for (const { rules } of [config, ...(config.overrides ?? [])]) {
         for (const rule of Object.keys(rules ?? {})) {

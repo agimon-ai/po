@@ -96,6 +96,8 @@ const logBrowserError: BrowserErrorReporter = (message, error) =>
 
 const launchPuppeteer: BrowserLauncher = async (binding) => {
   // Loaded on first use, so sessions that never browse never evaluate puppeteer.
+  if (typeof __PO_PERSONAL__ !== 'undefined' && __PO_PERSONAL__)
+    throw new Error('Browser not included in personal builds');
   const { default: puppeteer } = await import('@cloudflare/puppeteer');
   return (await puppeteer.launch(binding as unknown as { fetch: typeof fetch }, {
     keep_alive: KEEP_ALIVE_MS,
@@ -350,3 +352,5 @@ export function cloudBrowser(
     ...(launch ? { launch } : {}),
   });
 }
+
+declare const __PO_PERSONAL__: boolean;

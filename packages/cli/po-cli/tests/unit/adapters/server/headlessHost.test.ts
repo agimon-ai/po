@@ -8,8 +8,8 @@ import { ProfileIdentityProjectionSchema } from '@agimon-ai/po-core/profileIdent
 import { PO_ASYNC_CONTEXT_CONTRACT, PoServerScope, type PoServerBundleEntry } from '@agimon-ai/po-core/serverPlugin';
 import { HeadlessHost, restoreHeadlessSelection } from '@agimon-ai/po-core/testing';
 import { createNodePlatform } from '@agimon-ai/po-host-node';
+import { Result, Schema } from 'effect';
 import { Type } from 'typebox';
-import { Value } from 'typebox/value';
 import { describe, expect, it, vi } from 'vitest';
 
 const candidate: PoServerBundleEntry = {
@@ -365,10 +365,12 @@ describe('initial headless selection', () => {
   });
 
   it('accepts a null profile identity clear marker without relaxing names', () => {
-    expect(Value.Check(ProfileIdentityProjectionSchema, { profile: null })).toBe(true);
-    expect(Value.Check(ProfileIdentityProjectionSchema, { profile: 'persona' })).toBe(true);
-    expect(Value.Check(ProfileIdentityProjectionSchema, { profile: '' })).toBe(false);
-    expect(Value.Check(ProfileIdentityProjectionSchema, {})).toBe(false);
+    const decode = Schema.decodeUnknownResult(ProfileIdentityProjectionSchema, { onExcessProperty: 'error' });
+    expect(Result.isSuccess(decode({ profile: null }))).toBe(true);
+    expect(Result.isSuccess(decode({ profile: 'persona' }))).toBe(true);
+    expect(Result.isSuccess(decode({ profile: '' }))).toBe(false);
+    expect(Result.isSuccess(decode({}))).toBe(false);
+    expect(Result.isSuccess(decode({ profile: null, extra: true }))).toBe(false);
   });
 });
 

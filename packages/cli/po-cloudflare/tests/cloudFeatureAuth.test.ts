@@ -116,7 +116,7 @@ it('rechecks admission after the fetch and interrupts a pending owner request', 
 
 vi.mock('virtual:po-capabilities', () => ({ default: {} }));
 vi.mock('../src/composition/poSessionObject', () => ({}));
-vi.mock('../src/composition/serverPackages', () => ({}));
+vi.mock('../src/composition/serverPackages', () => ({ loadPackageResources: async () => undefined }));
 vi.mock('virtual:po-host-entry', () => ({}));
 vi.mock('virtual:po-plugin-catalog', () => ({ default: { layers: [] } }));
 vi.mock('cloudflare:workers', () => ({

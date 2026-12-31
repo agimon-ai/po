@@ -1,64 +1,64 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const pluginTierSchema = z.enum(['core', 'foundation', 'default', 'mode', 'plugin']);
-export type PluginTier = z.infer<typeof pluginTierSchema>;
+export const pluginTierSchema = Schema.Literals(['core', 'foundation', 'default', 'mode', 'plugin']);
+export type PluginTier = typeof pluginTierSchema.Type;
 
-const metadataText = z
-  .string()
-  .min(1)
-  .max(1024)
-  .regex(/^[^<>\p{Cc}]+$/u);
+const metadataText = Schema.String.check(Schema.isBetweenLength(1, 1024)).check(Schema.isPattern(/^[^<>\p{Cc}]+$/u));
 const contribution = { packageName: metadataText, name: metadataText };
 
-export const pluginCatalogLayerSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  description: z.string(),
-  category: z.string().min(1),
-  icon: z.string().min(1),
+export const pluginCatalogLayerSchema = Schema.Struct({
+  id: Schema.String.check(Schema.isMinLength(1)),
+  name: Schema.String.check(Schema.isMinLength(1)),
+  description: Schema.String,
+  category: Schema.String.check(Schema.isMinLength(1)),
+  icon: Schema.String.check(Schema.isMinLength(1)),
   /** The plugin's own logo, embedded by the release from the package's `poPlugin.logo`. Drawn as an image only. */
-  logo: z
-    .string()
-    .regex(/^data:image\/(?:svg\+xml|png);base64,[A-Za-z0-9+/]+=*$/u)
-    .optional(),
-  packages: z.array(
-    z.object({
-      name: z.string().min(1).optional(),
-      version: z.string().min(1).optional(),
-      integrity: z.string().min(1).optional(),
-    }),
+  logo: Schema.optional(
+    Schema.String.check(Schema.isPattern(/^data:image\/(?:svg\+xml|png);base64,[A-Za-z0-9+/]+=*$/u)),
   ),
-  developer: metadataText.optional(),
-  requirements: z.array(metadataText).max(64).optional(),
-  tools: z
-    .array(
-      z.object({
-        ...contribution,
-        kind: z.enum(['tool', 'namespace']),
-        description: metadataText.optional(),
-        operations: z
-          .array(z.object({ name: metadataText, description: metadataText }))
-          .max(256)
-          .optional(),
-        members: z.array(metadataText).max(256).optional(),
+  packages: Schema.mutable(
+    Schema.Array(
+      Schema.Struct({
+        name: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+        version: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+        integrity: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
       }),
-    )
-    .max(256)
-    .optional(),
-  skills: z
-    .array(z.object({ ...contribution, description: metadataText }))
-    .max(256)
-    .optional(),
-  publisher: z.string().min(1),
-  tier: pluginTierSchema,
+    ),
+  ),
+  developer: Schema.optional(metadataText),
+  requirements: Schema.optional(Schema.mutable(Schema.Array(metadataText)).check(Schema.isMaxLength(64))),
+  tools: Schema.optional(
+    Schema.mutable(
+      Schema.Array(
+        Schema.Struct({
+          ...contribution,
+          kind: Schema.Literals(['tool', 'namespace']),
+          description: Schema.optional(metadataText),
+          operations: Schema.optional(
+            Schema.mutable(Schema.Array(Schema.Struct({ name: metadataText, description: metadataText }))).check(
+              Schema.isMaxLength(256),
+            ),
+          ),
+          members: Schema.optional(Schema.mutable(Schema.Array(metadataText)).check(Schema.isMaxLength(256))),
+        }),
+      ),
+    ).check(Schema.isMaxLength(256)),
+  ),
+  skills: Schema.optional(
+    Schema.mutable(Schema.Array(Schema.Struct({ ...contribution, description: metadataText }))).check(
+      Schema.isMaxLength(256),
+    ),
+  ),
+  publisher: Schema.String.check(Schema.isMinLength(1)),
+  tier: Schema.mutableKey(pluginTierSchema),
 });
 
 /** Trusted distribution data, never metadata supplied by an installed plugin. */
-export const pluginCatalogSchema = z.object({
-  packageTiers: z.record(z.string(), pluginTierSchema),
-  layers: z.array(pluginCatalogLayerSchema),
+export const pluginCatalogSchema = Schema.Struct({
+  packageTiers: Schema.Record(Schema.String, pluginTierSchema),
+  layers: Schema.mutable(Schema.Array(pluginCatalogLayerSchema)),
 });
-export type PluginCatalog = z.infer<typeof pluginCatalogSchema>;
+export type PluginCatalog = typeof pluginCatalogSchema.Type;
 
 /** Only the first-party catalog can grant placement in Settings. */
 export function tierOf(packageName: string, catalog: PluginCatalog): PluginTier {

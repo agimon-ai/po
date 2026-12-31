@@ -1,3 +1,4 @@
+import { Schema as S } from 'effect';
 import { describe, expect, it } from 'vitest';
 
 import { canDeleteRun } from '../../src/extensions/workspaces/sessions/(frontend)/_lib/workflowActivity';
@@ -187,14 +188,14 @@ describe('shared workflow run presentation', () => {
     expect(prompt).not.toContain('workflow_run ');
     const codemodeMatch = prompt.match(/workflow\.recover\((\{[^)]+\})\)/);
     expect(codemodeMatch).not.toBeNull();
-    expect(WorkflowRecoverSchema.parse(JSON.parse(codemodeMatch![1]!))).toEqual({
+    expect(S.decodeUnknownSync(WorkflowRecoverSchema)(JSON.parse(codemodeMatch![1]!))).toEqual({
       runKey: 'release-1',
       workspace: 'po',
       expectedRunId: 'gen-42',
     });
     const toolMatch = prompt.match(/workflow_tools (\{[^)]+\})/);
     expect(toolMatch).not.toBeNull();
-    expect(workflowToolsInputSchema.parse(JSON.parse(toolMatch![1]!))).toEqual({
+    expect(S.decodeUnknownSync(workflowToolsInputSchema)(JSON.parse(toolMatch![1]!))).toEqual({
       action: 'recover',
       runKey: 'release-1',
       workspace: 'po',

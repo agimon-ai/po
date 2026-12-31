@@ -1,5 +1,8 @@
 # Po on Cloudflare Workers
 
+**Have a Cloudflare account?** [Plan and deploy a fresh Worker](#plan-and-deploy-a-fresh-worker). You need a Workers plan that fits the bundle below, an API token, and a model provider key.
+
+**No account yet?** [Validate locally](#validate-locally) without credentials. Cloudflare supports [temporary deployments you can claim later](https://developers.cloudflare.com/workers/platform/claim-deployments/), including Durable Objects. This starter requires a permanent account ID and API token. It does not implement the temporary account flow. Never share a claim URL: anyone with the link can claim the account.
 This standalone starter installs a fresh, single-owner Po host from `@agimon-ai/po-cloudflare@0.0.2-alpha.69`. Alchemy runs the pinned Wrangler deploy command with the package's unmodified configuration, preserving Worker-first assets and the five SQLite Durable Object migrations (`v1` through `v5`). Do not use it to adopt a Worker, switch deployers, or import existing Po data.
 
 **Bundle size note:** With the pinned Po package above and Wrangler `4.150.0`, the dry run measured about 27 MiB uncompressed and 5.94 MiB gzip. This exceeds the 3 MiB compressed Free-plan limit and is below the 64 MiB uncompressed limit. Check both [limits](https://developers.cloudflare.com/workers/platform/limits/#worker-size) and startup quotas for your account. For the packaged deploy CLI, see [Po Deploy](../../packages/cli/po-deploy/README.md); do not switch deployers on an existing installation.

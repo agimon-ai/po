@@ -7,7 +7,6 @@
  */
 
 import { METHOD_NOT_FOUND, ProtocolError } from '@modelcontextprotocol/server';
-import * as yaml from 'js-yaml';
 
 import { LOG_PREFIX_CAPABILITY_DISCOVERY, LOG_PREFIX_SKILL_DETECTION } from '../constants';
 import { DefinitionsCacheVersionError } from '../dataTypes/DefinitionsCacheVersionError';
@@ -24,6 +23,7 @@ import type {
   Skill,
 } from '../types';
 import { extractSkillFrontMatter } from '../utils';
+import { parseYaml } from '../utils/parseYaml';
 import type { McpClientManagerService } from './McpClientManagerService';
 import type { SkillService } from './SkillService';
 
@@ -184,7 +184,7 @@ export class DefinitionsCacheService {
 
   static async readFromFile(filePath: string, host?: ProxyHostService): Promise<DefinitionsCacheFile> {
     const content = await requireProxyHost(host).fs.readFile(filePath, 'utf-8');
-    const parsed = isYamlPath(filePath) ? yaml.load(content) : JSON.parse(content);
+    const parsed = isYamlPath(filePath) ? parseYaml(content) : JSON.parse(content);
 
     if (!parsed || typeof parsed !== 'object') {
       throw new Error('Definitions cache must be an object');

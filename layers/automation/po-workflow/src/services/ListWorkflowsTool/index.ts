@@ -1,4 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
+import { Schema as S } from 'effect';
 /**
  * ListWorkflowsTool
  *
@@ -6,10 +7,10 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
  * tag facets, and stable pagination metadata.
  */
 import { Effect } from 'effect';
-import { z } from 'zod';
 
 import { workflowBoundaryFailure } from '../../dataTypes/workflowBoundaryFailure';
 import { WorkflowToolError } from '../../dataTypes/WorkflowToolError';
+import { workflowToolJson } from '../../schemas/workflowSchema';
 import { ListWorkflowsInputSchema, type ListWorkflowsToolInput } from '../../schemas/workflowTools';
 import { listWorkflows } from '../workflowDiscovery';
 import type { Tool, ToolDefinition } from '../workflowEngine/type';
@@ -37,13 +38,13 @@ export class ListWorkflowsTool implements Tool<ListWorkflowsToolInput> {
     return {
       name: ListWorkflowsTool.TOOL_NAME,
       description: TOOL_DESCRIPTION,
-      inputSchema: z.toJSONSchema(ListWorkflowsInputSchema),
+      inputSchema: workflowToolJson(ListWorkflowsInputSchema),
     };
   }
 
   async execute(input: ListWorkflowsToolInput = {}): Promise<CallToolResult> {
     try {
-      const validated = ListWorkflowsInputSchema.parse(input);
+      const validated = S.decodeUnknownSync(ListWorkflowsInputSchema)(input);
       const runList = () =>
         listWorkflows(this.runtime, validated.directory ?? DEFAULT_DIRECTORY, {
           filter: validated.filter,

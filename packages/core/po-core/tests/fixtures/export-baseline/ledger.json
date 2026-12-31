@@ -79,8 +79,7 @@
         "@earendil-works/pi-ai",
         "effect",
         "effect/crypto",
-        "typebox",
-        "zod"
+        "typebox"
       ]
     },
     "./approval": {
@@ -933,8 +932,7 @@
         "effect/Types",
         "effect/crypto",
         "react",
-        "typebox",
-        "zod"
+        "typebox"
       ]
     },
     "./notification": {
@@ -945,7 +943,7 @@
       },
       "declarationImports": [
         "@agimon-ai/po-contract/serverContract",
-        "typebox"
+        "effect"
       ]
     },
     "./packageApi": {
@@ -1788,8 +1786,7 @@
         "effect/Types",
         "effect/crypto",
         "react",
-        "typebox",
-        "zod"
+        "typebox"
       ]
     },
     "./workspaceRegistry": {

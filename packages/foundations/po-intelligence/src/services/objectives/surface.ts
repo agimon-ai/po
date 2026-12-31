@@ -9,31 +9,22 @@ import { formatMessage, PO_LANG_CONTRACT, PO_PERSON_LOCALE_CONTRACT } from '@agi
 import { PO_EVIDENCE_CHECK_CONTRACT } from '@agimon-ai/po-core/review';
 import { EMPTY_PACKAGE_RESOURCE, PO_PACKAGE_RESOURCE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
 import { PO_WAKE_RECORDS_CONTRACT } from '@agimon-ai/po-wake/wakeRecords';
-import { Check } from 'typebox/value';
 
+import { isObjectiveAnswer, isObjectiveProposal, isObjectiveWithdrawal } from '../../schemas/objectiveDecisions';
 import {
-  ObjectiveAnswerSchema,
-  ObjectiveProposalSchema,
-  ObjectiveWithdrawalSchema,
-} from '../../schemas/objectiveDecisions';
-import {
-  ImprovementRequestSchema,
-  ObjectiveLessonQuerySchema,
-  ObjectiveOutcomeQuerySchema,
-  ObjectiveReviewSchema,
+  isImprovementRequest,
+  isObjectiveLessonQuery,
+  isObjectiveOutcomeQuery,
+  isObjectiveReview,
 } from '../../schemas/objectiveReviews';
 import {
-  ObjectiveActionSchema,
-  ObjectiveClaimSchema,
-  ObjectiveReportQuerySchema,
+  isObjectiveAction,
+  isObjectiveClaim,
+  isObjectiveReportQuery,
   ObjectiveToolSchema,
   type ObjectiveReport,
 } from '../../schemas/objectives';
-import {
-  ObjectiveViewRemovalSchema,
-  ObjectiveViewSchema,
-  ViewCorrectionAnswerSchema,
-} from '../../schemas/objectiveViews';
+import { isObjectiveViewRemoval, isObjectiveView, isViewCorrectionAnswer } from '../../schemas/objectiveViews';
 import { createObjectiveAdminNamespace } from '../objectiveAdmin';
 import { createCorrectionWake } from '../objectiveBook/correctionWake';
 import { OBJECTIVE_BOOK_ADMIN_CONTRACT } from '../objectiveBook/open';
@@ -116,7 +107,7 @@ export function objectiveTool(
     async execute(_id, parameters, signal, _update, ctx) {
       assertMainCaller(sessionId, ctx, signal);
       const raw: unknown = parameters;
-      if (!Check(ObjectiveActionSchema, raw)) throw new Error('Invalid objectives operation.');
+      if (!isObjectiveAction(raw)) throw new Error('Invalid objectives operation.');
       const { action, ...input } = raw;
       const details = structuredClone(
         action === 'status' ? await service.status(input) : await service.record(input as ObjectiveReport, signal),
@@ -262,7 +253,7 @@ declare const objectives: {
         },
         async claim(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ObjectiveClaimSchema, input)) throw new Error('Invalid objective claim. Nothing was saved.');
+          if (!isObjectiveClaim(input)) throw new Error('Invalid objective claim. Nothing was saved.');
           return structuredClone(await available().claim(input, signal));
         },
         async confirm(readingId: unknown) {
@@ -284,7 +275,7 @@ declare const objectives: {
         },
         async report(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (input !== undefined && !Check(ObjectiveReportQuerySchema, input))
+          if (input !== undefined && !isObjectiveReportQuery(input))
             throw new Error('Expected { positionId?, periodStart? }.');
           const result = await available().report(input);
           assertMainCaller(sessionId, run, signal);
@@ -298,27 +289,26 @@ declare const objectives: {
         },
         async finishReview(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ObjectiveReviewSchema, input))
+          if (!isObjectiveReview(input))
             throw new Error('Expected { day, periods? } with either lesson or noChange. Nothing was saved.');
           return structuredClone(await available().finishReview(input));
         },
         async lessons(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (input !== undefined && !Check(ObjectiveLessonQuerySchema, input))
-            throw new Error('Expected { positionId? }.');
+          if (input !== undefined && !isObjectiveLessonQuery(input)) throw new Error('Expected { positionId? }.');
           const result = await available().lessons(input?.positionId);
           assertMainCaller(sessionId, run, signal);
           return structuredClone(result);
         },
         async requestImprovement(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ImprovementRequestSchema, input))
+          if (!isImprovementRequest(input))
             throw new Error('Expected { request, lessons } with at least two lesson IDs. Nothing was saved.');
           return structuredClone(await available().requestImprovement(input));
         },
         async outcome(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ObjectiveOutcomeQuerySchema, input)) throw new Error('Expected { key, revision? }.');
+          if (!isObjectiveOutcomeQuery(input)) throw new Error('Expected { key, revision? }.');
           const result = await available().outcome(input.key, input.revision);
           assertMainCaller(sessionId, run, signal);
           return structuredClone(result);
@@ -331,7 +321,7 @@ declare const objectives: {
         },
         async publishView(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ObjectiveViewSchema, input))
+          if (!isObjectiveView(input))
             throw new Error(
               'Expected { viewId, title, html, objectives }. viewId takes a-z, 0-9 and dashes. Nothing was saved.',
             );
@@ -339,7 +329,7 @@ declare const objectives: {
         },
         async removeView(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ObjectiveViewRemovalSchema, input)) throw new Error('Expected { viewId }. Nothing changed.');
+          if (!isObjectiveViewRemoval(input)) throw new Error('Expected { viewId }. Nothing changed.');
           return available().removeView(input.viewId);
         },
         async corrections() {
@@ -350,8 +340,7 @@ declare const objectives: {
         },
         async answerCorrection(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ViewCorrectionAnswerSchema, input))
-            throw new Error('Expected { correctionId, text }. Nothing was saved.');
+          if (!isViewCorrectionAnswer(input)) throw new Error('Expected { correctionId, text }. Nothing was saved.');
           return structuredClone(await available().answerCorrection(input));
         },
         async decision(decisionId: unknown) {
@@ -363,19 +352,19 @@ declare const objectives: {
         },
         async propose(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ObjectiveProposalSchema, input)) throw new Error('Invalid proposal. Nothing was saved.');
+          if (!isObjectiveProposal(input)) throw new Error('Invalid proposal. Nothing was saved.');
           return structuredClone(
             await available().propose(input.change as ObjectiveChange, input.reason, input.evidence),
           );
         },
         async decide(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ObjectiveAnswerSchema, input)) throw new Error('Invalid answer. Nothing was decided.');
+          if (!isObjectiveAnswer(input)) throw new Error('Invalid answer. Nothing was decided.');
           return structuredClone(await available().decide(input));
         },
         async withdraw(input: unknown) {
           assertMainCaller(sessionId, run, signal);
-          if (!Check(ObjectiveWithdrawalSchema, input)) throw new Error('Invalid withdrawal. Nothing changed.');
+          if (!isObjectiveWithdrawal(input)) throw new Error('Invalid withdrawal. Nothing changed.');
           await available().withdraw(input.decisionId, input.reason);
         },
       };

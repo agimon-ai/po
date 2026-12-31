@@ -51,13 +51,13 @@ const makeContext = (
 
 describe('public and legacy schema preservation', () => {
   it('keeps WakeInitiativeDetailsSchema strictly limited to kind, slot, origin, thought', () => {
-    expect(Object.keys(WakeInitiativeDetailsSchema.properties).sort()).toEqual(['kind', 'origin', 'slot', 'thought']);
+    expect(Object.keys(WakeInitiativeDetailsSchema.fields).sort()).toEqual(['kind', 'origin', 'slot', 'thought']);
   });
 
   it('keeps legacy WakeDecisionSchema without intent or evidenceRefs', () => {
-    const [noAct, act] = WakeDecisionSchema.anyOf;
-    expect(Object.keys(noAct.properties).sort()).toEqual(['action', 'checkpoint', 'nextWakeMs', 'shouldAct']);
-    expect(Object.keys(act.properties).sort()).toEqual(['action', 'checkpoint', 'nextWakeMs', 'shouldAct', 'thought']);
+    const [noAct, act] = WakeDecisionSchema.members;
+    expect(Object.keys(noAct.fields).sort()).toEqual(['action', 'checkpoint', 'nextWakeMs', 'shouldAct']);
+    expect(Object.keys(act.fields).sort()).toEqual(['action', 'checkpoint', 'nextWakeMs', 'shouldAct', 'thought']);
   });
 });
 

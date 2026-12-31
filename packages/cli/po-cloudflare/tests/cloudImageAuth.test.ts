@@ -106,7 +106,7 @@ it('discards revoked responses and never relays provider errors or metadata', as
 
 vi.mock('virtual:po-capabilities', () => ({ default: {} }));
 vi.mock('../src/composition/poSessionObject', () => ({}));
-vi.mock('../src/composition/serverPackages', () => ({}));
+vi.mock('../src/composition/serverPackages', () => ({ loadPackageResources: async () => undefined }));
 vi.mock('virtual:po-host-entry', () => ({}));
 vi.mock('virtual:po-plugin-catalog', () => ({ default: { layers: [] } }));
 vi.mock('cloudflare:workers', () => ({

@@ -1,6 +1,6 @@
 import type { PoCodemodeNamespace } from '@agimon-ai/po-core/codemode';
 import { Reconciler, fingerprint } from '@agimon-ai/po-reconcile';
-import { Check, Errors } from 'typebox/value';
+import { Result, Schema, SchemaIssue } from 'effect';
 
 import { CANVAS_NAMESPACE_NAME } from '../../constants/infiniteCanvas';
 import { CanvasFileError } from '../../dataTypes/CanvasFileError';
@@ -260,10 +260,11 @@ export function createCanvasNamespace(options: CanvasNamespaceOptions): PoCodemo
           signal.throwIfAborted();
           if (disposed) throw new Error('canvas run is disposed.');
           options.assertAvailable();
-          if (!Check(INPUTS[name], input)) {
-            const [first] = Errors(INPUTS[name], input);
+          const checked = Schema.decodeUnknownResult(INPUTS[name])(input);
+          if (Result.isFailure(checked)) {
+            const [first] = SchemaIssue.makeFormatterStandardSchemaV1()(checked.failure.issue).issues;
             throw new TypeError(
-              `canvas.${name} got input it does not accept${first ? ` at ${first.instancePath || '/'}: ${first.message}` : ''}.`,
+              `canvas.${name} got input it does not accept at /${first?.path?.map((part) => String(typeof part === 'object' ? part.key : part)).join('/') ?? ''}: ${first?.message ?? 'Invalid input'}.`,
             );
           }
           const result = await (handlers[name] as (value: unknown) => Promise<unknown>)(structuredClone(input));

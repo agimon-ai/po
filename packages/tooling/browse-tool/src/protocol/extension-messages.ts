@@ -2,48 +2,42 @@
  * Extension WebSocket Message Protocol
  *
  * DESIGN PATTERNS:
- * - Zod schemas for runtime validation of WebSocket messages
+ * - Effect Schema for runtime validation of WebSocket messages
  * - Discriminated unions for type-safe message handling
  * - Shared protocol between server and extension
  *
  * CODING STANDARDS:
- * - Use Zod for schema definition and validation
+ * - Use Effect Schema for schema definition and validation
  * - Export both schemas and inferred types
  * - Use discriminated unions with 'type' field
  *
  * AVOID:
  * - Duplicating type definitions
- * - Manual type guards (use Zod parse)
+ * - Manual type guards (use Effect Schema parse)
  * - Inconsistent message structure
  */
 
-import { z } from 'zod';
+import * as Schema from 'effect/Schema';
 
 // ============================================================================
 // Content Schemas (shared by task results)
 // ============================================================================
 
-export const ContentItemSchema = z.object({
-  type: z.string(),
-  text: z.string().optional(),
-  data: z.string().optional(),
-  mimeType: z.string().optional(),
+export const ContentItemSchema = Schema.Struct({
+  type: Schema.String,
+  text: Schema.optional(Schema.String),
+  data: Schema.optional(Schema.String),
+  mimeType: Schema.optional(Schema.String),
 });
 
-export const TaskTelemetryContextSchema = z.object({
-  traceId: z
-    .string()
-    .regex(/^[0-9a-f]{32}$/i)
-    .optional(),
-  parentSpanId: z
-    .string()
-    .regex(/^[0-9a-f]{16}$/i)
-    .optional(),
+export const TaskTelemetryContextSchema = Schema.Struct({
+  traceId: Schema.optional(Schema.String.check(Schema.isPattern(/^[0-9a-f]{32}$/i))),
+  parentSpanId: Schema.optional(Schema.String.check(Schema.isPattern(/^[0-9a-f]{16}$/i))),
 });
 
-export const TaskResultContentSchema = z.object({
-  content: z.array(ContentItemSchema),
-  isError: z.boolean().optional(),
+export const TaskResultContentSchema = Schema.Struct({
+  content: Schema.mutable(Schema.Array(ContentItemSchema)),
+  isError: Schema.optional(Schema.Boolean),
 });
 
 // ============================================================================
@@ -53,82 +47,82 @@ export const TaskResultContentSchema = z.object({
 /**
  * Push a task to the extension for execution
  */
-export const TaskPushSchema = z.object({
-  type: z.literal('task:push'),
-  id: z.string(),
-  payload: z.object({
-    taskId: z.string(),
-    tool: z.string(),
-    arguments: z.record(z.string(), z.unknown()),
-    pageId: z.string().optional(),
-    telemetry: TaskTelemetryContextSchema.optional(),
+export const TaskPushSchema = Schema.Struct({
+  type: Schema.Literal('task:push'),
+  id: Schema.String,
+  payload: Schema.Struct({
+    taskId: Schema.String,
+    tool: Schema.mutableKey(Schema.String),
+    arguments: Schema.Record(Schema.String, Schema.Unknown),
+    pageId: Schema.optional(Schema.String),
+    telemetry: Schema.optional(TaskTelemetryContextSchema),
   }),
 });
 
-export const TaskCancelSchema = z.object({
-  type: z.literal('task:cancel'),
-  payload: z.object({
-    taskId: z.string(),
-    reason: z.string(),
+export const TaskCancelSchema = Schema.Struct({
+  type: Schema.Literal('task:cancel'),
+  payload: Schema.Struct({
+    taskId: Schema.String,
+    reason: Schema.String,
   }),
 });
 
 /**
  * Notify extension that a page was created on the server
  */
-export const PageCreatedSchema = z.object({
-  type: z.literal('page:created'),
-  payload: z.object({
-    pageId: z.string(),
-    browserId: z.string(),
-    url: z.string().optional(),
+export const PageCreatedSchema = Schema.Struct({
+  type: Schema.Literal('page:created'),
+  payload: Schema.Struct({
+    pageId: Schema.String,
+    browserId: Schema.String,
+    url: Schema.optional(Schema.String),
   }),
 });
 
 /**
  * Notify extension that a page was removed on the server
  */
-export const PageRemovedSchema = z.object({
-  type: z.literal('page:removed'),
-  payload: z.object({
-    pageId: z.string(),
+export const PageRemovedSchema = Schema.Struct({
+  type: Schema.Literal('page:removed'),
+  payload: Schema.Struct({
+    pageId: Schema.String,
   }),
 });
 
 /**
  * Acknowledge session registration
  */
-export const SessionAckSchema = z.object({
-  type: z.literal('session:ack'),
-  id: z.string(),
-  payload: z.object({
-    sessionId: z.string(),
-    controlMode: z.string(),
+export const SessionAckSchema = Schema.Struct({
+  type: Schema.Literal('session:ack'),
+  id: Schema.String,
+  payload: Schema.Struct({
+    sessionId: Schema.String,
+    controlMode: Schema.String,
   }),
 });
 
 /**
  * Pong response to ping
  */
-export const PongSchema = z.object({
-  type: z.literal('pong'),
+export const PongSchema = Schema.Struct({
+  type: Schema.Literal('pong'),
 });
 
 /**
  * Error message from server
  */
-export const ServerErrorSchema = z.object({
-  type: z.literal('error'),
-  payload: z.object({
-    message: z.string(),
-    code: z.string().optional(),
+export const ServerErrorSchema = Schema.Struct({
+  type: Schema.Literal('error'),
+  payload: Schema.Struct({
+    message: Schema.String,
+    code: Schema.optional(Schema.String),
   }),
 });
 
 /**
  * All possible messages from server to extension
  */
-export const ServerMessageSchema = z.discriminatedUnion('type', [
+export const ServerMessageSchema = Schema.Union([
   TaskPushSchema,
   TaskCancelSchema,
   PageCreatedSchema,
@@ -145,63 +139,63 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
 /**
  * Register extension session with server
  */
-export const SessionRegisterSchema = z.object({
-  type: z.literal('session:register'),
-  id: z.string(),
-  payload: z.object({
-    browserId: z.string(),
-    tabId: z.number().optional(),
-    url: z.string().optional(),
+export const SessionRegisterSchema = Schema.Struct({
+  type: Schema.Literal('session:register'),
+  id: Schema.String,
+  payload: Schema.Struct({
+    browserId: Schema.String,
+    tabId: Schema.optional(Schema.Finite),
+    url: Schema.optional(Schema.String),
   }),
 });
 
 /**
  * Submit task execution result
  */
-export const TaskResultSchema = z.object({
-  type: z.literal('task:result'),
-  payload: z.object({
-    taskId: z.string(),
-    success: z.boolean(),
-    result: TaskResultContentSchema.optional(),
-    error: z.string().optional(),
+export const TaskResultSchema = Schema.Struct({
+  type: Schema.Literal('task:result'),
+  payload: Schema.Struct({
+    taskId: Schema.String,
+    success: Schema.Boolean,
+    result: Schema.optional(TaskResultContentSchema),
+    error: Schema.optional(Schema.String),
   }),
 });
 
 /**
  * Notify server that extension tab is mapped to pageId
  */
-export const TabMappedSchema = z.object({
-  type: z.literal('tab:mapped'),
-  payload: z.object({
-    pageId: z.string(),
-    tabId: z.number(),
+export const TabMappedSchema = Schema.Struct({
+  type: Schema.Literal('tab:mapped'),
+  payload: Schema.Struct({
+    pageId: Schema.String,
+    tabId: Schema.Finite,
   }),
 });
 
 /**
  * Ping to keep connection alive
  */
-export const PingSchema = z.object({
-  type: z.literal('ping'),
+export const PingSchema = Schema.Struct({
+  type: Schema.Literal('ping'),
 });
 
 /**
  * Heartbeat with session state
  */
-export const HeartbeatSchema = z.object({
-  type: z.literal('heartbeat'),
-  payload: z.object({
-    sessionId: z.string(),
-    tabId: z.number().optional(),
-    url: z.string().optional(),
+export const HeartbeatSchema = Schema.Struct({
+  type: Schema.Literal('heartbeat'),
+  payload: Schema.Struct({
+    sessionId: Schema.String,
+    tabId: Schema.optional(Schema.Finite),
+    url: Schema.optional(Schema.String),
   }),
 });
 
 /**
  * All possible messages from extension to server
  */
-export const ExtensionMessageSchema = z.discriminatedUnion('type', [
+export const ExtensionMessageSchema = Schema.Union([
   SessionRegisterSchema,
   TaskResultSchema,
   TabMappedSchema,
@@ -213,27 +207,27 @@ export const ExtensionMessageSchema = z.discriminatedUnion('type', [
 // Inferred Types
 // ============================================================================
 
-export type ContentItem = z.infer<typeof ContentItemSchema>;
-export type TaskResultContent = z.infer<typeof TaskResultContentSchema>;
-export type TaskTelemetryContext = z.infer<typeof TaskTelemetryContextSchema>;
+export type ContentItem = typeof ContentItemSchema.Type;
+export type TaskResultContent = typeof TaskResultContentSchema.Type;
+export type TaskTelemetryContext = typeof TaskTelemetryContextSchema.Type;
 
 // Server messages
-export type TaskPush = z.infer<typeof TaskPushSchema>;
-export type TaskCancel = z.infer<typeof TaskCancelSchema>;
-export type PageCreated = z.infer<typeof PageCreatedSchema>;
-export type PageRemoved = z.infer<typeof PageRemovedSchema>;
-export type SessionAck = z.infer<typeof SessionAckSchema>;
-export type Pong = z.infer<typeof PongSchema>;
-export type ServerError = z.infer<typeof ServerErrorSchema>;
-export type ServerMessage = z.infer<typeof ServerMessageSchema>;
+export type TaskPush = typeof TaskPushSchema.Type;
+export type TaskCancel = typeof TaskCancelSchema.Type;
+export type PageCreated = typeof PageCreatedSchema.Type;
+export type PageRemoved = typeof PageRemovedSchema.Type;
+export type SessionAck = typeof SessionAckSchema.Type;
+export type Pong = typeof PongSchema.Type;
+export type ServerError = typeof ServerErrorSchema.Type;
+export type ServerMessage = typeof ServerMessageSchema.Type;
 
 // Extension messages
-export type SessionRegister = z.infer<typeof SessionRegisterSchema>;
-export type TaskResult = z.infer<typeof TaskResultSchema>;
-export type TabMapped = z.infer<typeof TabMappedSchema>;
-export type Ping = z.infer<typeof PingSchema>;
-export type Heartbeat = z.infer<typeof HeartbeatSchema>;
-export type ExtensionMessage = z.infer<typeof ExtensionMessageSchema>;
+export type SessionRegister = typeof SessionRegisterSchema.Type;
+export type TaskResult = typeof TaskResultSchema.Type;
+export type TabMapped = typeof TabMappedSchema.Type;
+export type Ping = typeof PingSchema.Type;
+export type Heartbeat = typeof HeartbeatSchema.Type;
+export type ExtensionMessage = typeof ExtensionMessageSchema.Type;
 
 // ============================================================================
 // Helper Functions
@@ -243,28 +237,28 @@ export type ExtensionMessage = z.infer<typeof ExtensionMessageSchema>;
  * Parse and validate a server message
  */
 export function parseServerMessage(data: unknown): ServerMessage {
-  return ServerMessageSchema.parse(data);
+  return Schema.decodeUnknownSync(ServerMessageSchema)(data);
 }
 
 /**
  * Parse and validate an extension message
  */
 export function parseExtensionMessage(data: unknown): ExtensionMessage {
-  return ExtensionMessageSchema.parse(data);
+  return Schema.decodeUnknownSync(ExtensionMessageSchema)(data);
 }
 
 /**
  * Safely parse a server message, returning null on failure
  */
 export function safeParseServerMessage(data: unknown): ServerMessage | null {
-  const result = ServerMessageSchema.safeParse(data);
-  return result.success ? result.data : null;
+  const result = Schema.decodeUnknownOption(ServerMessageSchema)(data);
+  return result._tag === 'Some' ? result.value : null;
 }
 
 /**
  * Safely parse an extension message, returning null on failure
  */
 export function safeParseExtensionMessage(data: unknown): ExtensionMessage | null {
-  const result = ExtensionMessageSchema.safeParse(data);
-  return result.success ? result.data : null;
+  const result = Schema.decodeUnknownOption(ExtensionMessageSchema)(data);
+  return result._tag === 'Some' ? result.value : null;
 }

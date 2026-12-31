@@ -1,9 +1,10 @@
+import { BACKGROUND_CONTEXT } from '@agimon-ai/po-contract/context';
 /**
  * Bounded durable retry records for touchpoints (deliveries a subsystem must land exactly once by request id).
  * Records live in the owning session's `po.touchpoint.ledger` document; retries are host wakes on the
  * LifecycleScheduler, so an idle session parks no fiber and a Durable Object can boot on its alarm.
  */
-import { BACKGROUND_CONTEXT } from '@agimon-ai/po-contract/context';
+import { isRecord } from '@agimon-ai/po-contract/json';
 import { LifecycleScheduler } from '@agimon-ai/po-core/headless';
 import { Clock, Duration, Effect, Schedule } from 'effect';
 
@@ -40,9 +41,6 @@ export const touchpointRetryDelayMs = (attempt: number): Effect.Effect<number> =
     for (let index = 0; index < Math.max(1, attempt); index++) [, delay] = yield* step(0, undefined);
     return Duration.toMillis(delay);
   }).pipe(Effect.orDie);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function recordOf(value: unknown): TouchpointRecord | undefined {
   if (!isRecord(value)) return undefined;

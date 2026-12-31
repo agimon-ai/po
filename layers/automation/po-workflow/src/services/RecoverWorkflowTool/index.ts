@@ -1,4 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
+import { Schema as S } from 'effect';
 /**
  * RecoverWorkflowTool
  *
@@ -20,9 +21,9 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
  * - Missing input validation
  */
 import { Effect } from 'effect';
-import { z } from 'zod';
 
 import { workflowBoundaryFailure } from '../../dataTypes/workflowBoundaryFailure';
+import { workflowToolJson } from '../../schemas/workflowSchema';
 import { RecoverWorkflowInputSchema, type RecoverWorkflowToolInput } from '../../schemas/workflowTools';
 import { RecoverWorkflowService } from '../RecoverWorkflowService';
 import type { Tool, ToolDefinition } from '../workflowEngine/type';
@@ -48,13 +49,13 @@ export class RecoverWorkflowTool implements Tool<RecoverWorkflowToolInput> {
     return {
       name: RecoverWorkflowTool.TOOL_NAME,
       description: TOOL_DESCRIPTION,
-      inputSchema: z.toJSONSchema(RecoverWorkflowInputSchema),
+      inputSchema: workflowToolJson(RecoverWorkflowInputSchema),
     };
   }
 
   async execute(input: RecoverWorkflowToolInput): Promise<CallToolResult> {
     try {
-      const validated = RecoverWorkflowInputSchema.parse(input);
+      const validated = S.decodeUnknownSync(RecoverWorkflowInputSchema)(input);
       const ownerSessionId = this.ownerSessionId?.()?.trim();
       const runRecover = () =>
         ownerSessionId ? this.service.recoverForSession(validated, ownerSessionId) : this.service.recover(validated);

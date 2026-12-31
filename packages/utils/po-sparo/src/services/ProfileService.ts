@@ -1,3 +1,5 @@
+import { Schema } from 'effect';
+
 import { FULL_PROFILE } from '../constants/index.js';
 import { SparoError } from '../dataTypes/sparoErrors.js';
 import { ProfileName, SparsePolicy, type SparsePolicyType } from '../schemas/SparsePolicy.js';
@@ -6,7 +8,10 @@ import type { SparoPlan } from '../types/index.js';
 import type { GitClient } from './GitClient.js';
 
 export function profilePath(profile: string, policy: SparsePolicyType): string {
-  return SparsePolicy.parse(policy).profilePattern.replaceAll('{profile}', ProfileName.parse(profile));
+  return Schema.decodeUnknownSync(SparsePolicy, { onExcessProperty: 'error' })(policy).profilePattern.replaceAll(
+    '{profile}',
+    Schema.decodeUnknownSync(ProfileName)(profile),
+  );
 }
 
 /** Parents of an excluded folder are also excluded: cone mode would expose their children. */
@@ -29,7 +34,7 @@ export class ProfileService {
     private readonly git: GitClient,
     policy: SparsePolicyType,
   ) {
-    this.policy = SparsePolicy.parse(policy);
+    this.policy = Schema.decodeUnknownSync(SparsePolicy, { onExcessProperty: 'error' })(policy);
   }
 
   async list(repoRoot: string, ref: string): Promise<string[]> {
@@ -53,8 +58,8 @@ export class ProfileService {
   }
 
   async plan(repoRoot: string, ref: string, profile: string, extraFolders: readonly string[] = []): Promise<SparoPlan> {
-    ProfileName.parse(profile);
-    const extras = extraFolders.map((folder) => ConeFolder.parse(folder));
+    Schema.decodeUnknownSync(ProfileName)(profile);
+    const extras = extraFolders.map((folder) => Schema.decodeUnknownSync(ConeFolder)(folder));
     if (profile === FULL_PROFILE) return { profile, full: true, coneFolders: [] };
     const file = profilePath(profile, this.policy);
     const content = await this.git.showFile(repoRoot, ref, file);
@@ -69,18 +74,18 @@ export class ProfileService {
     } catch (error) {
       throw new SparoError({ code: 'INVALID_PROFILE', message: `${file} is not valid JSON`, cause: error });
     }
-    const parsed = SparseProfile.safeParse(raw);
-    if (!parsed.success)
+    const parsed = Schema.decodeUnknownResult(SparseProfile)(raw);
+    if (parsed._tag === 'Failure')
       throw new SparoError({
         code: 'INVALID_PROFILE',
-        message: `${file}: ${parsed.error.message}`,
-        cause: parsed.error,
+        message: `${file}: ${parsed.failure.message}`,
+        cause: parsed.failure,
       });
     return {
       profile,
       full: false,
       coneFolders: buildCone(
-        [...this.policy.baseFolders, ...parsed.data.includeFolders, ...extras].filter(
+        [...this.policy.baseFolders, ...parsed.success.includeFolders, ...extras].filter(
           (folder) => !isExcludedFolder(folder, this.policy),
         ),
       ),

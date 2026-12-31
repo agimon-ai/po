@@ -69,6 +69,17 @@ function bind(overrides: Partial<PoCodemodeRun> = {}, target = service) {
 const path = 'artifact:boards/map.canvas.json';
 
 describe('canvas namespace', () => {
+  it('counts code points and allows extension fields outside closed patch keys', async () => {
+    const { members } = bind();
+    const title = '🌲'.repeat(200);
+    await members.create({ path, title, extra: true });
+    await members.addNodes({ path, nodes: [{ type: 'note', id: 'n', label: undefined }] });
+    await members.updateNode({ path, id: 'n', extra: true, patch: { ref: { plugin: true }, label: title } });
+    const { document } = await members.read({ path });
+    expect(document.nodes[0]).toMatchObject({ label: title, ref: { plugin: true } });
+    await expect(members.updateNode({ path, id: 'n', patch: { label: title + 'a' } })).rejects.toThrow(TypeError);
+  });
+
   it('declares every member, refuses another session, abort, disposal and bad input', async () => {
     const { namespace, members, controller, dispose } = bind();
     const names = Object.keys(members);

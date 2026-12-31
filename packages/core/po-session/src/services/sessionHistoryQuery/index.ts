@@ -4,6 +4,7 @@ import {
   type EntryMetadataFilter,
   HISTORY_TAGS,
 } from '@agimon-ai/po-agent';
+import { isRecord } from '@agimon-ai/po-contract/json';
 
 import type {
   HistoryAroundOptions,
@@ -50,8 +51,6 @@ type Entry = Record<string, unknown>;
 type Grouped = { seq: number; entries: Entry[] };
 
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function clampInt(value: unknown, fallback: number, min: number, max: number, name: string): number {
   if (value === undefined) return fallback;

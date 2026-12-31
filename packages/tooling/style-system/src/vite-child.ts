@@ -1,3 +1,4 @@
+import { Schema } from 'effect';
 import { createNodeIpcChildHost, createNodeStyleSystemHost } from './bin/nodeHost';
 import { childRequestSchema, type ChildState } from './services/BundlerService/childProtocol';
 import type { BaseBundlerService } from './services/BundlerService/BaseBundlerService';
@@ -32,13 +33,13 @@ ipc.onceSignal('SIGINT', shutdown);
 
 ipc.onMessage((message: unknown) => {
   if (closing) return;
-  const parsed = childRequestSchema.safeParse(message);
-  if (!parsed.success) {
+  const parsed = Schema.decodeUnknownResult(childRequestSchema)(message);
+  if (parsed._tag === 'Failure') {
     log.error('Invalid Vite child request.');
     shutdown();
     return;
   }
-  const request = parsed.data;
+  const request = parsed.success;
   const execute = async (): Promise<unknown> => {
     if (request.method === 'initialize') {
       if (bundler) throw new Error('Vite child is already initialized.');

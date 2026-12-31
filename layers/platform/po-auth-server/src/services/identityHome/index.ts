@@ -40,8 +40,8 @@ import { passkey } from '@better-auth/passkey';
 import { sso, type SSOOptions } from '@better-auth/sso';
 import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { symmetricEncrypt, symmetricDecrypt } from 'better-auth/crypto';
+import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
 import { deviceAuthorization, emailOTP, jwt, magicLink, organization } from 'better-auth/plugins';
 import { createAccessControl } from 'better-auth/plugins/access';
 import { generateExportedKeyPair } from 'better-auth/plugins/jwt';
@@ -95,6 +95,9 @@ import {
   type RelayLinkSession,
 } from './privateRelayLink';
 import { createIssuerRoster, ROSTER_PROOF_HEADER } from './roster';
+
+declare const __PO_NO_SSO__: boolean;
+const enterpriseSso = typeof __PO_NO_SSO__ === 'undefined' || !__PO_NO_SSO__;
 
 export interface IdentityHomeConfig {
   issuer: string;
@@ -425,7 +428,7 @@ async function initializeIdentityHome(
               : []),
           ]
         : []),
-      sso(config.sso),
+      ...(enterpriseSso ? [sso(config.sso)] : []),
       ...(config.webPasskeys ? [passkey({ rpID: config.webPasskeys.rpID, origin: config.webPasskeys.origin })] : []),
     ],
   } satisfies BetterAuthOptions;
@@ -2090,7 +2093,7 @@ async function initializeIdentityHome(
         changeEmailPrefix,
         changeEmailPrefix,
       );
-      await tx.run('DELETE FROM ssoProvider WHERE userId = ?', subject);
+      if (enterpriseSso) await tx.run('DELETE FROM ssoProvider WHERE userId = ?', subject);
       for (const table of ['session', 'account', 'member'])
         await tx.run(`DELETE FROM ${table} WHERE userId = ?`, subject);
       await tx.run(

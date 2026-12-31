@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { builtinModules, createRequire } from 'node:module';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { poHostPlugin } from '@agimon-ai/po-build/rolldown';
 import { extensionSourceEntries } from '@agimon-ai/po-build/tsdown';
@@ -20,6 +20,7 @@ import {
 import { declaredServerPackagesOf } from '@agimon-ai/po-core/serverPlugin';
 import { createNodePlatform } from '@agimon-ai/po-host-node';
 import { validCapabilityOperations } from '@agimon-ai/po-mesh';
+import { Schema } from 'effect';
 import type { Rolldown } from 'tsdown';
 
 import { COMPOSED_PACKAGES, WEB_ONLY_PACKAGES } from './src/composition/composedPackages.ts';
@@ -280,6 +281,11 @@ interface WorkspacePackage {
 }
 
 export interface SourceOptions {
+  readonly personal?: boolean;
+  readonly splitImages?: boolean;
+  readonly splitProviders?: boolean;
+  readonly splitCodeMode?: boolean;
+  readonly resourceAssets?: Map<string, string>;
   sourceRoot?: string;
   plugins?: readonly string[];
   installedRoots?: ReadonlyMap<string, string>;
@@ -433,7 +439,7 @@ function resolveSelection(selectionFile?: string, sourceRoot = REPO_ROOT) {
   if (!Array.isArray(selection) || !selection.every((id): id is string => typeof id === 'string'))
     throw new Error('Plugin selection must be a JSON array of curated layer ids.');
   const catalogBytes = fs.readFileSync(path.join(sourceRoot, 'scripts/po-plugin-catalog.json'));
-  const catalog = pluginCatalogSchema.parse(JSON.parse(catalogBytes.toString('utf8')));
+  const catalog = Schema.decodeUnknownSync(pluginCatalogSchema)(JSON.parse(catalogBytes.toString('utf8')));
   const admitted = catalog.layers.filter(({ packages }) =>
     packages.every(({ name }) => name !== undefined && available.includes(name)),
   );
@@ -471,6 +477,16 @@ function sha256(bytes: Buffer | string) {
 /** Hash source inventories, including browser-only packages without server provenance. */
 export async function buildComposition(selectionFile?: string, options: SourceOptions = {}) {
   const selection = resolveSelection(selectionFile, options.sourceRoot);
+  if (options.personal) {
+    const excluded = new Set([
+      '@agimon-ai/po-voice',
+      '@agimon-ai/po-style-system',
+      '@agimon-ai/po-workflow',
+      '@agimon-ai/po-log',
+    ]);
+    selection.serverPackages = selection.serverPackages.filter((name) => !excluded.has(name));
+    selection.webPackages = selection.webPackages.filter((name) => !excluded.has(name));
+  }
   const workspace = workspacePackages(options);
   for (const dir of options.plugins ?? []) {
     const { name, poServer } = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
@@ -578,6 +594,18 @@ export function bundleResources(
     });
     return packages;
   };
+  // Pi reads Copilot at startup. Its other catalogues are used by the lazy providers/all chunk.
+  const catalogs = new Map<string, string>();
+  if (options.resourceAssets) {
+    const dir = path.join(
+      path.dirname(fileURLToPath(import.meta.resolve('@earendil-works/pi-ai/providers/all'))),
+      'data',
+    );
+    for (const file of fs.readdirSync(dir).sort()) {
+      if (/^[a-z0-9-]+\.json$/.test(file) && file !== 'github-copilot.json')
+        catalogs.set(path.join(dir, file), `models/${file}`);
+    }
+  }
   return {
     name: 'po-bundle-resources',
     resolveId(source) {
@@ -588,6 +616,12 @@ export function bundleResources(
       return undefined;
     },
     load(id) {
+      const catalog = catalogs.get(id);
+      if (catalog)
+        return {
+          moduleType: 'js',
+          code: `import files from 'virtual:po-bundle'; export default JSON.parse(files[${JSON.stringify(catalog)}]);`,
+        };
       if (id === SERVER_PACKAGES_MODULE || id === PACKAGE_LOCALES_MODULE)
         return (async () => {
           const all = workspacePackages(options);
@@ -717,7 +751,7 @@ export function bundleResources(
       if (id === PLUGIN_CATALOG_MODULE) {
         const file = path.join(sourceRoot, 'scripts/po-plugin-catalog.json');
         this.addWatchFile(file);
-        const catalog = pluginCatalogSchema.parse(JSON.parse(fs.readFileSync(file, 'utf8')));
+        const catalog = Schema.decodeUnknownSync(pluginCatalogSchema)(JSON.parse(fs.readFileSync(file, 'utf8')));
         const included = new Set(composed);
         const layers = catalog.layers.flatMap(({ packages, ...layer }) =>
           packages.length > 0 && packages.every(({ name }) => name !== undefined && included.has(name))
@@ -797,6 +831,16 @@ export function bundleResources(
           }
         }
       }
+      if (options.resourceAssets) {
+        for (const [file, key] of catalogs) {
+          this.addWatchFile(file);
+          files[key] = fs.readFileSync(file, 'utf8');
+        }
+        const body = JSON.stringify(files);
+        const digest = sha256(body);
+        options.resourceAssets.set(`${digest}.json`, body);
+        return `export const resourceDigest = '${digest}'; export default {};`;
+      }
       return `export default ${JSON.stringify(files)};`;
     },
     transform(code, id) {
@@ -844,6 +888,29 @@ export function edgeInputOptions(
         platformModule: './src/composition/platform.ts',
         resolutionAnchor: import.meta.filename,
       }),
+      {
+        name: 'po-private-services',
+        resolveId(source: string, importer?: string) {
+          if (options.splitCodeMode && source === './isolate' && importer?.endsWith('/src/composition/platform.ts'))
+            return fileURLToPath(import.meta.resolve('./src/composition/isolateBinding.ts'));
+          if (
+            options.splitImages &&
+            source === '@agimon-ai/po-agent/images/cloudflare' &&
+            !importer?.endsWith('/src/bin/images.ts')
+          )
+            return fileURLToPath(import.meta.resolve('./src/composition/imageBinding.ts'));
+          // Pi uses relative imports; the custom provider runtime imports the public lazy factories.
+          if (
+            !options.splitProviders ||
+            (!source.startsWith('@earendil-works/pi-ai/') && !importer?.includes('/@earendil-works/pi-ai/dist/'))
+          )
+            return undefined;
+          const adapter =
+            /\/api\/(anthropic-messages|azure-openai-responses|google-generative-ai|google-interactions|google-vertex|openai-completions|openai-responses)\.lazy(?:\.js)?$/;
+          if (adapter.test(source)) return fileURLToPath(import.meta.resolve('./src/composition/providerBinding.ts'));
+          return undefined;
+        },
+      },
       workspaceSources(options),
       wasmModules(),
       bundleResources(composed, localeAssets, options),

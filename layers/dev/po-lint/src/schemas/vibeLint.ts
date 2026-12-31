@@ -1,94 +1,111 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const severitySchema = z.enum(['error', 'warn', 'off']);
+export const severitySchema = Schema.Literals(['error', 'warn', 'off']);
 
-export const ruleOptionsSchema = z.record(z.string(), z.json());
+export const ruleOptionsSchema = Schema.Record(Schema.String, Schema.MutableJson);
 
 /** A scalar changes severity only; a tuple also replaces the complete option object. */
-export const ruleSettingSchema = z.union([severitySchema, z.tuple([severitySchema, ruleOptionsSchema])]);
+export const ruleSettingSchema = Schema.Union([
+  severitySchema,
+  Schema.mutable(Schema.Tuple([severitySchema, ruleOptionsSchema])),
+]);
 
-export const ruleDefinitionSchema = z.object({
-  rule: z.string(),
-  rationale: z.string(),
-  preflight: z.boolean().optional(),
-  passExamples: z.array(z.string()).optional(),
-  failExamples: z.array(z.string()).optional(),
+export const ruleDefinitionSchema = Schema.Struct({
+  rule: Schema.String,
+  rationale: Schema.String,
+  preflight: Schema.mutableKey(Schema.optional(Schema.Boolean)),
+  passExamples: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
+  failExamples: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
 });
-export const patternDefinitionSchema = z.object({
-  description: z.string(),
-  includes: z.array(z.string()),
-});
-
-export const boundaryConfigSchema = z.object({
-  id: z.string().optional(),
-  name: z.string(),
-  pattern: z.string(),
-  allowedImports: z.array(z.string()).optional(),
+export const patternDefinitionSchema = Schema.Struct({
+  description: Schema.String,
+  includes: Schema.mutable(Schema.Array(Schema.String)),
 });
 
-export const overrideConfigSchema = z.object({
-  files: z.array(z.string()),
-  rules: z.record(z.string(), ruleSettingSchema),
+export const boundaryConfigSchema = Schema.Struct({
+  id: Schema.optional(Schema.String),
+  name: Schema.String,
+  pattern: Schema.String,
+  allowedImports: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
 });
 
-const ruleIdSchema = z.string().regex(/^[\w.-]{1,128}$/u);
-const factTextSchema = z.string().min(1).max(512);
-const reviewProseSchema = z.string().min(1).max(4000);
+export const overrideConfigSchema = Schema.Struct({
+  files: Schema.mutable(Schema.Array(Schema.String)),
+  rules: Schema.Record(Schema.String, ruleSettingSchema),
+});
+
+const ruleIdSchema = Schema.String.check(Schema.isPattern(/^[\w.-]{1,128}$/u));
+const factTextSchema = Schema.String.check(Schema.isBetweenLength(1, 512));
+const reviewProseSchema = Schema.String.check(Schema.isBetweenLength(1, 4000));
 
 /**
  * A prose rule for any reviewed operation. `match.subject` names the domain (`email.send`, `release.publish`);
  * every `match.facts` key must be present and match one of its case-insensitive globs (`*` matches any value).
  * `before` is checked before the operation runs, `after` against its rendered result.
  */
-export const reviewRuleSchema = z
-  .object({
-    severity: z.enum(['error', 'warn', 'human']),
-    match: z
-      .object({
-        subject: ruleIdSchema,
-        facts: z
-          .record(z.string().regex(/^[\w.-]{1,64}$/u), z.union([factTextSchema, z.array(factTextSchema).min(1)]))
-          .optional(),
-      })
-      .strict(),
-    before: reviewProseSchema.optional(),
-    after: reviewProseSchema.optional(),
-    unavailable: z.enum(['allow', 'block']).optional(),
-    escalateAfter: z.number().int().min(1).max(10).optional(),
-    /** provider/modelId tried before the configured review models. */
-    model: z
-      .string()
-      .regex(/^[^/\s]+\/.+$/u)
-      .optional(),
-  })
-  .strict()
-  .refine((rule) => rule.before !== undefined || rule.after !== undefined, {
-    message: 'A review rule needs before, after, or both.',
-  })
-  .refine((rule) => rule.severity !== 'human' || (rule.before !== undefined && rule.after === undefined), {
-    message: 'A human rule needs before and cannot have after: the person decides before the operation runs.',
-  })
-  .refine((rule) => rule.unavailable === undefined || rule.severity === 'error', {
-    message: 'unavailable is only accepted on error rules.',
-  })
-  .refine((rule) => rule.escalateAfter === undefined || rule.severity === 'error', {
-    message: 'escalateAfter is only accepted on error rules.',
-  });
+// Review rules reject extra fields even inside the otherwise extensible config.
+function reviewStruct<const Fields extends Schema.Struct.Fields>(fields: Fields) {
+  return Schema.StructWithRest(Schema.Struct(fields), [Schema.Record(Schema.String, Schema.Unknown)]).check(
+    Schema.isPropertyNames(Schema.Literals(Object.keys(fields))),
+  );
+}
+export const reviewRuleSchema = reviewStruct({
+  severity: Schema.Literals(['error', 'warn', 'human']),
+  match: reviewStruct({
+    subject: ruleIdSchema,
+    facts: Schema.optional(
+      Schema.Record(
+        Schema.String,
+        Schema.Union([factTextSchema, Schema.mutable(Schema.Array(factTextSchema)).check(Schema.isMinLength(1))]),
+      ).check(Schema.isPropertyNames(Schema.String.check(Schema.isPattern(/^[\w.-]{1,64}$/u)))),
+    ),
+  }),
+  before: Schema.optional(reviewProseSchema),
+  after: Schema.optional(reviewProseSchema),
+  unavailable: Schema.optional(Schema.Literals(['allow', 'block'])),
+  escalateAfter: Schema.optional(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).check(Schema.isLessThanOrEqualTo(10)),
+  ),
+  /** provider/modelId tried before the configured review models. */
+  model: Schema.optional(Schema.String.check(Schema.isPattern(/^[^/\s]+\/.+$/u))),
+})
+  .check(
+    Schema.makeFilter((rule) => rule.before !== undefined || rule.after !== undefined, {
+      message: 'A review rule needs before, after, or both.',
+    }),
+  )
+  .check(
+    Schema.makeFilter((rule) => rule.severity !== 'human' || (rule.before !== undefined && rule.after === undefined), {
+      message: 'A human rule needs before and cannot have after: the person decides before the operation runs.',
+    }),
+  )
+  .check(
+    Schema.makeFilter((rule) => rule.unavailable === undefined || rule.severity === 'error', {
+      message: 'unavailable is only accepted on error rules.',
+    }),
+  )
+  .check(
+    Schema.makeFilter((rule) => rule.escalateAfter === undefined || rule.severity === 'error', {
+      message: 'escalateAfter is only accepted on error rules.',
+    }),
+  );
 
-export const reviewRuleSettingSchema = z.union([z.literal('off'), reviewRuleSchema]);
+export const reviewRuleSettingSchema = Schema.Union([Schema.Literal('off'), reviewRuleSchema]);
 
-export const vibeLintConfigSchema = z.object({
-  root: z.boolean().optional(),
-  plugins: z.array(z.string()).optional(),
-  extends: z.array(z.string()).optional(),
-  patterns: z.record(z.string(), patternDefinitionSchema).optional(),
-  rules: z.record(z.string(), ruleSettingSchema).optional(),
-  overrides: z.array(overrideConfigSchema).optional(),
-  boundaries: z.array(boundaryConfigSchema).optional(),
+export const vibeLintConfigSchema = Schema.Struct({
+  root: Schema.optional(Schema.Boolean),
+  plugins: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
+  extends: Schema.mutableKey(Schema.optional(Schema.mutable(Schema.Array(Schema.String)))),
+  patterns: Schema.optional(Schema.Record(Schema.String, patternDefinitionSchema)),
+  rules: Schema.optional(Schema.Record(Schema.String, ruleSettingSchema)),
+  overrides: Schema.optional(Schema.mutable(Schema.Array(overrideConfigSchema))),
+  boundaries: Schema.optional(Schema.mutable(Schema.Array(boundaryConfigSchema))),
   // Glob patterns matched relative to configRoot; "!" prefix re-includes (last match wins)
-  ignore: z.array(z.string()).optional(),
+  ignore: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
   /** Review rules for any operation, by id. */
-  reviews: z.record(ruleIdSchema, reviewRuleSettingSchema).optional(),
+  reviews: Schema.optional(
+    Schema.Record(Schema.String, reviewRuleSettingSchema).check(Schema.isPropertyNames(ruleIdSchema)),
+  ),
   // CLI reviewer configuration is not used by the Po runtime.
-  llm: z.unknown().optional(),
+  llm: Schema.optional(Schema.Unknown),
 });

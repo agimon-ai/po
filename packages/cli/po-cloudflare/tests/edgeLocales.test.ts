@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
+
 import { expect, it, vi } from 'vitest';
 
-import { edgeLocales, edgePackageEntries } from '../src/composition/serverPackages';
+import { edgeLocales, edgePackageEntries, loadPackageResources } from '../src/composition/serverPackages';
 
 const aggregate = vi.hoisted(() => vi.fn(async (roots: string[]) => ({ roots })));
 vi.mock('@agimon-ai/po-core/locale', async (original) => ({
@@ -34,4 +36,21 @@ it('caches 32 selections by package set, refreshes hits and detaches responses',
   expect(aggregate).toHaveBeenCalledTimes(33);
   await edgeLocales(select(2));
   expect(aggregate).toHaveBeenCalledTimes(34);
+});
+
+const resources = vi.hoisted(() => ({ files: {}, body: JSON.stringify({ '/bundle/example': 'text' }) }));
+vi.mock('virtual:po-bundle', () => ({
+  default: resources.files,
+  resourceDigest: createHash('sha256').update(resources.body).digest('hex'),
+}));
+
+it('publishes only matching package resources and reuses them within the isolate', async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(new Response('{}')).mockResolvedValueOnce(new Response(resources.body));
+  const assets = { fetch } as unknown as Parameters<typeof loadPackageResources>[0];
+  await expect(loadPackageResources(assets)).rejects.toThrow('do not match');
+  expect(resources.files).toEqual({});
+  await loadPackageResources(assets);
+  await loadPackageResources(assets);
+  expect(resources.files).toEqual(JSON.parse(resources.body));
+  expect(fetch).toHaveBeenCalledTimes(2);
 });

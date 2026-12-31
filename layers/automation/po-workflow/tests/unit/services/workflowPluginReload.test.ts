@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import type { PoWorkflowContextService, PoWorkflowRunState } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { Deferred, Effect, Exit, Fiber, Scope } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -248,7 +249,7 @@ describe('po-workflow plugin graph reload resilience', () => {
     });
     await store.admitAttempt({ runId: 'run-live-1', job: 'lead', step: 'draft', retry: 0, fence });
 
-    const workflow = WorkflowSchema.parse({
+    const workflow = S.decodeUnknownSync(WorkflowSchema)({
       jobs: {
         lead: {
           children: ['review', 'research'],
@@ -373,7 +374,7 @@ describe('po-workflow plugin graph reload resilience', () => {
     });
     await store.admitAttempt({ runId: 'run-1', job: 'lead', step: 'draft', retry: 0, fence });
 
-    const workflow = WorkflowSchema.parse({
+    const workflow = S.decodeUnknownSync(WorkflowSchema)({
       jobs: {
         lead: {
           children: ['review', 'research'],

@@ -1,41 +1,38 @@
-import { type Static, Type } from 'typebox';
+import { Schema } from 'effect';
 
-const strict = { additionalProperties: false } as const;
-const id = Type.String({ minLength: 1, maxLength: 200 });
+import { mutableStruct, objectiveGuard, objectiveText, positiveInteger } from './objectiveFields';
+
+const id = objectiveText(200);
 
 /** Po checks size and which numbers the page may show. What it shows and how is up to its author. */
-export const ObjectiveViewSchema = Type.Object(
-  {
-    viewId: Type.String({ pattern: '^[a-z0-9][a-z0-9-]{0,63}$' }),
-    title: Type.String({ minLength: 1, maxLength: 120 }),
-    html: Type.String({ minLength: 1, maxLength: 200_000 }),
-    objectives: Type.Array(
-      Type.Object(
-        {
-          ownerType: Type.Union([Type.Literal('organization'), Type.Literal('workspace'), Type.Literal('position')]),
-          ownerId: id,
-          objectiveId: id,
-        },
-        strict,
-      ),
-      { maxItems: 50 },
+const ObjectiveViewSchema = mutableStruct({
+  viewId: Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,63}$/)),
+  title: objectiveText(120),
+  html: objectiveText(200_000),
+  objectives: Schema.mutable(
+    Schema.Array(
+      mutableStruct({
+        ownerType: Schema.Literals(['organization', 'workspace', 'position']),
+        ownerId: id,
+        objectiveId: id,
+      }),
     ),
-  },
-  strict,
-);
-export type ObjectiveViewInput = Static<typeof ObjectiveViewSchema>;
+  ).check(Schema.isMaxLength(50)),
+});
+export type ObjectiveViewInput = typeof ObjectiveViewSchema.Type;
 
-export const ObjectiveViewRemovalSchema = Type.Object({ viewId: id }, strict);
+const ObjectiveViewRemovalSchema = mutableStruct({ viewId: id });
 
-const correctionId = Type.String({ pattern: '^[A-Za-z0-9-]{8,64}$' });
-const words = Type.String({ minLength: 1, maxLength: 2_000, pattern: '\\S' });
+const correctionId = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9-]{8,64}$/));
+const words = objectiveText(2_000).check(Schema.isPattern(/\S/));
 
 /** The client makes the ID before it sends, so a repeat after a lost reply saves one correction. */
-export const ViewCorrectionSchema = Type.Object(
-  { correctionId, version: Type.Integer({ minimum: 1 }), text: words },
-  strict,
-);
-export type ViewCorrectionInput = Static<typeof ViewCorrectionSchema>;
+const ViewCorrectionSchema = mutableStruct({ correctionId, version: positiveInteger, text: words });
+export type ViewCorrectionInput = typeof ViewCorrectionSchema.Type;
 
-export const ViewCorrectionAnswerSchema = Type.Object({ correctionId, text: words }, strict);
-export type ViewCorrectionAnswerInput = Static<typeof ViewCorrectionAnswerSchema>;
+const ViewCorrectionAnswerSchema = mutableStruct({ correctionId, text: words });
+export type ViewCorrectionAnswerInput = typeof ViewCorrectionAnswerSchema.Type;
+export const isObjectiveView = objectiveGuard(ObjectiveViewSchema);
+export const isObjectiveViewRemoval = objectiveGuard(ObjectiveViewRemovalSchema);
+export const isViewCorrection = objectiveGuard(ViewCorrectionSchema);
+export const isViewCorrectionAnswer = objectiveGuard(ViewCorrectionAnswerSchema);

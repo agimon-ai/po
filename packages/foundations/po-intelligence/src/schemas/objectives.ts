@@ -1,64 +1,76 @@
-import { Type, type Static } from 'typebox';
+import { Schema } from 'effect';
+import { Type } from 'typebox';
 
-const field = Type.String({ minLength: 1, maxLength: 2048, pattern: '^\\S(?:.*\\S)?$' });
+import { mutableStruct, nonnegativeInteger, objectiveGuard, objectiveText, positiveInteger } from './objectiveFields';
+
+const field = objectiveText(2048).check(Schema.isPattern(/^\S(?:.*\S)?$/));
 
 const report = {
   objectiveId: field,
   definitionToken: field,
   window: field,
-  actual: Type.Number({ minimum: 0 }),
-  evidenceRef: Type.String({
-    ...field,
-    description: 'Distinct evidence attesting these units satisfy the done condition.',
-  }),
+  actual: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+  evidenceRef: field,
   runId: field,
-  corrects: Type.Optional(field),
+  corrects: Schema.optional(field),
 };
 
-export const ObjectiveReportSchema = Type.Object(report, { additionalProperties: false });
-export type ObjectiveReport = Static<typeof ObjectiveReportSchema>;
+const ObjectiveReportSchema = mutableStruct(report);
+export type ObjectiveReport = typeof ObjectiveReportSchema.Type;
 
-const ObjectiveKeySchema = Type.Object(
-  {
-    ownerType: Type.Union([Type.Literal('organization'), Type.Literal('workspace'), Type.Literal('position')]),
-    ownerId: field,
-    objectiveId: field,
-  },
-  { additionalProperties: false },
-);
+const ObjectiveKeySchema = mutableStruct({
+  ownerType: Schema.Literals(['organization', 'workspace', 'position']),
+  ownerId: field,
+  objectiveId: field,
+});
 
 const claim = {
   readingId: field,
   key: ObjectiveKeySchema,
-  expectedRevision: Type.Integer({ minimum: 1 }),
-  amount: Type.Number(),
-  corrects: Type.Optional(field),
+  expectedRevision: positiveInteger,
+  amount: Schema.Finite,
+  corrects: Schema.optional(field),
 };
-export const ObjectiveClaimSchema = Type.Union([
-  Type.Object({ ...claim, evidenceKey: field }, { additionalProperties: false }),
-  Type.Object({ ...claim, toolCallId: field }, { additionalProperties: false }),
+const ObjectiveClaimSchema = Schema.Union([
+  mutableStruct({ ...claim, evidenceKey: field }),
+  mutableStruct({ ...claim, toolCallId: field }),
 ]);
 
-export const ObjectiveStatusSchema = Type.Object({ runId: Type.Optional(field) }, { additionalProperties: false });
+const ObjectiveStatusSchema = mutableStruct({ runId: Schema.optional(field) });
+
+const ObjectiveActionSchema = Schema.Union([
+  mutableStruct({ action: Schema.Literal('status'), runId: Schema.optional(field) }),
+  mutableStruct({ action: Schema.Literal('record'), ...report }),
+]);
+
+const ObjectiveReportQuerySchema = mutableStruct({
+  positionId: Schema.optional(objectiveText(200)),
+  periodStart: Schema.optional(nonnegativeInteger),
+});
+export const isObjectiveAction = objectiveGuard(ObjectiveActionSchema);
+export const isObjectiveClaim = objectiveGuard(ObjectiveClaimSchema);
+export const isObjectiveReport = objectiveGuard(ObjectiveReportSchema);
+export const isObjectiveReportQuery = objectiveGuard(ObjectiveReportQuerySchema);
+export const isObjectiveStatus = objectiveGuard(ObjectiveStatusSchema);
+
+const toolField = Type.String({ minLength: 1, maxLength: 2048, pattern: '^\\S(?:.*\\S)?$' });
 
 // Provider tool schemas require a top-level object. Dispatch validates the action-specific shape.
 export const ObjectiveToolSchema = Type.Object(
   {
     action: Type.Union([Type.Literal('status'), Type.Literal('record')]),
-    ...Type.Partial(ObjectiveReportSchema).properties,
-  },
-  { additionalProperties: false },
-);
-
-export const ObjectiveActionSchema = Type.Union([
-  Type.Object({ action: Type.Literal('status'), runId: Type.Optional(field) }, { additionalProperties: false }),
-  Type.Object({ action: Type.Literal('record'), ...report }, { additionalProperties: false }),
-]);
-
-export const ObjectiveReportQuerySchema = Type.Object(
-  {
-    positionId: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
-    periodStart: Type.Optional(Type.Integer({ minimum: 0 })),
+    objectiveId: Type.Optional(toolField),
+    definitionToken: Type.Optional(toolField),
+    window: Type.Optional(toolField),
+    actual: Type.Optional(Type.Number({ minimum: 0 })),
+    evidenceRef: Type.Optional(
+      Type.String({
+        ...toolField,
+        description: 'Distinct evidence attesting these units satisfy the done condition.',
+      }),
+    ),
+    runId: Type.Optional(toolField),
+    corrects: Type.Optional(toolField),
   },
   { additionalProperties: false },
 );

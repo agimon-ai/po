@@ -1,6 +1,6 @@
 import type { PoApi, PoApiHandler } from '@agimon-ai/po-core/packageApi';
+import { Schema } from 'effect';
 import { Hono } from 'hono';
-import { ZodError } from 'zod';
 
 import { routes } from '../../types/apiRoutes';
 import type { SessionReviewRuntime } from '../sessionReview/type';
@@ -22,7 +22,7 @@ export function createCodeReviewApp(runtime: () => SessionReviewRuntime | undefi
     try {
       return context.json(await current.request(body));
     } catch (error) {
-      if (error instanceof ZodError) return context.json({ error: 'Invalid code review request.' }, 400);
+      if (Schema.isSchemaError(error)) return context.json({ error: 'Invalid code review request.' }, 400);
       return context.json({ error: error instanceof Error ? error.message : String(error) }, 409);
     }
   });

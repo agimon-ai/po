@@ -1,57 +1,60 @@
-import { z } from 'zod';
+import { Schema } from 'effect';
 
-export const bundlerKeySchema = z.enum(['vite-react', 'vite-react-native']);
-export type ChildBundlerKey = z.infer<typeof bundlerKeySchema>;
+export const bundlerKeySchema = Schema.Literals(['vite-react', 'vite-react-native']);
+export type ChildBundlerKey = typeof bundlerKeySchema.Type;
 
-const renderOptions = z.object({
-  componentPath: z.string().min(1),
-  storyName: z.string().min(1),
-  appPath: z.string().min(1),
-  args: z.record(z.string(), z.unknown()).optional(),
-  themePath: z.string().optional(),
-  darkMode: z.boolean().optional(),
-  cssFiles: z.array(z.string()).optional(),
-  rootComponent: z.string().optional(),
-  unistylesConfig: z.string().optional(),
+const renderOptions = Schema.Struct({
+  componentPath: Schema.String.check(Schema.isMinLength(1)),
+  storyName: Schema.String.check(Schema.isMinLength(1)),
+  appPath: Schema.String.check(Schema.isMinLength(1)),
+  args: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+  themePath: Schema.optional(Schema.String),
+  darkMode: Schema.optional(Schema.Boolean),
+  cssFiles: Schema.optional(Schema.mutable(Schema.Array(Schema.String))),
+  rootComponent: Schema.optional(Schema.String),
+  unistylesConfig: Schema.optional(Schema.String),
 });
-const id = z.number().int().positive();
-export const childRequestSchema = z.discriminatedUnion('method', [
-  z.object({
+const id = Schema.Int.check(Schema.isGreaterThan(0));
+export const childRequestSchema = Schema.Union([
+  Schema.Struct({
     id,
-    method: z.literal('initialize'),
-    params: z.object({ bundler: bundlerKeySchema, workspaceRoot: z.string().optional() }),
+    method: Schema.Literal('initialize'),
+    params: Schema.Struct({ bundler: bundlerKeySchema, workspaceRoot: Schema.optional(Schema.String) }),
   }),
-  z.object({ id, method: z.literal('startDevServer'), params: z.string().min(1) }),
-  z.object({ id, method: z.literal('serveComponent'), params: renderOptions }),
-  z.object({ id, method: z.literal('prerenderComponent'), params: renderOptions }),
-  z.object({ id, method: z.literal('cleanup'), params: z.null() }),
+  Schema.Struct({ id, method: Schema.Literal('startDevServer'), params: Schema.String.check(Schema.isMinLength(1)) }),
+  Schema.Struct({ id, method: Schema.Literal('serveComponent'), params: renderOptions }),
+  Schema.Struct({ id, method: Schema.Literal('prerenderComponent'), params: renderOptions }),
+  Schema.Struct({ id, method: Schema.Literal('cleanup'), params: Schema.Null }),
 ]);
-export type ChildRequest = z.infer<typeof childRequestSchema>;
+export type ChildRequest = typeof childRequestSchema.Type;
 export type ChildMethod = ChildRequest['method'];
 
-export const childStateSchema = z.object({
-  url: z.string().nullable(),
-  port: z.number().int().min(0).max(65535).nullable(),
-  appPath: z.string().nullable(),
+export const childStateSchema = Schema.Struct({
+  url: Schema.NullOr(Schema.String),
+  port: Schema.NullOr(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).check(Schema.isLessThanOrEqualTo(65535))),
+  appPath: Schema.NullOr(Schema.String),
 });
-export type ChildState = z.infer<typeof childStateSchema>;
-export const childReplySchema = z.discriminatedUnion('ok', [
-  z.object({ id, ok: z.literal(true), result: z.unknown(), state: childStateSchema }),
-  z.object({
+export type ChildState = typeof childStateSchema.Type;
+export const childReplySchema = Schema.Union([
+  Schema.Struct({ id, ok: Schema.Literal(true), result: Schema.Unknown, state: childStateSchema }),
+  Schema.Struct({
     id,
-    ok: z.literal(false),
-    error: z.object({ name: z.string(), message: z.string(), stack: z.string().optional() }),
+    ok: Schema.Literal(false),
+    error: Schema.Struct({ name: Schema.String, message: Schema.String, stack: Schema.optional(Schema.String) }),
     state: childStateSchema,
   }),
 ]);
 export const childResultSchemas = {
-  initialize: z.null(),
-  startDevServer: z.object({ url: z.string(), port: z.number().int().min(0).max(65535) }),
-  serveComponent: z.object({
-    url: z.string(),
-    htmlFilePath: z.string().optional(),
-    htmlContent: z.string().optional(),
+  initialize: Schema.Null,
+  startDevServer: Schema.Struct({
+    url: Schema.String,
+    port: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).check(Schema.isLessThanOrEqualTo(65535)),
   }),
-  prerenderComponent: z.object({ htmlFilePath: z.string().min(1) }),
-  cleanup: z.null(),
+  serveComponent: Schema.Struct({
+    url: Schema.String,
+    htmlFilePath: Schema.optional(Schema.String),
+    htmlContent: Schema.optional(Schema.String),
+  }),
+  prerenderComponent: Schema.Struct({ htmlFilePath: Schema.String.check(Schema.isMinLength(1)) }),
+  cleanup: Schema.Null,
 } as const;

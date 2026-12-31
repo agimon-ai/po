@@ -7,12 +7,13 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { parse as parseYaml } from 'yaml';
+
 // Use the scaffold tool's own template dependencies and strict rendering.
 const require = createRequire(import.meta.resolve('@agiflowai/scaffold-mcp'));
 const { Liquid } = require('liquidjs');
-const { load } = require('js-yaml');
 const root = fileURLToPath(new URL('../', import.meta.url));
-const config = load(await readFile(path.join(root, 'scaffold.yaml'), 'utf8'));
+const config = parseYaml(await readFile(path.join(root, 'scaffold.yaml'), 'utf8'));
 const engine = new Liquid({ strictVariables: true, strictFilters: true });
 const words = (value) =>
   String(value)

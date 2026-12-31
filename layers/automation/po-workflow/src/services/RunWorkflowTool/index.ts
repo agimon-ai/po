@@ -1,4 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/server';
+import { Schema as S } from 'effect';
 /**
  * RunWorkflowTool
  *
@@ -20,9 +21,9 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
  * - Missing input validation
  */
 import { Effect, Layer } from 'effect';
-import { z } from 'zod';
 
 import { workflowBoundaryFailure } from '../../dataTypes/workflowBoundaryFailure';
+import { workflowToolJson } from '../../schemas/workflowSchema';
 import { RunWorkflowInputSchema, type RunWorkflowToolInput } from '../../schemas/workflowTools';
 import { ListWorkflowsTool } from '../ListWorkflowsTool';
 import { RecoverWorkflowTool } from '../RecoverWorkflowTool';
@@ -58,7 +59,7 @@ export class RunWorkflowTool implements Tool<RunWorkflowToolInput> {
       name: RunWorkflowTool.TOOL_NAME,
       description:
         'Run a GitHub Actions workflow file locally. Parses the workflow YAML and executes run steps on the host machine, respecting job dependencies, matrix strategies, environment variables, and workflow_dispatch inputs.',
-      inputSchema: z.toJSONSchema(RunWorkflowInputSchema),
+      inputSchema: workflowToolJson(RunWorkflowInputSchema),
     };
   }
 
@@ -67,7 +68,7 @@ export class RunWorkflowTool implements Tool<RunWorkflowToolInput> {
    */
   async execute(input: RunWorkflowToolInput): Promise<CallToolResult> {
     try {
-      const validated = RunWorkflowInputSchema.parse(input);
+      const validated = S.decodeUnknownSync(RunWorkflowInputSchema)(input);
       const serviceInput: RunWorkflowInput = {
         runner: validated.runner,
         command: validated.command,

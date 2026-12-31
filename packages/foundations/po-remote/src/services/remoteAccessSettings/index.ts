@@ -6,6 +6,8 @@
  * cockpit is how you would fix it.
  */
 
+import { isRecord } from '@agimon-ai/po-contract/json';
+
 import type { RemoteAccessSettings, TunnelConfig, TunnelProfiles } from '../../types/remoteContract';
 
 /** Bumped when a field changes meaning; an unrecognised version falls back to defaults. */
@@ -38,10 +40,6 @@ export interface ParsedRemoteSettings {
   settings: RemoteAccessSettings;
   /** Everything that had to be corrected, so the host can say so once rather than silently differ. */
   warnings: string[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function readBoolean(raw: unknown, fallback: boolean, field: string, warnings: string[]): boolean {

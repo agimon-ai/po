@@ -20,6 +20,7 @@
   <a href="docs/architecture.md"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&amp;logoColor=white"></a>
   <a href="https://agimon.ai/po/license"><img alt="License: MIT and FSL-1.1-MIT" src="https://img.shields.io/badge/license-MIT%20%2B%20FSL--1.1--MIT-6856a6"></a>
   <a href="#try-po-in-your-browser"><img alt="Try four live demos" src="https://img.shields.io/badge/live_demos-4-00796b"></a>
+  <a href="#cloudflare-workers"><img alt="Deploy to Cloudflare" src="https://deploy.workers.cloudflare.com/button"></a>
   <a href="https://discord.gg/fJmjH4mwu5"><img alt="Join the Po Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&amp;logoColor=white"></a>
 </p>
 
@@ -36,6 +37,10 @@ Po is an opinionated, fully customizable agent harness that works the same on a 
 ### Po Desktop for Apple silicon
 
 [Download Po Desktop for macOS (ARM64, DMG)](https://github.com/agimon-ai/po/releases/download/desktop-v0.0.1-alpha.2/Po-0.0.1-alpha.2-arm64.dmg). Open the disk image and drag Po to Applications. This alpha includes its own runtime and does not include Po Cloud sign-in.
+
+### Cloudflare Workers
+
+[Set up a new Po host](templates/po-cloudflare-worker/README.md) with GitHub and Cloudflare. Deploy three private Workers first, then the public host. Each targets the Workers Free upload limit. CPU and usage quotas still apply. No terminal or Cloudflare API token is needed.
 
 ### Command line
 

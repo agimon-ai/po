@@ -4,6 +4,7 @@ import { localPluginPageId } from './catalogEntries';
 import { defaultHostId, isHostId, qualifyHostId, splitHostId } from './hostIdentity';
 import { curatedLayerOf, packageTierOf, type ReviewedCatalog } from './pluginMarketplaceApi';
 import {
+  isDesktopClient,
   webPluginRegistryForHost,
   type InstalledRepositorySettingsPanel,
   type InstalledSettingsPanel,
@@ -385,6 +386,14 @@ export function settingsSections(
   const signOutSections =
     options.hostId === undefined && options.isSignedInWorkerOrigin === true ? [signOutSection()] : [];
   const localSections = options.hostId === undefined ? appSections(options.canManageHosts) : [];
+  if (options.hostId === undefined && !options.isSignedInWorkerOrigin && isDesktopClient()) {
+    localSections.push({
+      id: 'deployment',
+      label: t('webDashboard.settings.section.deployment.label', 'Deployment'),
+      detail: t('webDashboard.settings.section.deployment.detail', 'deploy a new Po host to Cloudflare Workers'),
+      workspace: 'general',
+    });
+  }
   const sections = [...hostSections, ...localSections, ...signOutSections, account].filter(
     (section) => options.includeMoved === true || !('movedTo' in section),
   );

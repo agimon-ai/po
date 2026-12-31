@@ -1,6 +1,6 @@
 import type { PoWorkflowDefinitionSource } from '@agimon-ai/po-core/workflow';
-import { load as parseYaml } from 'js-yaml';
 
+import { parseYaml } from '../parseYaml';
 import { resolve } from '../workflowHost/path';
 import type { DiscoveryCall } from './type';
 

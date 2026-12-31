@@ -2,6 +2,7 @@
 // because only that build resolves `.edge` variants and workspace sources.
 {
   "name": "po-cloudflare",
+  "minify": true,
   "main": "dist/worker.js",
   "compatibility_date": "2026-10-01",
   // no_nodejs_global_timers: global setTimeout returns a number, as on the web. With Node's Timeout object,

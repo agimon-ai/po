@@ -1,5 +1,6 @@
 import { ArtifactAccessError, createArtifactText, validateArtifactRead } from '@agimon-ai/po-artifact/artifactFiles';
 import { BACKGROUND_CONTEXT, getOrThrow } from '@agimon-ai/po-core/platform';
+import { Schema } from 'effect';
 import { Liquid } from 'liquidjs';
 import { minimatch } from 'minimatch';
 import { parse } from 'yaml';
@@ -32,7 +33,7 @@ import type { ScaffoldTemplates, ScaffoldTemplatesOptions } from './type';
  * or with `destination: 'artifact'` into the session artifact folder.
  *
  * DESIGN PATTERNS:
- * - Strings and patterns only: Liquid for content and paths, Zod for the
+ * - Strings and patterns only: Liquid for content and paths, Effect Schema for the
  *   declared variable schema, the injected `po/fs` for writes. No Node
  *   filesystem and no scaffold CLI, so the same code runs on the edge.
  * - Every file renders, and every target is checked against its destination,
@@ -45,7 +46,7 @@ import type { ScaffoldTemplates, ScaffoldTemplatesOptions } from './type';
  *   one, any existing file) and `add` skips files that already exist.
  */
 
-export type ScaffoldConfig = ReturnType<typeof scaffoldConfigSchema.parse>;
+export type ScaffoldConfig = typeof scaffoldConfigSchema.Type;
 type TemplateConfig = ScaffoldConfig;
 interface PlannedFile {
   readonly source: string;
@@ -216,9 +217,9 @@ export function scaffoldYamlText(value: string | Uint8Array, source: string): st
 /** Parses a set's scaffold.yaml text; throws when it is missing or malformed. */
 export function parseScaffoldConfig(text: string, source: string): ScaffoldConfig {
   if (text === '') throw new Error(`${source} has no scaffold.yaml.`);
-  const parsed = scaffoldConfigSchema.safeParse(parse(text));
-  if (!parsed.success) throw new Error(`${source} has an invalid scaffold.yaml: ${parsed.error.message}`);
-  return parsed.data;
+  const parsed = Schema.decodeUnknownResult(scaffoldConfigSchema)(parse(text));
+  if (parsed._tag === 'Failure') throw new Error(`${source} has an invalid scaffold.yaml: ${parsed.failure.message}`);
+  return parsed.success;
 }
 
 /** The boilerplates and features a parsed scaffold.yaml declares. */

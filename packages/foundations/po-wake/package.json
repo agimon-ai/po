@@ -93,8 +93,7 @@
     "@agimon-ai/po-db": "workspace:*",
     "@agimon-ai/po-profile": "workspace:*",
     "drizzle-orm": "0.45.4",
-    "effect": "4.2.2",
-    "typebox": "1.4.9"
+    "effect": "4.2.2"
   },
   "devDependencies": {
     "@agimon-ai/po-build": "workspace:*",

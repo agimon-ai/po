@@ -1,3 +1,4 @@
+import { Schema as S } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 
 import { WorkflowEnvironmentError } from '../../../src/dataTypes/WorkflowEnvironmentError';
@@ -193,7 +194,7 @@ describe('workflowRuntime/environment', () => {
   });
 
   it('parses optional nonsecret environmentBinding on WorkflowRunRecordSchema', () => {
-    expect(WorkflowEnvironmentBindingSchema.parse({ environmentId: 'env-a', generation: 2 })).toEqual({
+    expect(S.decodeUnknownSync(WorkflowEnvironmentBindingSchema)({ environmentId: 'env-a', generation: 2 })).toEqual({
       environmentId: 'env-a',
       generation: 2,
     });
@@ -206,9 +207,9 @@ describe('workflowRuntime/environment', () => {
       workflowPath: 'demo.yaml',
       workspace: 'default',
     };
-    expect(WorkflowRunRecordSchema.parse(baseRecord).environmentBinding).toBeUndefined();
+    expect(S.decodeUnknownSync(WorkflowRunRecordSchema)(baseRecord).environmentBinding).toBeUndefined();
     expect(
-      WorkflowRunRecordSchema.parse({
+      S.decodeUnknownSync(WorkflowRunRecordSchema)({
         ...baseRecord,
         environmentBinding: { environmentId: 'env-a', generation: 2 },
       }).environmentBinding,

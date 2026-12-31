@@ -1,4 +1,4 @@
-import { type Static, Type } from 'typebox';
+import { RecordFromPattern, type Static, Type } from 'typebox';
 
 /** A source-relative definition, never an arbitrary host path. */
 export const PoWorkflowDefinitionRefSchema = Type.Object(
@@ -26,10 +26,11 @@ export const PoWorkflowRunRefSchema = Type.Object(
 export type PoWorkflowRunRef = Static<typeof PoWorkflowRunRefSchema>;
 
 const IdentityText = Type.String({ minLength: 1, maxLength: 512, pattern: '^(?=.*\\S)[^\\u0000-\\u001f\\u007f]+$' });
+const identitySlugPattern: string = '^(?!(?:constructor|prototype|__proto__)$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$';
 const IdentitySlug = Type.String({
   minLength: 1,
   maxLength: 64,
-  pattern: '^(?!(?:constructor|prototype|__proto__)$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$',
+  pattern: identitySlugPattern,
 });
 /** Opaque provider reference. Only the scoped provider can establish whether it identifies an eligible profile. */
 const StableProfileRef = Type.String({ minLength: 1, maxLength: 512, pattern: '^[^\\s\\u0000-\\u001f\\u007f]+$' });
@@ -58,7 +59,9 @@ export const PoWorkflowIdentityRequirementsSchema = Type.Object(
 );
 export type PoWorkflowIdentityRequirements = Static<typeof PoWorkflowIdentityRequirementsSchema>;
 
-export const PoWorkflowAssignmentsSchema = Type.Record(IdentitySlug, StableProfileRef, { additionalProperties: false });
+export const PoWorkflowAssignmentsSchema = Object.assign(RecordFromPattern(identitySlugPattern, StableProfileRef), {
+  additionalProperties: false,
+});
 export type PoWorkflowAssignments = Static<typeof PoWorkflowAssignmentsSchema>;
 
 /** Safe picker projection. voiceConfigured is metadata, not provider readiness, entitlement or quota. */

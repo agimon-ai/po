@@ -9,7 +9,7 @@
  */
 
 import { requireStyleSystemHost, type StyleSystemHost, type StyleSystemPathService } from '../services/host';
-import * as yaml from 'js-yaml';
+import { parseYaml } from '../utils/parseYaml';
 import { log } from '../utils/log';
 import { TemplatesManagerService } from '../utils/TemplatesManagerService';
 import { finalizeDesignSystemConfig, flattenPresetChain, mergeDesignSystemFields } from './mergeDesignSystemFields';
@@ -140,7 +140,7 @@ export class StyleSystemConfigLoader {
       throw new Error(`Failed to read ${configPath}: ${error instanceof Error ? error.message : String(error)}`);
     }
 
-    const parsed = parseOrThrow(styleSystemRootConfigSchema, yaml.load(content), configPath);
+    const parsed = parseOrThrow(styleSystemRootConfigSchema, parseYaml(content), configPath);
     log.debug(`[Config] Loaded workspace style-system config from ${configPath}`);
     return parsed;
   }
@@ -175,7 +175,7 @@ export class StyleSystemConfigLoader {
       return this.finalize(workspaceRoot, layers, appliedPresets, resolvedAppPath, projectName, false, undefined);
     }
 
-    const projectConfig = parseOrThrow(styleSystemProjectConfigSchema, yaml.load(rawProjectConfig), projectConfigPath);
+    const projectConfig = parseOrThrow(styleSystemProjectConfigSchema, parseYaml(rawProjectConfig), projectConfigPath);
 
     const { extends: presetRefs, ...projectFields } = projectConfig;
     const presetNames = presetRefs === undefined ? [] : Array.isArray(presetRefs) ? presetRefs : [presetRefs];

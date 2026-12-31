@@ -1,4 +1,4 @@
-import { type Static, Type } from 'typebox';
+import { RecordFromPattern, StringKey, type Static, Type } from 'typebox';
 import { Check } from 'typebox/value';
 
 export const LoopListSchema = Type.Object({}, { additionalProperties: false });
@@ -6,7 +6,7 @@ export const LoopStartSchema = Type.Object(
   {
     launcherId: Type.String({ minLength: 1, maxLength: 256 }),
     instanceId: Type.Optional(Type.String({ minLength: 1, maxLength: 256 })),
-    input: Type.Record(Type.String(), Type.Unknown()),
+    input: RecordFromPattern(StringKey, Type.Unknown()),
   },
   { additionalProperties: false },
 );

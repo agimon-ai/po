@@ -1,12 +1,12 @@
 import { definePoContract, type PoRef } from '@agimon-ai/po-contract';
-import { Type } from 'typebox';
+import { RecordFromPattern, StringKey, Type } from 'typebox';
 
 import type { JsonValue } from './sessionProtocol';
 
 /** The thread's latest frame: `transcript_state` while its child runs, `transcript_ready` once it has finished. */
 export const PoThreadFrameSchema = Type.Union([
   Type.Null(),
-  Type.Intersect([Type.Object({ type: Type.String() }), Type.Record(Type.String(), Type.Unsafe<JsonValue>({}))]),
+  Type.Intersect([Type.Object({ type: Type.String() }), RecordFromPattern(StringKey, Type.Unsafe<JsonValue>({}))]),
 ]);
 
 /** One child thread of a session, followed only while someone holds it. */

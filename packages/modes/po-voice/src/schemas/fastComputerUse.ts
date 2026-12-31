@@ -1,3 +1,4 @@
+import { Option, Schema } from 'effect';
 import { type Static, Type } from 'typebox';
 
 const closed = { additionalProperties: false } as const;
@@ -30,15 +31,18 @@ export const ActorAction = Type.Object(
   },
   closed,
 );
-export const ActorIn = Type.Object(
-  {
-    goal: nonBlank,
-    turn: Type.Optional(nonBlank),
-    state: nonBlank,
-    actions: Type.Array(nonBlank, { uniqueItems: true }),
-  },
-  closed,
-);
+const inputText = Schema.String.check(Schema.isPattern(/\S/u));
+const ActorIn = Schema.Struct({
+  goal: Schema.mutableKey(inputText),
+  turn: Schema.mutableKey(Schema.optional(inputText)),
+  state: Schema.mutableKey(inputText),
+  actions: Schema.mutableKey(Schema.mutable(Schema.Array(inputText)).check(Schema.isUnique())),
+});
+export type ActorIn = typeof ActorIn.Type;
+const decodeActorIn = Schema.decodeUnknownOption(ActorIn, { onExcessProperty: 'error' });
+export function isActorIn(input: unknown): input is ActorIn {
+  return Option.isSome(decodeActorIn(input));
+}
 const fact = field('Current evidence or missing fact, not a prediction.');
 const evidence = Type.Optional(fact);
 /** The Actor chooses steps. Only the main agent decides that a task is done. */
@@ -54,47 +58,36 @@ export const ActorOut = Type.Union([
   Type.Object({ goal: nonBlank, fact: evidence }, closed),
 ]);
 export type ActorAction = Static<typeof ActorAction>;
-export type ActorIn = Static<typeof ActorIn>;
 export type ActorOut = Static<typeof ActorOut>;
 
 /** Host-only native input. The model may not provide a desktop action. */
-export const DesktopInput = Type.Object(
-  {
-    kind: Type.Union([
-      Type.Literal('press'),
-      Type.Literal('focus'),
-      Type.Literal('type'),
-      Type.Literal('set_value'),
-      Type.Literal('key_press'),
-      Type.Literal('toggle'),
-      Type.Literal('check'),
-      Type.Literal('uncheck'),
-      Type.Literal('expand'),
-      Type.Literal('collapse'),
-      Type.Literal('select'),
-      Type.Literal('scroll'),
-      Type.Literal('scroll_to'),
-      Type.Literal('perform'),
-      Type.Literal('enter_fullscreen'),
-      Type.Literal('exit_fullscreen'),
-      Type.Literal('launch'),
-    ]),
-    ref: Type.Optional(Type.String({ description: 'The short ref from this screen, e.g. e3_7. Not used for launch.' })),
-    text: Type.Optional(
-      Type.String({
-        description: 'For type and set_value. For Enter, the exact intended field value to verify, never typed.',
-      }),
-    ),
-    key: Type.Optional(
-      Type.String({ enum: ['Enter', 'Tab', 'Escape'], description: 'For key_press on the focused field.' }),
-    ),
-    direction: Type.Optional(Type.String({ enum: ['up', 'down', 'left', 'right'] })),
-    amount: Type.Optional(Type.String({ enum: ['line', 'page'] })),
-    action: Type.Optional(Type.String({ description: 'For perform: a native action listed on the element.' })),
-    app: Type.Optional(
-      Type.String({ description: 'For launch: the app name. It comes to the front, and opens when needed.' }),
-    ),
-  },
-  closed,
-);
-export type DesktopInput = Static<typeof DesktopInput>;
+export const DesktopKind = Schema.Literals([
+  'press',
+  'focus',
+  'type',
+  'set_value',
+  'key_press',
+  'toggle',
+  'check',
+  'uncheck',
+  'expand',
+  'collapse',
+  'select',
+  'scroll',
+  'scroll_to',
+  'perform',
+  'enter_fullscreen',
+  'exit_fullscreen',
+  'launch',
+]);
+export const isDesktopKind = Schema.is(DesktopKind);
+export type DesktopInput = {
+  kind: typeof DesktopKind.Type;
+  ref?: string;
+  text?: string;
+  key?: string;
+  direction?: string;
+  amount?: string;
+  action?: string;
+  app?: string;
+};

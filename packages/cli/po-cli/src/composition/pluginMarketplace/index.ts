@@ -11,6 +11,7 @@ import { BACKGROUND_CONTEXT, getOrThrow, readTextIfExists, type FileSystem } fro
 import { poHomeDirectory, poRuntimeDirectory } from '@agimon-ai/po-core/runtimePiSettings';
 import { declaredServerPackagesOf, loadServerPackages, parsePoWebBrainMetadata } from '@agimon-ai/po-core/serverPlugin';
 import { npmPackageName } from '@agimon-ai/po-core/verifiedArchive';
+import { Schema } from 'effect';
 import { Check } from 'typebox/value';
 
 import { cliHost, pathToFileURL } from '../../bin/hostBootstrap';
@@ -76,7 +77,7 @@ function localArchivePin(value: object, catalogPath: string, name: string): Cura
 function resolveLayer(value: unknown, id: string): CuratedPackagePin[] {
   if (typeof value !== 'object' || value === null || !('pluginCatalog' in value))
     throw new Error('Missing curated release catalog.');
-  const catalog = pluginCatalogSchema.parse(value.pluginCatalog);
+  const catalog = Schema.decodeUnknownSync(pluginCatalogSchema)(value.pluginCatalog);
   const matches = catalog.layers.filter((layer) => layer.id === id);
   if (matches.length !== 1) throw new Error(`Unknown or duplicate curated layer: ${id}`);
   const registry = marketplaceRegistryForLayer(value, id);
@@ -347,7 +348,7 @@ export function createPluginMarketplace(
           const raw = await readCatalog();
           if (typeof raw !== 'object' || raw === null || !('pluginCatalog' in raw))
             throw new Error('Missing curated release catalog.');
-          const catalog = pluginCatalogSchema.parse(raw.pluginCatalog);
+          const catalog = Schema.decodeUnknownSync(pluginCatalogSchema)(raw.pluginCatalog);
           const layers: PluginMarketplaceCatalog['layers'] = [];
           for (const layer of catalog.layers) {
             const { id, name, description, category, icon, logo, publisher, tier } = layer;

@@ -52,6 +52,7 @@ const SECTION_ICON: Readonly<Record<string, ComponentType<{ className?: string }
   notifications: BellIcon,
   images: ImageIcon,
   remote: GlobeIcon,
+  deployment: GlobeIcon,
   hosts: MonitorIcon,
   language: LanguagesIcon,
   extensions: PuzzleIcon,

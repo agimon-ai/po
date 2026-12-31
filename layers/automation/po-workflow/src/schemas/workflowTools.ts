@@ -1,238 +1,279 @@
-import { z } from 'zod';
+import { Schema as S, Struct } from 'effect';
 
 import { WorkflowAssignmentsSchema, WorkflowRepairableFileSchema, WorkflowStageSchema } from './workflowEngine';
+import { closedStruct, workflowStruct } from './workflowSchema';
 
 const MAX_IDENTIFIER_LENGTH = 200;
 const MAX_TEXT_LENGTH = 4096;
-export const RunWorkflowInputSchema = z.strictObject({
-  workflowPath: z.string().describe('Path to the workflow YAML file (e.g., .github/workflows/deploy.yml)'),
-  runner: z.string().optional().describe('Preferred runner key for step command maps (e.g. ollama, claude, codex)'),
-  command: z
-    .string()
-    .optional()
-    .describe("Command templated interactiveRun steps run through (e.g. pi, claude); defaults to each step's first"),
-  choice: z
-    .string()
-    .optional()
-    .describe('Model choice for steps that do not pin one; defaults to the choice named "default"'),
-  profile: z
-    .string()
-    .min(1)
-    .optional()
-    .describe('Po profile name steps default their runConfig.profile to; run step secrets resolve from it'),
-  assignments: WorkflowAssignmentsSchema.optional(),
-  job: z.string().optional().describe('Run only this job (and its dependencies)'),
-  inputs: z.record(z.string(), z.string()).optional().describe('Workflow dispatch inputs as key-value pairs'),
-  env: z.record(z.string(), z.string()).optional().describe('Extra environment variables as key-value pairs'),
-  secretFile: z.string().optional().describe('Path to a dotenv-style secrets file'),
-  dryRun: z.boolean().optional().describe('Print steps without executing'),
-  continueOnError: z.boolean().optional().describe('Continue past step failures'),
-  prompt: z.string().optional().describe('User prompt for user_prompt trigger workflows'),
-  name: z.string().optional().describe('Name for the workflow run context directory'),
-  sessionName: z
-    .string()
-    .trim()
-    .min(1)
-    .optional()
-    .describe('Name for a newly created workflow session; defaults to the workflow name or filename'),
-  workspace: z.string().optional().describe('Workspace for workflow registry storage'),
+export const RunWorkflowInputSchema = closedStruct({
+  workflowPath: S.String.annotate({
+    description: 'Path to the workflow YAML file (e.g., .github/workflows/deploy.yml)',
+  }),
+  runner: S.optional(S.String).annotate({
+    description: 'Preferred runner key for step command maps (e.g. ollama, claude, codex)',
+  }),
+  command: S.optional(S.String).annotate({
+    description: "Command templated interactiveRun steps run through (e.g. pi, claude); defaults to each step's first",
+  }),
+  choice: S.optional(S.String).annotate({
+    description: 'Model choice for steps that do not pin one; defaults to the choice named "default"',
+  }),
+  profile: S.optional(S.String.check(S.isMinLength(1))).annotate({
+    description: 'Po profile name steps default their runConfig.profile to; run step secrets resolve from it',
+  }),
+  assignments: S.optional(WorkflowAssignmentsSchema),
+  job: S.optional(S.String).annotate({ description: 'Run only this job (and its dependencies)' }),
+  inputs: S.optional(S.Record(S.String, S.mutableKey(S.String))).annotate({
+    description: 'Workflow dispatch inputs as key-value pairs',
+  }),
+  env: S.optional(S.Record(S.String, S.mutableKey(S.String))).annotate({
+    description: 'Extra environment variables as key-value pairs',
+  }),
+  secretFile: S.optional(S.String).annotate({ description: 'Path to a dotenv-style secrets file' }),
+  dryRun: S.optional(S.Boolean).annotate({ description: 'Print steps without executing' }),
+  continueOnError: S.optional(S.Boolean).annotate({ description: 'Continue past step failures' }),
+  prompt: S.optional(S.String).annotate({ description: 'User prompt for user_prompt trigger workflows' }),
+  name: S.optional(S.String).annotate({ description: 'Name for the workflow run context directory' }),
+  sessionName: S.optional(S.Trim.check(S.isMinLength(1))).annotate({
+    description: 'Name for a newly created workflow session; defaults to the workflow name or filename',
+  }),
+  workspace: S.optional(S.String).annotate({ description: 'Workspace for workflow registry storage' }),
 });
-export type RunWorkflowToolInput = z.infer<typeof RunWorkflowInputSchema>;
+export type RunWorkflowToolInput = typeof RunWorkflowInputSchema.schema.Type;
 
 /** Discovery never accepts assignments, mailbox profiles, registry workspaces or caller-chosen product scope. */
-export const WorkflowRequirementsInputSchema = z.strictObject({
-  workflowPath: z.string().trim().min(1).describe('Source definition inside this session repository.'),
-  job: z.string().trim().min(1).optional().describe('One job and its dependencies; omitted means the full workflow.'),
+export const WorkflowRequirementsInputSchema = closedStruct({
+  workflowPath: S.Trim.check(S.isMinLength(1)).annotate({
+    description: 'Source definition inside this session repository.',
+  }),
+  job: S.optional(S.Trim.check(S.isMinLength(1))).annotate({
+    description: 'One job and its dependencies; omitted means the full workflow.',
+  }),
 });
 
 /** Validation previews launch bindings, never launch controls or secret-file contents. */
-export const WorkflowValidateInputSchema = RunWorkflowInputSchema.pick({
-  workflowPath: true,
-  runner: true,
-  command: true,
-  choice: true,
-  profile: true,
-  assignments: true,
-  job: true,
-  inputs: true,
-  env: true,
-  prompt: true,
-}).extend({ workflowPath: z.string().trim().min(1) });
-export type WorkflowValidateInput = z.infer<typeof WorkflowValidateInputSchema>;
+export const WorkflowValidateInputSchema = closedStruct({
+  ...Struct.pick(RunWorkflowInputSchema.schema.fields, [
+    'workflowPath',
+    'runner',
+    'command',
+    'choice',
+    'profile',
+    'assignments',
+    'job',
+    'inputs',
+    'env',
+    'prompt',
+  ]),
+  workflowPath: S.Trim.check(S.isMinLength(1)),
+});
+export type WorkflowValidateInput = typeof WorkflowValidateInputSchema.Type;
 
 const MAX_INPUT_PATHS = 200;
-export const WorkflowSpawnChildSchema = z.strictObject({
-  job: z.string().trim().min(1).max(MAX_IDENTIFIER_LENGTH),
-  prompt: z.string().min(1).max(32_768),
-  inputs: z
-    .record(
-      z.string().min(1).max(MAX_IDENTIFIER_LENGTH),
-      z.union([z.string().max(MAX_TEXT_LENGTH), z.number().finite(), z.boolean()]),
-    )
-    .optional(),
+export const WorkflowSpawnChildSchema = closedStruct({
+  job: S.Trim.check(S.isMinLength(1)).check(S.isMaxLength(MAX_IDENTIFIER_LENGTH)),
+  prompt: S.String.check(S.isMinLength(1)).check(S.isMaxLength(32_768)),
+  inputs: S.optional(
+    S.Record(
+      S.String,
+      S.mutableKey(S.Union([S.String.check(S.isMaxLength(MAX_TEXT_LENGTH)), S.Finite, S.Boolean])),
+    ).check(
+      S.makeFilter(
+        (value) =>
+          Object.keys(value).every(
+            S.is(S.String.check(S.isMinLength(1)).check(S.isMaxLength(MAX_IDENTIFIER_LENGTH))),
+          ) || 'Invalid record key',
+      ),
+    ),
+  ),
   /** Run-directory paths the child reads; each is sealed and recorded in its immutable assignment. */
-  inputPaths: z.array(z.string().min(1).max(MAX_TEXT_LENGTH)).max(MAX_INPUT_PATHS).optional(),
+  inputPaths: S.optional(
+    S.mutable(S.Array(S.String.check(S.isMinLength(1)).check(S.isMaxLength(MAX_TEXT_LENGTH)))).check(
+      S.isMaxLength(MAX_INPUT_PATHS),
+    ),
+  ),
 });
-export const WorkflowChildStatusSchema = z.strictObject({ invocationId: z.string().min(1).max(MAX_IDENTIFIER_LENGTH) });
-export const WorkflowAcceptedArtifactsSchema = z.strictObject({
-  job: z.string().trim().min(1).max(MAX_IDENTIFIER_LENGTH),
+export const WorkflowChildStatusSchema = closedStruct({
+  invocationId: S.String.check(S.isMinLength(1)).check(S.isMaxLength(MAX_IDENTIFIER_LENGTH)),
 });
-export const WorkflowRunJsonSchema = z.strictObject({
-  command: z.string().min(1).max(MAX_TEXT_LENGTH),
-  args: z.array(z.string().max(65_536)).max(1000).optional(),
-  input: z.unknown().optional(),
+export const WorkflowAcceptedArtifactsSchema = closedStruct({
+  job: S.Trim.check(S.isMinLength(1)).check(S.isMaxLength(MAX_IDENTIFIER_LENGTH)),
 });
-export const WorkflowChildrenSchema = z.strictObject({});
-export const WorkflowReportCriteriaSchema = z.strictObject({
-  results: z
-    .record(
-      z.string().min(1).max(MAX_IDENTIFIER_LENGTH),
-      z.strictObject({ status: z.enum(['checked', 'not-met']), feedback: z.string().max(MAX_TEXT_LENGTH).optional() }),
+export const WorkflowRunJsonSchema = closedStruct({
+  command: S.String.check(S.isMinLength(1)).check(S.isMaxLength(MAX_TEXT_LENGTH)),
+  args: S.optional(S.mutable(S.Array(S.String.check(S.isMaxLength(65_536)))).check(S.isMaxLength(1000))),
+  input: S.optional(S.Unknown),
+});
+export const WorkflowChildrenSchema = closedStruct({});
+export const WorkflowReportCriteriaSchema = closedStruct({
+  results: S.Record(
+    S.String,
+    S.mutableKey(
+      closedStruct({
+        status: S.Literals(['checked', 'not-met']),
+        feedback: S.optional(S.String.check(S.isMaxLength(MAX_TEXT_LENGTH))),
+      }),
+    ),
+  )
+    .check(
+      S.makeFilter(
+        (value) =>
+          Object.keys(value).every(
+            S.is(S.String.check(S.isMinLength(1)).check(S.isMaxLength(MAX_IDENTIFIER_LENGTH))),
+          ) || 'Invalid record key',
+      ),
     )
-    .refine(
-      (results) => Object.keys(results).length > 0 && Object.keys(results).length <= 100,
-      'Report between 1 and 100 criteria.',
+    .check(
+      S.makeFilter(
+        (results) =>
+          (Object.keys(results).length > 0 && Object.keys(results).length <= 100) ||
+          'Report between 1 and 100 criteria.',
+      ),
     ),
 });
 
-export const RecoverWorkflowInputSchema = z.object({
-  dryRun: z.boolean().optional().describe('Print recovery steps without executing.'),
-  job: z.string().optional().describe('Optional job override. Defaults to the failed job recorded on the run.'),
-  runKey: z.string().min(1).describe('Run key of the failed workflow to recover.'),
-  runner: z.string().optional().describe('Optional runner key override for step command maps.'),
-  workspace: z.string().optional().describe('Workspace containing the failed workflow. Defaults to default.'),
+export const RecoverWorkflowInputSchema = workflowStruct({
+  dryRun: S.optional(S.Boolean).annotate({ description: 'Print recovery steps without executing.' }),
+  job: S.optional(S.String).annotate({
+    description: 'Optional job override. Defaults to the failed job recorded on the run.',
+  }),
+  runKey: S.String.check(S.isMinLength(1)).annotate({ description: 'Run key of the failed workflow to recover.' }),
+  runner: S.optional(S.String).annotate({ description: 'Optional runner key override for step command maps.' }),
+  workspace: S.optional(S.String).annotate({
+    description: 'Workspace containing the failed workflow. Defaults to default.',
+  }),
 });
-export type RecoverWorkflowToolInput = z.input<typeof RecoverWorkflowInputSchema>;
+export type RecoverWorkflowToolInput = typeof RecoverWorkflowInputSchema.Encoded;
 
-export const ListWorkflowsInputSchema = z.object({
-  directory: z
-    .string()
-    .optional()
-    .describe('Directory to search recursively for *.workflow.yml and *.workflow.yaml files. Defaults to cwd.'),
-  filter: z
-    .string()
-    .optional()
-    .describe('Case-insensitive text filter across workflow path, name, description, and tags.'),
-  page: z.number().int().min(1).optional().describe('Page number to return. Defaults to 1.'),
-  pageSize: z
-    .number()
-    .int()
-    .min(1)
-    .max(100)
-    .optional()
-    .describe('Number of workflows per page. Defaults to 20 and is capped at 100.'),
-  tags: z
-    .array(z.string().trim().min(1))
-    .optional()
-    .describe('Exact case-insensitive tag filters. A workflow must contain every supplied tag.'),
+export const ListWorkflowsInputSchema = workflowStruct({
+  directory: S.optional(S.String).annotate({
+    description: 'Directory to search recursively for *.workflow.yml and *.workflow.yaml files. Defaults to cwd.',
+  }),
+  filter: S.optional(S.String).annotate({
+    description: 'Case-insensitive text filter across workflow path, name, description, and tags.',
+  }),
+  page: S.optional(S.Finite.check(S.isInt()).check(S.isGreaterThanOrEqualTo(1))).annotate({
+    description: 'Page number to return. Defaults to 1.',
+  }),
+  pageSize: S.optional(
+    S.Finite.check(S.isInt()).check(S.isGreaterThanOrEqualTo(1)).check(S.isLessThanOrEqualTo(100)),
+  ).annotate({ description: 'Number of workflows per page. Defaults to 20 and is capped at 100.' }),
+  tags: S.optional(S.mutable(S.Array(S.Trim.check(S.isMinLength(1))))).annotate({
+    description: 'Exact case-insensitive tag filters. A workflow must contain every supplied tag.',
+  }),
 });
-export type ListWorkflowsToolInput = z.input<typeof ListWorkflowsInputSchema>;
+export type ListWorkflowsToolInput = typeof ListWorkflowsInputSchema.Encoded;
 
-const serverRunSelector = { runKey: z.string().min(1), workspace: z.string().optional() };
-const serverControlSelector = { ...serverRunSelector, expectedRunId: z.string().min(1) };
+const serverRunSelector = { runKey: S.String.check(S.isMinLength(1)), workspace: S.optional(S.String) };
+const serverControlSelector = { ...serverRunSelector, expectedRunId: S.String.check(S.isMinLength(1)) };
 /** Server controls require the exact generation, unlike the CLI's broader run-action union. */
-export const workflowRunToolInputSchema = z.discriminatedUnion('action', [
-  z.strictObject({ action: z.literal('status'), ...serverRunSelector }),
-  z.strictObject({ action: z.literal('pause'), ...serverControlSelector, reason: z.string().optional() }),
-  z.strictObject({ action: z.literal('resume'), ...serverControlSelector }),
-  z.strictObject({ action: z.literal('stop'), ...serverControlSelector, reason: z.string().optional() }),
-  z.strictObject({
-    action: z.literal('steer'),
-    expectedStepSessionId: z.string().min(1).optional(),
+export const workflowRunToolInputSchema = S.Union([
+  closedStruct({ action: S.Literal('status'), ...serverRunSelector }),
+  closedStruct({ action: S.Literal('pause'), ...serverControlSelector, reason: S.optional(S.String) }),
+  closedStruct({ action: S.Literal('resume'), ...serverControlSelector }),
+  closedStruct({ action: S.Literal('stop'), ...serverControlSelector, reason: S.optional(S.String) }),
+  closedStruct({
+    action: S.Literal('steer'),
+    expectedStepSessionId: S.optional(S.String.check(S.isMinLength(1))),
     ...serverControlSelector,
-    step: z.string().trim().min(1).optional(),
-    message: z.string().trim().min(1).max(4000),
-    reason: z
-      .string()
-      .trim()
-      .min(1)
-      .max(300)
-      .optional()
-      .describe(
+    step: S.optional(S.Trim.check(S.isMinLength(1))),
+    message: S.Trim.check(S.isMinLength(1)).check(S.isMaxLength(4000)),
+    reason: S.optional(S.Trim.check(S.isMinLength(1)).check(S.isMaxLength(300))).annotate({
+      description:
         'What the step is doing wrong or missing. Shown on the approval card; required when approval is needed.',
-      ),
+    }),
   }),
 ]);
 
-export const WorkflowRunSelectorSchema = z.strictObject(serverRunSelector);
-export const WorkflowAbandonSchema = WorkflowRunSelectorSchema.extend({
+export const WorkflowRunSelectorSchema = closedStruct(serverRunSelector);
+export const WorkflowAbandonSchema = closedStruct({
+  ...WorkflowRunSelectorSchema.schema.fields,
   /** The failed generation the caller inspected; abandoning any other refuses. */
-  expectedRunId: z.string().min(1).optional(),
+  expectedRunId: S.optional(S.String.check(S.isMinLength(1))),
 });
-export const WorkflowFailedFilterSchema = z.strictObject({
-  runKey: z.string().min(1).optional(),
-  workspace: z.string().optional(),
-  env: z.record(z.string(), z.string()).optional(),
+export const WorkflowFailedFilterSchema = closedStruct({
+  runKey: S.optional(S.String.check(S.isMinLength(1))),
+  workspace: S.optional(S.String),
+  env: S.optional(S.Record(S.String, S.mutableKey(S.String))),
 });
-export const WorkflowRunListFilterSchema = z.strictObject({
-  runKey: z.string().min(1).optional(),
-  workspace: z.string().optional(),
-  stage: WorkflowStageSchema.optional(),
+export const WorkflowRunListFilterSchema = closedStruct({
+  runKey: S.optional(S.String.check(S.isMinLength(1))),
+  workspace: S.optional(S.String),
+  stage: S.optional(WorkflowStageSchema),
 });
-export const WorkflowInspectDefinitionSchema = z.strictObject({
-  path: z.string().min(1),
-  template: z.boolean().optional(),
-  job: z.string().min(1).optional(),
+export const WorkflowInspectDefinitionSchema = closedStruct({
+  path: S.String.check(S.isMinLength(1)),
+  template: S.optional(S.Boolean),
+  job: S.optional(S.String.check(S.isMinLength(1))),
 });
-export const WorkflowDeleteDefinitionSchema = z.strictObject({
-  source: z.enum(['org', 'personal', 'host']),
-  key: z
-    .string()
-    .max(200)
-    .regex(
-      /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.workflow\.ya?ml$/u,
-      'Use one plain *.workflow.yml or *.workflow.yaml file name.',
-    ),
+export const WorkflowDeleteDefinitionSchema = closedStruct({
+  source: S.Literals(['org', 'personal', 'host']),
+  key: S.String.check(S.isMaxLength(200)).check(
+    S.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.workflow\.ya?ml$/u, {
+      message: 'Use one plain *.workflow.yml or *.workflow.yaml file name.',
+    }),
+  ),
   /** Hex SHA-256 of the definition content pinned at approval time. */
-  expectedSha256: z
-    .string()
-    .regex(/^[0-9a-f]{64}$/u)
-    .optional(),
+  expectedSha256: S.optional(S.String.check(S.isPattern(/^[0-9a-f]{64}$/u))),
 });
-export const WorkflowRecoverSchema = z.strictObject({
+export const WorkflowRecoverSchema = closedStruct({
   ...serverRunSelector,
-  dryRun: z.boolean().optional(),
-  runner: z.string().optional(),
+  dryRun: S.optional(S.Boolean),
+  runner: S.optional(S.String),
   /** The failed generation the caller inspected; a recovery for any other refuses. */
-  expectedRunId: z.string().min(1).optional(),
+  expectedRunId: S.optional(S.String.check(S.isMinLength(1))),
   /** With human approval: rewind the failed run to this job name instead of its failed job. */
-  restartFrom: z.string().trim().min(1).optional(),
+  restartFrom: S.optional(S.Trim.check(S.isMinLength(1))),
 });
-export const WorkflowInspectRunSchema = z.strictObject({ runKey: z.string().min(1), workspace: z.string().min(1) });
-export const WorkflowInspectStepSchema = z.strictObject({
+export const WorkflowInspectRunSchema = closedStruct({
+  runKey: S.String.check(S.isMinLength(1)),
+  workspace: S.String.check(S.isMinLength(1)),
+});
+export const WorkflowInspectStepSchema = closedStruct({
   ...serverRunSelector,
-  step: z.string().trim().min(1).optional(),
-  tailBytes: z
-    .number()
-    .int()
-    .positive()
-    .max(64 * 1024)
-    .optional(),
-  messageLimit: z.number().int().positive().max(100).optional(),
+  step: S.optional(S.Trim.check(S.isMinLength(1))),
+  tailBytes: S.optional(
+    S.Finite.check(S.isInt())
+      .check(S.isGreaterThan(0))
+      .check(S.isLessThanOrEqualTo(64 * 1024)),
+  ),
+  messageLimit: S.optional(S.Finite.check(S.isInt()).check(S.isGreaterThan(0)).check(S.isLessThanOrEqualTo(100))),
 });
 /** JSON-only record comparison for approvals; unsupported values must never disappear silently. */
-export const WorkflowRepairRecordJsonSchema = z.record(z.string(), z.json());
-export const WorkflowRepairRunSchema = z.strictObject({
-  ...WorkflowInspectRunSchema.shape,
+export const WorkflowRepairRecordJsonSchema = S.Record(S.String, S.mutableKey(S.MutableJson));
+export const WorkflowRepairRunSchema = closedStruct({
+  ...WorkflowInspectRunSchema.schema.fields,
   stage: WorkflowStageSchema,
-  revision: z.string().min(1),
-  reason: z.string().trim().min(1).max(300),
-  record: z.record(z.string(), z.unknown()).optional(),
-  fix: z.string().nullable().optional(),
-  remove: z.array(WorkflowRepairableFileSchema).optional(),
-  force: z.boolean().optional(),
+  revision: S.String.check(S.isMinLength(1)),
+  reason: S.Trim.check(S.isMinLength(1)).check(S.isMaxLength(300)),
+  record: S.optional(S.Record(S.String, S.mutableKey(S.Unknown))),
+  fix: S.optional(S.NullOr(S.String)),
+  remove: S.optional(S.mutable(S.Array(WorkflowRepairableFileSchema))),
+  force: S.optional(S.Boolean),
 });
 /** Human-approved budget repair of a failed run. */
-export const WorkflowHelpRepairSchema = z.strictObject({
-  ...WorkflowInspectRunSchema.shape,
-  stage: z.literal('error'),
-  revision: z.string().min(1),
-  reason: z.string().trim().min(1).max(300),
-  fixLoopCycle: z.number().int().nonnegative().optional(),
-  continuations: z.record(z.string().min(1), z.number().int().nonnegative()).optional(),
-  recomputeRevision: z.boolean().optional(),
+export const WorkflowHelpRepairSchema = closedStruct({
+  ...WorkflowInspectRunSchema.schema.fields,
+  stage: S.Literal('error'),
+  revision: S.String.check(S.isMinLength(1)),
+  reason: S.Trim.check(S.isMinLength(1)).check(S.isMaxLength(300)),
+  fixLoopCycle: S.optional(S.Finite.check(S.isInt()).check(S.isGreaterThanOrEqualTo(0))),
+  continuations: S.optional(
+    S.Record(S.String, S.mutableKey(S.Finite.check(S.isInt()).check(S.isGreaterThanOrEqualTo(0)))).check(
+      S.makeFilter((value) => Object.keys(value).every(S.is(S.String.check(S.isMinLength(1)))) || 'Invalid record key'),
+    ),
+  ),
+  recomputeRevision: S.optional(S.Boolean),
 });
-export const WorkflowPauseInputSchema = workflowRunToolInputSchema.options[1].omit({ action: true });
-export const WorkflowResumeInputSchema = workflowRunToolInputSchema.options[2].omit({ action: true });
-export const WorkflowStopInputSchema = workflowRunToolInputSchema.options[3].omit({ action: true });
-export const WorkflowSteerInputSchema = workflowRunToolInputSchema.options[4].omit({ action: true });
+export const WorkflowPauseInputSchema = closedStruct(
+  Struct.omit(workflowRunToolInputSchema.members[1].schema.fields, ['action']),
+);
+export const WorkflowResumeInputSchema = closedStruct(
+  Struct.omit(workflowRunToolInputSchema.members[2].schema.fields, ['action']),
+);
+export const WorkflowStopInputSchema = closedStruct(
+  Struct.omit(workflowRunToolInputSchema.members[3].schema.fields, ['action']),
+);
+export const WorkflowSteerInputSchema = closedStruct(
+  Struct.omit(workflowRunToolInputSchema.members[4].schema.fields, ['action']),
+);

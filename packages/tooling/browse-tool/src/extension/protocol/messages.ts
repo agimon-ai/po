@@ -5,7 +5,7 @@
  * the MCP server (browse-tool) and the Chrome extension.
  */
 
-import { z } from 'zod';
+import * as Schema from 'effect/Schema';
 
 /**
  * Content script action types - constants for type safety
@@ -31,25 +31,25 @@ export type ContentActionType = (typeof ContentAction)[keyof typeof ContentActio
 /**
  * Element locator schema for content script
  */
-export const ElementLocatorSchema = z.object({
-  uid: z.string().optional(),
-  role: z.string().optional(),
-  name: z.string().optional(),
-  label: z.string().optional(),
-  placeholder: z.string().optional(),
-  text: z.string().optional(),
-  exact: z.boolean().optional(),
-  selector: z.string().optional(),
-  xpath: z.string().optional(),
-  testId: z.string().optional(),
+export const ElementLocatorSchema = Schema.Struct({
+  uid: Schema.optional(Schema.String),
+  role: Schema.optional(Schema.String),
+  name: Schema.optional(Schema.String),
+  label: Schema.optional(Schema.String),
+  placeholder: Schema.optional(Schema.String),
+  text: Schema.optional(Schema.String),
+  exact: Schema.optional(Schema.Boolean),
+  selector: Schema.optional(Schema.String),
+  xpath: Schema.optional(Schema.String),
+  testId: Schema.optional(Schema.String),
 });
 
-export type ElementLocator = z.infer<typeof ElementLocatorSchema>;
+export type ElementLocator = typeof ElementLocatorSchema.Type;
 
 /**
- * Content action schema using z.enum with string literals
+ * Content action schema using string literals
  */
-export const ContentActionSchema = z.enum([
+export const ContentActionSchema = Schema.Literals([
   'click',
   'fill',
   'type',
@@ -68,23 +68,23 @@ export const ContentActionSchema = z.enum([
 /**
  * Content script message schema
  */
-export const ContentMessageSchema = z.object({
+export const ContentMessageSchema = Schema.Struct({
   action: ContentActionSchema,
-  params: z.record(z.string(), z.unknown()),
+  params: Schema.Record(Schema.String, Schema.Unknown),
 });
 
-export type ContentMessage = z.infer<typeof ContentMessageSchema>;
+export type ContentMessage = typeof ContentMessageSchema.Type;
 
 /**
  * Content script response schema
  */
-export const ContentResponseSchema = z.object({
-  success: z.boolean(),
-  result: z.unknown().optional(),
-  error: z.string().optional(),
+export const ContentResponseSchema = Schema.Struct({
+  success: Schema.Boolean,
+  result: Schema.optional(Schema.Unknown),
+  error: Schema.optional(Schema.String),
 });
 
-export type ContentResponse = z.infer<typeof ContentResponseSchema>;
+export type ContentResponse = typeof ContentResponseSchema.Type;
 
 /**
  * Create a content message (validation happens in content script)

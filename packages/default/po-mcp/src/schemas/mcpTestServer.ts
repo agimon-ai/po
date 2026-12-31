@@ -1,4 +1,4 @@
-import { Type, type Static, type TProperties } from 'typebox';
+import { RecordFromPattern, StringKey, Type, type Static, type TProperties } from 'typebox';
 
 const Name = Type.String({ pattern: '^[A-Za-z0-9_-]{1,64}$' });
 export const McpTestServerInput = Type.Object(
@@ -6,7 +6,7 @@ export const McpTestServerInput = Type.Object(
     name: Name,
     url: Type.String({ minLength: 1 }),
     type: Type.Optional(Type.Union([Type.Literal('http'), Type.Literal('sse')])),
-    headers: Type.Optional(Type.Record(Type.String(), Type.String())),
+    headers: Type.Optional(RecordFromPattern(StringKey, Type.String())),
     oauth: Type.Optional(
       Type.Object(
         {

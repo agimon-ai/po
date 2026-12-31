@@ -2,6 +2,7 @@ import type { PoApprovalPolicy } from '@agimon-ai/po-core/approval';
 import type { PoCodemodeNamespace, PoCodemodeRun } from '@agimon-ai/po-core/codemode';
 import { formatMessage, PO_LANG_CONTRACT, PO_PERSON_LOCALE_CONTRACT } from '@agimon-ai/po-core/locale';
 import type { PoServerScopeService } from '@agimon-ai/po-core/serverPlugin';
+import { Schema } from 'effect';
 
 import {
   PO_SCAFFOLD_SERVICE,
@@ -136,7 +137,7 @@ export function classifyScaffoldError(error: unknown): ScaffoldCodedError {
       cause: error,
     });
   }
-  if (error instanceof Error && error.name === 'ZodError') {
+  if (Schema.isSchemaError(error)) {
     return new ScaffoldCodedError({ code: 'scaffold_input_invalid', detail: message, cause: error });
   }
   const confined = mapConfinedError(error, 'scaffold_failed');
@@ -355,7 +356,9 @@ export function createScaffoldNamespace(options: ScaffoldNamespaceOptions): PoCo
       const members: Record<string, unknown> = Object.create(null);
       members.list = (input?: unknown) =>
         call(async () => {
-          const { path, kinds, status, set } = scaffoldListSchema.parse(input ?? {});
+          const { path, kinds, status, set } = Schema.decodeUnknownSync(scaffoldListSchema, {
+            onExcessProperty: 'error',
+          })(input ?? {});
           const allSets = await options.library.list(signal);
           if (status === true) return projectAgentStatus(allSets, set);
           const sets = allSets.filter((entry) => entry.enabled && !entry.error);
@@ -372,25 +375,25 @@ export function createScaffoldNamespace(options: ScaffoldNamespaceOptions): PoCo
         });
       members.preview = (input: unknown) =>
         call(async () => {
-          const parsed = scaffoldCreateSchema.parse(input);
+          const parsed = Schema.decodeUnknownSync(scaffoldCreateSchema, { onExcessProperty: 'error' })(input);
           await preflightCheckout(parsed.destination);
           return (await templatesFor(parsed.set, 'boilerplate', parsed.boilerplate)).preview(parsed, signal);
         });
       members.previewFeature = (input: unknown) =>
         call(async () => {
-          const parsed = scaffoldAddSchema.parse(input);
+          const parsed = Schema.decodeUnknownSync(scaffoldAddSchema, { onExcessProperty: 'error' })(input);
           await preflightCheckout(parsed.destination);
           return (await templatesFor(parsed.set, 'feature', parsed.feature)).previewFeature(parsed, signal);
         });
       members.create = (input: unknown) =>
         call(async () => {
-          const parsed = scaffoldCreateSchema.parse(input);
+          const parsed = Schema.decodeUnknownSync(scaffoldCreateSchema, { onExcessProperty: 'error' })(input);
           await preflightCheckout(parsed.destination);
           return (await templatesFor(parsed.set, 'boilerplate', parsed.boilerplate)).create(parsed, signal);
         });
       members.add = (input: unknown) =>
         call(async () => {
-          const parsed = scaffoldAddSchema.parse(input);
+          const parsed = Schema.decodeUnknownSync(scaffoldAddSchema, { onExcessProperty: 'error' })(input);
           await preflightCheckout(parsed.destination);
           return (await templatesFor(parsed.set, 'feature', parsed.feature)).add(parsed, signal);
         });
@@ -483,7 +486,9 @@ export function scaffoldAuthorApproval(
       conflictCode: 'scaffold_pending_exists',
       resolve: async ([input]) => {
         try {
-          const { baseline: _agentValue, ...draft } = scaffoldSetSaveSchema.parse(input);
+          const { baseline: _agentValue, ...draft } = Schema.decodeUnknownSync(scaffoldSetSaveSchema, {
+            onExcessProperty: 'error',
+          })(input);
           const prepared = await library.prepareSave(draft, signal);
           return [{ ...prepared.draft, baseline: prepared.baseline }];
         } catch (error) {
@@ -492,7 +497,9 @@ export function scaffoldAuthorApproval(
       },
       describe: async (input) => {
         try {
-          const { baseline, ...rest } = scaffoldSetSaveSchema.parse(input);
+          const { baseline, ...rest } = Schema.decodeUnknownSync(scaffoldSetSaveSchema, { onExcessProperty: 'error' })(
+            input,
+          );
           const { draft, replaces, added, changed, removed, impact, ...prepared } = await library.prepareSave(
             rest,
             signal,
@@ -586,7 +593,9 @@ export function scaffoldAuthorApproval(
       resolve: async ([input]) => {
         try {
           // An agent cannot pick the snapshot: whatever it passed is replaced by the one taken now.
-          const { baseline: _agentValue, ...ref } = scaffoldSetRemoveSchema.parse(input);
+          const { baseline: _agentValue, ...ref } = Schema.decodeUnknownSync(scaffoldSetRemoveSchema, {
+            onExcessProperty: 'error',
+          })(input);
           return [{ ...ref, baseline: (await library.prepareRemove(ref, signal)).baseline }];
         } catch (error) {
           throw classifyScaffoldError(error);
@@ -594,7 +603,9 @@ export function scaffoldAuthorApproval(
       },
       describe: async (input) => {
         try {
-          const { baseline, ...ref } = scaffoldSetRemoveSchema.parse(input);
+          const { baseline, ...ref } = Schema.decodeUnknownSync(scaffoldSetRemoveSchema, { onExcessProperty: 'error' })(
+            input,
+          );
           const prepared = await library.prepareRemove(ref, signal);
           assertBound(baseline, prepared.baseline);
           return {
@@ -646,13 +657,19 @@ export function createScaffoldAuthorNamespace(options: ScaffoldAuthorNamespaceOp
       members.read = (input: unknown) =>
         call(async () => {
           if (typeof input === 'object' && input !== null && 'template' in input) {
-            return options.library.readTemplateDraft(scaffoldTemplateDraftRefSchema.parse(input), signal);
+            return options.library.readTemplateDraft(
+              Schema.decodeUnknownSync(scaffoldTemplateDraftRefSchema, { onExcessProperty: 'error' })(input),
+              signal,
+            );
           }
-          return options.library.readFiles(scaffoldSetRefSchema.parse(input), signal);
+          return options.library.readFiles(
+            Schema.decodeUnknownSync(scaffoldSetRefSchema, { onExcessProperty: 'error' })(input),
+            signal,
+          );
         });
       members.save = (input: unknown) =>
         call(async () => {
-          const parsed = scaffoldSetSaveSchema.parse(input);
+          const parsed = Schema.decodeUnknownSync(scaffoldSetSaveSchema, { onExcessProperty: 'error' })(input);
           if (!parsed.baseline) {
             throw new ScaffoldCodedError({
               code: 'scaffold_changed_since_approval',
@@ -663,7 +680,7 @@ export function createScaffoldAuthorNamespace(options: ScaffoldAuthorNamespaceOp
         });
       members.remove = (input: unknown) =>
         call(async () => {
-          const parsed = scaffoldSetRemoveSchema.parse(input);
+          const parsed = Schema.decodeUnknownSync(scaffoldSetRemoveSchema, { onExcessProperty: 'error' })(input);
           if (!parsed.baseline) {
             throw new ScaffoldCodedError({
               code: 'scaffold_changed_since_approval',

@@ -6,6 +6,7 @@ import {
   type LogQueryMethod,
   type LogQueryResults,
 } from '@agimon-ai/po-logsink/queryContracts';
+import { Schema, SchemaIssue } from 'effect';
 import { Type } from 'typebox';
 
 export const LOGSINK_METHODS = [
@@ -59,17 +60,12 @@ function invalidLogsinkArgs(message: string): Error {
 }
 
 function formatQueryValidationError(method: LogQueryMethod, error: unknown): Error {
-  if (
-    error &&
-    typeof error === 'object' &&
-    'issues' in error &&
-    Array.isArray((error as { issues?: unknown }).issues)
-  ) {
-    const issues = (error as { issues: Array<{ path?: readonly unknown[]; message?: unknown }> }).issues
-      .map((issue) => {
-        const path = Array.isArray(issue.path) && issue.path.length > 0 ? `${issue.path.join('.')}: ` : '';
-        const message = typeof issue.message === 'string' ? issue.message : 'invalid value';
-        return `${path}${message}`;
+  if (Schema.isSchemaError(error)) {
+    const issues = SchemaIssue.makeFormatterStandardSchemaV1()(error.issue)
+      .issues.map(({ path, message }) => {
+        if (!path?.length) return message;
+        const keys = path.map((part) => String(typeof part === 'object' ? part.key : part));
+        return `${keys.join('.')}: ${message}`;
       })
       .join('; ');
     return invalidLogsinkArgs(`Invalid logsink.${method} arguments: ${issues || 'invalid input'}`);

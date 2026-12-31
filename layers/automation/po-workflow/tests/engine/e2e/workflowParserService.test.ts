@@ -9,6 +9,7 @@ import { tmpdir } from 'os';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
+import { Schema as S } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { AcceptanceCriterionSchema, ChildJobInputSchema, JobSchema } from '../../../src/schemas/workflowEngine';
@@ -1002,25 +1003,29 @@ describe('WorkflowParserService E2E', () => {
 
     it('bounds criterion definitions so status tables can preserve every key', () => {
       const criterion = { description: 'Review claims.', 'verified-by': 'review' };
-      expect(AcceptanceCriterionSchema.safeParse({ ...criterion, description: 'x'.repeat(513) }).success).toBe(false);
       expect(
-        JobSchema.safeParse({
+        S.decodeUnknownResult(AcceptanceCriterionSchema)({ ...criterion, description: 'x'.repeat(513) })._tag ===
+          'Success',
+      ).toBe(false);
+      expect(
+        S.decodeUnknownResult(JobSchema)({
           ...lead,
           'acceptance-criteria': Object.fromEntries(
             Array.from({ length: 33 }, (_, i) => [`criterion-${i}`, criterion]),
           ),
-        }).success,
+        })._tag === 'Success',
       ).toBe(false);
-      expect(JobSchema.safeParse({ ...lead, 'acceptance-criteria': { ['x'.repeat(129)]: criterion } }).success).toBe(
-        false,
-      );
       expect(
-        JobSchema.safeParse({
+        S.decodeUnknownResult(JobSchema)({ ...lead, 'acceptance-criteria': { ['x'.repeat(129)]: criterion } })._tag ===
+          'Success',
+      ).toBe(false);
+      expect(
+        S.decodeUnknownResult(JobSchema)({
           ...lead,
           'acceptance-criteria': Object.fromEntries(
             Array.from({ length: 32 }, (_, i) => [`criterion-${i}`, { ...criterion, description: '界'.repeat(512) }]),
           ),
-        }).success,
+        })._tag === 'Success',
       ).toBe(false);
     });
 
@@ -1031,14 +1036,21 @@ describe('WorkflowParserService E2E', () => {
     });
 
     it('validates typed defaults and options without changing launch input semantics', () => {
-      expect(ChildJobInputSchema.parse({ type: 'boolean', default: false })).toEqual({
+      expect(S.decodeUnknownSync(ChildJobInputSchema)({ type: 'boolean', default: false })).toEqual({
         type: 'boolean',
         default: false,
       });
-      expect(ChildJobInputSchema.safeParse({ type: 'number', default: '2' }).success).toBe(false);
-      expect(ChildJobInputSchema.safeParse({ type: 'string', options: ['one'], default: 'two' }).success).toBe(false);
-      expect(ChildJobInputSchema.safeParse({ type: 'number', options: [1, 'two'] }).success).toBe(false);
-      expect(ChildJobInputSchema.safeParse({ default: 'x'.repeat(4097) }).success).toBe(false);
+      expect(S.decodeUnknownResult(ChildJobInputSchema)({ type: 'number', default: '2' })._tag === 'Success').toBe(
+        false,
+      );
+      expect(
+        S.decodeUnknownResult(ChildJobInputSchema)({ type: 'string', options: ['one'], default: 'two' })._tag ===
+          'Success',
+      ).toBe(false);
+      expect(
+        S.decodeUnknownResult(ChildJobInputSchema)({ type: 'number', options: [1, 'two'] })._tag === 'Success',
+      ).toBe(false);
+      expect(S.decodeUnknownResult(ChildJobInputSchema)({ default: 'x'.repeat(4097) })._tag === 'Success').toBe(false);
     });
   });
 

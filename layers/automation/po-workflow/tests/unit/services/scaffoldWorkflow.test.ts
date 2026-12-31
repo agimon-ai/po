@@ -5,10 +5,11 @@ import { runInNewContext } from 'node:vm';
 
 import { createNodePlatform } from '@agimon-ai/po-host-node';
 import { createScaffoldLibrary, createScaffoldTemplates } from '@agimon-ai/po-scaffold';
+import { Schema as S } from 'effect';
 import { Effect } from 'effect';
-import { load as parseYaml } from 'js-yaml';
 import { Check } from 'typebox/value';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { parse as parseYaml } from 'yaml';
 
 import { ScaffoldWorkflowSchema } from '../../../src/schemas/scaffoldWorkflow';
 import { WorkflowSchema } from '../../../src/schemas/workflowEngine';
@@ -163,7 +164,7 @@ describe('workflow scaffold', () => {
 
   it('retains the valid documented skeleton', () => {
     const skeleton = createWorkflowSkeleton();
-    expect(() => WorkflowSchema.parse(parseYaml(skeleton))).not.toThrow();
+    expect(() => S.decodeUnknownSync(WorkflowSchema)(parseYaml(skeleton))).not.toThrow();
     for (const group of [
       'on',
       'env',
@@ -191,7 +192,7 @@ describe('workflow scaffold', () => {
     await scaffoldWorkflow(runtime, input.path, input);
     const source = await readFile(join(runtime.cwd, input.path), 'utf8');
     expect(source).toBe(createWorkflowSkeleton(preset));
-    const workflow = WorkflowSchema.parse(parseYaml(source));
+    const workflow = S.decodeUnknownSync(WorkflowSchema)(parseYaml(source));
     const report = await diagnoseWorkflow(join(runtime.cwd, input.path), { runtime, runConfigKeys: ['preset'] });
     expect(report.diagnostics.filter((diagnostic) => diagnostic.level === 'error')).toEqual([]);
     if (preset === 'child-review') {
@@ -215,7 +216,7 @@ describe('workflow scaffold', () => {
   it.each(['completed', 'failed'] as const)(
     'runs the generated fan-out script with a %s child without model requests',
     async (status) => {
-      const workflow = WorkflowSchema.parse(parseYaml(createWorkflowSkeleton('dynamic-fanout')));
+      const workflow = S.decodeUnknownSync(WorkflowSchema)(parseYaml(createWorkflowSkeleton('dynamic-fanout')));
       const prompt = (workflow.jobs.process.steps[0].customRun as { prompt: string }).prompt;
       const source = /```ts\n([\s\S]*?)\n```/u.exec(prompt)?.[1];
       if (!source) throw new Error('Missing runnable fan-out example');

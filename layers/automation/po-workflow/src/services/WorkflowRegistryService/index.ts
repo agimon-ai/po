@@ -17,6 +17,7 @@ import { sha256 } from '@agimon-ai/po-core/runtimeIdentity';
  * - Direct tool implementation (services should be tool-agnostic)
  */
 import type { PoWorkflowRunRef, PoWorkflowSettlementOutcome } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { Deferred, Effect, Exit, Fiber, FiberMap, Layer, Ref, Schedule } from 'effect';
 
 import { DEFAULT_WORKFLOW_HOME } from '../../constants/workflow';
@@ -607,7 +608,7 @@ export class WorkflowRegistryService {
   async reserveAdmission(
     intent: WorkflowAdmissionIntent,
   ): Promise<{ intent: WorkflowAdmissionIntent; fresh: boolean }> {
-    intent = WorkflowAdmissionIntentSchema.parse(intent);
+    intent = S.decodeUnknownSync(WorkflowAdmissionIntentSchema)(intent);
     try {
       const reserved = await this.store.reserveAdmission({
         authorityId: this.authorityId,
@@ -616,7 +617,7 @@ export class WorkflowRegistryService {
         requestHash: intent.requestHash,
         intent: intent as unknown as WorkflowJsonObject,
       });
-      return { intent: WorkflowAdmissionIntentSchema.parse(reserved.intent), fresh: reserved.fresh };
+      return { intent: S.decodeUnknownSync(WorkflowAdmissionIntentSchema)(reserved.intent), fresh: reserved.fresh };
     } catch (error) {
       if (error instanceof WorkflowStoreError && error.code === 'WORKFLOW_STORE_INVALID_STATE')
         throw new WorkflowRegistryError({
@@ -630,7 +631,7 @@ export class WorkflowRegistryService {
   async readAdmission(launcher: string, attempt: string): Promise<WorkflowAdmissionIntent | undefined> {
     const admission = await this.store.readAdmission(this.authorityId, launcher, attempt);
     if (!admission) return undefined;
-    return WorkflowAdmissionIntentSchema.parse({
+    return S.decodeUnknownSync(WorkflowAdmissionIntentSchema)({
       ...admission.intent,
       ...(admission.rejection ? { rejected: [...admission.rejection] } : {}),
     });
@@ -1718,7 +1719,7 @@ export class WorkflowRegistryService {
       REPAIR_FILENAME,
     );
     const content = getOrThrow(await this.runtime.fs.readTextFile(repairPath, this.runtime.ioContext));
-    return WorkflowRepairRecordSchema.parse(JSON.parse(content));
+    return S.decodeUnknownSync(WorkflowRepairRecordSchema)(JSON.parse(content));
   }
 
   /**
@@ -1932,7 +1933,7 @@ export class WorkflowRegistryService {
           cause: error,
         });
       }
-      const next = ChildLeadSchema.parse({
+      const next = S.decodeUnknownSync(ChildLeadSchema)({
         ...last,
         ...(continuations[lead] === undefined ? {} : { continuations: continuations[lead] }),
         ...(input.recomputeRevision
@@ -2476,8 +2477,8 @@ export class WorkflowRegistryService {
   }
 
   private tryRecord(run: WorkflowRun): WorkflowRunRecord | undefined {
-    const result = WorkflowRunRecordSchema.safeParse((run.state as Partial<RegistryState>).record);
-    return result.success ? result.data : undefined;
+    const result = S.decodeUnknownResult(WorkflowRunRecordSchema)((run.state as Partial<RegistryState>).record);
+    return result._tag === 'Success' ? result.success : undefined;
   }
 
   private describe(run: WorkflowRun): string {
@@ -2529,11 +2530,11 @@ export class WorkflowRegistryService {
    * Validate the persisted run record shape before returning it to callers.
    */
   private validateRunRecord(value: unknown, source: string): WorkflowRunRecord {
-    const result = WorkflowRunRecordSchema.safeParse(value);
-    if (!result.success) {
-      throw new InvalidWorkflowRunRecordError({ recordPath: source, reason: result.error.message });
+    const result = S.decodeUnknownResult(WorkflowRunRecordSchema)(value);
+    if (result._tag === 'Failure') {
+      throw new InvalidWorkflowRunRecordError({ recordPath: source, reason: result.failure.message });
     }
-    return result.data;
+    return result.success;
   }
 
   /**

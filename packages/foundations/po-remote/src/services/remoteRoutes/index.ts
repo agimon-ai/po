@@ -1,3 +1,4 @@
+import { isRecord } from '@agimon-ai/po-contract/json';
 import type { AuthPairingIdentity, AuthPairingRequest } from '@agimon-ai/po-core';
 import { Base64, Base64Url } from 'effect/encoding';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
@@ -117,10 +118,6 @@ export interface RemoteRoutesOptions {
   ) => Promise<import('@agimon-ai/po-core').FederationEnvelope<'po/hub-enrollment/v1'> | undefined>;
   /** Which listener a request arrived on, so control-plane routes can stay local. */
   listenerOf: (context: Context) => GuardListener;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 async function readJson(context: Context): Promise<Record<string, unknown> | undefined> {

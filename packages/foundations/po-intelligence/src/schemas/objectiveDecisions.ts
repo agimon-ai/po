@@ -1,95 +1,80 @@
-import { type Static, Type } from 'typebox';
+import { Schema } from 'effect';
 
-const strict = { additionalProperties: false } as const;
-const id = Type.String({ minLength: 1, maxLength: 200 });
-const text = Type.String({ minLength: 1, maxLength: 2_048 });
-const reason = Type.String({ minLength: 1, maxLength: 2_000 });
-const revision = Type.Integer({ minimum: 1 });
+import { mutableStruct, objectiveGuard, objectiveText, positiveInteger } from './objectiveFields';
 
-const KeySchema = Type.Object(
-  {
-    ownerType: Type.Union([Type.Literal('organization'), Type.Literal('workspace'), Type.Literal('position')]),
-    ownerId: id,
-    objectiveId: id,
-  },
-  strict,
-);
+const id = objectiveText(200);
+const text = objectiveText(2_048);
+const reason = objectiveText(2_000);
+const revision = positiveInteger;
+
+const KeySchema = mutableStruct({
+  ownerType: Schema.Literals(['organization', 'workspace', 'position']),
+  ownerId: id,
+  objectiveId: id,
+});
 
 const draftFields = {
   measure: text,
   unit: text,
-  kind: Type.Union([Type.Literal('count'), Type.Literal('level')]),
-  startValue: Type.Number(),
-  target: Type.Number(),
+  kind: Schema.Literals(['count', 'level']),
+  startValue: Schema.Finite,
+  target: Schema.Finite,
   doneCondition: text,
   requiredEvidence: text,
-  numberSource: Type.Union([Type.Literal('own'), Type.Literal('children')]),
-  parent: Type.Optional(KeySchema),
+  numberSource: Schema.Literals(['own', 'children']),
+  parent: Schema.optional(KeySchema),
 };
 /** Either a repeating window or one deadline. */
-const DraftSchema = Type.Union([
-  Type.Object(
-    {
-      ...draftFields,
-      window: Type.Object(
-        {
-          period: Type.Union([Type.Literal('daily'), Type.Literal('weekly'), Type.Literal('monthly')]),
-          timeZone: Type.String({ minLength: 1, maxLength: 64 }),
-        },
-        strict,
-      ),
-    },
-    strict,
-  ),
-  Type.Object({ ...draftFields, deadline: Type.String({ minLength: 1, maxLength: 64 }) }, strict),
+const DraftSchema = Schema.Union([
+  mutableStruct({
+    ...draftFields,
+    window: mutableStruct({
+      period: Schema.Literals(['daily', 'weekly', 'monthly']),
+      timeZone: objectiveText(64),
+    }),
+  }),
+  mutableStruct({ ...draftFields, deadline: objectiveText(64) }),
 ]);
 
-export const ObjectiveChangeSchema = Type.Union([
-  Type.Object({ kind: Type.Literal('create'), key: KeySchema, draft: DraftSchema }, strict),
-  Type.Object({ kind: Type.Literal('change'), key: KeySchema, expectedRevision: revision, draft: DraftSchema }, strict),
-  Type.Object({ kind: Type.Literal('retire'), key: KeySchema, expectedRevision: revision }, strict),
+export const ObjectiveChangeSchema = Schema.Union([
+  mutableStruct({ kind: Schema.Literal('create'), key: KeySchema, draft: DraftSchema }),
+  mutableStruct({ kind: Schema.Literal('change'), key: KeySchema, expectedRevision: revision, draft: DraftSchema }),
+  mutableStruct({ kind: Schema.Literal('retire'), key: KeySchema, expectedRevision: revision }),
 ]);
 
-export const ObjectiveProposalSchema = Type.Object(
-  {
-    change: ObjectiveChangeSchema,
-    reason,
-    evidence: Type.Optional(
-      Type.Array(
-        Type.Union([
-          Type.Object(
-            { ref: text, copy: Type.String({ minLength: 1, maxLength: 4_000 }), readingId: Type.Optional(id) },
-            strict,
-          ),
-          Type.Object({ ref: text, withheld: text, readingId: Type.Optional(id) }, strict),
+const ObjectiveProposalSchema = mutableStruct({
+  change: ObjectiveChangeSchema,
+  reason,
+  evidence: Schema.optional(
+    Schema.mutable(
+      Schema.Array(
+        Schema.Union([
+          mutableStruct({ ref: text, copy: objectiveText(4_000), readingId: Schema.optional(id) }),
+          mutableStruct({ ref: text, withheld: text, readingId: Schema.optional(id) }),
         ]),
-        { maxItems: 10 },
       ),
-    ),
-  },
-  strict,
-);
-export type ObjectiveProposal = Static<typeof ObjectiveProposalSchema>;
+    ).check(Schema.isMaxLength(10)),
+  ),
+});
+export type ObjectiveProposal = typeof ObjectiveProposalSchema.Type;
 
-export const ObjectiveAnswerSchema = Type.Object(
-  {
-    decisionId: id,
-    itemRevision: revision,
-    digest: Type.String({ minLength: 1, maxLength: 200 }),
-    answer: Type.Union([Type.Literal('approve'), Type.Literal('decline')]),
-    reason: Type.Optional(reason),
-  },
-  strict,
-);
+const ObjectiveAnswerSchema = mutableStruct({
+  decisionId: id,
+  itemRevision: revision,
+  digest: objectiveText(200),
+  answer: Schema.Literals(['approve', 'decline']),
+  reason: Schema.optional(reason),
+});
 
-export const ObjectiveWithdrawalSchema = Type.Object({ decisionId: id, reason }, strict);
+const ObjectiveWithdrawalSchema = mutableStruct({ decisionId: id, reason });
 
 /** The owner's answer over HTTP. The decision ID and digest travel in the path and If-Match. */
-export const ObjectiveAnswerBodySchema = Type.Object(
-  {
-    itemRevision: revision,
-    answer: Type.Union([Type.Literal('approve'), Type.Literal('decline')]),
-    reason: Type.Optional(reason),
-  },
-  strict,
-);
+const ObjectiveAnswerBodySchema = mutableStruct({
+  itemRevision: revision,
+  answer: Schema.Literals(['approve', 'decline']),
+  reason: Schema.optional(reason),
+});
+export const isObjectiveAnswer = objectiveGuard(ObjectiveAnswerSchema);
+export const isObjectiveAnswerBody = objectiveGuard(ObjectiveAnswerBodySchema);
+export const isObjectiveProposal = objectiveGuard(ObjectiveProposalSchema);
+export const isObjectiveWithdrawal = objectiveGuard(ObjectiveWithdrawalSchema);

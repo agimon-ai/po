@@ -10,6 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { Schema as S } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
 
 import { WorkflowInterruptedError } from '../../../src/dataTypes/workflowInterruptedErrors';
@@ -241,33 +242,35 @@ describe('customRun subagent choices and environment isolation', () => {
 
 describe('StepSchema', () => {
   it('accepts customRun with runConfig and artifacts', () => {
-    const parsed = StepSchema.safeParse({
+    const parsed = S.decodeUnknownResult(StepSchema)({
       customRun: { prompt: 'go' },
       runConfig: { preset: 'dev', domains: ['a'] },
       artifacts: ['diagnosis.md'],
     });
-    expect(parsed.success).toBe(true);
+    expect(parsed._tag === 'Success').toBe(true);
   });
 
   it('accepts a customRun keyed by runner, each with its own prompt and settings', () => {
-    const parsed = StepSchema.safeParse({
+    const parsed = S.decodeUnknownResult(StepSchema)({
       runConfig: { preset: 'dev' },
       customRun: {
         'pi-codex': { prompt: 'go', runConfig: { model: 'openai-codex/gpt-6-sol' } },
         'pi-claude': { prompt: 'go', systemPrompt: 'be brief', runConfig: { model: 'claude-bridge/claude-opus-5-5' } },
       },
     });
-    expect(parsed.success).toBe(true);
-    expect(StepSchema.safeParse({ customRun: { 'pi-codex': { runConfig: {} } } }).success).toBe(false);
+    expect(parsed._tag === 'Success').toBe(true);
+    expect(S.decodeUnknownResult(StepSchema)({ customRun: { 'pi-codex': { runConfig: {} } } })._tag === 'Success').toBe(
+      false,
+    );
   });
 
   it('still rejects artifacts on a plain run step', () => {
-    expect(StepSchema.safeParse({ run: 'echo', artifacts: ['a.md'] }).success).toBe(false);
+    expect(S.decodeUnknownResult(StepSchema)({ run: 'echo', artifacts: ['a.md'] })._tag === 'Success').toBe(false);
   });
 });
 
 describe('named custom runners', () => {
-  const workflow = WorkflowSchema.parse({
+  const workflow = S.decodeUnknownSync(WorkflowSchema)({
     runner: 'runA',
     runners: {
       runA: { runConfig: { model: 'openai-codex/gpt-6-luna', thinking: 'low' } },

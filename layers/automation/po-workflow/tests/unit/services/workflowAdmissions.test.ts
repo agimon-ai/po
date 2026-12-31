@@ -19,6 +19,7 @@ import {
   type PoWorkflowLaunchService,
   type PoWorkflowRunsService,
 } from '@agimon-ai/po-core/workflow';
+import { Schema as S } from 'effect';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { WorkflowAdmissionMetadata, WorkflowRunRecord } from '../../../src/schemas/workflowEngine';
@@ -458,8 +459,8 @@ describe('durable workflow admissions', () => {
 
   it('accepts explicit assignments in launch and validation inputs without renaming references', () => {
     const input = { workflowPath: definition.key, assignments: { writer: 'stable-writer', narrator: 'stable-writer' } };
-    expect(RunWorkflowInputSchema.parse(input)).toEqual(input);
-    expect(WorkflowValidateInputSchema.parse(input)).toEqual(input);
+    expect(S.decodeUnknownSync(RunWorkflowInputSchema)(input)).toEqual(input);
+    expect(S.decodeUnknownSync(WorkflowValidateInputSchema)(input)).toEqual(input);
   });
 
   it.each<{ assignments: unknown }>([
@@ -472,8 +473,8 @@ describe('durable workflow admissions', () => {
     { assignments: { constructor: 'ref' } },
   ])('rejects malformed assignments at every strict input boundary: %j', ({ assignments }) => {
     const input = { workflowPath: definition.key, assignments };
-    expect(RunWorkflowInputSchema.safeParse(input).success).toBe(false);
-    expect(WorkflowValidateInputSchema.safeParse(input).success).toBe(false);
+    expect(S.decodeUnknownResult(RunWorkflowInputSchema)(input)._tag === 'Success').toBe(false);
+    expect(S.decodeUnknownResult(WorkflowValidateInputSchema)(input)._tag === 'Success').toBe(false);
   });
   it('preserves the source-relative definition when its source lives below the repository root', async () => {
     const test = fixture();
@@ -559,7 +560,9 @@ describe('durable workflow admissions', () => {
     expect(identity.discover).not.toHaveBeenCalled();
   });
   it.each(['', '   ', 42])('rejects invalid sessionName %j', (sessionName) => {
-    expect(RunWorkflowInputSchema.safeParse({ workflowPath: definition.key, sessionName }).success).toBe(false);
+    expect(
+      S.decodeUnknownResult(RunWorkflowInputSchema)({ workflowPath: definition.key, sessionName })._tag === 'Success',
+    ).toBe(false);
   });
 
   it('runs a launch with sessionName in the launching session and creates no session for it', async () => {
@@ -1715,7 +1718,10 @@ describe('targeted workflow admissions', () => {
     await expect(
       source.launch.launch(definition, { targetSessionId: 'target' } as Parameters<typeof source.launch.launch>[1]),
     ).rejects.toThrow('targetSessionId');
-    expect(RunWorkflowInputSchema.safeParse({ workflowPath: 'x.yml', targetSessionId: 'target' }).success).toBe(false);
+    expect(
+      S.decodeUnknownResult(RunWorkflowInputSchema)({ workflowPath: 'x.yml', targetSessionId: 'target' })._tag ===
+        'Success',
+    ).toBe(false);
     expect(await test.registry.listRunEvidence()).toEqual([]);
   });
 

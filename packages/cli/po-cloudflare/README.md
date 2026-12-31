@@ -34,6 +34,24 @@ Scripts use `Authorization: Bearer <token>`; query-string tokens are refused. Se
 
 ## Plugins and checkout builds
 
+For a fresh personal deployment, run `PO_CLOUDFLARE_PERSONAL=1 pnpm --filter @agimon-ai/po-cloudflare build` after building workspace dependencies. This keeps Better Auth sign-in and sharing but excludes enterprise SSO, Puppeteer, and the Voice, Style System, Workflow and Log plugins. Security audit records and Worker diagnostics are separate from the Log plugin. Container execution is disabled; the workspace storage library remains. Runtime flags cannot restore these features. Rebuild without the variable for the full Worker. Do not switch an existing enterprise deployment to this profile.
+
+The personal build uses the existing `ASSETS` binding for content-hashed translation catalogs, package prompts, skills and templates. Deploy the matching `dist/assets` with the Worker. Treat those packaged resources as public; do not include private prompts or secrets. No D1 setup is needed.
+
+Optional image service: set `PO_SPLIT_IMAGES=1` alongside `PO_CLOUDFLARE_PERSONAL=1` when building. Deploy `wrangler.images.jsonc` first, then include `"services": [{ "binding": "PO_IMAGES", "service": "po-cloudflare-images" }]` in the main Wrangler configuration. Keep both Workers in the same account and use a unique matching service name per installation. The private image Worker accepts RPC only. Without the split flag, images are processed in the main Worker.
+
+Optional provider service: set `PO_SPLIT_PROVIDERS=1` alongside `PO_CLOUDFLARE_PERSONAL=1`, independently of the image flag. Build both Workers together. Use `wrangler.providers.jsonc` for the private Worker and add `{ "binding": "PO_PROVIDERS", "service": "po-cloudflare-providers" }` to the main Worker's `services` array. Keep the service private and unique to this installation. It receives prompts and resolved per-request credentials over RPC, not the credential store or its wrapping key. Do not log requests. The main Worker still handles sign-in, sharing, auth resolution and payload hooks.
+
+Optional Code Mode split: set `PO_SPLIT_CODEMODE=1` alongside `PO_CLOUDFLARE_PERSONAL=1`. Use `wrangler.codemode.jsonc` for a private Worker with no public route. Add `{ "name": "PO_CODEMODE", "class_name": "CodeModeObject", "script_name": "po-cloudflare-codemode" }` to the main Worker's `durable_objects.bindings` (not its migrations). Use a unique matching script name per installation. Each session object gets its own QuickJS object. Scripts and tool inputs and outputs cross private RPC, but the session retains permissions and approvals. Without the flag QuickJS runs locally.
+
+To target the Workers Free upload limit, build all three splits together from the repository root:
+
+```bash
+PO_CLOUDFLARE_PERSONAL=1 PO_SPLIT_IMAGES=1 PO_SPLIT_PROVIDERS=1 PO_SPLIT_CODEMODE=1 pnpm --filter @agimon-ai/po-cloudflare build
+```
+
+Configure all three private bindings as described above. From `packages/cli/po-cloudflare`, check each Worker with `pnpm exec wrangler deploy --dry-run -c <config>` using the four matching Wrangler configs. Compare each gzip size separately with the [Workers limits](https://developers.cloudflare.com/workers/platform/limits/). A dry run does not verify CPU time or [usage quotas](https://developers.cloudflare.com/workers/platform/pricing/). External model providers may charge separately.
+
 The Plugins page activates curated layers already compiled into this Worker. Activation is owner-wide in bearer mode and org-wide on Po Cloud, using the host default preset. Workspace activation and downloading npm packages at runtime are not supported. Existing owners keep Team, Browser, Schedule and Workflow on the first upgrade. Changes affect new session boots; browser plugins update on the next page load.
 
 For a smaller build from this repository, create a JSON array of admitted layer ids, for example `plugins.json` containing `["team", "calendar", "web-search"]`. An empty array keeps foundations, defaults and modes only. Unknown or unsupported layer ids fail the build. With no selection file, the stock build includes every admitted layer.

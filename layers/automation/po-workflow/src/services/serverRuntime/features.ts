@@ -25,6 +25,7 @@ import {
 import { resolveRootSessionId } from '@agimon-ai/po-session/childProcess';
 import { createNarrationRequest, type PoNarrationService } from '@agimon-ai/po-session/narration';
 import type { CallToolResult } from '@modelcontextprotocol/server';
+import { Schema as S } from 'effect';
 import { Effect, FiberMap, Queue, Ref, type Scope } from 'effect';
 import { Value } from 'typebox/value';
 
@@ -952,7 +953,7 @@ export function createServerFeatures(
   ): Promise<LaunchResult> => {
     let input: WorkflowLaunchInput;
     try {
-      input = feature.runTool.getInputSchema().parse(parameters);
+      input = S.decodeUnknownSync(feature.runTool.getInputSchema())(parameters);
     } catch (error) {
       return textResult(`Error: ${errorMessage(error)}`, true);
     }
@@ -1043,7 +1044,7 @@ export function createServerFeatures(
   ): Promise<LaunchResult> => {
     let input: WorkflowLaunchInput;
     try {
-      input = feature.runTool.getInputSchema().parse(parameters);
+      input = S.decodeUnknownSync(feature.runTool.getInputSchema())(parameters);
     } catch (error) {
       return textResult(`Error: ${errorMessage(error)}`, true);
     }
@@ -1075,7 +1076,7 @@ export function createServerFeatures(
         });
       const entry = (await catalogReader.read(where.cwd)).find((candidate) => candidate.path === workflowPath);
       const name = input.sessionName ?? workflowSessionName(workflowPath, entry?.name);
-      const config = poTemplateRunConfigSchema.parse(workflow.runConfig ?? {});
+      const config = S.decodeUnknownSync(poTemplateRunConfigSchema)(workflow.runConfig ?? {});
       // The workflow session needs a preset that mounts this layer; a step-only preset such as marketing does not.
       const preset = workflow.sessionConfig?.preset ?? config.preset;
       if (preset === undefined) {
@@ -1124,7 +1125,7 @@ export function createServerFeatures(
     let input: WorkflowLaunchInput;
     let workflowPath: string;
     try {
-      input = feature.runTool.getInputSchema().parse(parameters);
+      input = S.decodeUnknownSync(feature.runTool.getInputSchema())(parameters);
       workflowPath = resolve(where.cwd, input.workflowPath);
       const workflow = await feature.parser.parseWorkflowFile(workflowPath);
       if (workflowRoleRequirements(workflow).roles.length === 0) return undefined;
@@ -1263,7 +1264,7 @@ export function createServerFeatures(
     const workflow =
       (run.configuration?.workflow as Workflow | undefined) ??
       (await feature.parser.parseWorkflowFile(run.workflowPath));
-    const config = poTemplateRunConfigSchema.parse(workflow.runConfig ?? {});
+    const config = S.decodeUnknownSync(poTemplateRunConfigSchema)(workflow.runConfig ?? {});
     const preset = workflow.sessionConfig?.preset ?? config.preset;
     if (preset === undefined) return;
     const allocationBound = workflowRoleRequirements(workflow).roles.length > 0;
@@ -1684,9 +1685,10 @@ export function createServerFeatures(
         ...overrides
       } = (request.overrides ?? {}) as typeof request.overrides & { expectedRevision?: string };
       // A targeted launch carries this copy pinned (see execute), not the target checkout's copy.
-      const input = feature.runTool
-        .getInputSchema()
-        .parse({ ...overrides, workflowPath: definitionPath(request.definition) });
+      const input = S.decodeUnknownSync(feature.runTool.getInputSchema())({
+        ...overrides,
+        workflowPath: definitionPath(request.definition),
+      });
       if (expectedRevision === undefined) return input;
       // Recheck inside the reservation and pin the exact parsed copy through owner dispatch.
       const definition = await feature.parser.parseWorkflowFile(input.workflowPath);
@@ -1732,7 +1734,7 @@ export function createServerFeatures(
     const expected = request.kind === 'launch' ? request.overrides?.allocation : previous?.allocation;
     const job = request.kind === 'launch' ? input.job : previous?.job;
     const prepared = await operations.prepareValidation(
-      WorkflowValidateInputSchema.parse({
+      S.decodeUnknownSync(WorkflowValidateInputSchema)({
         workflowPath,
         runner,
         command,

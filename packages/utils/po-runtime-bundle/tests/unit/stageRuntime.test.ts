@@ -84,7 +84,7 @@ describe('desktop runtime dependency placement', () => {
         [
           '--input-type=module',
           '-e',
-          `const { pluginCatalogSchema } = await import(${JSON.stringify(schema)}); pluginCatalogSchema.parse({ packageTiers: {}, layers: [] });`,
+          `const { pluginCatalogSchema } = await import(${JSON.stringify(schema)}); pluginCatalogSchema.make({ packageTiers: {}, layers: [] });`,
         ],
         { cwd: root, env: { ...process.env, NODE_PATH: '' }, stdio: 'pipe' },
       );

@@ -1,5 +1,4 @@
-import { Type, type Static } from 'typebox';
-import { Check } from 'typebox/value';
+import { Option, Schema } from 'effect';
 
 export const OPPORTUNITY_CARD_CATEGORY = 'proactive_opportunity' as const;
 export const OPPORTUNITY_CARD_VERSION = 1 as const;
@@ -101,102 +100,51 @@ export function deriveOpportunityItemRevision(input: {
   return `rev:${input.evidenceRevision}:${input.status}:${input.updatedAt}:${input.expiresAt ?? 'none'}`;
 }
 
-export const WakeOpportunityEvidenceLinkSchema = Type.Object(
-  {
-    evidenceId: Type.String({ minLength: 1, maxLength: OPPORTUNITY_ID_MAX_CHARS }),
-    label: Type.String({ minLength: 1, maxLength: OPPORTUNITY_EVIDENCE_LABEL_MAX_CHARS }),
-    evidenceRevision: Type.String({ minLength: 1, maxLength: OPPORTUNITY_ID_MAX_CHARS }),
-    availability: Type.Union([Type.Literal('available'), Type.Literal('stale'), Type.Literal('unavailable')]),
-    sha256: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
-    sizeBytes: Type.Optional(Type.Number({ minimum: 0 })),
-  },
-  { additionalProperties: false },
-);
+const boundedText = (max: number) => Schema.String.check(Schema.isBetweenCodePoints(1, max));
+const id = boundedText(OPPORTUNITY_ID_MAX_CHARS);
+const nonNegative = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
+export const WakeOpportunityEvidenceLinkSchema = Schema.Struct({
+  evidenceId: id,
+  label: boundedText(OPPORTUNITY_EVIDENCE_LABEL_MAX_CHARS),
+  evidenceRevision: id,
+  availability: Schema.Literals(['available', 'stale', 'unavailable']),
+  sha256: Schema.optional(boundedText(128)),
+  sizeBytes: Schema.optional(nonNegative),
+});
+export type WakeOpportunityEvidenceLink = typeof WakeOpportunityEvidenceLinkSchema.Type;
 
-export interface WakeOpportunityEvidenceLink {
-  readonly evidenceId: string;
-  readonly label: string;
-  readonly evidenceRevision: string;
-  readonly availability: OpportunityEvidenceAvailability;
-  readonly sha256?: string;
-  readonly sizeBytes?: number;
-}
-
-export const WakeOpportunityDispositionSummarySchema = Type.Object(
-  {
-    state: Type.Union([
-      Type.Literal('active'),
-      Type.Literal('dismissed'),
-      Type.Literal('snoozed'),
-      Type.Literal('expired'),
-      Type.Literal('superseded'),
-    ]),
-    untilAt: Type.Optional(Type.Union([Type.Number({ minimum: 0 }), Type.Null()])),
-  },
-  { additionalProperties: false },
-);
-
-export interface WakeOpportunityDispositionSummary {
-  readonly state: OpportunityDispositionState;
-  readonly untilAt?: number | null;
-}
+export const WakeOpportunityDispositionSummarySchema = Schema.Struct({
+  state: Schema.Literals(['active', 'dismissed', 'snoozed', 'expired', 'superseded']),
+  untilAt: Schema.optional(Schema.NullOr(nonNegative)),
+});
+export type WakeOpportunityDispositionSummary = typeof WakeOpportunityDispositionSummarySchema.Type;
 
 /**
  * Authenticated, phone-first concise proactive opportunity card.
  * Always sets `attention: false` and `category: 'proactive_opportunity'` so proactive
  * suggestions remain strictly separate from permission approvals and push-attention alerts.
  */
-export const WakeOpportunityCardSchema = Type.Object(
-  {
-    version: Type.Literal(1),
-    category: Type.Literal('proactive_opportunity'),
-    attention: Type.Literal(false),
-    itemId: Type.String({ minLength: 1, maxLength: OPPORTUNITY_ID_MAX_CHARS }),
-    itemRevision: Type.String({ minLength: 1, maxLength: OPPORTUNITY_ID_MAX_CHARS }),
-    evidenceRevision: Type.String({ minLength: 1, maxLength: OPPORTUNITY_ID_MAX_CHARS }),
-    recommendation: Type.String({ minLength: 1, maxLength: OPPORTUNITY_RECOMMENDATION_MAX_CHARS }),
-    timingRationale: Type.String({ minLength: 1, maxLength: OPPORTUNITY_TIMING_RATIONALE_MAX_CHARS }),
-    sourceBadges: Type.Array(Type.String({ minLength: 1, maxLength: OPPORTUNITY_SOURCE_BADGE_MAX_CHARS }), {
-      maxItems: OPPORTUNITY_MAX_SOURCE_BADGES,
-    }),
-    evidenceLinks: Type.Array(WakeOpportunityEvidenceLinkSchema, {
-      maxItems: OPPORTUNITY_MAX_EVIDENCE_LINKS,
-    }),
-    disposition: WakeOpportunityDispositionSummarySchema,
-    expiresAt: Type.Union([Type.Number({ minimum: 0 }), Type.Null()]),
-    openFeedbackCount: Type.Optional(Type.Number({ minimum: 0 })),
-  },
-  { additionalProperties: false },
-);
-
-export interface WakeOpportunityCard {
-  readonly version: typeof OPPORTUNITY_CARD_VERSION;
-  readonly category: typeof OPPORTUNITY_CARD_CATEGORY;
-  readonly attention: false;
-  readonly itemId: string;
-  readonly itemRevision: string;
-  readonly evidenceRevision: string;
-  readonly recommendation: string;
-  readonly timingRationale: string;
-  readonly sourceBadges: readonly string[];
-  readonly evidenceLinks: readonly WakeOpportunityEvidenceLink[];
-  readonly disposition: WakeOpportunityDispositionSummary;
-  readonly expiresAt: number | null;
-  readonly openFeedbackCount?: number;
-}
-
-type _AssertTrue<T extends true> = T;
-type _CardStatic = Static<typeof WakeOpportunityCardSchema>;
-type _CardReadonlyStatic = {
-  readonly [K in keyof _CardStatic]: _CardStatic[K] extends (infer U)[] ? readonly U[] : _CardStatic[K];
-};
-export type _AssertWakeOpportunityCardMatchesSchema = _AssertTrue<
-  _CardReadonlyStatic extends WakeOpportunityCard
-    ? WakeOpportunityCard extends _CardReadonlyStatic
-      ? true
-      : false
-    : false
->;
+export const WakeOpportunityCardSchema = Schema.Struct({
+  version: Schema.Literal(OPPORTUNITY_CARD_VERSION),
+  category: Schema.Literal(OPPORTUNITY_CARD_CATEGORY),
+  attention: Schema.Literal(false),
+  itemId: id,
+  itemRevision: id,
+  evidenceRevision: id,
+  recommendation: boundedText(OPPORTUNITY_RECOMMENDATION_MAX_CHARS),
+  timingRationale: boundedText(OPPORTUNITY_TIMING_RATIONALE_MAX_CHARS),
+  sourceBadges: Schema.Array(boundedText(OPPORTUNITY_SOURCE_BADGE_MAX_CHARS)).check(
+    Schema.isMaxLength(OPPORTUNITY_MAX_SOURCE_BADGES),
+  ),
+  evidenceLinks: Schema.Array(WakeOpportunityEvidenceLinkSchema).check(
+    Schema.isMaxLength(OPPORTUNITY_MAX_EVIDENCE_LINKS),
+  ),
+  disposition: WakeOpportunityDispositionSummarySchema,
+  expiresAt: Schema.NullOr(nonNegative),
+  openFeedbackCount: Schema.optional(nonNegative),
+});
+export type WakeOpportunityCard = typeof WakeOpportunityCardSchema.Type;
+const decodeCard = Schema.decodeUnknownOption(WakeOpportunityCardSchema, { onExcessProperty: 'error' });
 
 export interface BuildWakeOpportunityCardInput {
   readonly itemId: string;
@@ -321,10 +269,11 @@ export function validateWakeOpportunityCard(value: unknown): OpportunityValidati
       return { ok: false, error: 'Opportunity card openFeedbackCount must be a non-negative integer.' };
     }
   }
-  if (!Check(WakeOpportunityCardSchema, value)) {
+  const card = decodeCard(value);
+  if (Option.isNone(card)) {
     return { ok: false, error: 'Opportunity card failed WakeOpportunityCardSchema validation.' };
   }
-  return { ok: true, value: value as WakeOpportunityCard };
+  return { ok: true, value: card.value };
 }
 
 export interface DecodedOpportunityEvidencePreview {
@@ -399,22 +348,19 @@ export interface OpportunityFeedbackTransitionEntry {
   readonly reason?: string;
 }
 
-export const WakeOpportunityFeedbackTransitionSchema = Type.Object(
-  {
-    state: Type.Union([
-      Type.Literal('submitted'),
-      Type.Literal('acknowledged'),
-      Type.Literal('addressed'),
-      Type.Literal('verified'),
-      Type.Literal('clarification-needed'),
-      Type.Literal('unable-to-address'),
-    ]),
-    at: Type.Number({ minimum: 0 }),
-    actor: Type.String({ minLength: 1, maxLength: OPPORTUNITY_ID_MAX_CHARS }),
-    reason: Type.Optional(Type.String({ minLength: 1, maxLength: OPPORTUNITY_FEEDBACK_REASON_MAX_CHARS })),
-  },
-  { additionalProperties: false },
-);
+export const WakeOpportunityFeedbackTransitionSchema = Schema.Struct({
+  state: Schema.Literals([
+    'submitted',
+    'acknowledged',
+    'addressed',
+    'verified',
+    'clarification-needed',
+    'unable-to-address',
+  ]),
+  at: nonNegative,
+  actor: id,
+  reason: Schema.optional(boundedText(OPPORTUNITY_FEEDBACK_REASON_MAX_CHARS)),
+});
 
 /**
  * Exact-item feedback record bound to `(itemId, itemRevision, evidenceRevision, verifiedOwner, assistant)`.

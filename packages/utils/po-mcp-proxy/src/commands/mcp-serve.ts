@@ -22,7 +22,6 @@
 import { RegistryClientError } from '@agimon-ai/po-registry-client';
 import { Command } from 'commander';
 import * as Effect from 'effect/Effect';
-import * as yaml from 'js-yaml';
 
 import {
   createServer,
@@ -56,6 +55,7 @@ import {
   type ProcessLease,
 } from '../services/registry';
 import { collectConfigPath, toConfigPaths, toConfigSources } from '../utils';
+import { parseYaml } from '../utils/parseYaml';
 import {
   DEFAULT_HTTP_RUNTIME_TIMEOUT_MS,
   findHealthyExistingRuntime,
@@ -209,7 +209,7 @@ async function loadProxyDefaultsFromFile(configPath: string, host: ProxyHostServ
   try {
     const content = await host.fs.readFile(configPath, 'utf-8');
     const isYaml = configPath.endsWith('.yaml') || configPath.endsWith('.yml');
-    const raw = isYaml ? (yaml.load(content) as Record<string, unknown>) : JSON.parse(content);
+    const raw = isYaml ? (parseYaml(content) as Record<string, unknown>) : JSON.parse(content);
     const proxy = raw?.proxy;
     if (!proxy || typeof proxy !== 'object') return {};
     const p = proxy as Record<string, unknown>;

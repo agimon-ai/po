@@ -13,6 +13,7 @@ import type {
   PoWorkflowAllocationRequest,
   PoWorkflowExpectedIdentity,
 } from '@agimon-ai/po-core/workflow';
+import { Schema as S, SchemaIssue } from 'effect';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { WorkflowSchema } from '../../../src/schemas/workflowEngine';
@@ -161,7 +162,7 @@ function allocation({ requirements, assignments }: PoWorkflowAllocationRequest):
 }
 
 function allocationFixture() {
-  const requirements = identity.workflowIdentityRequirements(WorkflowSchema.parse(TEAM_WORKFLOW), {
+  const requirements = identity.workflowIdentityRequirements(S.decodeUnknownSync(WorkflowSchema)(TEAM_WORKFLOW), {
     source: 'repo',
     key: 'content.yml',
   });
@@ -269,7 +270,7 @@ describe('explicit workflow allocation admission', () => {
   it('preserves roleless behavior without consulting a provider and refuses surplus role assignments', async () => {
     const test = allocationFixture();
     const requirements = identity.workflowIdentityRequirements(
-      WorkflowSchema.parse({ jobs: { build: { steps: [] } } }),
+      S.decodeUnknownSync(WorkflowSchema)({ jobs: { build: { steps: [] } } }),
       { source: 'repo', key: 'build.yml' },
     );
     expect(
@@ -765,35 +766,48 @@ describe('job identity admission', () => {
 
 describe('job identity schema', () => {
   it('accepts declared roles and a workflow team', () => {
-    expect(WorkflowSchema.safeParse(TEAM_WORKFLOW).success).toBe(true);
+    expect(S.decodeUnknownResult(WorkflowSchema)(TEAM_WORKFLOW)._tag === 'Success').toBe(true);
   });
 
   it('rejects empty, blank or repeated roles', () => {
     for (const roles of [[], [' '], ['writer', 'writer']]) {
-      const result = WorkflowSchema.safeParse({ jobs: { draft: { identity: { roles }, steps: [{ run: 'x' }] } } });
-      expect(result.success).toBe(false);
+      const result = S.decodeUnknownResult(WorkflowSchema)({
+        jobs: { draft: { identity: { roles }, steps: [{ run: 'x' }] } },
+      });
+      expect(result._tag === 'Success').toBe(false);
     }
   });
 
   it('rejects unknown identity keys', () => {
-    const result = WorkflowSchema.safeParse({
+    const result = S.decodeUnknownResult(WorkflowSchema)({
       jobs: { draft: { identity: { roles: ['writer'], profile: 'alex' }, steps: [] } },
     });
-    expect(result.success).toBe(false);
+    expect(result._tag === 'Success').toBe(false);
   });
 
   it('locates a profile set inside a role job', () => {
-    const result = WorkflowSchema.safeParse({
+    const result = S.decodeUnknownResult(WorkflowSchema)({
       jobs: {
         draft: {
           identity: { roles: ['writer'] },
           preJob: { steps: [{ run: 'x', runConfig: { profile: 'alex' } }] },
-          steps: [{ parallel: [{ customRun: { default: { prompt: 'p' } }, runConfig: { profile: 'sam' } }] }],
+          steps: [
+            {
+              parallel: [
+                { customRun: { default: { prompt: 'p' } }, runConfig: { profile: 'sam' } },
+                { run: 'echo ok' },
+              ],
+            },
+          ],
         },
       },
     });
-    expect(result.success).toBe(false);
-    const paths = result.error?.issues.filter((issue) => issue.message.includes('identity.roles')).map((i) => i.path);
+    expect(result._tag === 'Success').toBe(false);
+    const paths = (
+      result._tag === 'Failure' ? SchemaIssue.makeFormatterStandardSchemaV1()(result.failure.issue).issues : []
+    )
+      .filter((issue) => issue.message.includes('identity.roles'))
+      .map((i) => i.path);
     expect(paths).toEqual([
       ['jobs', 'draft', 'preJob', 'steps', 0, 'runConfig', 'profile'],
       ['jobs', 'draft', 'steps', 0, 'parallel', 0, 'runConfig', 'profile'],
@@ -801,8 +815,12 @@ describe('job identity schema', () => {
   });
 
   it('locates a workflow-wide profile when any job declares roles', () => {
-    const result = WorkflowSchema.safeParse({ ...TEAM_WORKFLOW, runConfig: { profile: 'alex' } });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues.map((issue) => issue.path)).toContainEqual(['runConfig', 'profile']);
+    const result = S.decodeUnknownResult(WorkflowSchema)({ ...TEAM_WORKFLOW, runConfig: { profile: 'alex' } });
+    expect(result._tag === 'Success').toBe(false);
+    expect(
+      (result._tag === 'Failure' ? SchemaIssue.makeFormatterStandardSchemaV1()(result.failure.issue).issues : []).map(
+        (issue) => issue.path,
+      ),
+    ).toContainEqual(['runConfig', 'profile']);
   });
 });

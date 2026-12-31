@@ -1,4 +1,4 @@
-import { type Static, Type } from 'typebox';
+import { Schema } from 'effect';
 
 /**
  * The custom session entry the runtime journals when the agent's model changes
@@ -17,13 +17,10 @@ import { type Static, Type } from 'typebox';
  */
 export const PO_AGENT_MODEL_ENTRY_TYPE = 'po-agent-model';
 
-export const AgentModelProjectionSchema = Type.Object(
-  {
-    provider: Type.String({ minLength: 1, maxLength: 128 }),
-    id: Type.String({ minLength: 1, maxLength: 256 }),
-  },
-  { additionalProperties: false },
-);
+export const AgentModelProjectionSchema = Schema.Struct({
+  provider: Schema.String.check(Schema.isBetweenCodePoints(1, 128)),
+  id: Schema.String.check(Schema.isBetweenCodePoints(1, 256)),
+});
 
 /** The model the agent is on, named the way `set_model` and `get_state` name it. */
-export type AgentModelProjection = Static<typeof AgentModelProjectionSchema>;
+export type AgentModelProjection = typeof AgentModelProjectionSchema.Type;

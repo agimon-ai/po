@@ -1,5 +1,5 @@
 import { parseLineAnchor } from '@agimon-ai/po-hashline';
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 
 import { ReviewFailure } from '../../dataTypes/reviewErrors';
 import { reviewCheckpointSchema } from '../../schemas/reviewState';
@@ -480,9 +480,9 @@ export function createSessionReviewState(options: ReviewStateOptions): SessionRe
       };
     },
     restore(value) {
-      const parsed = reviewCheckpointSchema.safeParse(normalizeLegacy(value));
-      if (!parsed.success) throw new Error('The persisted lint review checkpoint is invalid.');
-      const checkpoint: ReviewCheckpoint = parsed.data;
+      const parsed = Schema.decodeUnknownResult(reviewCheckpointSchema)(normalizeLegacy(value));
+      if (parsed._tag === 'Failure') throw new Error('The persisted lint review checkpoint is invalid.');
+      const checkpoint: ReviewCheckpoint = parsed.success;
       reset();
       files.clear();
       for (const raw of checkpoint.files.slice(0, 1000)) {

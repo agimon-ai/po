@@ -1,4 +1,4 @@
-import { Type, type Static } from 'typebox';
+import { RecordFromPattern, StringKey, Type, type Static } from 'typebox';
 
 import type { PoHttpContract } from './apiContracts';
 import { jsonApiResponses } from './httpApiContracts';
@@ -50,7 +50,7 @@ const metadataText = Type.String({ minLength: 1, maxLength: 1024, pattern: '^[^<
 const contribution = { packageName: metadataText, name: metadataText };
 
 export const PluginMarketplaceCatalogSchema = Type.Object({
-  packageTiers: Type.Optional(Type.Record(Type.String(), PackageTierSchema)),
+  packageTiers: Type.Optional(RecordFromPattern(StringKey, PackageTierSchema)),
   supportedScopes: Type.Optional(Type.Array(Type.Union([Type.Literal('host'), Type.Literal('workspace')]))),
   layers: Type.Array(
     Type.Object({

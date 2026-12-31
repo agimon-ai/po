@@ -3,7 +3,6 @@ import type {
   PoWorkflowIdentityService,
   PoWorkflowRunRef,
 } from '@agimon-ai/po-core/workflow';
-import type { z } from 'zod';
 
 import type { WorkflowRunRecord } from '../../schemas/workflowEngine';
 import type { RunWorkflowInputSchema, WorkflowRecoverSchema } from '../../schemas/workflowTools';
@@ -86,14 +85,14 @@ export interface WorkflowOperationsOptions {
   /** Live Help mode of the session these operations act for. Host-only; absent means strict. */
   isHelpActive?: () => boolean;
   launch(
-    input: z.infer<typeof RunWorkflowInputSchema>,
+    input: typeof RunWorkflowInputSchema.Type,
     cwd: string,
     repoRoot: string | undefined,
     host: WorkflowHostRunOptions,
   ): Promise<WorkflowLaunchAcknowledgement>;
   recover(
     home: string,
-    input: z.infer<typeof WorkflowRecoverSchema>,
+    input: typeof WorkflowRecoverSchema.Type,
     host: WorkflowHostRunOptions,
   ): Promise<WorkflowLaunchAcknowledgement>;
   /** Records the abandon durably, then asks the run's coordinator to release what it holds. */

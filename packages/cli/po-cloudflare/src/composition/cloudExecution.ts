@@ -30,8 +30,7 @@ import {
   type FederationCaller,
   type FederationVerifyInput,
 } from '@agimon-ai/po-web-security/deviceProof';
-import { Effect } from 'effect';
-import { Type } from 'typebox';
+import { Effect, Option, Schema } from 'effect';
 import { Check } from 'typebox/value';
 
 import { placementDatabase } from './placementDatabase';
@@ -60,7 +59,7 @@ export function cloudExecutionGrant(
   operation: string,
   body: unknown,
 ) {
-  if (!Check(envelope, body) || (body.readiness && operation !== 'execution.probe')) return false;
+  if (!isEnvelope(body) || (body.readiness && operation !== 'execution.probe')) return false;
   const c = grant.constraints;
   return (
     grant.redelegable === false &&
@@ -167,16 +166,17 @@ export function cloudExecutionStart(
     storage.sql.exec('INSERT INTO cloud_session_starters (session,starter) VALUES (?,?)', id, starter);
   });
 }
-const envelope = Type.Object(
-  {
-    sessionId: Type.String({ minLength: 1, maxLength: 256, pattern: '^[A-Za-z0-9._:@-]+$' }),
-    parentGeneration: Type.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER }),
-    input: Type.Unknown(),
-    readiness: Type.Optional(Type.Literal(true)),
-    approvalId: Type.Optional(Type.String({ minLength: 1, maxLength: 256 })),
-  },
-  { additionalProperties: false },
-);
+const envelope = Schema.Struct({
+  sessionId: Schema.String.check(Schema.isBetweenLength(1, 256), Schema.isPattern(/^[A-Za-z0-9._:@-]+$/)),
+  parentGeneration: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER })),
+  input: Schema.Unknown,
+  readiness: Schema.optionalKey(Schema.Literal(true)),
+  approvalId: Schema.optionalKey(Schema.String.check(Schema.isBetweenCodePoints(1, 256))),
+});
+const decodeEnvelope = Schema.decodeUnknownOption(envelope, { onExcessProperty: 'error' });
+function isEnvelope(value: unknown): value is typeof envelope.Type {
+  return Option.isSome(decodeEnvelope(value));
+}
 const unavailable = (status = 403) => ({ status, body: { error: 'Execution unavailable' } });
 const success = (body: unknown) => ({ status: 200, body });
 /** Binding-only. Only the current coordinator starter and org owner is eligible. */
@@ -185,7 +185,7 @@ export async function mountedCloudExecution(context: CloudExecutionContext, body
     const { caller, host, workspaceId, coordinatorId, operation } = context;
     const authorized = async () => mount.current() && (await mount.authorized()) && mount.current();
     if (!caller.via || caller.org !== host.networkId || !(await authorized())) return unavailable();
-    if (!Check(envelope, body)) return unavailable(400);
+    if (!isEnvelope(body)) return unavailable(400);
     if (!cloudExecutionGrant(context.grant.payload, 'execution.' + operation, body)) return unavailable();
     const { input } = body;
     const { issuer, subject } = caller.principal;

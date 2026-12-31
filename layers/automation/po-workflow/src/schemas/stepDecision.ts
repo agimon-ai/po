@@ -1,8 +1,11 @@
-import { z } from 'zod';
+import { Schema as S } from 'effect';
+
+import { closedStruct } from './workflowSchema';
 
 /** The tool input an agent sends, shared by the code-mode members and the direct tools. */
-export const StepCompleteInputSchema = z.object({ summary: z.string().max(2000).optional() }).strict();
-export const StepFailInputSchema = z.object({ reason: z.string().trim().min(1).max(20000) }).strict();
-export const StepFixInputSchema = z
-  .object({ restartFrom: z.string().trim().min(1), reason: z.string().trim().min(1).max(20000) })
-  .strict();
+export const StepCompleteInputSchema = closedStruct({ summary: S.optional(S.String.check(S.isMaxLength(2000))) });
+export const StepFailInputSchema = closedStruct({ reason: S.Trim.check(S.isMinLength(1)).check(S.isMaxLength(20000)) });
+export const StepFixInputSchema = closedStruct({
+  restartFrom: S.Trim.check(S.isMinLength(1)),
+  reason: S.Trim.check(S.isMinLength(1)).check(S.isMaxLength(20000)),
+});

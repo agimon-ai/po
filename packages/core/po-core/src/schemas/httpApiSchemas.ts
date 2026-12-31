@@ -1,4 +1,4 @@
-import { Type, type Static, type TSchema } from 'typebox';
+import { RecordFromPattern, StringKey, Type, type Static, type TSchema } from 'typebox';
 
 import type { PoHttpContract } from './apiContracts';
 import { PO_WIRE_HOST_SCOPE } from './pluginProtocol';
@@ -85,7 +85,7 @@ export function jsonApiResponses(schema: object | boolean, status = 200): PoHttp
     '503': { description: 'Service unavailable', schema: ApiErrorSchema },
   };
 }
-const LocaleCatalogs = Optional(Type.Record(Text, Type.Record(Text, Text)));
+const LocaleCatalogs = Optional(RecordFromPattern(StringKey, RecordFromPattern(StringKey, Text)));
 export const WebCompositionSchema = Type.Object({
   id: Text,
   scope: Type.Union([Type.Literal(PO_WIRE_HOST_SCOPE), Type.Literal('workspace'), Type.Literal('session')]),
@@ -163,7 +163,7 @@ export const SessionSummarySchema = Type.Object({
   /** Tool calls waiting for the person's approval. */
   pendingApprovalCount: Optional(Type.Integer({ minimum: 1 })),
   /** Per-source asks waiting for the person (for example review escalations). */
-  pendingAsks: Optional(Type.Record(Text, Type.Integer({ minimum: 1 }))),
+  pendingAsks: Optional(RecordFromPattern(StringKey, Type.Integer({ minimum: 1 }))),
   /** Unfinished workflow runs of this session. Absent on older hosts and when there are none. */
   workflows: Optional(
     Type.Array(

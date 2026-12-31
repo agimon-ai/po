@@ -1,70 +1,79 @@
 /**
- * Zod schemas for `style-system.config.yaml` at both workspace root and project level.
+ * Effect schemas for `style-system.config.yaml` at both workspace root and project level.
  *
  * Every design system field is optional here. Required-ness is a property of the
  * MERGED result, not of any single file, and is enforced once by
  * `finalizeDesignSystemConfig`.
  */
 
-import { z } from 'zod';
+import { Schema, SchemaIssue } from 'effect';
 import { MAX_STYLE_SYSTEM_VIEWPORT_DIMENSION, SUPPORTED_COLOR_SCHEMES } from './types';
 
-const viewportDimension = z.number().int().positive().max(MAX_STYLE_SYSTEM_VIEWPORT_DIMENSION);
+const viewportDimension = Schema.Int.check(Schema.isGreaterThan(0)).check(
+  Schema.isLessThanOrEqualTo(MAX_STYLE_SYSTEM_VIEWPORT_DIMENSION),
+);
 
-const viewportSchema = z.object({ width: viewportDimension, height: viewportDimension }).strict();
+const viewportSchema = Schema.Struct({ width: viewportDimension, height: viewportDimension });
 
-const colorSchemeSchema = z.enum(SUPPORTED_COLOR_SCHEMES);
+const colorSchemeSchema = Schema.Literals(SUPPORTED_COLOR_SCHEMES);
 
-const designSystemTypeSchema = z.enum(['tailwind', 'shadcn']);
+const designSystemTypeSchema = Schema.Literals(['tailwind', 'shadcn']);
 
 /** A single preset name, or an ordered list of them. */
-const extendsSchema = z.union([z.string().min(1), z.array(z.string().min(1))]);
+const extendsSchema = Schema.Union([
+  Schema.String.check(Schema.isMinLength(1)),
+  Schema.mutable(Schema.Array(Schema.String.check(Schema.isMinLength(1)))),
+]);
 
-const nonempty = z.string().trim().min(1);
-const designSystemFieldsSchema = z.object({
-  role: z.enum(['host', 'library']).optional(),
-  nativeStoryHost: nonempty.optional(),
-  subsystem: z
-    .object({
-      id: nonempty.optional(),
-      label: nonempty.optional(),
-      principleDocuments: z.array(nonempty).optional(),
-      review: z
-        .object({
-          rubric: z
-            .array(z.object({ id: nonempty, rule: nonempty, severity: z.enum(['error', 'warn']).optional() }).strict())
-            .optional(),
-          rubricMode: z.enum(['extend', 'replace']).optional(),
-          schemes: z.array(z.enum(['light', 'dark'])).optional(),
-          viewports: z.array(viewportSchema).optional(),
-        })
-        .strict()
-        .optional(),
-    })
-    .strict()
-    .optional(),
-  type: designSystemTypeSchema.optional(),
-  bundler: z.string().min(1).optional(),
-  brand: z.string().min(1).optional(),
-  unistylesConfig: z.string().min(1).optional(),
-  colorScheme: colorSchemeSchema.optional(),
-  viewport: viewportSchema.optional(),
-  tailwindConfig: z.string().min(1).optional(),
-  themeProvider: z.string().min(1).optional(),
-  rootComponent: z.string().min(1).optional(),
-  cssFiles: z.array(z.string().min(1)).optional(),
-  componentLibrary: z.string().min(1).optional(),
-  themePath: z.string().min(1).optional(),
-  sharedComponentTags: z.array(z.string().min(1)).optional(),
+const nonempty = Schema.Trim.check(Schema.isMinLength(1));
+const designSystemFieldsSchema = Schema.Struct({
+  role: Schema.optional(Schema.Literals(['host', 'library'])),
+  nativeStoryHost: Schema.optional(nonempty),
+  subsystem: Schema.optional(
+    Schema.Struct({
+      id: Schema.optional(nonempty),
+      label: Schema.optional(nonempty),
+      principleDocuments: Schema.optional(Schema.mutable(Schema.Array(nonempty))),
+      review: Schema.optional(
+        Schema.Struct({
+          rubric: Schema.optional(
+            Schema.mutable(
+              Schema.Array(
+                Schema.Struct({
+                  id: nonempty,
+                  rule: nonempty,
+                  severity: Schema.optional(Schema.Literals(['error', 'warn'])),
+                }),
+              ),
+            ),
+          ),
+          rubricMode: Schema.optional(Schema.Literals(['extend', 'replace'])),
+          schemes: Schema.optional(Schema.mutable(Schema.Array(Schema.Literals(['light', 'dark'])))),
+          viewports: Schema.optional(Schema.mutable(Schema.Array(viewportSchema))),
+        }),
+      ),
+    }),
+  ),
+  type: Schema.optional(designSystemTypeSchema),
+  bundler: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+  brand: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+  unistylesConfig: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+  colorScheme: Schema.optional(colorSchemeSchema),
+  viewport: Schema.optional(viewportSchema),
+  tailwindConfig: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+  themeProvider: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+  rootComponent: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+  cssFiles: Schema.optional(Schema.mutable(Schema.Array(Schema.String.check(Schema.isMinLength(1))))),
+  componentLibrary: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+  themePath: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+  sharedComponentTags: Schema.optional(Schema.mutable(Schema.Array(Schema.String.check(Schema.isMinLength(1))))),
 });
 
-const customServiceSchema = z
-  .object({
-    customService: z.string().min(1).optional(),
-  })
-  .strict();
+const customServiceSchema = Schema.Struct({
+  customService: Schema.optional(Schema.String.check(Schema.isMinLength(1))),
+});
 
-const presetSchema = designSystemFieldsSchema.extend({ extends: extendsSchema.optional() }).strict();
+const presetSchema = Schema.Struct({ ...designSystemFieldsSchema.fields, extends: Schema.optional(extendsSchema) });
 
 /**
  * Workspace root config.
@@ -74,40 +83,42 @@ const presetSchema = designSystemFieldsSchema.extend({ extends: extendsSchema.op
  * which matters because workspace root detection falls back to `process.cwd()`.
  *
  * Note `bundler` here is the bundler SERVICE override ({ customService }), not the
- * per-project bundler id string. The object type plus `.strict()` turns the easy
+ * per-project bundler id string. The object type plus strict decoding turns the easy
  * mistake (`bundler: vite-react-native` at root level) into a parse error.
  */
-export const styleSystemRootConfigSchema = z
-  .object({
-    root: z.literal(true),
-    sharedComponentTags: z.array(z.string().min(1)).optional(),
-    getCssClasses: customServiceSchema.optional(),
-    bundler: customServiceSchema.optional(),
-    defaults: designSystemFieldsSchema.strict().optional(),
-    presets: z.record(z.string().min(1), presetSchema).optional(),
-  })
-  .strict();
+export const styleSystemRootConfigSchema = Schema.Struct({
+  root: Schema.Literal(true),
+  sharedComponentTags: Schema.optional(Schema.mutable(Schema.Array(Schema.String.check(Schema.isMinLength(1))))),
+  getCssClasses: Schema.optional(customServiceSchema),
+  bundler: Schema.optional(customServiceSchema),
+  defaults: Schema.optional(designSystemFieldsSchema),
+  presets: Schema.optional(Schema.Record(Schema.String.check(Schema.isMinLength(1)), presetSchema)),
+});
 
 /**
- * Project level config. `.strict()` rejects `root`, `defaults`, and `presets`, so a
+ * Project level config. Strict decoding rejects `root`, `defaults`, and `presets`, so a
  * project config can never be mistaken for the root config or vice versa.
  */
-export const styleSystemProjectConfigSchema = designSystemFieldsSchema
-  .extend({ extends: extendsSchema.optional() })
-  .strict();
+export const styleSystemProjectConfigSchema = Schema.Struct({
+  ...designSystemFieldsSchema.fields,
+  extends: Schema.optional(extendsSchema),
+});
 
 /**
  * Parse with a readable error. Config files are hand authored across the whole
- * workspace, so a raw ZodError dump is not an acceptable failure mode.
+ * workspace, so a raw SchemaError dump is not an acceptable failure mode.
  */
-export function parseOrThrow<T>(schema: z.ZodType<T>, value: unknown, sourceLabel: string): T {
-  const result = schema.safeParse(value);
-  if (result.success) {
-    return result.data;
+export function parseOrThrow<T>(schema: Schema.ConstraintDecoder<T>, value: unknown, sourceLabel: string): T {
+  const result = Schema.decodeUnknownResult(schema, { onExcessProperty: 'error' })(value);
+  if (result._tag === 'Success') {
+    return result.success;
   }
 
-  const issues = result.error.issues
-    .map((issue) => `  - ${issue.path.length > 0 ? issue.path.join('.') : '(root)'}: ${issue.message}`)
+  const issues = SchemaIssue.makeFormatterStandardSchemaV1()(result.failure.issue)
+    .issues.map(
+      (issue) =>
+        `  - ${issue.path && issue.path.length > 0 ? issue.path.map((part) => String(typeof part === 'object' ? part.key : part)).join('.') : '(root)'}: ${issue.message}`,
+    )
     .join('\n');
 
   throw new Error(`Invalid style-system config in ${sourceLabel}:\n${issues}`);
