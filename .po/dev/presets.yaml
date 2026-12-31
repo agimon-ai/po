@@ -89,7 +89,6 @@ layers:
   task:
     packages:
       - "../../layers/agent/po-task"
-      - "../../packages/foundations/po-blocker"
       - "../../layers/agent/po-routine"
   sandbox:
     packages:

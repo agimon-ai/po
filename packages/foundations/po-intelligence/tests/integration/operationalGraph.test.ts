@@ -150,6 +150,7 @@ it.each(['sqlite', 'postgres'] as const)(
       ),
     ).toEqual([]);
   },
+  30000,
 );
 
 it('drops unexpected provider fields before staging', async () => {

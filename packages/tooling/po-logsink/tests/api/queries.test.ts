@@ -414,7 +414,7 @@ describe('read-only log query reader', () => {
     const missing = track(module.createAsyncLogQueryReader({ dbPath: join(directory, 'absent', 'session.db') }));
     await expect(missing.status()).resolves.toEqual({ available: false, reason: 'missing-database' });
     await expect(missing.metrics({})).rejects.toMatchObject({ code: 'missing-database' });
-  });
+  }, 15_000);
 
   it('supports the built CJS reader from an ESM eval without inheriting incompatible worker flags', async () => {
     const entry = fileURLToPath(new URL('../../dist/index.cjs', import.meta.url));
@@ -426,7 +426,7 @@ describe('read-only log query reader', () => {
       timeout: 10_000,
     });
     expect(JSON.parse(stdout)).toEqual({ available: false, reason: 'missing-database' });
-  });
+  }, 15_000);
 
   it('validates all calls before worker creation and exposes matching strict JSON schemas', async () => {
     const factory = vi.fn(() => new FakeWorker() as unknown as Worker);

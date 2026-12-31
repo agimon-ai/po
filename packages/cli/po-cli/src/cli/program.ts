@@ -38,7 +38,10 @@ function configure(command: Command, path: string, output: Output) {
       styleOptionTerm: palette.key,
       formatHelp(cmd, helper) {
         // Commander inserts an ASCII space after every usage heading.
-        return Help.prototype.formatHelp.call(this, cmd, helper).replace('： ' + path, '：' + path);
+        const text = Help.prototype.formatHelp.call(this, cmd, helper);
+        if (!headings['Usage:'].endsWith('：')) return text;
+        const usage = helper.styleTitle('Usage:');
+        return text.replace(usage + ' ', usage);
       },
     })
     .showSuggestionAfterError()

@@ -33,6 +33,12 @@ Po is an opinionated, fully customizable agent harness that works the same on a 
 
 ## Install and launch
 
+### Po Desktop for Apple silicon
+
+[Download Po Desktop for macOS (ARM64, DMG)](https://github.com/agimon-ai/po/releases/download/desktop-v0.0.1-alpha.2/Po-0.0.1-alpha.2-arm64.dmg). Open the disk image and drag Po to Applications. This alpha includes its own runtime and does not include Po Cloud sign-in.
+
+### Command line
+
 Requires macOS or Linux (arm64 or x64), Node.js 24 or newer, and a model provider account or API key.
 
 ```bash

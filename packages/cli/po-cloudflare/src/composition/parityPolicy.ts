@@ -70,7 +70,7 @@ export const CLOUD_PARITY_LEDGER = [
   entry('audit-trail', 'server', 'cloud', session, { acceptance: 'auditTrailParity.test.ts' }),
   entry('autocompact', 'server', 'cloud', session, { acceptance: 'copilotRuntime.test.ts' }),
   entry('autostop', 'server', 'cloud', session),
-  entry('blocker', 'server', 'distribution', globalSession, { ownerHost: true, layer: 'task' }),
+  entry('blocker', 'server', 'cloud', globalSession, { ownerHost: true }),
   entry('browse', 'server', 'both', session, {
     layer: 'browser',
     ownerHost: true,
@@ -112,6 +112,7 @@ export const CLOUD_PARITY_LEDGER = [
   entry('prompt', 'server', 'both', globalSession),
   entry('read', 'server', 'both', session),
   entry('runner', 'server', 'both', globalSession, {
+    subagent: false,
     delivery: 'conditional',
     flags: ['PO_CLOUD_COMPUTER'],
     bindings: ['container'],

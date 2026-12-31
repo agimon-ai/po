@@ -22,6 +22,7 @@ import { createTestHarness, type TestHarness } from 'wrangler';
 import { copyShell, SELF_HOST_META } from '../scripts/copyShell.mjs';
 import { revisionFrom, signingKeyFrom } from '../scripts/signShell.mjs';
 import workerBuild from '../tsdown.config';
+import { ownerRestartPlugin, restartOwner } from './fixtures/restartOwner';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const TEST_ROOT = mkdtempSync(join(tmpdir(), 'po-self-host-'));
@@ -74,7 +75,14 @@ function signedAssets(): string {
 }
 
 beforeAll(async () => {
-  await build({ ...workerBuild, cwd: ROOT, config: false, outDir: TEST_ROOT, logLevel: 'silent' });
+  await build({
+    ...workerBuild,
+    plugins: [workerBuild.plugins, ownerRestartPlugin],
+    cwd: ROOT,
+    config: false,
+    outDir: TEST_ROOT,
+    logLevel: 'silent',
+  });
   const assets = join(TEST_ROOT, 'assets');
   mkdirSync(join(assets, 'assets'), { recursive: true });
   mkdirSync(join(assets, 'pwa'), { recursive: true });
@@ -628,7 +636,7 @@ describe('signed offline bundle', () => {
         { scope: 'host', name: view.defaultPreset, layer, expectedHash: view.hash },
       );
       expect(removed.status, await removed.clone().text()).toBe(200);
-      await server.getWorker().evictDurableObject('PoOwnerObject', { name: 'owner' });
+      await restartOwner(server);
       view = await read();
       expect(layers()).not.toContain(layer);
     };
@@ -683,7 +691,7 @@ describe('signed offline bundle', () => {
       const restored = await install({ layer });
       expect(restored.status, await restored.clone().text()).toBe(200);
       expect(await restored.json()).toMatchObject({ layer, state: 'succeeded', membershipCommitted: true });
-      await server.getWorker().evictDurableObject('PoOwnerObject', { name: 'owner' });
+      await restartOwner(server);
       view = await read();
       expect(layers()).toEqual(expect.arrayContaining(['team', 'browser', 'calendar', 'workflow']));
       const enabled = await commandsOnBoot();
@@ -713,7 +721,7 @@ describe('signed offline bundle', () => {
     expect(await created.json()).toMatchObject({
       domains: expect.arrayContaining([expect.objectContaining({ name })]),
     });
-    await server.getWorker().evictDurableObject('PoOwnerObject', { name: 'owner' });
+    await restartOwner(server);
     expect(await (await get(`${base}/view`, { cookie })).json()).toMatchObject({
       domains: expect.arrayContaining([expect.objectContaining({ name })]),
     });

@@ -74,6 +74,8 @@ const catalogTransactions = new WeakMap<ScopedPoDbTransaction, { connection: DbC
 export interface ScopedPoDbNamespace extends ScopedPoDbTransaction {
   /** Process-local state shared by mounts of this namespace on one database. */
   sharedState<T>(key: string, init: () => T): T;
+  /** Register one final transaction while admitted. Withdrawal and database shutdown share its completion. */
+  onClose?(callback: (tx: ScopedPoDbTransaction) => Promise<void>): () => Promise<void>;
   verifyVaultRetirement?(catalog: ScopedPoDbTransaction, environmentId: string): Promise<boolean>;
   transaction<T>(callback: (tx: ScopedPoDbTransaction) => Promise<T>): Promise<T>;
   onSessionRemoved(hook: ScopedPoDbSessionHook): Promise<() => void>;
@@ -126,9 +128,24 @@ export function scopedNamespace(
 
 /** Called only by the server scope's projection, never with a plugin-provided identity. */
 export function namespaceFactory(db: PoDb, ready: (prefix: string, ownerPackage: string) => Promise<void>) {
-  return async (ownerPackage: string) => {
+  const finalizers = new Set<() => Promise<void>>();
+  const admit = async (ownerPackage: string) => {
     const prefix = sanitizePluginDbPrefix(ownerPackage);
     await ready(prefix, ownerPackage);
-    return scopedNamespace(db.namespace(prefix, { ownerPackage }), db);
+    const namespace = scopedNamespace(db.namespace(prefix, { ownerPackage }), db);
+    namespace.onClose = (callback) => {
+      let closing: Promise<void> | undefined;
+      const finish = (): Promise<void> =>
+        (closing ??= namespace.transaction(callback).finally(() => finalizers.delete(finish)));
+      finalizers.add(finish);
+      return finish;
+    };
+    return namespace;
   };
+  return Object.assign(admit, {
+    async close() {
+      const results = await Promise.allSettled(Array.from(finalizers, (finish) => finish()));
+      for (const result of results) if (result.status === 'rejected') throw result.reason;
+    },
+  });
 }

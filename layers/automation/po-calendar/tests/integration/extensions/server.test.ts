@@ -266,6 +266,7 @@ it('keeps the canonical path failure as a private cause', async () => {
   await expect(creation.catch((error: unknown) => Object.keys(error as Error))).resolves.not.toContain('cause');
 });
 
+// Allow for the cold Workflow import and both sequential 5s completion waits.
 it('runs a session-owned Calendar workflow directly in its owner session, never in one created for the run', async () => {
   const f = await fixture();
   // Calendar has no production dependency on optional Workflow. Load its real generated entry
@@ -280,9 +281,11 @@ it('runs a session-owned Calendar workflow directly in its owner session, never 
     'name: Hierarchy\nsessionConfig:\n  preset: dev\njobs:\n  check:\n    steps:\n      - run: "true"\n',
   );
   const events = new EventTarget();
+  const publishedRuns = vi.fn();
   const directEvents: NonNullable<PoApiContext['directEvents']> = {
     close() {},
     publish(type, sessionId, payload) {
+      if (type === 'workflow_runs' && sessionId === 'session') publishedRuns(payload);
       events.dispatchEvent(new CustomEvent(JSON.stringify([type, sessionId]), { detail: payload }));
     },
     subscribe(type, sessionId, listener) {
@@ -356,8 +359,13 @@ it('runs a session-owned Calendar workflow directly in its owner session, never 
       }),
     { timeout: 5000 },
   );
+  // The launcher still flushes its log after the engine span ends. Wait for the terminal run update.
+  await vi.waitFor(
+    () => expect(publishedRuns).toHaveBeenCalledWith({ runs: [expect.objectContaining({ outcome: 'success' })] }),
+    { timeout: 5000 },
+  );
   expect(f.spans.filter((span) => span.name === 'workflow.step.attempt')).toHaveLength(1);
-});
+}, 15_000);
 
 it('recovers a Calendar workflow notice with no Workflow session mounted and commits it once on recipient wake', async () => {
   const f = await fixture();

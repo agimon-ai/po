@@ -84,7 +84,12 @@ test('a message opens the files this session changed, and leaves other code alon
     'src/Untouched.ts',
   ]);
 
+  const opened = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname.endsWith('/plugins/author/file') && url.searchParams.get('path') === 'src/Newest.ts';
+  });
   await links.first().click();
-  await expect(page.getByTestId('files-file-panel')).toBeVisible();
-  await expect(page.getByTestId('files-breadcrumb')).toContainText('src/Newest.ts');
+  expect((await opened).ok()).toBe(true);
+  await expect(page.getByTestId('author-document')).toBeVisible();
+  await expect(page.getByTestId('author-document').locator('header')).toContainText('Newest.ts');
 });

@@ -1064,6 +1064,7 @@
     "SessionDocKindCollisionError",
     "bindServerPluginGraph",
     "createBundlePackageResource",
+    "createHostRegistries",
     "createHostServicesRegistry",
     "createPoServerHost",
     "createResourceManager",

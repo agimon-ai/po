@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 import { globalPoConfigPath } from '@agimon-ai/po-config/config';
 import { describe, expect, it } from 'vitest';
@@ -44,6 +45,6 @@ describe('po install-pi', () => {
   it('prints help and fails without a source', async () => {
     const out: string[] = [];
     await expect(runInstallPi(['install-pi'], {}, process.cwd(), sink(out))).resolves.toBe(1);
-    expect(out.join('')).toContain('Usage: po install-pi [options] <source...>');
+    expect(stripVTControlCharacters(out.join(''))).toContain('Usage: po install-pi [options] <source...>');
   });
 });

@@ -10,8 +10,8 @@ Main/child systems own agent lifetimes, the kernel owns contribution selection, 
 
 A server package can be **built**, **selected** and **serving** at different times. Sync prepares artifacts. A host decides which packages a scope may use. Only a successful publication changes the serving graph. A changed file or a matching package name is not an approval.
 
-| If you are working on...                                          | Start here                                                                                                                 |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| If you are working on...                                          | Start here                                                                                                                   |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | An extension's required or optional services, handlers or cleanup | [Plugin declarations and lifecycle](https://github.com/agimon-ai/po/blob/main/packages/core/po-core/docs/plugins.md)         |
 | How a host admits a package and replaces a running generation     | [Reload and admission](https://github.com/agimon-ai/po/blob/main/packages/core/po-core/docs/plugins.md#reload-and-admission) |
 | Atomic publication, dependency leases or reactive data revisions  | [Po DI](https://github.com/agimon-ai/po/blob/main/packages/core/po-di/README.md)                                             |

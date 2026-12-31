@@ -18,19 +18,6 @@ const COMMANDS = {
 test.describe('with the packaged shell and synchronized session plugins', () => {
   test.use({ assets: 'packaged' });
 
-  test('loads leader keys from the session composition', async ({ page, cockpit }) => {
-    await page.goto(cockpit.sessionUrl);
-    await cockpit.session.waitForCommand('get_commands');
-    cockpit.session.emit(COMMANDS);
-
-    await page.getByTestId('composer-input').click();
-    await page.keyboard.press('Control+k');
-
-    await expect(page.getByTestId('palette')).toBeVisible();
-    await expect(page.locator('[data-testid^="palette-item-"][data-key="a"]')).toHaveCount(1);
-    await expect(page.getByTestId('palette-count')).not.toHaveText('0');
-  });
-
   test('slash searches the commands the session reports and runs one as a slash prompt', async ({ page, cockpit }) => {
     await page.goto(cockpit.sessionUrl);
     await cockpit.session.waitForCommand('get_commands');
@@ -50,7 +37,7 @@ test.describe('with the packaged shell and synchronized session plugins', () => 
     await expect(page.getByTestId('palette')).toBeHidden();
   });
 
-  test('enter runs the top search match', async ({ page, cockpit }) => {
+  test('loads session leader keys and runs the top search match with Enter', async ({ page, cockpit }) => {
     await page.goto(cockpit.sessionUrl);
     await cockpit.session.waitForCommand('get_commands');
     cockpit.session.emit(COMMANDS);
@@ -58,6 +45,8 @@ test.describe('with the packaged shell and synchronized session plugins', () => 
     await page.getByTestId('composer-input').click();
     await page.keyboard.press('Control+k');
     await expect(page.getByTestId('palette')).toBeVisible();
+    await expect(page.locator('[data-testid^="palette-item-"][data-key="a"]')).toHaveCount(1);
+    await expect(page.getByTestId('palette-count')).not.toHaveText('0');
     await page.keyboard.press('/');
     await expect(page.getByTestId('palette-filter')).toBeFocused();
     await page.keyboard.type('pro');

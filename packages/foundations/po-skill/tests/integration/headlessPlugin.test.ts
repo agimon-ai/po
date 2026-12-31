@@ -238,10 +238,15 @@ describe('skill server plugin', () => {
     // The server plugin mounts once, so the command has to carry the condition rather
     // than be rebuilt: this is what lets a cockpit /domains switch add and
     // remove it without restarting the session. A second copy follows session-only plugin activation.
-    expect(commands.filter(({ name }) => name === 'skill:outline').map(({ when }) => when)).toEqual([
-      { domains: ['writing'] },
-      { state: { plugins: 'writing' } },
-    ]);
+    await vi.waitFor(
+      () => {
+        expect(commands.filter(({ name }) => name === 'skill:outline').map(({ when }) => when)).toEqual([
+          { domains: ['writing'] },
+          { state: { plugins: 'writing' } },
+        ]);
+      },
+      { timeout: 5_000 },
+    );
     const createRemote = mcp.session;
     if (typeof createRemote !== 'function') throw new Error('Expected MCP session factory');
     const remote = (domains: readonly string[]) =>
@@ -564,7 +569,7 @@ describe('skill server plugin', () => {
       expect(second.commands).toEqual([]);
       await retiring.close();
       release();
-      await vi.waitFor(() => expect(second.commands).toContain('skill:example'));
+      await vi.waitFor(() => expect(second.commands).toContain('skill:example'), { timeout: 5_000 });
       expect(first.commands).toEqual([]);
       expect(discover).toHaveBeenCalledTimes(1);
     });
@@ -580,7 +585,7 @@ describe('skill server plugin', () => {
       expect(signal?.aborted).toBe(true);
       const next = agentIn(repoRoot);
       await mountSession(next.agent, hub);
-      expect(next.commands).toContain('skill:example');
+      await vi.waitFor(() => expect(next.commands).toContain('skill:example'), { timeout: 5_000 });
       expect(discover).toHaveBeenCalledTimes(2);
     });
 

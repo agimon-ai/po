@@ -126,6 +126,17 @@ export function createBatchWriter(
     cancelWake();
     return drain(committed + pending.length);
   }
+  async function writePending(tx: ScopedPoDbTransaction) {
+    const snapshot = pending.slice();
+    for (let i = 0; i < snapshot.length; i += BATCH_SIZE) await write(tx, snapshot.slice(i, i + BATCH_SIZE));
+  }
+  // The ordinary namespace grant expires before consumer teardown. Admit the last drain now.
+  const finish = db.onClose?.(async (tx) => {
+    closed = true;
+    cancelWake();
+    await lock(tx);
+    await writePending(tx);
+  });
   return {
     async recover() {
       const rows = await db.transaction(async (tx) => {
@@ -140,8 +151,7 @@ export function createBatchWriter(
       fence(sessionId);
       // This callback already owns the database transaction. Never await a writer waiting for it.
       // Replay is idempotent; retain the queue until the outer transaction has actually committed.
-      const snapshot = pending.slice();
-      for (let i = 0; i < snapshot.length; i += BATCH_SIZE) await write(tx, snapshot.slice(i, i + BATCH_SIZE));
+      await writePending(tx);
     },
     async append(raw: AuditStoreMutation) {
       if (closed) throw new Error('Audit writer unavailable');
@@ -173,7 +183,9 @@ export function createBatchWriter(
     flush,
     async close() {
       closed = true;
-      await flush();
+      cancelWake();
+      if (finish) await finish();
+      else await flush();
     },
   };
 }

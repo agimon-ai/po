@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -44,14 +48,24 @@ jobs:
         with:
           persist-credentials: false
       - name: Remove private files from the checkout and index before installing
-        run: git rm -qr --ignore-unmatch -- internal
+        id: prune
+        run: |
+          if [[ -d internal ]]; then
+            git rm -qr --ignore-unmatch -- internal
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
       # pnpm 12 rejects a frozen lockfile that lists the removed private importers.
       # The quality workflow still checks the committed lockfile unchanged.
       - name: Drop private importers from the lockfile
+        if: steps.prune.outputs.changed == 'true'
         run: npx --yes pnpm@12.8.1 install --lockfile-only --ignore-scripts
       - uses: ./.github/actions/setup-monorepo
-      - run: pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
+      # Quality covers the same checkout when there are no private packages.
+      - if: steps.prune.outputs.changed == 'true'
+        run: pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
       - run: pnpm build
       - run: pnpm --dir tests/po-cloudflare-sample build
-      - run: pnpm typecheck
-      - run: pnpm test
+      - if: steps.prune.outputs.changed == 'true'
+        run: pnpm typecheck
+      - if: steps.prune.outputs.changed == 'true'
+        run: pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=2 --exclude=tag:private-app

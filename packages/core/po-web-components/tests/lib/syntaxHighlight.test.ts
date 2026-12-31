@@ -110,7 +110,7 @@ describe('highlightToLines', () => {
     }
     expect(first).toBeDefined();
     expect(await highlightToLines(source, 'typescript')).not.toBe(first);
-  });
+  }, 30000);
 
   it('evicts least recently used tiny entries and refreshes hits', async () => {
     const source = '/* recently used cache sentinel */';

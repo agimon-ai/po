@@ -5,11 +5,21 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
+env:
+  NX_BASE: ${{ github.event.pull_request.base.sha }}
+  NX_HEAD: HEAD
+  # Keep dynamically discovered plugins; checks and Nx test dependencies build app bundles.
+  FIXTURE_EXCLUDES: tag:private-app,@agimon-ai/po-native,@agimon-ai/po-cloudflare,@agimon-ai/po-cloudflare-kit
+
 jobs:
-  quality:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -21,9 +31,14 @@ jobs:
 
       - name: Set up Po workspace
         uses: ./.github/actions/setup-monorepo
+        with:
+          save-cache: "true"
+          chromium: "true"
 
-      - name: Install Playwright Chromium
-        run: pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
+      - name: Install ripgrep
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
 
       - name: Verify Runner native payloads
         run: pnpm runner:check
@@ -89,7 +104,7 @@ jobs:
           set -euo pipefail
           db=$(docker run -d --rm -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=po_test -e POSTGRES_DB=po_test postgres:16)
           trap 'docker rm -f "$db"' EXIT
-          for attempt in {1..30}; do
+          for _ in {1..30}; do
             docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d po_test && break
             sleep 2
           done
@@ -99,22 +114,124 @@ jobs:
       - name: Verify scaffold templates
         run: node --test packages/foundations/po-scaffold/templates/po-extension/tests/scaffold.test.mjs
 
-      - name: Lint packages
-        run: pnpm lint
-
-      - name: Type-check packages
-        run: pnpm typecheck
-
       - name: Run keyless replay tests
         run: pnpm test:replay
 
-      - name: Run package tests
-        run: pnpm test
       - name: Check examples
         run: pnpm examples:check
 
-      - name: Run system tests
-        run: pnpm test:system
+  quality_checks:
+    name: Quality (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint
+            command: pnpm exec nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t lint --exclude=tag:private-app
+          - name: Type-check
+            command: pnpm exec nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t typecheck --exclude=tag:private-app
+          - name: System tests
+            command: pnpm exec node scripts/run-clean-tests.mjs nx ${{ github.event_name == 'pull_request' && 'affected' || 'run-many' }} -t test-system --parallel=1 --exclude=tag:private-app
+          - name: Browser 1/5 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(session|sessionMessaging)\.spec\.ts$'
+          - name: Browser 2/5 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)workflows\.spec\.ts$'
+          - name: Browser 3/5 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(askUserQuestion|connection|home)\.spec\.ts$'
+          - name: Browser 4/5 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)(remoteAccess|artifacts|crashRecovery|sessionIsolation|files|tasks)\.spec\.ts$'
+          - name: Browser 5/5 tests
+            command: pnpm --filter @agimon-ai/po-web test:e2e '(^|/)subagents\.spec\.ts$'
+    steps:
+      - name: Check out the workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Run po-web browser tests
-        run: pnpm --filter @agimon-ai/po-web test:e2e
+      - name: Set up Po workspace
+        uses: ./.github/actions/setup-monorepo
+        with:
+          chromium: ${{ endsWith(matrix.name, 'tests') }}
+
+      - name: Install ripgrep and build packages
+        if: endsWith(matrix.name, 'tests')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
+          pnpm exec nx run-many -t build --parallel=3 --exclude="$FIXTURE_EXCLUDES"
+      # The matrix spans packages outside the CLI's affected dependency graph.
+      - name: Check Po package manifests and exports
+        if: matrix.name == 'System tests'
+        run: pnpm --filter @agimon-ai/po-cli test-system packManifest.system.test.ts
+      - run: ${{ matrix.command }}
+        env:
+          VITEST_SKIP_PACK_SUITES: "1"
+
+  package-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # 10 package jobs + 8 quality jobs + checks leave one runner free.
+        shard: [web, cli, cloudflare-1, cloudflare-2, 0, 1, 2, 3, 4, 5]
+    steps:
+      - name: Check out the workspace
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Po workspace
+        uses: ./.github/actions/setup-monorepo
+        with:
+          chromium: "true"
+
+      - name: Install ripgrep
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
+
+      - name: Run package tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          suite=${SHARD%-*}
+          args=()
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then args+=(--affected); fi
+          # Run 52863529788: move expensive suites off 2/3 without renumbering the rest.
+          projects=$(pnpm exec nx show projects "${args[@]}" --with-target=test --exclude=tag:private-app --json |
+            jq -er --arg shard "$suite" '
+              ["@agimon-ai/po-cli", "@agimon-ai/po-web", "@agimon-ai/po-cloudflare"] as $dedicated |
+              {"@agimon-ai/po-native": "cli", "@agimon-ai/po-build": "1",
+               "@agimon-ai/po-runner": "5", "@agimon-ai/po-team": "4"} as $move |
+              if $dedicated | index("@agimon-ai/po-" + $shard) then
+                map(select(. == ("@agimon-ai/po-" + $shard) or $move[.] == $shard))
+              else
+                sort - $dedicated |
+                  to_entries | map(select(($move[.value] // (.key % 6 | tostring)) == $shard).value)
+              end | join(",")')
+          if [[ -z "$projects" ]]; then echo "No affected tests in this shard"; exit 0; fi
+          if [[ $suite == cloudflare || ,$projects, == *,@agimon-ai/po-voice,* ]]; then
+            # Voice also checks the built worker, outside its Nx dependency graph.
+            pnpm exec nx run-many -t build --parallel=3 --exclude=tag:private-app,@agimon-ai/po-native
+            if [[ $suite == cloudflare ]]; then
+              pnpm exec node scripts/run-clean-tests.mjs pnpm --filter "$projects" test --shard="${SHARD##*-}/2"
+              exit 0
+            fi
+          else
+            # Integration tests discover installed plugins outside Nx's static dependency graph.
+            pnpm exec nx run-many -t build --parallel=3 --exclude="$FIXTURE_EXCLUDES"
+          fi
+          # Vitest already parallelizes files within each package.
+          pnpm exec node scripts/run-clean-tests.mjs nx run-many -t test --parallel=1 --projects="$projects"
+
+  quality:
+    needs: [checks, quality_checks, package-tests]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: test '${{ needs.checks.result }}' = success && test '${{ needs.quality_checks.result }}' = success && test '${{ needs.package-tests.result }}' = success

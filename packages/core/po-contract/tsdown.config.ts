@@ -5,7 +5,11 @@ export const tsdownConfig = defineConfig({
   clean: true,
   dts: { incremental: true, parallel: false, eager: true },
   exports: false,
-  format: { esm: {}, cjs: {} },
+  format: {
+    esm: {},
+    // Bundle ESM-only dependencies to keep require() synchronous without Node's require(esm) support.
+    cjs: { unbundle: false, deps: { alwaysBundle: [/^(?:typebox|effect|@noble\/hashes)(?:\/|$)/] } },
+  },
   platform: 'neutral',
   sourcemap: true,
   unbundle: true,

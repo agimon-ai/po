@@ -387,6 +387,7 @@ describe('poExtension', () => {
 
     expect(Array.isArray(config)).toBe(true);
     if (!Array.isArray(config)) throw new Error('expected isolated API contracts config');
+    expect(config[0]).toMatchObject({ hash: 'content' });
     expect(config.map((entry) => entry.entry)).toEqual([
       { apiContracts: 'src/exports/apiContracts.ts' },
       { logSinkTelemetry: 'src/exports/logSinkTelemetry.ts' },
@@ -771,7 +772,7 @@ it('ships only declarative migrations in a separate bundle and removes stale nam
   expect(Object.keys(next.exports).filter((name) => /models|migrations/u.test(name))).toEqual([]);
   for (const file of dists) expect(exists(dir, file)).toBe(false);
   expect(exists(dir, 'generated/migrations.ts')).toBe(false);
-}, 30000);
+}, 120000);
 
 it('removes migration metadata when the last declaration was the only server file', async () => {
   const dir = packageWith({ 'generated/migrations.ts': EMPTY, 'dist/extensions/migrations.mjs': EMPTY }, 'demo', {

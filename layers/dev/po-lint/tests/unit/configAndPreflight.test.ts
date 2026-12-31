@@ -283,38 +283,42 @@ overrides:
     expect(await core!.rules['env-schema-config-generatable']!.check!('/repo/a.ts', '/repo')).toBeNull();
   });
 
-  it('applies the real core DI override and Pi telemetry ratchet under nested package configs', async () => {
-    const repo = path.resolve(import.meta.dirname, '../../../../..');
-    const lint = createLintCore({
-      path: testPath,
-      moduleLoader: testModuleLoader,
-      fs: createNodePlatform().env(repo),
-      workspaceRoot: repo,
-      homeDirectory: path.join(repo, '.tmp/vibe-lint-test-home'),
-    });
-    const sources = [
-      'packages/core/po-core/src/server/pluginMount.ts',
-      'packages/core/po-core/src/services/hostTelemetry/index.ts',
-      'packages/core/po-agent/src/services/harness/index.ts',
-      'packages/core/po-contract/src/services/context/index.ts',
-    ];
-    const files = [...sources, 'packages/core/po-agent/package.json', 'packages/core/po-contract/package.json'];
-    const rules = (await lint.check(files, { mode: 'rules' })).appliedRules;
-    for (const [ruleId, appliesTo] of [
-      ['core-di-boundary', sources],
-      ['no-pi-telemetry', files],
-    ] as const) {
-      expect(rules?.find((rule) => rule.ruleId === ruleId)).toMatchObject({
-        severity: 'error',
-        appliesTo: appliesTo.map((relative) => path.join(repo, relative)),
+  it(
+    'applies the real core DI override and Pi telemetry ratchet under nested package configs',
+    { timeout: 30_000 },
+    async () => {
+      const repo = path.resolve(import.meta.dirname, '../../../../..');
+      const lint = createLintCore({
+        path: testPath,
+        moduleLoader: testModuleLoader,
+        fs: createNodePlatform().env(repo),
+        workspaceRoot: repo,
+        homeDirectory: path.join(repo, '.tmp/vibe-lint-test-home'),
       });
-    }
-    const preflight = await lint.check(files, { mode: 'preflight' });
-    expect(preflight.filesReviewed).toEqual(files.map((relative) => path.join(repo, relative)));
-    expect(
-      preflight.violations.filter(({ ruleId }) => ruleId === 'no-pi-telemetry' || ruleId === 'core-di-boundary'),
-    ).toEqual([]);
-  });
+      const sources = [
+        'packages/core/po-core/src/server/pluginMount.ts',
+        'packages/core/po-core/src/services/hostTelemetry/index.ts',
+        'packages/core/po-agent/src/services/harness/index.ts',
+        'packages/core/po-contract/src/services/context/index.ts',
+      ];
+      const files = [...sources, 'packages/core/po-agent/package.json', 'packages/core/po-contract/package.json'];
+      const rules = (await lint.check(files, { mode: 'rules' })).appliedRules;
+      for (const [ruleId, appliesTo] of [
+        ['core-di-boundary', sources],
+        ['no-pi-telemetry', files],
+      ] as const) {
+        expect(rules?.find((rule) => rule.ruleId === ruleId)).toMatchObject({
+          severity: 'error',
+          appliesTo: appliesTo.map((relative) => path.join(repo, relative)),
+        });
+      }
+      const preflight = await lint.check(files, { mode: 'preflight' });
+      expect(preflight.filesReviewed).toEqual(files.map((relative) => path.join(repo, relative)));
+      expect(
+        preflight.violations.filter(({ ruleId }) => ruleId === 'no-pi-telemetry' || ruleId === 'core-di-boundary'),
+      ).toEqual([]);
+    },
+  );
 
   it('runs real repository presets in-process without rule exceptions', async () => {
     const repo = path.resolve(import.meta.dirname, '../../../../..');

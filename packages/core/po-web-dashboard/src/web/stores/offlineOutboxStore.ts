@@ -265,7 +265,8 @@ export function setOutboxRoom(
     rooms.set(key, { workspaceId, audienceRevision, participationRevision, onRevoke });
     pruneInactiveRooms();
   }
-  void drainSessionOutbox(authority, sessionId);
+  // Binding starts its own drain. Do not pin inactive rooms with no-op drain promises.
+  if (bindings.has(key)) void drainSessionOutbox(authority, sessionId);
 }
 
 /** Keep v2 bodies private until the authoritative host confirms the active actor. */

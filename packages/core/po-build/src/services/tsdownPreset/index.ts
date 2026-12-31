@@ -87,6 +87,7 @@ interface BasePresetConfig {
 }
 
 interface PresetConfig extends BasePresetConfig {
+  hash?: 'content';
   minify?: boolean;
   hooks?: { 'build:done': () => void | Promise<void> };
 }
@@ -599,7 +600,9 @@ export function poExtension(
   const configs =
     !mcpOnly && API_CONTRACTS_ENTRY in entry && Object.keys(entry).length > 1
       ? [
-          node({ [API_CONTRACTS_ENTRY]: entry[API_CONTRACTS_ENTRY] }),
+          // The same modules can emit different exports in these two graphs.
+          // Module-ID hashes would let one graph overwrite the other's chunks.
+          { ...node({ [API_CONTRACTS_ENTRY]: entry[API_CONTRACTS_ENTRY] }), hash: 'content' as const },
           node(Object.fromEntries(Object.entries(entry).filter(([name]) => name !== API_CONTRACTS_ENTRY))),
         ]
       : [node(entry)];

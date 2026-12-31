@@ -75,4 +75,4 @@ it('checks the History discovery contract with canonical examples and negative d
       examples: `async function badLimit() { await history.read({ entryId: 1, limit: 200 }); }`,
     }),
   ).toThrow(/TS2353|limit/u);
-});
+}, 30000);

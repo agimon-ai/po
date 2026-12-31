@@ -2,6 +2,10 @@ name: Setup Po monorepo
 description: Install the pinned Node and pnpm toolchain and Po workspace dependencies.
 
 inputs:
+  chromium:
+    description: Restore and install Chromium for both Playwright versions.
+    required: false
+    default: "false"
   save-cache:
     description: Save installation caches from the designated main-branch job.
     required: false
@@ -173,3 +177,34 @@ runs:
         set -euo pipefail
         node -e "console.log(require.resolve('nx/package.json')); console.log(require.resolve('typescript'))"
         ./node_modules/.bin/nx reset
+
+    - name: Read Playwright versions
+      if: inputs.chromium == 'true'
+      id: playwright
+      shell: bash
+      run: |
+        web=$(pnpm --dir packages/clients/po-web exec playwright --version)
+        browse=$(pnpm --dir packages/tooling/browse-tool exec playwright --version)
+        echo "versions=${web##* }-${browse##* }" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Chromium
+      if: inputs.chromium == 'true'
+      id: chromium-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ci-chromium-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.versions }}
+
+    - name: Install Chromium and system dependencies
+      if: inputs.chromium == 'true'
+      shell: bash
+      run: |
+        pnpm --filter @agimon-ai/po-web exec playwright install --with-deps chromium
+        pnpm --filter @agimon-ai/po-browse-tool exec playwright install chromium
+
+    - name: Save Chromium
+      if: inputs.chromium == 'true' && inputs.save-cache == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.chromium-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.chromium-cache.outputs.cache-primary-key }}

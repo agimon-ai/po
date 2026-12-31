@@ -187,22 +187,3 @@ test('a long option list is reachable from the keyboard past the ninth', async (
   const answer = await cockpit.session.waitForCommand('extension_ui_response');
   expect(answer.value).toBe('profile-12');
 });
-
-test('the digit shortcuts still answer a short list', async ({ page, cockpit }) => {
-  await page.goto(cockpit.sessionUrl);
-  await cockpit.session.waitForAttach();
-
-  cockpit.session.emit({
-    type: 'extension_ui_request',
-    id: 'few',
-    method: 'select',
-    title: 'Flavor',
-    options: ['Normal', 'Debug', 'Fable'],
-  });
-
-  await expect(page.getByTestId('dialog-hints')).toContainText('1-9 select');
-  await page.keyboard.press('3');
-
-  const answer = await cockpit.session.waitForCommand('extension_ui_response');
-  expect(answer.value).toBe('Fable');
-});

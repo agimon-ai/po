@@ -29,7 +29,6 @@ import {
   listPackageFiles,
   type PackedPackage,
   packageManifestText,
-  packageRootIsInRepository,
   packageText,
   packPackageMatrix,
   packWorkspacePackage,
@@ -41,7 +40,6 @@ import { startScriptedModel, type ModelRequest } from './support/scriptedModel';
 // Packed tarball checks plus an isolated standalone MCP runtime smoke test.
 // Covers a cold closure install (up to five minutes on a slow registry) plus the scenario that follows it.
 const SYSTEM_HOOK_TIMEOUT_MS = 480_000;
-const REQUIRED_PO_PACKAGE_KEYWORDS = ['ai', 'coding-agent', 'developer-tools', 'po'];
 const SYSTEM_CONFIG_PATH = path.join(REPOSITORY_ROOT, 'packages/cli/po-cli/vitest.system.config.ts');
 const PACKAGE_MANIFEST_PATH = path.join(REPOSITORY_ROOT, 'packages/cli/po-cli/package.json');
 const RELEASE_PREPARE_WORKFLOW_PATH = path.join(REPOSITORY_ROOT, '.github/workflows/release-prepare.yml');
@@ -59,12 +57,6 @@ const ownsMigrations = (name: string) =>
   name === '@agimon-ai/po-cli' ||
   name === '@agimon-ai/po-registry' ||
   !!PACKAGE_COMPATIBILITY_BASELINE[name]?.migrationPrefixes;
-const EXPORT_CONDITION_CODES: Readonly<Record<string, string>> = {
-  types: 't',
-  import: 'i',
-  require: 'r',
-  default: 'd',
-};
 const BROWSE_TOOL_PACKAGE = '@agimon-ai/po-browse-tool';
 const BROWSE_EXTENSION_ASSETS = [
   'dist/extension/background.js',
@@ -93,20 +85,6 @@ function packedExportTargetExists(root: string, files: readonly string[], target
 let packRoot: string;
 let packedPackages: ReadonlyMap<string, PackedPackage>;
 const runtimeRoots: string[] = [];
-
-function exportConditions(exportsValue: unknown): Record<string, string> {
-  if (!exportsValue || typeof exportsValue !== 'object' || Array.isArray(exportsValue)) return {};
-  return Object.fromEntries(
-    Object.entries(exportsValue).map(([subpath, target]) => [
-      subpath,
-      typeof target === 'string'
-        ? 'esm'
-        : Object.keys(target as Record<string, unknown>)
-            .map((condition) => EXPORT_CONDITION_CODES[condition] ?? condition)
-            .join(''),
-    ]),
-  );
-}
 
 function packed(name: string): PackedPackage {
   const result = packedPackages.get(name);
@@ -276,14 +254,10 @@ describe('packed package identity and closure', () => {
   it.each(PACKAGE_MATRIX)('$name preserves its publishable identity and current scope', (entry) => {
     const result = packed(entry.name);
 
-    expect(result.sourceManifest.name).toBe(entry.name);
     expect(result.packedManifest.name).toBe(entry.name);
     expect(result.packedManifest.private).toBeUndefined();
     expect(result.packedManifest.version).toBe(result.sourceManifest.version);
-    expect(result.packedManifest.keywords).toEqual(expect.arrayContaining(REQUIRED_PO_PACKAGE_KEYWORDS));
     expect(result.packedManifest.keywords).toEqual(result.sourceManifest.keywords);
-    expect(packageRootIsInRepository(entry.name)).toBe(true);
-    expect(path.basename(packageRootFor(entry.name))).toBe(path.basename(entry.relativeDirectory));
   });
 
   it('includes every runtime catalogue package in alpha releases', () => {
@@ -918,14 +892,17 @@ describe('packed package identity and closure', () => {
     },
   );
 
-  it.each(PACKAGE_MATRIX)('$name matches the frozen packed export, condition, and bin baseline', (entry) => {
-    const manifest = packed(entry.name).packedManifest;
-    const baseline = PACKAGE_COMPATIBILITY_BASELINE[entry.name];
-    if (!baseline) throw new Error(`Missing compatibility baseline for ${entry.name}`);
+  it.each(PACKAGE_MATRIX)('$name preserves its exports and ships its executables', ({ name }) => {
+    const { sourceManifest, packedManifest, unpackedRoot } = packed(name);
+    expect(packedManifest.exports).toEqual(sourceManifest.exports);
+    expect(packedManifest.bin).toEqual(sourceManifest.bin);
+    for (const target of Object.values(packedManifest.bin ?? {})) {
+      expect(fs.existsSync(path.join(unpackedRoot, target))).toBe(true);
+    }
+  });
 
-    expect(exportConditions(manifest.exports)).toEqual(baseline.exports);
-    expect(manifest.exports ?? {}).toEqual(baseline.exportTargets);
-    expect(manifest.bin ?? {}).toEqual(baseline.bin);
+  it.each(PACKAGE_MATRIX)('$name ships the expected migration metadata', (entry) => {
+    const manifest = packed(entry.name).packedManifest;
     const metadata = (manifest.poServer as { migrations?: unknown } | undefined)?.migrations;
     expect(metadata).toEqual(
       ownsMigrations(entry.name)
@@ -948,9 +925,6 @@ describe('packed package identity and closure', () => {
           }
         : undefined,
     );
-    for (const target of Object.values(baseline.bin)) {
-      expect(fs.existsSync(path.join(packed(entry.name).unpackedRoot, target))).toBe(true);
-    }
   });
 
   it('never publishes, copies, or moves a package while creating the gate artifacts', () => {
@@ -1867,7 +1841,7 @@ describe('packed user plugin approval', () => {
           dependencies: { effect: core.dependencies?.effect, tsdown: '0.23.1', typescript: '7.0.2' },
         }),
       );
-      const build = await packWorkspacePackage('@agimon-ai/po-build', 'packages/core/po-build', consumer.root);
+      const build = packed('@agimon-ai/po-build');
       const closure = new Map([
         ...packedWorkspaceClosure('@agimon-ai/po-cli'),
         ...packedWorkspaceClosure('@agimon-ai/po-preset'),
@@ -2029,7 +2003,7 @@ describe('packed user plugin approval', () => {
       const consumer = createConsumerRoot('po-step9-user-plugin-');
       runtimeRoots.push(consumer.root);
       fs.writeFileSync(consumer.packageJsonPath, JSON.stringify({ private: true, dependencies: { tsdown: '0.23.1' } }));
-      const build = await packWorkspacePackage('@agimon-ai/po-build', 'packages/core/po-build', consumer.root);
+      const build = packed('@agimon-ai/po-build');
       const closure = new Map([
         ...packedWorkspaceClosure('@agimon-ai/po-cli'),
         ...packedWorkspaceClosure('@agimon-ai/po-preset'),

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { PO_DB_FILE } from '@agimon-ai/po-db';
@@ -86,7 +86,15 @@ async function fixture(answer: (lastMessage: string) => string, packages: readon
       { noSession: true, tokenFile, launchArgs: ['--preset', 'bare'], sessionName: 'fixture', webPort: 0 },
       {
         cwd,
-        environment: { HOME: root, PI_CODING_AGENT_DIR: pi, PO_AUTO_SYNC: '0', PATH: process.env.PATH },
+        environment: {
+          HOME: root,
+          PI_CODING_AGENT_DIR: pi,
+          PO_AUTO_SYNC: '0',
+          PATH: process.env.PATH,
+          PO_CHECKOUT_PACKAGES: JSON.stringify(
+            Object.fromEntries(packages.map((layer) => ['@agimon-ai/' + basename(layer), layer])),
+          ),
+        },
         signal: stop.signal,
         notice: (message) => {
           notices.push(message);
@@ -113,7 +121,7 @@ async function fixture(answer: (lastMessage: string) => string, packages: readon
     try {
       return db
         .prepare(
-          'SELECT slot, at, request_id FROM po_wake_deadlines WHERE workspace_id = ? AND session_id = ? ORDER BY slot',
+          'SELECT slot, at, request_id FROM agimon_ai_po_wake_11ff0cda_deadlines WHERE workspace_id = ? AND session_id = ? ORDER BY slot',
         )
         .all(workspaceId, sessionId);
     } finally {
@@ -182,7 +190,11 @@ it('evaluates an overdue check-in on one dormant restart and releases after adva
       return { workspaceId, sessionId };
     });
     // Use the default steering packet and inherited model.
-    setDeadlines('UPDATE po_wake_deadlines SET at = ? WHERE session_id = ?', Date.now() - 1, sessionId);
+    setDeadlines(
+      'UPDATE agimon_ai_po_wake_11ff0cda_deadlines SET at = ? WHERE session_id = ?',
+      Date.now() - 1,
+      sessionId,
+    );
     const overdue = deadlines(workspaceId, sessionId);
     expect(overdue.map((row) => row.slot)).toEqual(['reminder']);
     notices.length = 0;
@@ -260,9 +272,9 @@ it('shows the wake check the task that is due, asks it once, and starts the assi
         ],
       }),
     );
-    setDeadlines('DELETE FROM po_wake_deadlines WHERE session_id = ?', sessionId);
+    setDeadlines('DELETE FROM agimon_ai_po_wake_11ff0cda_deadlines WHERE session_id = ?', sessionId);
     setDeadlines(
-      'INSERT INTO po_wake_deadlines (workspace_id, session_id, slot, at, request_id) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO agimon_ai_po_wake_11ff0cda_deadlines (workspace_id, session_id, slot, at, request_id) VALUES (?, ?, ?, ?, ?)',
       workspaceId,
       sessionId,
       'routine',

@@ -246,7 +246,8 @@ for (const file of trackedFiles) {
           relFromRoot === 'internal' ||
           relFromRoot.startsWith('internal/') ||
           relFromRoot === 'apps' ||
-          relFromRoot.startsWith('apps/')
+          (relFromRoot.startsWith('apps/') &&
+            !(file.startsWith('apps/desktop/') && relFromRoot.startsWith('apps/desktop/')))
         ) {
           errors.push(`Public doc links into internal path in ${file}: ${rawTarget}`);
           continue;

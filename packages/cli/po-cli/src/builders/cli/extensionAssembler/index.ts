@@ -126,6 +126,7 @@ const CORE_PACKAGE_ENTRIES = [
   '@agimon-ai/po-mode/extensions/server',
   '@agimon-ai/po-config/extensions/server',
   '@agimon-ai/po-db/extensions/server',
+  '@agimon-ai/po-registry/extensions/server',
   '@agimon-ai/po-lang/extensions/server',
   '@agimon-ai/po-vault/extensions/server',
   '@agimon-ai/po-environment/extensions/server',
@@ -133,6 +134,7 @@ const CORE_PACKAGE_ENTRIES = [
   '@agimon-ai/po-builtin-tools/extensions/server',
   '@agimon-ai/po-notification/extensions/server',
   '@agimon-ai/po-profile/extensions/server',
+  '@agimon-ai/po-blocker/extensions/server',
   '@agimon-ai/po-intelligence/extensions/server',
   '@agimon-ai/po-wake/extensions/server',
   '@agimon-ai/po-preset/extensions/server',
@@ -417,8 +419,8 @@ function resolveDefinitionSelections(
   const packageOffset = extensionEntries.length;
   for (const [packageIndex, configured] of (definition.packages ?? []).entries()) {
     const selector = typeof configured === 'string' ? configured : configured.name;
-    // Older po init templates explicitly selected the now-fixed foundation.
-    if (selector === '@agimon-ai/po-autocompact') continue;
+    // Older po init templates explicitly selected these now-fixed foundations.
+    if (selector === '@agimon-ai/po-autocompact' || selector === '@agimon-ai/po-blocker') continue;
     const optional = typeof configured === 'string' ? false : configured.optional === true;
     const configValue = typeof configured === 'string' ? undefined : configured.config;
     const identity: SelectionIdentity = {

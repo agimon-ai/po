@@ -37,6 +37,9 @@ test('renders the selection the session publishes on the sheet', async ({ page, 
   await expect(page.getByTestId('settings-preset-toggle')).toContainText('copilot');
   await expect(page.getByTestId('settings-domains-toggle')).toContainText('development');
   await expect(page.getByTestId('settings-domains-toggle')).toContainText('+1');
+
+  cockpit.session.emit(status('po-preset', PENDING));
+  await expect(page.getByTestId('settings-preset-toggle')).toContainText('minimal');
 });
 
 test('shows the profile the session publishes on its own axis', async ({ page, cockpit }) => {
@@ -149,16 +152,6 @@ test.describe('direct profile switching', () => {
   });
 });
 
-test('reflects a newly published pending preset', async ({ page, cockpit }) => {
-  await openSettings(page, cockpit);
-
-  cockpit.session.emit(status('po-preset', LIVE));
-
-  await expect(page.getByTestId('settings-preset-toggle')).toContainText('copilot');
-  cockpit.session.emit(status('po-preset', PENDING));
-  await expect(page.getByTestId('settings-preset-toggle')).toContainText('minimal');
-});
-
 test('falls back to placeholders when the session publishes no selection', async ({ page, cockpit }) => {
   await openSettings(page, cockpit);
 
@@ -172,23 +165,14 @@ test('falls back to placeholders when the session publishes no selection', async
   await expect(page.getByTestId('settings-domains-toggle')).toContainText('no domains');
 });
 
-test('invokes the command that changes the domains', async ({ page, cockpit }) => {
-  await openSettings(page, cockpit);
-
-  cockpit.session.emit(status('po-domain', 'development,testing'));
-  await page.getByTestId('settings-domains-toggle').click();
-
-  const sent = await cockpit.session.waitForCommand('prompt');
-  expect(sent.message).toBe('/domains');
-});
-
 const DOMAIN_OPTIONS = ['[ ] design', '[x] development', '[x] testing', ...extraChoices.map((name) => '[ ] ' + name)];
 
 test('drafts filtered domain choices and applies one complete selection', async ({ page, cockpit }) => {
   await openSettings(page, cockpit);
   cockpit.session.emit(status('po-domain', 'development,testing'));
   await page.getByTestId('settings-domains-toggle').click();
-  await cockpit.session.waitForCommand('prompt');
+  const sent = await cockpit.session.waitForCommand('prompt');
+  expect(sent.message).toBe('/domains');
   cockpit.session.emit({
     type: 'extension_ui_request',
     id: 'domains-apply',

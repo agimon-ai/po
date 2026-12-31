@@ -86,8 +86,8 @@ RMUX is dual-licensed under MIT or Apache-2.0. RTK v0.45.0 is Apache-2.0. Platfo
 
 From a repository checkout, run `pnpm runner:fetch` to materialize missing binaries and `pnpm runner:check` to verify them against the pinned checksums. Expect the check to exit successfully when all payloads match. This checks file integrity, not runtime compatibility.
 
-| Platform     | RMUX                                                                                                 | RTK                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Platform     | RMUX                                                                                                   | RTK                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
 | darwin-arm64 | [RMUX](https://github.com/agimon-ai/po/blob/main/packages/utils/po-runner-rmux-darwin-arm64/README.md) | [RTK](https://github.com/agimon-ai/po/blob/main/packages/utils/po-runner-rtk-darwin-arm64/README.md) |
 | darwin-x64   | [RMUX](https://github.com/agimon-ai/po/blob/main/packages/utils/po-runner-rmux-darwin-x64/README.md)   | [RTK](https://github.com/agimon-ai/po/blob/main/packages/utils/po-runner-rtk-darwin-x64/README.md)   |
 | linux-arm64  | [RMUX](https://github.com/agimon-ai/po/blob/main/packages/utils/po-runner-rmux-linux-arm64/README.md)  | [RTK](https://github.com/agimon-ai/po/blob/main/packages/utils/po-runner-rtk-linux-arm64/README.md)  |

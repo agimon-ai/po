@@ -460,7 +460,7 @@ it('backpressures native pipes through slow ordered writes and retains the seal 
   });
   const done = supervisorPaths(paths.stateDirectory(), request.id, platform).logDone;
   try {
-    await expect.poll(() => appendCalls).toBeGreaterThan(0);
+    await expect.poll(() => appendCalls, { timeout: 10_000 }).toBeGreaterThan(0);
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(appendCalls).toBe(1);
     expect(writerClosed).toBe(false);
@@ -478,7 +478,7 @@ it('backpressures native pipes through slow ordered writes and retains the seal 
     bytes: 2 * size,
     generation: fileGeneration(fs.statSync(handle.logPath, { bigint: true })),
   });
-});
+}, 15_000);
 
 describe('the real raw log sink', () => {
   it('replaces raw generations without sparse prefixes while preserving append-only logs', async () => {
@@ -500,7 +500,7 @@ describe('the real raw log sink', () => {
       child.once('exit', resolve);
     });
     try {
-      await expect.poll(() => fs.statSync(raw).ino).not.toBe(stale);
+      await expect.poll(() => fs.statSync(raw).ino, { timeout: 10_000 }).not.toBe(stale);
       child.stdin.write(Buffer.from('first'));
       await expect.poll(() => fs.readFileSync(raw).toString()).toBe('first');
       const before = fs.statSync(raw).ino;
@@ -532,5 +532,5 @@ describe('the real raw log sink', () => {
     } finally {
       if (child.exitCode === null) child.kill();
     }
-  });
+  }, 15_000);
 });

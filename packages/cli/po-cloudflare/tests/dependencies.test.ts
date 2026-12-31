@@ -35,6 +35,7 @@ it('composes foundations, defaults, supported modes and admitted portable server
         '@agimon-ai/po-computer-use',
         '@agimon-ai/po-lint',
         '@agimon-ai/po-pi-extension',
+        '@agimon-ai/po-registry', // Local host registry storage.
         '@agimon-ai/po-remote',
       ].includes(manifest.name)
       ? []

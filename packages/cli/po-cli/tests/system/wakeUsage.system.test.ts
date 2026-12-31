@@ -396,8 +396,8 @@ function createCapturingWakeTelemetry() {
         enabled: true,
         logger: {
           trace: vi.fn(),
-          debug: vi.fn(),
-          info: vi.fn(
+          info: vi.fn(),
+          debug: vi.fn(
             (
               eventName: string,
               payload?: { attributes?: Record<string, unknown> },
@@ -483,7 +483,7 @@ describe('wake usage reconciliation (offline end-to-end)', () => {
       }>('packages/foundations/po-wake/src/services/wakeEvaluator/index.ts'),
       loadModule<{
         WAKE_TELEMETRY_EVENT: { evaluator: string };
-        createWakeTelemetry: (opts: { telemetryFactory: () => Promise<unknown> }) => {
+        createWakeTelemetry: (opts: { env: { PO_LOG_LEVEL: string }; telemetryFactory: () => Promise<unknown> }) => {
           evaluator?: (payload: {
             slot: 'routine';
             outcome: ReturnType<typeof mapOutcomeStatus>;
@@ -586,7 +586,10 @@ describe('wake usage reconciliation (offline end-to-end)', () => {
     });
 
     const capture = createCapturingWakeTelemetry();
-    const wakeTelemetry = createWakeTelemetry({ telemetryFactory: capture.telemetryFactory });
+    const wakeTelemetry = createWakeTelemetry({
+      env: { PO_LOG_LEVEL: 'debug' },
+      telemetryFactory: capture.telemetryFactory,
+    });
     const storage = new LogStorageService(createNodeLogStorageHost());
     await storage.initializeDatabase(':memory:', true);
     const logUsage = new LogUsageService(storage);
@@ -869,7 +872,7 @@ describe('wake usage reconciliation (offline end-to-end)', () => {
         }) => Promise<{ status: string; reason?: string; usage?: WakeEvaluatorUsage }>;
       }>('packages/foundations/po-wake/src/services/wakeEvaluator/index.ts'),
       loadModule<{
-        createWakeTelemetry: (opts: { telemetryFactory: () => Promise<unknown> }) => {
+        createWakeTelemetry: (opts: { env: { PO_LOG_LEVEL: string }; telemetryFactory: () => Promise<unknown> }) => {
           evaluator?: (payload: Record<string, unknown>) => void;
           shutdown(): Promise<void>;
         };
@@ -906,7 +909,10 @@ describe('wake usage reconciliation (offline end-to-end)', () => {
       ],
     });
     const capture = createCapturingWakeTelemetry();
-    const wakeTelemetry = createWakeTelemetry({ telemetryFactory: capture.telemetryFactory });
+    const wakeTelemetry = createWakeTelemetry({
+      env: { PO_LOG_LEVEL: 'debug' },
+      telemetryFactory: capture.telemetryFactory,
+    });
     const storage = new LogStorageService(createNodeLogStorageHost());
     await storage.initializeDatabase(':memory:', true);
     const logUsage = new LogUsageService(storage);
@@ -1064,7 +1070,7 @@ describe('wake usage reconciliation (offline end-to-end)', () => {
       }>('packages/foundations/po-wake/src/services/wakeEvaluator/index.ts'),
       loadModule<{
         WAKE_TELEMETRY_EVENT: { evaluator: string };
-        createWakeTelemetry: (opts: { telemetryFactory: () => Promise<unknown> }) => {
+        createWakeTelemetry: (opts: { env: { PO_LOG_LEVEL: string }; telemetryFactory: () => Promise<unknown> }) => {
           evaluator?: (payload: {
             slot: 'routine';
             outcome: ReturnType<typeof mapOutcomeStatus>;
@@ -1140,7 +1146,10 @@ describe('wake usage reconciliation (offline end-to-end)', () => {
     });
 
     const capture = createCapturingWakeTelemetry();
-    const wakeTelemetry = createWakeTelemetry({ telemetryFactory: capture.telemetryFactory });
+    const wakeTelemetry = createWakeTelemetry({
+      env: { PO_LOG_LEVEL: 'debug' },
+      telemetryFactory: capture.telemetryFactory,
+    });
     const storage = new LogStorageService(createNodeLogStorageHost());
     await storage.initializeDatabase(':memory:', true);
     const logUsage = new LogUsageService(storage);

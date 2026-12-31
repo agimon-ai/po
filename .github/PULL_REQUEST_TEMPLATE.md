@@ -1,32 +1,22 @@
-## What this changes
+## Summary
 
-<!-- One or two sentences. What behaviour is different after this merges? -->
+<!-- What changes for the user or developer, and why? Link the issue if applicable: Closes #123. -->
 
-## Why
+## Verification
 
-<!-- The problem being solved. Link the issue if there is one: Closes #123 -->
+<!-- Give reviewers the shortest reproduction steps, expected result, and evidence. For fixes, describe what failed before. Include screenshots for UI changes. -->
 
-## Checks
+- Passed:
+- Not run or still failing:
 
-Run the applicable checks locally before asking for review. State which ones ran.
+<!-- List relevant local checks and CI links. Use affected Nx targets for routine changes. If proof catalogs drift, run `node scripts/generate-reference-docs.mjs`. Full pack/install tests run during release preparation. -->
 
-- [ ] po-lint preflight on changed files (`lint.check({ files, mode: 'preflight' })` in a Po session)
-- [ ] Affected Nx targets pass: `lint`, `typecheck`, `build`, `test`
-- [ ] `pnpm fmt:check`
-- [ ] Packed-install system tests, if this is a release change: `pnpm nx run-many -t test-system`
+## Risk and rollout
 
-## Scope
+<!-- Write “None” or describe compatibility, permissions, data migrations, release impact and rollback steps. -->
 
-- [ ] Package boundaries are respected (`packages/core`, `packages/default`, `packages/modes`, `packages/clients`, `packages/expo`, `layers/`, `packages/tooling`)
-- [ ] Po-to-Po dependencies stay `workspace:*`
-- [ ] Package exports, Pi entries, resources, runtime ordering, and fetched RMUX/RTK payloads are preserved
-- [ ] No unrelated changes bundled in
+## Review checklist
 
-## Risk
-
-<!--
-Anything a reviewer should look at twice: a new dependency, a change to the
-release workflows, anything that runs in CI, a change to
-what Po executes on a user's machine, or a change to the trust boundary
-documented in docs/security.md. Write "none" if there is none.
--->
+- [ ] The diff is scoped to the stated changes.
+- [ ] Tests cover the changed behavior without duplicating existing coverage.
+- [ ] Package boundaries, workspace dependencies and public exports are preserved or changes are documented.

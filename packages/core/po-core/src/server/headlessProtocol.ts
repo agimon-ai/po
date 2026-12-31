@@ -1,5 +1,4 @@
-import type { ProtocolLink } from '@agimon-ai/po-contract';
-import { poForbidden } from '@agimon-ai/po-contract';
+import { poForbidden, type ProtocolLink } from '@agimon-ai/po-contract';
 import type { PoProtocolService } from '@agimon-ai/po-transport';
 
 import type { PoClientMetadata } from '../schemas/clientMetadata';

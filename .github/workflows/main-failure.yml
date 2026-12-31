@@ -1,0 +1,43 @@
+name: Report main failures
+on:
+  workflow_run:
+    workflows:
+      - quality
+      - Public tree
+      - Bundled security review
+      - runtime-proof
+      - Earendil latest
+      - Release Prepare
+      - Release Publish
+    branches: [main]
+    types: [completed]
+
+permissions:
+  issues: write
+
+jobs:
+  report:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event.workflow_run.event)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: main-failure-${{ github.event.workflow_run.workflow_id }}
+    steps:
+      - name: Open or update the workflow issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          workflow=$(jq -r '.workflow_run.name' "$GITHUB_EVENT_PATH")
+          marker=$(jq -r '"<!-- main-failure:\(.workflow_run.workflow_id) -->"' "$GITHUB_EVENT_PATH")
+          report=$(jq -r '.workflow_run | "[Run #\(.run_number), attempt \(.run_attempt)](\(.html_url)/attempts/\(.run_attempt)) failed on main at \(.head_sha) (\(.event))."' "$GITHUB_EVENT_PATH")
+
+          issues="repos/$GITHUB_REPOSITORY/issues"
+          pages=$(gh api --paginate --slurp "$issues?state=open&per_page=100&creator=github-actions%5Bbot%5D")
+          number=$(jq -r --arg marker "$marker" 'first(.[][] | select(.pull_request == null and ((.body // "") | contains($marker))) | .number) // empty' <<< "$pages")
+          if [[ -n "$number" ]]; then
+            gh api "$issues/$number/comments" -f body="$report" --jq .html_url
+          else
+            gh api "$issues" -f title="[main] $workflow failed" -f body="$report"$'\n\n'"$marker" --jq .html_url
+          fi

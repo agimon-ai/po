@@ -1,0 +1,21 @@
+name: Bundled security review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-monorepo
+      - run: pnpm build
+      - run: node scripts/security-build.mjs
+      - name: Review dynamic code execution in assembled JavaScript
+        run: |
+          pnpm exec oxlint --no-ignore -A all -W no-eval -W no-new-func --format github .tmp/security-build
