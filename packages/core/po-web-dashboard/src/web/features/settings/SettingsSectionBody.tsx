@@ -24,6 +24,7 @@ import { workspaceHostLabelsStore, workspacesStore } from '../../stores/workspac
 import { AccountSettings } from './AccountSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { ClientDevices } from './ClientDevices';
+import { DeploymentSettings } from './DeploymentSettings';
 import { ExtensionsSettings } from './ExtensionsSettings';
 import { HostsSettings } from './HostsSettings';
 import { ImageSettings } from './ImageSettings';
@@ -90,6 +91,7 @@ export function SettingsSectionBody({
   });
   return (
     <>
+      {id === 'deployment' ? <DeploymentSettings /> : null}
       {id === 'hosts' ? <HostsSettings /> : null}
       {id === 'language' ? <LanguageSettings /> : null}
       {id === 'account-preferences'

@@ -1,0 +1,17 @@
+{
+  "name": "po-cloudflare-providers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "git init po && cd po && git fetch --depth=1 https://github.com/agimon-ai/po.git 6b8a85322c0e3d1e2ce8247afa72b4444bdbf6ea && git checkout --detach FETCH_HEAD && pnpm install --frozen-lockfile --ignore-scripts && NX_DAEMON=false PO_CLOUDFLARE_PERSONAL=1 PO_SPLIT_IMAGES=1 PO_SPLIT_PROVIDERS=1 PO_SPLIT_CODEMODE=1 pnpm exec nx build @agimon-ai/po-cloudflare --parallel=2",
+    "dry-run": "wrangler deploy --dry-run"
+  },
+  "dependencies": {
+    "pnpm": "12.15.0",
+    "wrangler": "4.177.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "name": "po-cloudflare-worker",
+  "main": "po/packages/cli/po-cloudflare/dist/worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "no_nodejs_global_timers"],
+  "observability": {
+    "enabled": true,
+  },
+  "assets": {
+    "directory": "po/packages/cli/po-cloudflare/dist/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application",
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PO_SESSIONS",
+        "class_name": "PoSessionObject",
+      },
+      {
+        "name": "PO_IDENTITY",
+        "class_name": "PoIdentityObject",
+      },
+      {
+        "name": "PO_WORKSPACES",
+        "class_name": "PoWorkspaceObject",
+      },
+      {
+        "name": "PO_NETWORKS",
+        "class_name": "PoNetworkObject",
+      },
+      {
+        "name": "PO_OWNER",
+        "class_name": "PoOwnerObject",
+      },
+      {
+        "name": "PO_CODEMODE",
+        "class_name": "CodeModeObject",
+        "script_name": "po-cloudflare-codemode",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PoSessionObject"],
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["PoIdentityObject"],
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": ["PoNetworkObject"],
+    },
+    {
+      "tag": "v4",
+      "new_sqlite_classes": ["PoWorkspaceObject"],
+    },
+    {
+      "tag": "v5",
+      "new_sqlite_classes": ["PoOwnerObject"],
+    },
+  ],
+  "minify": true,
+  "services": [
+    {
+      "binding": "PO_IMAGES",
+      "service": "po-cloudflare-images",
+    },
+    {
+      "binding": "PO_PROVIDERS",
+      "service": "po-cloudflare-providers",
+    },
+  ],
+}
