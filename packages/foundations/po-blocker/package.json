@@ -105,7 +105,7 @@
     "@agimon-ai/po-native-components": "workspace:*",
     "@agimon-ai/po-theme": "workspace:*",
     "@earendil-works/pi-coding-agent": "1.10.0",
-    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite": "0.6.4",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
