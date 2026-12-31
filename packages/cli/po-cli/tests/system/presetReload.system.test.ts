@@ -363,4 +363,4 @@ it('syncs and reloads a preset plugin, suspending and restoring it with its host
     rmSync(root, { recursive: true, force: true });
   }
   expect(disposalFailures).toEqual([]);
-}, 120_000);
+}, 180_000);

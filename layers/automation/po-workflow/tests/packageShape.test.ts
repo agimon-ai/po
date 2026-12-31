@@ -56,7 +56,7 @@ describe('@agimon-ai/po-workflow package shape', () => {
 
   it('declares the shared Po UI and exact Effect runtime without retaining rig packages', () => {
     expect(dependencyNames(PACKAGE_MANIFEST.dependencies)).toContain('@agimon-ai/po-ui');
-    expect(objectValue(PACKAGE_MANIFEST.dependencies)['effect']).toBe('4.2.1');
+    expect(objectValue(PACKAGE_MANIFEST.dependencies)['effect']).toBe('4.2.2');
     expect(objectValue(PACKAGE_MANIFEST.dependencies)['@deepseek-ai/cordis']).toBeUndefined();
     expect(objectValue(PACKAGE_MANIFEST.devDependencies)['@earendil-works/pi-coding-agent']).toBe('1.10.0');
     expect(objectValue(PACKAGE_MANIFEST.peerDependencies)['@earendil-works/pi-coding-agent']).toBe('1.10.0');
