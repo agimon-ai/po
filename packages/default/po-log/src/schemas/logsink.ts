@@ -62,7 +62,11 @@ function invalidLogsinkArgs(message: string): Error {
 function formatQueryValidationError(method: LogQueryMethod, error: unknown): Error {
   if (Schema.isSchemaError(error)) {
     const issues = SchemaIssue.makeFormatterStandardSchemaV1()(error.issue)
-      .issues.map(({ path, message }) => (path?.length ? `${path.join('.')}: ${message}` : message))
+      .issues.map(({ path, message }) => {
+        if (!path?.length) return message;
+        const keys = path.map((part) => String(typeof part === 'object' ? part.key : part));
+        return `${keys.join('.')}: ${message}`;
+      })
       .join('; ');
     return invalidLogsinkArgs(`Invalid logsink.${method} arguments: ${issues || 'invalid input'}`);
   }
