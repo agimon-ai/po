@@ -6,7 +6,6 @@ on:
       - Public tree
       - Bundled security review
       - runtime-proof
-      - Earendil latest
       - Release Prepare
       - Release Publish
     branches: [main]
