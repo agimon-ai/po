@@ -138,7 +138,7 @@
     "@types/react-dom": "19.3.0",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.3.0",
-    "lucide-react": "1.92.0",
+    "lucide-react": "1.96.0",
     "mermaid": "12.4.1",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
