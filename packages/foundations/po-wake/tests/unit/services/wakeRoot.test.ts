@@ -66,6 +66,12 @@ it('delivers an overdue wake after revival and advances it without waiting for s
   const invocation = { runExit: Effect.runPromiseExit };
   const runExit = vi.spyOn(invocation, 'runExit');
   const sessions = {
+    readExecutionState: async () => ({
+      isIdle: true,
+      hasPendingMessages: false,
+      awaitingInput: false,
+      pendingApprovalCount: 0,
+    }),
     dormant: () => [{ ...owner, name: 'Assistant', bot: {} }],
     revive: vi.fn(async () => {
       scopes = [{ ...owner, cwd: '/repo', bot: {} }];
@@ -115,7 +121,12 @@ it('keeps the same request on a retry and retires it on authoritative deletion',
   };
   const sessions = {
     directoryReady: () => true,
-    readExecutionState: async () => ({ isIdle: true, hasPendingMessages: false }),
+    readExecutionState: async () => ({
+      isIdle: true,
+      hasPendingMessages: false,
+      awaitingInput: false,
+      pendingApprovalCount: 0,
+    }),
   } as unknown as PoHubSessionService;
   const store = await openWakeDeadlines(db);
   await store.schedule(owner, 'reminder', 1000 - 10);
@@ -170,7 +181,14 @@ it('shares a blocked drain, retries a failed row and stops before dispatching mo
     {
       alarm,
       store,
-      sessions: {} as PoHubSessionService,
+      sessions: {
+        readExecutionState: async () => ({
+          isIdle: true,
+          hasPendingMessages: false,
+          awaitingInput: false,
+          pendingApprovalCount: 0,
+        }),
+      } as unknown as PoHubSessionService,
       invocation: { runExit: Effect.runPromiseExit },
     },
     () => 100,
@@ -240,7 +258,12 @@ async function wakeFixture(ids: string[], options?: { awaitDeliveries?: boolean;
   let fire!: () => Promise<void>;
   const arm = vi.fn(async (_at: number | undefined): Promise<void> => {});
   const onError = vi.fn();
-  const state = vi.fn(async () => ({ isIdle: true, hasPendingMessages: false }));
+  const state = vi.fn(async () => ({
+    isIdle: true,
+    hasPendingMessages: false,
+    awaitingInput: false,
+    pendingApprovalCount: 0,
+  }));
   const root = createWakeRootValue(
     () => scopes,
     onError,
@@ -383,12 +406,17 @@ it('rechecks request ownership, trust and execution state before dispatch', asyn
     state
       .mockImplementationOnce(async () => {
         await store.cancel(owner, 'routine');
-        return { isIdle: true, hasPendingMessages: false };
+        return { isIdle: true, hasPendingMessages: false, awaitingInput: false, pendingApprovalCount: 0 };
       })
-      .mockResolvedValueOnce({ isIdle: false, hasPendingMessages: false })
+      .mockResolvedValueOnce({
+        isIdle: false,
+        hasPendingMessages: false,
+        awaitingInput: false,
+        pendingApprovalCount: 0,
+      })
       .mockImplementationOnce(async () => {
         scopes.length = 0;
-        return { isIdle: true, hasPendingMessages: false };
+        return { isIdle: true, hasPendingMessages: false, awaitingInput: false, pendingApprovalCount: 0 };
       });
     await fire();
     expect(state).toHaveBeenCalledTimes(3);
@@ -523,7 +551,12 @@ it('stops dispatching queued owners and subsequent rows on shutdown while settli
     {
       store,
       sessions: {
-        readExecutionState: async () => ({ isIdle: true, hasPendingMessages: false }),
+        readExecutionState: async () => ({
+          isIdle: true,
+          hasPendingMessages: false,
+          awaitingInput: false,
+          pendingApprovalCount: 0,
+        }),
       } as unknown as PoHubSessionService,
       alarm: {
         arm,
@@ -847,7 +880,14 @@ it('hands over the longest wait first, keeps its place across a retry, and measu
     {
       store,
       alarm,
-      sessions: {} as unknown as PoHubSessionService,
+      sessions: {
+        readExecutionState: async () => ({
+          isIdle: true,
+          hasPendingMessages: false,
+          awaitingInput: false,
+          pendingApprovalCount: 0,
+        }),
+      } as unknown as PoHubSessionService,
       invocation: { runExit: Effect.runPromiseExit },
     },
     () => at,
@@ -964,7 +1004,12 @@ it('restores only authoritative recovery on reconnect and releases a revived tar
         return 'revived';
       },
       release,
-      readExecutionState: async () => ({ isIdle: true, hasPendingMessages: false }),
+      readExecutionState: async () => ({
+        isIdle: true,
+        hasPendingMessages: false,
+        awaitingInput: false,
+        pendingApprovalCount: 0,
+      }),
     } as unknown as PoHubSessionService;
     const root = createWakeRootValue(
       () => scopes,

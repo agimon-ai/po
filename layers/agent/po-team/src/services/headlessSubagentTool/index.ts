@@ -2,6 +2,7 @@ import type { PoHeadlessExecutionContext, PoHeadlessTool, PoHeadlessToolResult }
 
 import { PoTeamExpectedError } from '../../dataTypes/teamErrors';
 import { SUBAGENT_ACTIONS, SubagentToolSchema, type SubagentToolParams } from '../../schemas/subagentTool';
+import { STEER_WARNING } from '../../schemas/team/intercom';
 import { resolveTrackedRunId } from '../asyncJobTracker';
 import type { ExtensionConfig } from '../config';
 import { availableModelInfos, teamTierModels } from '../modelInfo';
@@ -70,6 +71,7 @@ export function createHeadlessSubagentTool(
     parameters: SubagentToolSchema,
     promptSnippet: 'Discover, run, inspect, steer, and stop persistent subagents',
     promptGuidelines: [
+      STEER_WARNING,
       'Runs are persistent background work. Do not resubmit a run that already returned an id.',
       'Use status before retrying a failed or interrupted operation.',
       'To continue a finished or timed-out run, steer it with the next step instead of starting a new run.',

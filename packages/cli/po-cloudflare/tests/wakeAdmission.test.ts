@@ -8,6 +8,7 @@ import {
 } from '../src/composition/wakeAdmission';
 
 function makeAdmission(params: {
+  readExecutionState?: Parameters<typeof createWakeAdmission>[0]['readExecutionState'];
   recordedStarter: WakeAdmissionStarter | undefined;
   currentStarter: () => Promise<WakeAdmissionStarter | undefined>;
   onSubmitVerify?: (verify: () => Promise<void>) => Promise<void>;
@@ -38,6 +39,9 @@ function makeAdmission(params: {
   });
   const runtime: WakeAdmissionRuntime = { submitWorkflowPrompt };
   const admission = createWakeAdmission({
+    readExecutionState:
+      params.readExecutionState ??
+      (async () => ({ isIdle: true, hasPendingMessages: false, awaitingInput: false, pendingApprovalCount: 0 })),
     recordedStarter: params.recordedStarter,
     currentStarter,
     getRuntime: () => runtime,
@@ -166,5 +170,31 @@ describe('createWakeAdmission starter identity matching', () => {
     expect(currentStarter).toHaveBeenCalledTimes(1);
     expect(submitWorkflowPrompt).not.toHaveBeenCalled();
     expect(verifyFresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('Cloud wake placement', () => {
+  const starter = { issuer: 'issuer', subject: 'member' };
+  const idle = { isIdle: true, hasPendingMessages: false, awaitingInput: false, pendingApprovalCount: 0 };
+  it.each([
+    [{ ...idle, awaitingInput: true }, 'host_unattested'],
+    [{ ...idle, pendingApprovalCount: 1 }, 'host_unattested'],
+    [{ isIdle: true, hasPendingMessages: false }, 'unscoped_wait'],
+    [{ ...idle, hasPendingMessages: true }, 'session_busy'],
+  ] as const)('refuses %o before entering runtime', async (state, reason) => {
+    const f = makeAdmission({
+      recordedStarter: starter,
+      currentStarter: async () => starter,
+      readExecutionState: async () => state,
+    });
+    await expect(f.admission.submit(sampleMessage, 'blocked')).rejects.toThrow(reason);
+    expect(f.submitWorkflowPrompt).not.toHaveBeenCalled();
+    expect(f.onRefused).not.toHaveBeenCalled();
+  });
+  it('preserves a wait arriving between preflight and runtime placement', async () => {
+    const readExecutionState = vi.fn(async () => ({ ...idle, awaitingInput: true })).mockResolvedValueOnce(idle);
+    const f = makeAdmission({ recordedStarter: starter, currentStarter: async () => starter, readExecutionState });
+    await expect(f.admission.submit(sampleMessage, 'drift')).rejects.toThrow('host_unattested');
+    expect(readExecutionState).toHaveBeenCalledTimes(2);
   });
 });

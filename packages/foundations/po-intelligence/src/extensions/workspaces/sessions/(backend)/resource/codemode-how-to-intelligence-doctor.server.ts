@@ -8,6 +8,10 @@ export default definePackageResource((resources) => ({
   when: PO_HELP_WHEN,
   pinned: true,
   kind: 'skill' as const,
+  relations: [
+    { kind: 'references' as const, skill: 'codemode-how-to-intelligence' },
+    { kind: 'references' as const, skill: 'codemode-how-to-blocker' },
+  ],
   path: resources.path(import.meta.url, 'src/prompts/codemode-how-to-intelligence-doctor/SKILL.md'),
   read: () => resources.read(import.meta.url, 'src/prompts/codemode-how-to-intelligence-doctor/SKILL.md'),
 }));

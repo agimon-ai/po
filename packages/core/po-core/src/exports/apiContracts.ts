@@ -36,3 +36,4 @@ export {
   type PluginInstallOperation,
 } from '../schemas/pluginMarketplace';
 export { pluginCatalogSchema, type PluginCatalog } from '../schemas/pluginCatalog';
+export type { AssistantActionRef, AssistantProgress } from '../schemas/httpApiSchemas';

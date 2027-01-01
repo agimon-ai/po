@@ -9,6 +9,7 @@ it('keeps logbook routing ahead of the queue without retaining the last lane', (
   expect(engine.route('settled', undefined)).toBe('wake');
   expect(engine.route('note', 'queue')).toBe('store');
   expect(engine.route(undefined, 'queue')).toBe('digest');
+  expect(engine.route(undefined, 'urgent')).toBe('prompt');
   expect(engine.route(undefined, undefined)).toBe('prompt');
 });
 

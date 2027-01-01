@@ -234,6 +234,7 @@ export interface HeadlessServerOptions {
   ) => Promise<{ workspace: HeadlessWorkspace } | { error: string }>;
   positions?: () => readonly PoPosition[];
   /** Business data: read it for the host owner only. */
+  progressSources?: () => import('./assistantProgress').ProgressSources;
   positionResults?: () => Promise<readonly PoPositionResult[]>;
   workspaceCoordination?: (
     visibleWorkspaceIds: readonly string[],

@@ -1,6 +1,8 @@
 import {
   PO_OPERATIONAL_BLOCKERS_CONTRACT,
   PO_POSITIONS_CONTRACT,
+  type AssistantActionReader,
+  type AssistantProgressAction,
   type PoHubSessionScope,
   type PoOperationalBlocker,
   type PoOperationalBlockersService,
@@ -15,6 +17,7 @@ import type {
   HomeBlockerSnapshot,
 } from '../../schemas/homeBlocker';
 import { blockerOrigin, blockerPartition } from '../blockerAuthority';
+import type { createBlockerService } from '../blockerService';
 
 export async function sessionBlockers(
   service: PoOperationalBlockersService,
@@ -93,54 +96,126 @@ async function history(service: PoOperationalBlockersService, b: PoOperationalBl
   if (page.coverage.state !== 'ready') throw new Error('Blocker history unavailable');
   return page.records.filter((e) => e.revision <= b.revision);
 }
+type Target = { workspaceId?: string; sessionId: string };
+async function snapshotRows<T extends Target, R>(
+  scope: PoServerScopeService,
+  c: PoPluginCaller,
+  targets: readonly T[],
+  project: (target: T, b: PoOperationalBlocker, lastAttemptAt?: number) => R | undefined,
+) {
+  const unavailable = { coverage: 'unavailable' as const, items: [] };
+  const service:
+    | (PoOperationalBlockersService & Partial<Pick<ReturnType<typeof createBlockerService>, 'readHome'>>)
+    | undefined = scope.resolve(PO_OPERATIONAL_BLOCKERS_CONTRACT);
+  if (!service?.readHome || !interactive(c)) return unavailable;
+  const admitted = new Map<string, T[]>();
+  let partial = false;
+  for (const target of targets) {
+    if (!c.canInteract?.(target.sessionId)) continue;
+    if (!target.workspaceId) {
+      partial = true;
+      continue;
+    }
+    const partition = blockerPartition(target.workspaceId, target.sessionId);
+    const group = admitted.get(partition) ?? [];
+    group.push(target);
+    admitted.set(partition, group);
+  }
+  const items: R[] = [];
+  const seen = new Set<string>();
+  try {
+    const batch = await service.readHome([...admitted.keys()]);
+    if (!interactive(c) || scope.resolve(PO_OPERATIONAL_BLOCKERS_CONTRACT) !== service) return unavailable;
+    for (const { b, lastAttemptAt } of batch.records) {
+      const { authorityPartition, sessionId, workspaceId } = b.origin;
+      const group = admitted.get(authorityPartition);
+      if (
+        !group ||
+        authorityPartition !== blockerPartition(workspaceId, sessionId) ||
+        b.links.some(({ entity }) => entity.authorityPartition !== authorityPartition) ||
+        !authorized(c, b)
+      )
+        continue;
+      const key = JSON.stringify([authorityPartition, b.id, b.revision]);
+      if (seen.has(key)) continue;
+      for (const target of group) {
+        const item = project(target, b, lastAttemptAt);
+        if (item) {
+          seen.add(key);
+          items.push(item);
+          break;
+        }
+      }
+    }
+    return { coverage: partial || batch.partial ? ('partial' as const) : ('complete' as const), items };
+  } catch {
+    return unavailable;
+  }
+}
+
+export function blockerProgress(scope: PoServerScopeService): AssistantActionReader {
+  return {
+    read(inputs, c) {
+      if (!interactive(c)) return Promise.resolve({ coverage: 'unavailable', items: [] });
+      return snapshotRows(
+        scope,
+        c,
+        inputs.filter(
+          (input) =>
+            input.current() && input.authorityPartition === blockerPartition(input.workspaceId, input.sessionId),
+        ),
+        (input, b): AssistantProgressAction | undefined => {
+          const { authorityPartition, workspaceId, sessionId, positionId, tenureId } = input;
+          if (
+            !input.current() ||
+            b.createdAt > input.asOf ||
+            b.origin.seat?.positionId !== positionId ||
+            b.origin.seat?.tenureId !== tenureId
+          )
+            return;
+          return {
+            authorityPartition,
+            workspaceId,
+            sessionId,
+            positionId,
+            tenureId,
+            kind: 'blocker',
+            id: b.id,
+            revision: b.revision,
+            title: b.action,
+            canResolve: input.live && !!live(scope, b),
+          };
+        },
+      );
+    },
+  };
+}
+
 export function blockerHome(scope: PoServerScopeService, sessions?: () => readonly PoHubSessionScope[]) {
   return {
     async snapshot(c: PoPluginCaller): Promise<HomeBlockerSnapshot> {
-      const service = scope.resolve(PO_OPERATIONAL_BLOCKERS_CONTRACT);
-      const unavailable: HomeBlockerSnapshot = { coverage: 'unavailable', items: [] };
-      if (!service || !sessions || !interactive(c)) return unavailable;
-      const rows: { b: PoOperationalBlocker; item: HomeBlocker }[] = [];
-      let partial = false;
-      for (const session of sessions()) {
-        if (!c.canInteract?.(session.sessionId)) continue;
-        try {
-          for (const b of await sessionBlockers(service, session)) {
-            if (!authorized(c, b) || b.state === 'resolved' || b.state === 'cancelled') continue;
-            const events = await history(service, b);
-            const canResolve = !!live(scope, b);
-            const { id, revision, action, impact, decision, category, createdAt, state, nextRetryAt } = b;
-            const lastAttemptAt = events.findLast(
-              (e) => e.actor === 'host' && ['retry', 'uncertain', 'ineligible', 'escalated'].includes(e.type),
-            )?.timestamp;
-            rows.push({
-              b,
-              item: {
-                id,
-                revision,
-                action,
-                ...(impact === undefined ? {} : { impact }),
-                ...(decision === undefined ? {} : { decision }),
-                category,
-                createdAt,
-                state,
-                ...(nextRetryAt === undefined ? {} : { nextRetryAt }),
-                canResolve,
-                canRetry: canResolve && retryable(b),
-                owner: session.assistantLabel || session.name || session.sessionId,
-                affectedCount: b.links.length,
-                ...(lastAttemptAt === undefined ? {} : { lastAttemptAt }),
-              },
-            });
-          }
-        } catch {
-          partial = true;
-        }
-      }
-      if (!interactive(c) || scope.resolve(PO_OPERATIONAL_BLOCKERS_CONTRACT) !== service) return unavailable;
-      return {
-        coverage: partial ? 'partial' : 'complete',
-        items: rows.filter(({ b }) => authorized(c, b)).map(({ item }) => item),
-      };
+      if (!sessions || !interactive(c)) return { coverage: 'unavailable', items: [] };
+      return snapshotRows(scope, c, sessions(), (session, b, lastAttemptAt): HomeBlocker | undefined => {
+        const { id, revision, action, impact, decision, category, createdAt, state, nextRetryAt } = b;
+        if (state === 'resolved' || state === 'cancelled') return;
+        const canResolve = !!live(scope, b);
+        return {
+          id,
+          revision,
+          action,
+          ...(impact === undefined ? {} : { impact }),
+          ...(decision === undefined ? {} : { decision }),
+          category,
+          createdAt,
+          state,
+          ...(nextRetryAt === undefined ? {} : { nextRetryAt }),
+          canResolve,
+          canRetry: canResolve && retryable(b),
+          owner: session.assistantLabel || session.name || session.sessionId,
+          affectedCount: b.links.length,
+          ...(lastAttemptAt === undefined ? {} : { lastAttemptAt }),
+        };
+      });
     },
     async action(
       kind: 'resolve' | 'details' | 'retryNow',

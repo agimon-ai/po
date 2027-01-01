@@ -3,16 +3,26 @@ import { PO_VOICE_AUTO_MODE_ID } from '@agimon-ai/po-core/voiceTools';
 import { Check, Errors } from 'typebox/value';
 
 import { FEEDBACK_NAMESPACE, FEEDBACK_TEXT } from '../../constants/feedback';
-import { BlockerObjectiveSchema, FeedbackBlockerSchema, QuestionParamsSchema } from '../../schemas/questionnaire';
+import { BlockerObjectiveSchema, FeedbackBlockerSchema, FeedbackParamsSchema } from '../../schemas/questionnaire';
 import type { BlockerDecision, BlockerRecord } from '../blockerStore/type';
 import { runFeedback } from '../feedbackSession';
 import type { FeedbackNamespaceOptions } from './type';
 
 /** What an assistant may read about a blocker. Session and request ids stay out. */
-const blockerView = ({ id, revision, blocker, questions, objective, createdAt, lastSend }: BlockerRecord) => ({
+const blockerView = ({
   id,
   revision,
   blocker,
+  escalation,
+  questions,
+  objective,
+  createdAt,
+  lastSend,
+}: BlockerRecord) => ({
+  id,
+  revision,
+  blocker,
+  ...(escalation ? { escalation } : {}),
   ...(objective ? { objective } : {}),
   questions,
   createdAt,
@@ -29,17 +39,18 @@ export function createFeedbackNamespace(options: FeedbackNamespaceOptions): PoCo
     },
     guide: 'codemode-how-to-user-feedback',
     summary:
-      'Ask once and keep working. Headers max 16 characters, labels max 60. Feedback arrives later as a message. List pending questions or withdraw one you answered yourself. Never poll. A blocker has no deadline and follows the org chart until someone decides.',
+      'Ask once and keep working. Headers max 16 characters, labels max 60. Feedback arrives later as a message. List pending questions or withdraw one you answered yourself. Never poll. An ordinary blocker has no deadline and follows the org chart until someone decides.',
     declarations: `interface FeedbackQuestion { question: string; header: string; options: { label: string; description: string; preview?: string }[]; multiSelect?: boolean }
+interface FeedbackEscalation { taskId: number; dispatchKey: string; dormantSeatWorkspaceId: string; action: string; impact: string; evidenceRefs: string[]; expiresAt: number }
 interface FeedbackBlocker { action: string; impact?: string; tried?: string[]; evidence?: string; decision: string }
 interface BlockerObjective { ownerType: 'organization' | 'workspace' | 'position'; ownerId: string; objectiveId: string; revision: number }
 type FeedbackReceipt = { id: string; expiresAt: number } | { id: string; route: 'manager' } | { id: string; revision: number; route: 'blocker'; waitingFor: 'owner' | 'position' | 'waiting' };
-interface OpenBlocker { id: string; revision: number; blocker: FeedbackBlocker; objective?: BlockerObjective; questions: FeedbackQuestion[]; createdAt: number; waitingFor: 'owner' | 'position' | 'waiting' }
+interface OpenBlocker { id: string; revision: number; blocker: FeedbackBlocker; escalation?: FeedbackEscalation; objective?: BlockerObjective; questions: FeedbackQuestion[]; createdAt: number; waitingFor: 'owner' | 'position' | 'waiting' }
 interface FeedbackAnswer { questionIndex: number; kind: 'option' | 'custom' | 'multi'; answer?: string; selected?: string[]; notes?: string }
 declare const feedback: {
-  /** 1-4 questions, each with a header (max 16 characters) and 2-4 options. Labels max 60 characters; put details in description. Blocker strings max 300 characters, tried max 5 entries. Returns a receipt, not an answer. With blocker it never expires; updates changes an open blocker of yours and asks again. objective names what it holds up: key and revision from objectives.book(). The blocker ends when that objective does. */
-  ask(params: { questions: FeedbackQuestion[]; expiresInMinutes?: number; blocker?: FeedbackBlocker; objective?: BlockerObjective; updates?: string }): Promise<FeedbackReceipt & { text: string }>;
-  pending(): Promise<{ id: string; revision: number; questions: FeedbackQuestion[]; createdAt: number; expiresAt: number; lasting?: true }[]>;
+  /** 1-4 questions, each with a header (max 16 characters) and 2-4 options. Labels max 60 characters; put details in description. Blocker strings max 300 characters, tried max 5 entries. Returns a receipt, not an answer. For dormant-seat guidance only, pass escalation with expiresAt (epoch ms) instead of expiresInMinutes. Never grants execution approval. Ordinary blockers never expire; updates changes an open blocker of yours and asks again. objective names what it holds up: key and revision from objectives.book(). The blocker ends when that objective does. */
+  ask(params: { questions: FeedbackQuestion[]; expiresInMinutes?: number; escalation?: FeedbackEscalation; blocker?: FeedbackBlocker; objective?: BlockerObjective; updates?: string }): Promise<FeedbackReceipt & { text: string }>;
+  pending(): Promise<{ id: string; revision: number; questions: FeedbackQuestion[]; escalation?: FeedbackEscalation; createdAt: number; expiresAt: number; lasting?: true }[]>;
   /** raised: open blockers of yours. waiting: blockers your position must decide now. */
   blockers(): Promise<{ raised: OpenBlocker[]; waiting: OpenBlocker[] }>;
   /** Decide a blocker from waiting, at the revision you read. This never authorizes the blocked action. */
@@ -87,8 +98,8 @@ declare const feedback: {
             objective?: unknown;
             updates?: unknown;
           };
-          if (!Check(QuestionParamsSchema, rest)) {
-            const issues = Errors(QuestionParamsSchema, rest)
+          if (!Check(FeedbackParamsSchema, rest)) {
+            const issues = Errors(FeedbackParamsSchema, rest)
               .slice(0, 4)
               .map(({ instancePath, message }) => {
                 const hint = instancePath.endsWith('/label') ? ' Move details to description.' : '';
@@ -115,6 +126,7 @@ declare const feedback: {
             const request = {
               blocker,
               questions,
+              ...(rest.escalation ? { escalation: rest.escalation } : {}),
               ...(objective === undefined ? {} : { objective }),
               ...(updates === undefined ? {} : { updates: assertId(updates) }),
             };
@@ -122,7 +134,10 @@ declare const feedback: {
               options.session.raise(JSON.stringify([requestId, blocker.action]), request, signal),
             );
             const sent = FEEDBACK_TEXT.blockerSent[raised.waitingFor].replace('{id}', raised.id);
-            return { ...raised, text: `${sent} ${FEEDBACK_TEXT.blockerKept}` };
+            return {
+              ...raised,
+              text: `${sent} ${rest.escalation ? FEEDBACK_TEXT.blockerNoAuthority : FEEDBACK_TEXT.blockerKept}`,
+            };
           }
           const receipt = await runFeedback(options.invocation, lifetime, (signal) =>
             options.session.ask(requestId, rest, signal),

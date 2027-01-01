@@ -10,12 +10,14 @@ import {
   PO_SESSION_DELIVERY_CONTRACT,
   provideSessionDeliveryService,
   type PoSessionDeliveryService,
+  type PoSessionInboxEntry,
   type SessionDeliveryServiceOptions,
 } from '@agimon-ai/po-session';
 import { Clock, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { buildInboxDigestPayload } from '../src/services/logbook';
 import { deliveryStorage } from '../src/services/networkDatabase/delivery';
 import { openDelivery } from './deliveryDatabase';
 import { replayDatabase } from './replayDatabase';
@@ -1078,16 +1080,14 @@ describe('session delivery', () => {
       databasePath,
       recipientKey: 'child',
       authorizePeer: (peer: string) => allowed.has(peer),
-      rebuildDigest: async (
-        _digest: unknown,
-        authorizedMembers: readonly { deliveryId: string; prompt: string }[],
-      ) => ({
-        prompt: `Rebuilt: ${authorizedMembers.map((m) => m.prompt).join(', ')}`,
-        metadata: {
-          customType: 'intercom_message',
-          customDetails: JSON.stringify({ count: authorizedMembers.length }),
-        },
-      }),
+      rebuildDigest: async (digest: PoSessionInboxEntry, authorizedMembers: readonly PoSessionInboxEntry[]) =>
+        buildInboxDigestPayload(
+          authorizedMembers,
+          undefined,
+          (_prompt, _id, messages) => ({ customType: 'intercom_message', customDetails: JSON.stringify(messages) }),
+          digest.deliveryId,
+          'replay',
+        ),
       onUndeliverable: refused,
       onDigestRevoked: (id: string) => revokedDigests.push(id),
       admitPrompt: async (
@@ -1104,10 +1104,10 @@ describe('session delivery', () => {
     const receiver = await deliveryService({ ...options, communication: directEvents.bind('child') });
     await receiver.receive!('peer-a', 'po/session-delivery/envelope', {
       deliveryId: 'm1',
-      kind: 'session-message',
+      kind: 'session-ask',
       prompt: 'from-a',
       delivery: 'followUp',
-      metadata: { lane: 'queue' },
+      metadata: { lane: 'queue', correlationId: 'q1' },
     });
     await receiver.receive!('peer-b', 'po/session-delivery/envelope', {
       deliveryId: 'm2',
@@ -1132,11 +1132,18 @@ describe('session delivery', () => {
     refuse = false;
     await receiver.readmit();
     await vi.waitFor(async () => expect((await receiver.inbox({ kind: 'session-digest' }))[0]?.state).toBe('admitted'));
-    expect(admitted).toEqual([
-      {
-        prompt: 'Rebuilt: from-a',
-        metadata: { customType: 'intercom_message', customDetails: '{"count":1}' },
-      },
+    await receiver.readmit();
+    expect(admitted).toHaveLength(1);
+    expect(admitted[0]!.prompt).toContain('network.reply({ requestId: "q1", text })');
+    expect(admitted[0]!.prompt).not.toContain('from-b');
+    expect(JSON.parse(admitted[0]!.metadata.customDetails!)).toEqual([
+      expect.objectContaining({
+        kind: 'ask',
+        deliveryId: 'm1',
+        senderKey: 'peer-a',
+        requestId: 'q1',
+        message: 'from-a',
+      }),
     ]);
 
     // Stage a second digest where ALL members are revoked before admission -> fails closed to 'revoked'.

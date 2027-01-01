@@ -42,6 +42,11 @@ import {
   type PoHeadlessHostService,
   type PoHeadlessTool,
 } from '../../../../../src/exports/headless';
+import {
+  PO_APPROVAL_WAIT_CONTRACT,
+  PO_TASK_WAIT_CONTRACT,
+  PO_FEEDBACK_WAIT_CONTRACT,
+} from '../../../../../src/exports/hubChannel';
 import type { PoMcpPluginContext } from '../../../../../src/exports/mcpFacet';
 import { PO_MCP_STATUS_CONTRACT } from '../../../../../src/exports/mcpStatus';
 import { PO_NOTIFICATION_ENTRY_TYPE } from '../../../../../src/exports/notification';
@@ -135,6 +140,7 @@ async function fixture(
 ): Promise<{
   host: Awaited<ReturnType<typeof createHeadlessSessionHost>>;
   platform: ReturnType<typeof createNodePlatform>;
+  hostScope: PoServerScope;
   context: PoServerScope;
   session: PoHeadlessSession;
   runtime: Awaited<ReturnType<typeof createHeadlessSessionHost>>['runtime'];
@@ -244,6 +250,7 @@ export default installBridge;`,
   return {
     host,
     platform,
+    hostScope,
     context,
     session: host.host!.context.session,
     runtime: host.runtime,
@@ -1540,6 +1547,18 @@ describe('native checkpoint capabilities', () => {
       'steer',
       'run-1',
     );
+    await current.session.admitMessage!({ type: 'completion', text: 'Report' }, 'followUp', 'report', 'network:grant', {
+      peerQueued: true,
+    });
+    expect(internal).toHaveBeenCalledWith(
+      expect.objectContaining({ content: 'Report' }),
+      'followUp',
+      'report',
+      'network:grant',
+      { peerQueued: true },
+    );
+    await current.session.admitPrompt!('Fallback', 'followUp', undefined, 'fallback', undefined, { peerQueued: true });
+    expect(internal).toHaveBeenCalledWith('Fallback', 'followUp', 'fallback', undefined, { peerQueued: true });
     await expect(current.session.admitMessage!({ type: '', text: 'Invalid' })).rejects.toThrow('non-empty type');
     await expect(current.session.admitMessage!({ type: 'completion', text: 'Done' }, 'followUp', '')).rejects.toThrow(
       'requestId',
@@ -1547,7 +1566,7 @@ describe('native checkpoint capabilities', () => {
     await current.host.dispose();
     expect(current.session.started).toBe(false);
     await expect(current.session.admitMessage!({ type: 'completion', text: 'Late' })).rejects.toThrow('not ready');
-    expect(internal).toHaveBeenCalledOnce();
+    expect(internal).toHaveBeenCalledTimes(3);
   });
 
   it('exposes keyed custom writes at package startup without bypassing reserved entry types', async () => {
@@ -2090,6 +2109,70 @@ describe('real host and hub acceptance', () => {
     }
     return { ...current, hub, streams, streamSimple, message, finish };
   }
+
+  it('refuses unknown wait facts and gives a busy human turn precedence over normal wakes', async () => {
+    const { hostScope, hub, runtime, streams, finish } = await controlledHost();
+    const service = hub.sessionService;
+    const id = runtime.sessionId;
+    const submit = () => service.submitScoped!(id, { type: 'wake', text: 'Normal wake' }, 'normal', undefined);
+    await expect(submit()).rejects.toThrow(/revoked/);
+    const clear = { read: () => ({ revision: 'ok', pendingIds: [] }) };
+    await hostScope.bind(PO_APPROVAL_WAIT_CONTRACT, clear);
+    await hostScope.bind(PO_FEEDBACK_WAIT_CONTRACT, clear);
+    const human = await runtime.submitPrompt('Human request');
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    await expect(submit()).resolves.toBe(false);
+    finish(0, 'human answer');
+    await human.settled;
+    const receipt = await submit();
+    if (!receipt) throw new Error('Normal wake refused');
+    await vi.waitFor(() => expect(streams).toHaveLength(2));
+    finish(1, 'done');
+    await receipt.settled;
+  });
+
+  it('binds the scoped wake through actual hub placement and clears the fence after settlement', async () => {
+    const { hostScope, host, hub, runtime, streams, finish } = await controlledHost();
+    const service = hub.sessionService;
+    const id = runtime.sessionId;
+    const message = { type: 'wake', text: 'Continue independent work' };
+    let revision = 'a';
+    await hostScope.bind(PO_APPROVAL_WAIT_CONTRACT, { read: () => ({ revision: 'ok', pendingIds: [] }) });
+    await hostScope.bind(PO_FEEDBACK_WAIT_CONTRACT, {
+      read: () => ({ revision, pendingIds: ['q'], blockedTaskIds: ['1'] }),
+    });
+    expect((await service.readExecutionState!(id)).scopedWaitAdmission).toBeUndefined();
+    await hostScope.bind(PO_TASK_WAIT_CONTRACT, {
+      read: () => ({ revision: 'tasks', blockedTaskIds: ['1', '2'], eligibleUnblockedTaskIds: ['3'] }),
+    });
+    const scope = (await service.readExecutionState!(id)).scopedWaitAdmission;
+    expect(scope?.blockedTaskIds).toEqual(['1', '2']);
+    await expect(service.submitScoped!(id, message, 'stale', { ...scope!, attestedAt: 0 })).rejects.toThrow(/revoked/);
+    await expect(service.submitScoped!(id, message, 'unscoped', undefined)).rejects.toThrow(/revoked/);
+    await expect(
+      service.submitScoped!(id, message, 'drift', scope, async () => {
+        revision = 'b';
+        return true;
+      }),
+    ).rejects.toThrow(/revoked/);
+    expect(streams).toHaveLength(0);
+    const current = (await service.readExecutionState!(id)).scopedWaitAdmission;
+    const receipt = await service.submitScoped!(id, message, 'ok', current);
+    if (!receipt) throw new Error('wake refused');
+    await vi.waitFor(() => expect(streams).toHaveLength(1));
+    const perform = vi.fn(async () => true);
+    const run = () =>
+      host.host!.runOperation(
+        { operation: { kind: 'codemode', name: 'unknown.write' }, callId: 'test', args: [] },
+        perform,
+      );
+    await run();
+    expect(perform).not.toHaveBeenCalled();
+    finish(0, 'done');
+    await receipt.settled;
+    await run();
+    expect(perform).toHaveBeenCalledOnce();
+  });
 
   for (const delivery of ['steer', 'followUp'] as const) {
     it(`acknowledges and delivers a busy custom ${delivery} without an environmental instruction`, async () => {

@@ -136,6 +136,31 @@ describe('portable Session namespace', () => {
     expect(f.send).toHaveBeenLastCalledWith('peer', 'later', expect.any(AbortSignal));
   });
 
+  it.each([false, true])('only exposes urgent questions and replies on lane hosts: %s', async (lanes) => {
+    const f = fixture();
+    const ask = vi.fn(async () => ({ requestId: 'q' }));
+    const reply = vi.fn(async () => ({}));
+    const ns = createNetworkNamespace({ ...f.options, operations: { ...f.options.operations, lanes, ask, reply } });
+    const network = ns.bind(f.run) as Record<'ask' | 'reply', (input: unknown) => Promise<unknown>>;
+    for (const method of ['ask', 'reply'] as const) {
+      const input = method === 'ask' ? { to: 'peer', text: 'question' } : { requestId: 'q', text: 'answer' };
+      await expect(network[method]({ ...input, urgent: 'true' })).rejects.toThrow(lanes ? 'boolean' : 'Unknown');
+      await expect(network[method]({ ...input, lane: 'urgent' })).rejects.toThrow('Unknown');
+      const call = network[method]({ ...input, urgent: true });
+      if (!lanes) await expect(call).rejects.toThrow('Unknown');
+      else {
+        await call;
+        expect(method === 'ask' ? ask : reply).toHaveBeenCalledWith(
+          method === 'ask' ? 'peer' : 'q',
+          input.text,
+          expect.any(AbortSignal),
+          { urgent: true },
+        );
+      }
+    }
+    expect(ns.declarations.match(/Steering interrupts/g)?.length ?? 0).toBe(lanes ? 3 : 0);
+  });
+
   it('routes a terminal send to the parent report, and re-arms a messaged child', async () => {
     const f = fixture();
     await expect(f.network.send({ to: 'parent', text: 'x', terminal: true })).rejects.toThrow('Unknown');

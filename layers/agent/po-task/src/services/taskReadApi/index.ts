@@ -43,7 +43,7 @@ export function createTaskHandler(read: ReadGraph, options?: { includeSummary: b
       if (closed) return failure('unavailable');
       const graph = await read();
       if (!graph || closed) return failure('unavailable');
-      const { generation, rev } = graph;
+      const { generation, rev, coverage } = graph;
       const task = graph.byId.get(id);
       if (id && !task) return failure('missing');
       if (detail && task)
@@ -51,6 +51,7 @@ export function createTaskHandler(read: ReadGraph, options?: { includeSummary: b
           {
             generation,
             rev,
+            coverage,
             task: graph.view(task, 'detail'),
             blockerCount: graph.blockers.get(id)!.length,
             dependantCount: graph.dependants.get(id)?.length ?? 0,
@@ -72,6 +73,7 @@ export function createTaskHandler(read: ReadGraph, options?: { includeSummary: b
         {
           generation,
           rev,
+          coverage,
           items,
           total,
           ...(options?.includeSummary && group === 'active' && !cursor ? { summary: graph.summary } : {}),

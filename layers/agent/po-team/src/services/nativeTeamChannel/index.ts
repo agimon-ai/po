@@ -97,6 +97,7 @@ interface TeamToolParams {
   to?: string;
   message?: string;
   requestId?: string;
+  urgent?: boolean;
 }
 
 function isOptionalString(value: unknown): value is string | undefined {
@@ -183,12 +184,14 @@ export function parseTeamToolParams(raw: unknown): TeamToolParams {
       'Correct the action fields and retry.',
     );
   }
+  if (params.urgent !== undefined && typeof params.urgent !== 'boolean')
+    throw invalidRequest('Intercom urgent must be a boolean.', 'Omit urgent for queued delivery.');
   const allowed = new Set(
     action === 'members' || action === 'pending'
       ? ['action']
       : action === 'reply'
-        ? ['action', 'requestId', 'message']
-        : ['action', 'to', 'message'],
+        ? ['action', 'requestId', 'message', 'urgent']
+        : ['action', 'to', 'message', 'urgent'],
   );
   const unknown = Object.keys(params).filter((field) => !allowed.has(field));
   if (unknown.length) {
@@ -208,6 +211,7 @@ export function parseTeamToolParams(raw: unknown): TeamToolParams {
   }
   return {
     action,
+    ...(params.urgent !== undefined ? { urgent: params.urgent } : {}),
     ...(params.to !== undefined ? { to: params.to } : {}),
     ...(params.message !== undefined ? { message: params.message } : {}),
     ...(params.requestId !== undefined ? { requestId: params.requestId } : {}),
@@ -256,6 +260,7 @@ export function teamAskRequestId(askId: string): string {
 }
 
 interface DirectMessage {
+  readonly urgent: boolean;
   readonly content: string;
   readonly details: IntercomMessageDetails;
 }
@@ -265,6 +270,7 @@ function formatDirectMessage(
   kind: IntercomMessageDetails['kind'],
   requestId: string,
   message: string,
+  urgent = false,
 ): DirectMessage {
   const who = `${from.memberId}${from.inline ? ' (inline)' : ''}${from.agent ? ` [${from.agent}]` : ''}`;
   const content =
@@ -273,7 +279,7 @@ function formatDirectMessage(
       : kind === 'no_reply'
         ? `No reply from ${who} to your question ${requestId}. ${message}`
         : `${kind === 'ask' ? 'Question' : 'Message'} from ${who}.\n\n${message}${kind === 'ask' ? `\n\nReply with ${NATIVE_TEAM_TOOL_NAME}({ action: "reply", requestId: "${requestId}", message: "..." }).` : ''}`;
-  return { content, details: { kind, from: publicMember(from), message, requestId } };
+  return { content, urgent, details: { kind, from: publicMember(from), message, requestId } };
 }
 
 interface DirectMember {
@@ -348,7 +354,7 @@ class NativeTeamDirectChannel {
             display: true,
             details: message.details,
           },
-          { triggerTurn: true, deliverAs: 'steer' },
+          { triggerTurn: true, deliverAs: message.urgent ? 'steer' : 'followUp' },
         );
       },
     });
@@ -381,14 +387,16 @@ class NativeTeamDirectChannel {
         const member = this.members.get(memberId);
         if (!member || disposed) throw new Error(`Native team member '${memberId}' is no longer active.`);
         // The sender comes from the structured envelope, never from the formatted text the model reads.
-        member.deliver = ({ content, details: { from } }) =>
-          runtime.steer({
+        member.deliver = ({ content, urgent, details: { from } }) => {
+          const input = {
             text: content,
             sender:
               from.role === 'main'
                 ? MAIN_AGENT_SENDER
-                : { kind: 'agent', id: from.runId ?? from.name, name: from.name },
-          });
+                : { kind: 'agent' as const, id: from.runId ?? from.name, name: from.name },
+          };
+          return urgent || !runtime.followUp ? runtime.steer(input) : runtime.followUp(input, { peerQueued: true });
+        };
         return {
           name: NATIVE_TEAM_TOOL_NAME,
           description: 'Communicate with active native agents in this root session.',
@@ -525,7 +533,7 @@ class NativeTeamDirectChannel {
         });
       }
       // On failure the ask stays open so the reply can be retried.
-      await this.deliver(asker, formatDirectMessage(member.context, 'reply', request.id, message));
+      await this.deliver(asker, formatDirectMessage(member.context, 'reply', request.id, message, params.urgent));
       this.closeAsk(request);
       this.record(member, 'reply', 'delivered');
       return {
@@ -570,7 +578,9 @@ class NativeTeamDirectChannel {
       },
     });
     // A retried tool call returns the first outcome instead of delivering twice.
-    const fingerprint = sha256(JSON.stringify([params.action, target.context.memberId, message]));
+    const fingerprint = sha256(
+      JSON.stringify([params.action, target.context.memberId, message, params.urgent === true]),
+    );
     const pending = this.admitting.get(messageId);
     if (pending) {
       if (fingerprint !== pending.fingerprint) throw new Error('Conflicting intercom operation ID.');
@@ -604,7 +614,10 @@ class NativeTeamDirectChannel {
     const reservation = { at: now, ask: isAsk };
     this.sends.set(budgetKey, [...recent, reservation]);
     const ask = askId ? this.openAsk(memberId, target.context.memberId, askId) : undefined;
-    const done = this.deliver(target, formatDirectMessage(member.context, params.action, askId ?? messageId, message));
+    const done = this.deliver(
+      target,
+      formatDirectMessage(member.context, params.action, askId ?? messageId, message, params.urgent),
+    );
     this.admitting.set(messageId, { fingerprint, done });
     let receipt: TeamAdmission;
     try {

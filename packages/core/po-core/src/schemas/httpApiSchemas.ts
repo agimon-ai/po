@@ -280,6 +280,38 @@ export const WorkspaceDelegationAuthoritySchema = Type.Object({
 });
 export type WorkspaceDelegationAuthorityApi = Static<typeof WorkspaceDelegationAuthoritySchema>;
 
+const Count = Type.Integer({ minimum: 0 });
+const ProgressWindow = Type.Object({ completedTasks: Count, verifiedRoutineCredits: Count });
+const AssistantActionRefSchema = Type.Union([
+  Type.Object({
+    kind: Type.Union([Type.Literal('approval'), Type.Literal('user_feedback'), Type.Literal('blocker')]),
+    sessionId: Text,
+    id: Text,
+    expectedRevision: Count,
+    title: Text,
+    canResolve: Flag,
+  }),
+  Type.Object({ kind: Type.Literal('delegation'), sessionId: Text, taskId: Text }),
+  Type.Object({ kind: Type.Literal('measurement_unavailable'), positionId: Text, count: Count }),
+]);
+export type AssistantActionRef = Static<typeof AssistantActionRefSchema>;
+const AssistantProgressSchema = Type.Object({
+  asOf: Type.Number(),
+  timeZone: Text,
+  coverage: Type.Union([Type.Literal('complete'), Type.Literal('partial'), Type.Literal('unavailable')]),
+  today: ProgressWindow,
+  thisWeek: ProgressWindow,
+  outstanding: Type.Object({
+    inProgress: Count,
+    awaitingReturn: Count,
+    overdue: Count,
+    actionableBlockers: Count,
+    delegationSummaries: Type.Array(Type.Object({ taskId: Text, state: Text, title: Text })),
+    actionRefs: Type.Array(AssistantActionRefSchema),
+  }),
+});
+export type AssistantProgress = Static<typeof AssistantProgressSchema>;
+
 export const WorkspaceCoordinationSchema = Type.Object({
   revision: Type.Integer({ minimum: 0 }),
   homeSeat: CoordinatorSeat,
@@ -298,6 +330,7 @@ export const WorkspaceCoordinationSchema = Type.Object({
             title: Text,
             filled: Flag,
             holderSessionId: Optional(Text),
+            progress: Optional(AssistantProgressSchema),
             /** A lead speaks for its workspace. Absent on older hosts, which send no reporting lines. */
             role: Optional(Type.Union([Type.Literal('lead'), Type.Literal('member')])),
             /** The position this one explicitly reports to. Absent means the workspace structure applies. */
@@ -327,6 +360,7 @@ export const WorkspaceCoordinationSchema = Type.Object({
                   }),
                 ),
                 more: Optional(Type.Integer({ minimum: 1 })),
+                measurementUnavailable: Optional(Count),
               }),
             ),
           }),
@@ -375,6 +409,7 @@ const ProfileOrganizationUpstreamSchema = Type.Object({
 });
 
 const ProfileOrganizationAssistantSchema = Type.Object({
+  progress: Optional(AssistantProgressSchema),
   sessionId: Text,
   name: Text,
   state: Type.Union([Type.Literal('live'), Type.Literal('dormant')]),

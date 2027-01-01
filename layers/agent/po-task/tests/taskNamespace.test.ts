@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyDocument, type TaskDocument } from '../src/models/task';
 import type { DelegationManager } from '../src/services/delegation';
 import { createTaskNamespace } from '../src/services/taskNamespace';
+import { createTaskObligationService } from '../src/services/taskObligation';
 import { TaskStore } from '../src/services/taskStore';
 import { testPath } from './testPath';
 
@@ -261,6 +262,43 @@ describe('tasks namespace writes', () => {
     await expect(write(test, 'cancel')(1)).rejects.toThrow('Delegation is not available');
   });
 
+  it('owns untasked network outcomes once, recovers by kind, and commits only after review', async () => {
+    const test = fixture();
+    const service = createTaskObligationService(test.store, () => true, 1);
+    const intent = {
+      kind: 'network_ask' as const,
+      expectedOutcome: 'Audit',
+      dispatchKey: 'session:1',
+      followUpAt: new Date().toISOString(),
+    };
+    const claims = await Promise.all([service.recordIntent(intent), service.recordIntent(intent)]);
+    expect(claims.map((c) => c.taskId)).toEqual([1, 1]);
+    expect(claims.filter((c) => c.created)).toHaveLength(1);
+    await expect(service.recordIntent({ ...intent, dispatchKey: 'session:2' })).rejects.toThrow('task limit');
+    const key = { taskId: 1, dispatchKey: intent.dispatchKey };
+    await service.confirmAdmitted(key);
+    const lookup = vi.fn(async (dispatchKey: string) => ({ dispatchKey, state: 'returned' as const }));
+    await service.reconcilePending(lookup, ['subagent']);
+    expect(lookup).not.toHaveBeenCalled();
+    await service.reconcilePending(lookup, ['network_ask']);
+    expect(await write(test, 'get')(1)).toMatchObject({ outcomeObligations: [{ state: 'review_ready' }] });
+    await write(test, 'recordReview')({ ...key, reviewBucket: 'review', followUpAt: intent.followUpAt });
+    for (const [method, state] of [
+      ['reassign', 'reassigned'],
+      ['cancelObligation', 'cancelled'],
+    ] as const) {
+      const other = { ...intent, taskId: 1, dispatchKey: method };
+      await service.recordIntent(other);
+      expect(await write(test, method)(other)).toMatchObject({ state });
+    }
+    expect((await test.snapshot()).tasks[0]?.status).toBe('in_progress');
+    expect(await write(test, 'verify')({ ...key, passed: true, evidenceRef: 'report' })).toMatchObject({
+      state: 'verified',
+      reviewBucket: 'review',
+    });
+    expect((await test.snapshot()).tasks[0]?.status).toBe('completed');
+  });
+
   it('hands assignments and cancels to the delegation manager', async () => {
     const assign = vi.fn(async () => ({ ok: true, message: 'started' }));
     const cancel = vi.fn(async () => ({ ok: true, message: 'cancelled' }));
@@ -287,6 +325,10 @@ describe('tasks namespace writes', () => {
         ['clear', undefined],
         ['assign', [{ id: 1, agent: 'worker' }]],
         ['cancel', 1],
+        ['recordReview', {}],
+        ['verify', {}],
+        ['cancelObligation', {}],
+        ['reassign', {}],
       ] as const) {
         await expect(write(test, name)(arg)).rejects.toThrow('Only the main agent');
       }
@@ -313,14 +355,18 @@ describe('tasks namespace', () => {
       'active',
       'assign',
       'cancel',
+      'cancelObligation',
       'clear',
       'delete',
       'get',
       'list',
+      'reassign',
+      'recordReview',
       'reviewStanding',
       'search',
       'snapshot',
       'upsert',
+      'verify',
     ]);
     expect(test.namespace.declarations).toContain('snapshot(): Promise<TaskDocument>');
     expect(test.namespace.declarations).toContain(

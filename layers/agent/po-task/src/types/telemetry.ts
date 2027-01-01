@@ -1,4 +1,5 @@
 export const TASK_EVENT = {
+  autonomy: 'po_task.autonomy',
   transcriptDeferred: 'po_task.transcript_deferred',
   notificationFailed: 'po_task.notification_failed',
   storeReadFailed: 'po_task.store_read_failed',

@@ -1,5 +1,5 @@
 import type { WorkspaceRecord } from '@agimon-ai/po-core/history';
-import { COORDINATOR_SESSION_PROVENANCE } from '@agimon-ai/po-core/hubChannel';
+import { COORDINATOR_SESSION_PROVENANCE, isOrgChartId, type PoPositionsService } from '@agimon-ai/po-core/hubChannel';
 import type {
   PoOrgChartPeerProjection,
   PoOrgChartProjectionService,
@@ -34,6 +34,7 @@ export type PeerProjectionDormantSession = PoSessionCommunicationPolicyInput['do
 };
 
 export interface OrgChartPeerProjectionDeps {
+  readonly positions?: () => PoPositionsService | undefined;
   readonly records: () => readonly WorkspaceRecord[];
   readonly reporting: (records: readonly WorkspaceRecord[]) => ReadonlyMap<string, PoWorkspaceReportsTo>;
   readonly hubWorkspaces: () => readonly AdmittedHubWorkspace[] | undefined;
@@ -131,7 +132,7 @@ export function createOrgChartPeerProjection(deps: OrgChartPeerProjectionDeps): 
         liveSessions.find((session) => session.id === id)?.name ??
         dormantSessions.find((session) => session.sessionId === id)?.name;
 
-      return projectOrgChartForPeerGraph(
+      const projection = projectOrgChartForPeerGraph(
         {
           sessions: liveSessions,
           dormantSessions,
@@ -142,6 +143,35 @@ export function createOrgChartPeerProjection(deps: OrgChartPeerProjectionDeps): 
         },
         sourceSessionId,
       );
+      if (!projection.selfWorkspaceId || source.parentSessionId !== undefined) return projection;
+      const positions = deps.positions?.();
+      if (!positions) return projection;
+      const check = positions.verifyCaller({ sessionId: sourceSessionId, main: true });
+      if (!check.ok)
+        return check.reason === 'not-assigned' ? { ...projection, selfPositionAssigned: false } : projection;
+      const own = check.position;
+      if (
+        own.workspaceId !== projection.selfWorkspaceId ||
+        !isOrgChartId(own.id) ||
+        (own.role !== 'lead' && own.role !== 'member')
+      )
+        return projection;
+      const reports = positions
+        .list()
+        .filter(
+          (position) =>
+            visibleWorkspaceIds.has(position.workspaceId) &&
+            !position.lineSuspended &&
+            position.id !== own.id &&
+            positions.route(position.id).steps[0]?.positionId === own.id,
+        );
+      return {
+        ...projection,
+        selfPositionAssigned: true,
+        selfPositionId: own.id,
+        selfPositionRole: own.role,
+        selfDirectReportCount: reports.length,
+      };
     },
   };
 }

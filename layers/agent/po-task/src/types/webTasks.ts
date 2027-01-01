@@ -32,6 +32,8 @@ export interface WebTask {
   owner?: string;
   createdAt?: string;
   updatedAt?: string;
+  completedAt?: string;
+  completionTransitionId?: string;
   startedAt?: string;
   delegation?: WebTaskDelegation;
   /** As stored; the viewer derives the counter and window from it and its own clock. */
@@ -101,6 +103,7 @@ export type TaskRelationDirection = 'blockers' | 'dependants';
 export type TaskReadError = 'missing' | 'stale_cursor' | 'unavailable' | 'invalid';
 
 export interface TaskReadPage {
+  coverage?: 'partial' | 'complete';
   summary?: WebTaskSummary;
   generation: string;
   rev: number;
@@ -110,6 +113,7 @@ export interface TaskReadPage {
 }
 
 export interface TaskReadDetail {
+  coverage?: 'partial' | 'complete';
   generation: string;
   rev: number;
   task: WebTask;

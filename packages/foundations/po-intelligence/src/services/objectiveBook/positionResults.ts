@@ -22,14 +22,28 @@ function shownObjective(objectives: readonly TeamNumber[]): TeamNumber | undefin
   );
 }
 
-export function positionResult({ positionId, health, objectives }: TeamRow): PoPositionResult | undefined {
+export function positionResult({ positionId, health, objectives, blockers }: TeamRow): PoPositionResult | undefined {
   const shown = shownObjective(objectives);
   // Without an objective, only a blocker is worth saying.
   if (!shown) return health === 'blocked' ? { positionId, health } : undefined;
   const { measure, unit, target, value } = shown;
+  // Like daily reviews, distinguish missing readings from a blocker on this exact objective revision.
+  const blocked = blockers.flatMap(({ objective, objectives }) => objectives ?? (objective ? [objective] : []));
+  const measurementUnavailable = objectives.filter(
+    ({ state, key, revision }) =>
+      state !== 'known' &&
+      !blocked.some(
+        (ref) =>
+          ref.ownerType === key.ownerType &&
+          ref.ownerId === key.ownerId &&
+          ref.objectiveId === key.objectiveId &&
+          ref.revision === revision,
+      ),
+  ).length;
   return {
     positionId,
     health,
+    ...(measurementUnavailable ? { measurementUnavailable } : {}),
     objective: { measure, unit, target, ...(value === undefined ? {} : { value }) },
     ...(objectives.length > 1 ? { more: objectives.length - 1 } : {}),
   };

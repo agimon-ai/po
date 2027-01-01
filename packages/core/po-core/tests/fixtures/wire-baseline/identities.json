@@ -14,12 +14,15 @@
     "@agimon-ai/po-core/StopCascade": "unscoped",
     "po/agent-run": "session",
     "po/approval": "session",
+    "po/approval-progress": "host",
+    "po/approval-wait": "host",
     "po/async-context": "host",
     "po/attachment-files": "host",
     "po/audit-resource": "session",
     "po/audit-store": "host",
     "po/audit-trail": "session",
     "po/background-work": "session",
+    "po/blocker-progress": "host",
     "po/browse": "session",
     "po/browser": "host",
     "po/browser-capacity": "host",
@@ -47,6 +50,8 @@
     "po/ephemeral-fork": "session",
     "po/evidence-check": "session",
     "po/federated-directory": "host",
+    "po/feedback-progress": "host",
+    "po/feedback-wait": "host",
     "po/file-access": "session",
     "po/file-watch": "host",
     "po/fs": "host",
@@ -140,7 +145,10 @@
     "po/spaceSessions": "host",
     "po/sqlite": "host",
     "po/supervised-shell": "session",
+    "po/task-progress": "host",
     "po/task-recovery": "host",
+    "po/task-wait": "host",
+    "po/task/obligation": "session",
     "po/tool-overrides": "session",
     "po/tool-surface": "session",
     "po/transaction-factory": "host",
@@ -190,5 +198,5 @@
     "po.session@1": "400711f56bfc01ca",
     "po.thread@1": "416e3b14aedc8e64"
   },
-  "builtinApi": "ce7313b142f0d8f8d9b5d71d1b26073727aab4227c7f907c56322f42d4b9664f"
+  "builtinApi": "d89751e815a88f093b153484e5c2ebc41e69cb027b85e72b44069f5f5f956cbd"
 }

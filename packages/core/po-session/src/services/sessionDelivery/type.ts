@@ -70,6 +70,7 @@ export interface PoSessionOutboxEnvelope extends PoSessionOutboxEntry {
 
 /** An outbox row with the time this session sent it. */
 export interface PoSessionSentEntry extends PoSessionOutboxEntry {
+  readonly delivery?: PoSessionDeliveryMode;
   readonly createdAt: number;
 }
 

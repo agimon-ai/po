@@ -90,6 +90,12 @@ function fixture(
   const controller = new AbortController();
   const reopen = () =>
     createWake({
+      readExecutionState: async () => ({
+        isIdle: true,
+        hasPendingMessages: false,
+        awaitingInput: false,
+        pendingApprovalCount: 0,
+      }),
       trustedAssistant: () => ({}),
       providers: () => options.providers ?? [defaultProvider],
       timer: { schedule, cancel, planned, plan, dropModelPlan },
@@ -179,6 +185,35 @@ describe('wake pre-change characterization (plan 2A)', () => {
   });
 
   describe('fallbackCovered', () => {
+    it('audits empty answers separately from provider gaps and never suppresses a stall', async () => {
+      const covering = {
+        source: 'covering',
+        records: async () => [],
+        readState: async () => ({ fallbackCovered: true }),
+      };
+      expect(await readWakeRecords([covering], NOW, HOUR)).toMatchObject({
+        sourceCoverage: { sources: 1, empty: 1, covered: 1, gaps: 0 },
+        providerFallbackCovered: true,
+      });
+      const stalled: WakeProvider = {
+        source: 'stalled',
+        records: async () => [event({ obstacle: 'untracked', covers: false })],
+      };
+      for (const other of [
+        stalled,
+        { ...covering, source: 'gap', readState: async () => ({ fallbackCovered: false }) },
+      ]) {
+        const providers = [covering, other];
+        expect(await readWakeRecords(providers, NOW, HOUR)).toMatchObject({
+          sourceCoverage: { sources: 2, covered: 1, gaps: 1 },
+          providerFallbackCovered: false,
+        });
+        const f = fixture({ providers });
+        await f.wake.due(rowFor('reminder'), async () => true);
+        expect(f.admit).toHaveBeenCalledOnce();
+      }
+    });
+
     it('is cleared when any record across any provider is due', async () => {
       const providers: WakeProvider[] = [
         { source: 'covering', records: async () => [], readState: async () => ({ fallbackCovered: true }) },

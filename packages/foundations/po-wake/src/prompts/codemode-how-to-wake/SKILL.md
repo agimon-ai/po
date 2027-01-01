@@ -20,3 +20,5 @@ Po plans a trusted assistant session's next wake automatically when needed; no t
 ## Inspect omitted work
 
 Wake evaluates all records before it selects lines. Do not schedule a wake to drain a page. Use `tasks.active()` for the full active board and `tasks.reviewStanding()` for setup coverage. On a person-created assistant, consult `objectives.status()` and @skill:codemode-how-to-objectives. A reminder is not evidence. A standing task can explicitly link `metadata.objectiveId`; only matching windows share a reminder, never credit.
+
+If Help is off, use tasks.active() for the board. If objectives is unavailable, the main agent can read @skill:codemode-how-to-profile-objectives. Inspect evidence with @skill:codemode-how-to-intelligence and track dependencies with @skill:codemode-how-to-blocker. Team rules require Help and @skill:codemode-how-to-objective-admin.

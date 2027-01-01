@@ -17,12 +17,22 @@ export async function createBlockerDesk(options: BlockerDeskOptions): Promise<Bl
   const listeners = new Set<() => void>();
   let chart: BlockerDeskChart | undefined;
   let revision = 0;
+  let writing = 0;
+  const write = async <T>(work: () => Promise<T>) => {
+    writing++;
+    try {
+      return await work();
+    } finally {
+      writing--;
+      changed();
+    }
+  };
   const changed = () => {
     revision++;
     for (const listener of listeners) listener();
   };
   await store.cleanup(now() - FEEDBACK_RETENTION_MS);
-  const duty = createBlockerDuty({ store, now, onError: options.onError, onSent: changed });
+  const duty = createBlockerDuty({ store, now, onError: options.onError, onSent: changed, onDeadline: changed });
 
   const holderOf = (positionId: string) => {
     const seat = chart?.list().find(({ id }) => id === positionId);
@@ -46,6 +56,9 @@ export async function createBlockerDesk(options: BlockerDeskOptions): Promise<Bl
   };
 
   return {
+    get writing() {
+      return writing > 0;
+    },
     get revision() {
       return revision;
     },
@@ -66,12 +79,14 @@ export async function createBlockerDesk(options: BlockerDeskOptions): Promise<Bl
       } else if (options.newBlockersDisabled) {
         throw new FeedbackInputError({ message: FEEDBACK_TEXT.blockerPaused });
       }
-      const record = await store.raise({
-        sessionId: key.sessionId,
-        requestId: key.requestId,
-        ...(key.author ? { author: key.author } : {}),
-        ...content,
-      });
+      const record = await write(() =>
+        store.raise({
+          sessionId: key.sessionId,
+          requestId: key.requestId,
+          ...(key.author ? { author: key.author } : {}),
+          ...content,
+        }),
+      );
       // Saved from here on. The duty reports its own failures and tries again.
       duty.request();
       await duty.idle();
@@ -80,7 +95,7 @@ export async function createBlockerDesk(options: BlockerDeskOptions): Promise<Bl
     },
     open: () => store.open(),
     async closeObjective(objective) {
-      const closed = await store.closeObjective(objective);
+      const closed = await write(() => store.closeObjective(objective));
       if (closed > 0) {
         duty.request();
         changed();
@@ -98,7 +113,7 @@ export async function createBlockerDesk(options: BlockerDeskOptions): Promise<Bl
     },
     get: (id) => store.get(id),
     async decide(by, id, revision, decision) {
-      if (by === 'owner') return settle(id, await store.decide(id, revision, 'owner', decision));
+      if (by === 'owner') return settle(id, await write(() => store.decide(id, revision, 'owner', decision)));
       const { sessionId } = by;
       const seat = seatOf(sessionId);
       const record = seat && (await store.get(id));
@@ -109,11 +124,16 @@ export async function createBlockerDesk(options: BlockerDeskOptions): Promise<Bl
         const current = seatOf(sessionId);
         return current?.id === seat.id && current.tenure === seat.tenure && !isOwnWork(sessionId, record);
       };
-      settle(id, await store.decide(id, revision, { positionId: seat.id, tenure: seat.tenure, stillHolds }, decision));
+      settle(
+        id,
+        await write(() =>
+          store.decide(id, revision, { positionId: seat.id, tenure: seat.tenure, stillHolds }, decision),
+        ),
+      );
     },
     async withdraw(sessionId, id, reason) {
       const positionId = chart?.positionOf(sessionId)?.id;
-      settle(id, await store.withdraw(id, { sessionId, ...(positionId ? { positionId } : {}) }, reason));
+      settle(id, await write(() => store.withdraw(id, { sessionId, ...(positionId ? { positionId } : {}) }, reason)));
     },
     receiver: ({ author, sessionId }) => (author ? holderOf(author.positionId) : sessionId),
     undelivered: () => store.undelivered(),
@@ -131,7 +151,10 @@ export async function createBlockerDesk(options: BlockerDeskOptions): Promise<Bl
       return () => {
         stopChart();
         stopDuty();
-        if (chart === followed) chart = undefined;
+        if (chart === followed) {
+          chart = undefined;
+          changed();
+        }
       };
     },
     async dispose() {

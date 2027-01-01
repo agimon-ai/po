@@ -305,7 +305,14 @@ it('requires one human review per directory action and delivers only the pinned 
     expect(await policy.applies!(input)).toBe(true);
     expect(await policy.applies!({ ...input, to: 'private' })).toBe(false);
     const [resolved] = await policy.resolve!([input]);
-    expect(resolved).toEqual({ to: 'editor', text: input.text, once: true });
+    expect(resolved).toEqual({
+      to: 'editor',
+      text: input.text,
+      once: true,
+      urgent: false,
+      lane: 'queue',
+      delivery: 'followUp',
+    });
     expect(await policy.describe(resolved)).toMatchObject({
       content: input.text,
       summary: expect.stringContaining('one reply'),
@@ -326,6 +333,10 @@ it('requires one human review per directory action and delivers only the pinned 
     receiver = await open('editor');
     register('editor');
     const editor = receiver;
+    await vi.waitFor(async () =>
+      expect(await editor.service.inbox({ kind: 'session-ask', state: 'admitted' })).toHaveLength(1),
+    );
+    await editor.hooks.find((hook) => hook.event === 'agent_settled')!.handle({ aborted: false }, undefined as never);
     await vi.waitFor(() => expect(editor.session.admitMessage).toHaveBeenCalledTimes(1));
     const proof = editor.session.admitMessage.mock.calls[0]![3]!;
     expect(proof).toMatch(/^network:/);
@@ -334,6 +345,10 @@ it('requires one human review per directory action and delivers only the pinned 
     await expect(editor.ops.send('sender', 'no', signal)).rejects.toThrow('outside your communication scope');
     await expect(editor.ops.reply!(requestId, 'Ready', signal)).resolves.toMatchObject({ to: 'sender' });
     await expect(editor.ops.reply!(requestId, 'Twice', signal)).rejects.toThrow('No open question');
+    await vi.waitFor(async () =>
+      expect(await sender.service.inbox({ kind: 'session-reply', state: 'admitted' })).toHaveLength(1),
+    );
+    await sender.hooks.find((hook) => hook.event === 'agent_settled')!.handle({ aborted: false }, undefined as never);
     await vi.waitFor(() => expect(sender.session.admitMessage).toHaveBeenCalledTimes(1));
     const send = network.approval!.send!;
     expect(await send.applies!(input)).toBe(true);
@@ -411,7 +426,9 @@ it('routes a person’s @session: token to an ordinary sleeping session, then re
     expect(wake.mock.calls).toEqual([['linkedin']]);
     hub.sessionService.mentions!.expire('sender');
     expect(await policy.applies!(input)).toBe(true);
-    expect(await policy.resolve!([input])).toEqual([{ to: 'linkedin', text: input.text }]);
+    expect(await policy.resolve!([input])).toEqual([
+      { to: 'linkedin', text: input.text, urgent: false, lane: 'queue', delivery: 'followUp' },
+    ]);
     expect(await sender.ops.list(signal)).toEqual([
       { sessionId: 'linkedin', name: target.name, state: 'dormant', access: 'needs-approval' },
     ]);
@@ -462,7 +479,7 @@ it('wakes sleeping sessions on direct delivery, but not on discovery, logs or ou
     expect(await sender.ops.receipt!(sent.deliveryId, signal)).toMatchObject({ recipientState: 'accepted' });
     await sender.service.reauthorize!();
     expect(revive).toHaveBeenCalledTimes(1);
-    await sender.ops.ask!('lead', 'Next step?', signal);
+    await sender.ops.ask!('lead', 'Next step?', signal, { urgent: true });
     await vi.waitFor(() => expect(revive).toHaveBeenCalledTimes(2));
     trusted = false;
     await sender.ops.send('lead', 'Wake an ordinary session too', signal);
@@ -522,6 +539,8 @@ it('recovers an accepted request on sender restart and delivers a single digest 
       expect.objectContaining({ text: expect.stringContaining('Verify brief supply') }),
       'followUp',
       expect.stringMatching(/^digest:editor:/),
+      undefined,
+      { peerQueued: true },
     );
     expect(revive).toHaveBeenCalledTimes(1);
   } finally {
@@ -586,7 +605,7 @@ it.each(['authorized', 'revoked at admission', 'revoked then restored'] as const
         ]);
         await expect(sender.ops.send('other', 'No route', signal)).rejects.toThrow('outside your communication scope');
         expect(await sender.ops.send('Guide', 'Status', signal)).toMatchObject({ to: 'lead', lane: 'queue' });
-        ({ requestId } = await sender.ops.ask!('lead', 'Next step?', signal));
+        ({ requestId } = await sender.ops.ask!('lead', 'Next step?', signal, { urgent: true }));
         expect(await sender.ops.log!('Progress', 'info', signal)).toEqual({ to: ['lead'], queued: true });
         expect(await sender.ops.receipt!(requestId, signal)).toMatchObject({
           state: 'acknowledged',
@@ -623,7 +642,9 @@ it.each(['authorized', 'revoked at admission', 'revoked then restored'] as const
             requestId,
             expect.stringMatching(/^network:/u),
           );
-          expect(await receiver.ops.reply!(requestId, 'Proceed', signal)).toMatchObject({ to: 'worker' });
+          expect(await receiver.ops.reply!(requestId, 'Proceed', signal, { urgent: true })).toMatchObject({
+            to: 'worker',
+          });
         }
       } finally {
         await close(receiver);
@@ -754,7 +775,7 @@ it('separates a tracked Network ask receipt from recipient admission', { repeats
     });
     const signal = new AbortController().signal;
     const start = performance.now();
-    const { requestId } = await ops.ask!('child', 'Which database?', signal);
+    const { requestId } = await ops.ask!('child', 'Which database?', signal, { urgent: true });
     const saved = performance.now();
     await vi.waitFor(async () => expect((await sender.outbox(requestId))?.recipientState).toBe('admitting'), {
       interval: 5,
@@ -786,6 +807,47 @@ it('separates a tracked Network ask receipt from recipient admission', { repeats
     expect(check(guard.slice('network:'.length))).toBe(false);
   } finally {
     release();
+    await Effect.runPromise(Scope.close(deliveryScope, Exit.void));
+    await bridge.close();
+  }
+});
+
+it('buffers ten queued peer envelopes until settlement and preserves question authority at placement', async () => {
+  const { sender, session, hooks, deliveryScope, bridge, revoke } = await openDeliverySurface(true);
+  try {
+    session.activity.mockResolvedValue({ hasPendingMessages: false, isIdle: false });
+    const ids = Array.from({ length: 10 }, (_, index) => 'queued-' + index);
+    for (const [index, deliveryId] of ids.entries()) {
+      const kind = index % 3 === 0 ? 'session-ask' : index % 3 === 1 ? 'session-reply' : 'session-message';
+      await sender.deliver({
+        deliveryId,
+        recipientKey: 'child',
+        kind,
+        prompt: deliveryId,
+        delivery: 'followUp',
+        metadata: { lane: 'queue', localAuthBasis: 'direct', correlationId: deliveryId },
+      });
+    }
+    await vi.waitFor(async () => {
+      for (const id of ids) expect((await sender.outbox(id))?.recipientState).toBe('admitted');
+    });
+    expect(session.admitMessage).not.toHaveBeenCalled();
+    const settled = hooks.find((hook) => hook.event === 'agent_settled')!;
+    await settled.handle({ aborted: false }, undefined as never);
+    await vi.waitFor(() => expect(session.admitMessage).toHaveBeenCalledTimes(1));
+    expect(session.admitMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('Inbox: 10 messages') }),
+      'followUp',
+      expect.stringMatching(/^digest:child:/),
+      expect.stringMatching(/^network:/),
+      { peerQueued: true },
+    );
+    const check = session.registerInputAuthority.mock.calls[0]![1];
+    const proof = session.admitMessage.mock.calls[0]![3]!.slice('network:'.length);
+    expect(check(proof)).toBe(true);
+    revoke();
+    expect(check(proof)).toBe(false);
+  } finally {
     await Effect.runPromise(Scope.close(deliveryScope, Exit.void));
     await bridge.close();
   }
@@ -882,6 +944,8 @@ it('admits structured deliveries as custom messages while retaining model-only r
       },
       'followUp',
       expect.stringMatching(/^digest:child:/),
+      undefined,
+      { peerQueued: true },
     );
     expect(
       await scope.resolve(PO_SESSION_DELIVERY_CONTRACT)!.inbox({ consumed: false, metadata: { lane: 'queue' } }),

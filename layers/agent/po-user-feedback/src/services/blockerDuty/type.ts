@@ -8,6 +8,7 @@ export interface BlockerDutyOptions {
   readonly store: Pick<BlockerStore, 'open' | 'asked' | 'send'>;
   /** Called after someone new was asked, so cards and lists can be read again. */
   readonly onSent?: (blockerId: string) => void;
+  readonly onDeadline?: () => void;
   readonly onError: (error: unknown) => void;
   readonly now?: () => number;
 }

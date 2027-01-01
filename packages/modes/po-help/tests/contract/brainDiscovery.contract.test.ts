@@ -275,6 +275,91 @@ const OBJECTIVE_NEEDS: readonly {
   readonly needsHelp: boolean;
 }[] = [
   {
+    need: 'network',
+    start: 'namespace:network',
+    source: 'packages/foundations/po-network',
+    guide: 'codemode-how-to-network',
+    calls: [
+      'network.send',
+      'network.ask',
+      'network.reply',
+      'network.pending',
+      'network.receipt',
+      'brain.node',
+      'brain.graph',
+      'runtime.followUp',
+    ],
+    namespace: () =>
+      namespaceOf('packages/foundations/po-network/src/services/networkNamespace/index.ts', 'createNetworkNamespace', {
+        operations: {},
+      }),
+    needsHelp: false,
+  },
+  {
+    need: 'approval',
+    start: 'namespace:approval',
+    source: 'packages/foundations/po-approval',
+    guide: 'codemode-how-to-approval',
+    calls: ['approval.escalate', 'approval.attachEvidence'],
+    namespace: () =>
+      namespaceOf(
+        'packages/foundations/po-approval/src/services/approvalNamespace/index.ts',
+        'createApprovalNamespace',
+        { operations: {} },
+      ),
+    needsHelp: false,
+  },
+  {
+    need: 'team',
+    start: 'namespace:team',
+    source: 'layers/agent/po-team',
+    guide: 'codemode-how-to-team',
+    calls: ['team.send', 'team.ask', 'team.reply', 'team.steer'],
+    namespace: () =>
+      namespaceOf('layers/agent/po-team/src/services/teamNamespace/index.ts', 'createTeamNamespace', {
+        operations: {},
+      }),
+    needsHelp: false,
+  },
+  {
+    need: 'tasks',
+    start: 'namespace:tasks',
+    source: 'layers/agent/po-task',
+    guide: 'codemode-how-to-task',
+    calls: ['tasks.active', 'tasks.get', 'tasks.upsert', 'tasks.assign'],
+    namespace: () =>
+      namespaceOf('layers/agent/po-task/src/services/taskNamespace/index.ts', 'createTaskNamespace', {
+        operations: {},
+      }),
+    needsHelp: false,
+  },
+  {
+    need: 'notificationSettings',
+    start: 'namespace:notificationSettings',
+    source: 'packages/foundations/po-notification',
+    guide: 'codemode-how-to-notification-settings',
+    calls: ['notificationSettings.read'],
+    namespace: () =>
+      namespaceOf(
+        'packages/foundations/po-notification/src/services/notificationSettingsNamespace/index.ts',
+        'createNotificationSettingsNamespace',
+        { operations: {} },
+      ),
+    needsHelp: true,
+  },
+  {
+    need: 'wakeAdmin',
+    start: 'namespace:wakeAdmin',
+    source: 'packages/foundations/po-wake',
+    guide: 'codemode-how-to-wake-admin',
+    calls: ['wakeAdmin.read'],
+    namespace: () =>
+      namespaceOf('packages/foundations/po-wake/src/services/wakeAdmin/index.ts', 'createWakeAdminNamespace', {
+        operations: {},
+      }),
+    needsHelp: true,
+  },
+  {
     need: 'diagnose authorized operational issues',
     start: 'namespace:intelligenceDoctor',
     source: INTELLIGENCE,
@@ -330,7 +415,7 @@ const OBJECTIVE_NEEDS: readonly {
     start: 'namespace:profileObjectives',
     source: 'packages/foundations/po-profile',
     guide: 'codemode-how-to-profile-objectives',
-    calls: ['profileObjectives.set('],
+    calls: ['profileObjectives.set(', 'profileObjectives.read(', 'Profile > Organization', 'Org Chart inspector'],
     namespace: () =>
       namespaceOf(
         'packages/foundations/po-profile/src/services/profileAdminNamespace/index.ts',
@@ -361,7 +446,7 @@ const OBJECTIVE_NEEDS: readonly {
     start: 'namespace:objectiveAdmin',
     source: INTELLIGENCE,
     guide: 'codemode-how-to-objective-admin',
-    calls: ['objectiveAdmin.setup(', 'objectiveAdmin.read('],
+    calls: ['objectiveAdmin.setup(', 'objectiveAdmin.read(', 'objectiveAdmin.team'],
     namespace: () =>
       namespaceOf(`${INTELLIGENCE}/src/services/objectiveAdmin/index.ts`, 'createObjectiveAdminNamespace', {}),
     needsHelp: true,
@@ -444,6 +529,76 @@ describe('Brain discovery contract', () => {
       expect(report.reach[id], id).toBeLessThanOrEqual(3);
   });
 
+  it.each(['not-assistant', 'ready', 'child', 'no-objectives'])(
+    'routes %s objective discovery without granting access',
+    async (availability) => {
+      const { objectiveLatentOffers } = await load<{
+        objectiveLatentOffers: (availability: string) => readonly PoLatentOffer[];
+      }>(INTELLIGENCE + '/src/services/latentOffers/index.ts');
+      expect(objectiveLatentOffers(availability).find(({ id }) => id === 'namespace:objectives')).toMatchObject({
+        active: availability === 'ready' || availability === 'no-objectives',
+        guide: availability === 'ready' ? 'codemode-how-to-objectives' : 'codemode-how-to-profile-objectives',
+      });
+    },
+  );
+
+  it('connects session, network, task and both wake guides to operational evidence within three hops', async () => {
+    const source = '@agimon-ai/po-wake';
+    const { WAKE_SKILL_RELATIONS: relations } = await load<{ WAKE_SKILL_RELATIONS: BrainHealthSkill['relations'] }>(
+      'packages/foundations/po-wake/src/services/wakeSession/index.ts',
+    );
+    const wake = {
+      source,
+      name: 'codemode-how-to-wake',
+      relations,
+      read: () =>
+        readFile(new URL('packages/foundations/po-wake/src/prompts/codemode-how-to-wake/SKILL.md', root), 'utf8'),
+    };
+    const skills = [...catalog, wake];
+    const { graph } = skillsGraph(
+      skills.map(({ source, name, relations }) => ({
+        kind: 'skill',
+        source,
+        name,
+        relations,
+        active: true,
+        discoverable: true,
+      })),
+      [],
+    );
+    for (const name of [
+      'codemode-how-to-session',
+      'codemode-how-to-network',
+      'codemode-how-to-task',
+      'codemode-how-to-wake',
+      'help-how-to-wake',
+    ]) {
+      const resource = skills.find((skill) => skill.name === name)!;
+      const text = await resource.read!();
+      const reached = brainRelated(graph, 'skill:' + resource.source + '/' + name, { depth: 3 }).related.map(
+        ({ id }) => id,
+      );
+      for (const target of ['blocker', 'intelligence', 'intelligence-doctor', 'profile-objectives'])
+        expect(
+          reached.some((id) => id.endsWith('/codemode-how-to-' + target)),
+          name + ' to ' + target,
+        ).toBe(true);
+      if (name === 'help-how-to-wake') {
+        expect(text).toContain('wakeAdmin.read()');
+        expect(resource.relations).toContainEqual(expect.objectContaining({ skill: 'codemode-how-to-wake-admin' }));
+      }
+      if (name.endsWith('-wake')) {
+        for (const target of ['objectives', 'objective-admin', 'blocker', 'intelligence', 'profile-objectives']) {
+          const skill = 'codemode-how-to-' + target;
+          expect(resource.relations).toContainEqual(
+            expect.objectContaining({ skill, ...(target.startsWith('objective') ? { conditional: true } : {}) }),
+          );
+          expect(text).toContain('@skill:' + skill);
+        }
+      }
+    }
+  });
+
   it.each(OBJECTIVE_NEEDS)(
     'reaches "$need" in 3 steps',
     async ({ start, source, guide, calls, namespace, needsHelp }) => {
@@ -461,12 +616,14 @@ describe('Brain discovery contract', () => {
         const { graph } = skillsGraph(
           [{ source, name: guide, kind: 'skill', active, discoverable: true, relations, codemodeLinks }],
           [],
-          listed && active ? [{ ...listed, source, guide: listed.guide ?? '' }] : [],
+          listed && active ? [entry(listed, source)] : [],
         );
         if (!active) {
-          const offer = (await realOffers()).find(({ id }) => id === (namespace ? start : 'mode:help'));
+          const offer = (await realOffers()).find(
+            ({ id }) => id === (namespace && start !== 'namespace:notificationSettings' ? start : 'mode:help'),
+          );
           expect(offer, start).toMatchObject({ requestVia: 'modes.enable' });
-          if (namespace) expect(offer?.guide).toBe(guide);
+          if (offer?.kind === 'namespace') expect(offer?.guide).toBe(guide);
           continue;
         }
         // 2. One hop from there is the guide.

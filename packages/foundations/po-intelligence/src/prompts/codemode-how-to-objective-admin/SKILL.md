@@ -99,3 +99,5 @@ An older Po version cannot read the book and shows only profile objectives. Befo
 ## Answer decisions for the owner
 
 Read `objectiveAdmin.waiting()` and explain each item. After the person says what they want, call `objectiveAdmin.answer` with the item's `decisionId`, `itemRevision` and `digest`. The owner still approves the card. `replaced` means something changed first: read it again.
+
+Outside Help, check @skill:codemode-how-to-profile-objectives for targets and @skill:codemode-how-to-intelligence for evidence. In Help, diagnose findings via @skill:codemode-how-to-intelligence-doctor.

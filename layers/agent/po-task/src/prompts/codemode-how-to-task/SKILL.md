@@ -74,7 +74,9 @@ Po adds a hidden task reminder when a timebox is ending soon or a one-off timebo
 - Fill `relevantFiles` only with files you read or located, and `priorFindings` only with verified facts in a few lines, not directives. A guessed path costs more than an omitted one.
 - Choose `context: 'fresh'` (the default) for an unbiased review of work someone else produced, and `context: 'fork'` for follow-up work that needs your conversation history.
 - To follow up on a finished delegated run (a fix, a re-review), resume it with `team.steer({ id, message })` instead of assigning fresh work, so it keeps its context. A local host keeps the newest 8 finished runs in this session; a Cloudflare host cannot resume, so assign a new task with the earlier result in `priorFindings`.
-- When a delegated task completes and unblocks another, reconsider it promptly. If a child asks for a decision or an assignment fails to start, respond, rescope or retry instead of leaving it pending. The task itself records the delegated lifecycle and result.
+- You own each outcome. Read `tasks.get(id)` and match `outcomeObligations` by exact `dispatchKey`. A return is not completion. Check the result against `expectedOutcome` and call `tasks.verify({ taskId, dispatchKey, passed, evidenceRef })` on a `review_ready` row with direct evidence. Failure keeps the task open. Reconsider dependents only after verified completion.
+- While waiting, check delivery by key, never resend an uncertain handoff. Use `tasks.recordReview({ taskId, dispatchKey, reviewBucket, followUpAt })` with the current review bucket and next ISO timestamp. Keep unrelated work moving.
+- After confirming the old work has stopped, use `tasks.reassign({ taskId, dispatchKey })` for a superseded outcome or `tasks.cancelObligation({ taskId, dispatchKey })` for withdrawn work. Neither stops a child, starts a replacement, nor completes the task.
 - `tasks.cancel(id)` stops a running delegation. `delete`, `clear` and an upsert to `deleted` refuse while one is running.
 
 ## Proposing playbook or routine improvements (optional)
@@ -89,3 +91,5 @@ Use `tasks.list()` or `tasks.active({ limit? })` to see exact remaining, due, sa
 
 - A Goal's Definition of Done is proven with `@skill:codemode-how-to-goal`; tasks track the work, not the completion claim.
 - Approved plans hand their steps over as tasks; see `@skill:codemode-how-to-plan`.
+
+Check @skill:codemode-how-to-intelligence for evidence and @skill:codemode-how-to-blocker for dependencies. Only trusted assistants can schedule a private follow-up with @skill:codemode-how-to-wake.

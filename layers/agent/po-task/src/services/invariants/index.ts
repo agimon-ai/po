@@ -34,14 +34,14 @@ export function canonicalizeTasks(tasks: readonly Task[]): Task[] {
  * Allowed forward transitions per source status.
  *
  * `failed` is recoverable (a delegation can be retried) so it may return to
- * pending or in_progress. `completed` is one-way to `deleted`; `deleted` is a
+ * pending or in_progress. `completed` can explicitly reopen to `pending`; `deleted` is a
  * terminal tombstone.
  */
 export const VALID_TRANSITIONS: Record<TaskStatus, ReadonlySet<TaskStatus>> = {
   pending: new Set<TaskStatus>(['in_progress', 'completed', 'failed', 'deleted']),
   in_progress: new Set<TaskStatus>(['pending', 'completed', 'failed', 'deleted']),
   failed: new Set<TaskStatus>(['pending', 'in_progress', 'completed', 'deleted']),
-  completed: new Set<TaskStatus>(['deleted']),
+  completed: new Set<TaskStatus>(['pending', 'deleted']),
   deleted: new Set<TaskStatus>(),
 };
 

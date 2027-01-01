@@ -44,6 +44,12 @@ function toAttributes(payload: WakeTelemetryPayload): Record<string, string | nu
     'wake.reason': payload.reason,
     'wake.due_count': payload.dueCount,
     'wake.covered_count': payload.coveredCount,
+    ...(payload.sourceCoverage && {
+      'wake.source_count': payload.sourceCoverage.sources,
+      'wake.empty_source_count': payload.sourceCoverage.empty,
+      'wake.covered_source_count': payload.sourceCoverage.covered,
+      'wake.gap_source_count': payload.sourceCoverage.gaps,
+    }),
     'wake.fallback_suppressed': payload.fallbackSuppressed,
     ...(evaluationId !== undefined ? { 'wake.evaluation_id': evaluationId } : {}),
   };

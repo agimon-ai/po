@@ -5,11 +5,13 @@ import { isColorScheme } from '../../../schemas/personColorScheme';
 import { isTimeZone } from '../../../schemas/personTimeZone';
 import type { SessionFrame } from '../../../types/server/session';
 import type { HeadlessSessionHost } from '../types/headlessSessionHost';
+import { scopedSubmission } from './headlessSessionAdmission';
 import { formatProjectContext } from './headlessSessionComposition';
 import type { PackageClosures } from './headlessSessionPackages';
 import type { SessionServices } from './headlessSessionServices';
 import type { HeadlessSessionState } from './headlessSessionState';
 import type { SessionSurfaces } from './headlessSessionSurfaces';
+import { waitReader } from './scopedWaitFacts';
 
 /** The session host composeHeadlessSessionHost returns. */
 export function createSessionHostApi(
@@ -27,6 +29,7 @@ export function createSessionHostApi(
     selectionListeners,
     backgroundWorkListeners,
   } = shared;
+  const waits = waitReader(shared);
   const { entriesNewestFirst } = services;
   const { preparePackages, activatePackages } = packages;
   const { toolSurface, mcpSurface, dispose } = surfaces;
@@ -52,13 +55,15 @@ export function createSessionHostApi(
       for await (const entry of entriesNewestFirst({ type: 'message', limit })) entries.push(entry);
       return entries;
     },
+    submitScoped: scopedSubmission(shared, services, waits),
     async readExecutionState() {
       const state = await runtime.readState();
       const usage = await runtime.getSessionUsage?.();
       const backgroundWork = shared.mcpServiceRoot?.resolve(PO_BACKGROUND_WORK_CONTRACT)?.snapshot(options.sessionId);
       return {
         isIdle: state.isIdle === true,
-        hasPendingMessages: Number(state.pendingMessageCount) > 0,
+        hasPendingMessages: state.pendingMessageCount !== 0,
+        ...waits(),
         ...(backgroundWork === undefined ? {} : { backgroundWork }),
         ...(usage === undefined ? {} : { usage }),
       };

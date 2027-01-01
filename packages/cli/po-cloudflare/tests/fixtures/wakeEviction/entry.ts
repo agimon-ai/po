@@ -245,6 +245,12 @@ export class WakeEvictionObject {
     const runtime =
       params.runtimeAvailable === false ? undefined : { submitWorkflowPrompt: params.submitWorkflowPrompt };
     return createWakeAdmission({
+      readExecutionState: async () => ({
+        isIdle: true,
+        hasPendingMessages: false,
+        awaitingInput: false,
+        pendingApprovalCount: 0,
+      }),
       recordedStarter: params.recordedStarter,
       currentStarter: () => this.state.storage.get<StarterRecord>(STARTER_KEY),
       getRuntime: () => {
@@ -498,7 +504,12 @@ export class WakeEvictionObject {
           sessions: {
             dormant: () => [],
             directoryReady: () => true,
-            readExecutionState: async () => ({ isIdle: true, hasPendingMessages: false }),
+            readExecutionState: async () => ({
+              isIdle: true,
+              hasPendingMessages: false,
+              awaitingInput: false,
+              pendingApprovalCount: 0,
+            }),
           } as never,
         },
         Date.now,

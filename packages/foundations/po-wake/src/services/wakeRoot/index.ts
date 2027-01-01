@@ -2,7 +2,6 @@ import { acquireConfigStore } from '@agimon-ai/po-config/configStore';
 import {
   parseStoredAssistant,
   type PoHubDormantSession,
-  type PoHubSessionExecutionState,
   type PoHubSessionScope,
   type PoHubSessionService,
 } from '@agimon-ai/po-core/hubChannel';
@@ -21,6 +20,7 @@ import { Cause, type Context, Effect, Exit, Semaphore } from 'effect';
 import { WakeOperationError } from '../../dataTypes/wakeRootErrors';
 import { PO_WAKE_ALARM_CONTRACT, type PoWakeAlarm } from '../../schemas/wakeAlarm';
 import { PO_WAKE_RECOVERY_CONTRACT, type WakeRecovery } from '../../schemas/wakeRecords';
+import { wakePlacement } from '../wake/admission';
 import { withWakeAlarm } from '../wakeAlarm';
 import { bindWakeDeadlines, removeWakeSession, type WakeSettingsConfig } from '../wakeDeadlines';
 import type { WakeDeadline, WakeOwner } from '../wakeDeadlines/type';
@@ -33,13 +33,6 @@ const HOST_ONLY = 'Assistant wake requires the host session directory.';
 const RETRY_MS = 60_000;
 const MAX_CONCURRENT_OWNERS = 3;
 const ownerKey = (row: WakeDeadline) => JSON.stringify([row.workspaceId, row.sessionId]);
-const isExecutionStateBusy = (state: PoHubSessionExecutionState): boolean =>
-  !state.isIdle ||
-  state.hasPendingMessages ||
-  state.awaitingInput === true ||
-  (typeof state.pendingApprovalCount === 'number' &&
-    (!Number.isSafeInteger(state.pendingApprovalCount) || state.pendingApprovalCount > 0));
-
 type Invocation = Context.Service.Shape<typeof PoInvocation>;
 const operation = <A>(run: () => Promise<A>) =>
   Effect.tryPromise({ try: run, catch: (cause) => new WakeOperationError({ cause }) });
@@ -202,7 +195,7 @@ export function createWakeRootValue(
               const state = await sessions.readExecutionState?.(sid);
               return (
                 !!state &&
-                !isExecutionStateBusy(state) &&
+                wakePlacement(state, now()).kind === 'normal' &&
                 (await eligible()) &&
                 !!trustedAssistantSession(row) &&
                 attached.get(sid)?.recovery === submit
@@ -247,7 +240,10 @@ export function createWakeRootValue(
       if (target && !target.bot) return yield* operation(drop);
       const due = attached.get(row.sessionId)?.due;
       const state = target && (yield* operation(async () => sessions.readExecutionState?.(row.sessionId)));
-      if (!target || !due || (state && isExecutionStateBusy(state)))
+      const placement = wakePlacement(state, now());
+      if (placement.kind === 'defer' && placement.reason !== 'session_busy')
+        onError(new Error('[po-wake] deferred: ' + placement.reason));
+      if (!target || !due || placement.kind === 'defer')
         return yield* operation(() => store.complete(row, now() + RETRY_MS, true));
       if (!(yield* operation(current))) return;
       // po-assistant-terminology: ignore - po-core hub session scope field
@@ -522,6 +518,7 @@ export function createWakeRootValue(
     },
     load: () => load.read(),
     ...(timer?.opportunities ? { opportunities: timer.opportunities } : {}),
+    ...(timer?.sessions.submitScoped ? { submitScoped: timer.sessions.submitScoped.bind(timer.sessions) } : {}),
     readExecutionState: async (sessionId) =>
       disposed || !timer ? undefined : await timer.sessions.readExecutionState?.(sessionId),
     async start() {

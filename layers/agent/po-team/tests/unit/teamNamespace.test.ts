@@ -47,6 +47,9 @@ function fixture(runInline?: (input: unknown, signal: AbortSignal) => Promise<Aw
 
 it('projects asynchronous detached snapshots and inline delegation on JSON isolates', async () => {
   const { namespace, bound, controller } = fixture(async () => ({ status: 'completed', output: 'done' }), true);
+  expect(namespace.declarations).toContain(
+    "Steering interrupts the recipient's active turn and may disrupt its in-progress task. Use default queued delivery unless the work cannot safely wait.",
+  );
   expect(namespace.portable).toBe(true);
   expect(namespace.sync).toBeUndefined();
   expect(namespace.declarations).toContain('runs(): Promise<TeamRun[]>');
@@ -72,7 +75,9 @@ it.each(['main', 'child'] as const)('checks team discovery for %s', (caller) => 
     if ('runs' in status) status.runs[0].activityState;
     (await team.steer({id:'a',message:'go'})).details.steer.state;
     (await team.stop({id:'a'})).details.control.requestId;
-    (await team.send({to:'a',message:'done'})).details.sender;
+    (await team.send({to:'a',message:'done',urgent:false})).details.sender;
+    await team.ask({to:'a',message:'stop?',urgent:true});
+    await team.reply({requestId:'id',message:'stop',urgent:true});
     const {requestId} = (await team.ask({to:'a',message:'ready?'})).details;
     (await team.reply({requestId,message:'yes'})).details.to;
     (await team.pending()).details.pending[0].from;

@@ -1,4 +1,4 @@
-import { LiveDoc, normalizeEntryMetadata, type Submission } from '@agimon-ai/po-agent';
+import { InboxDoc, LiveDoc, normalizeEntryMetadata, type Submission } from '@agimon-ai/po-agent';
 import { awaitWithContext, withAbortSignal } from '@agimon-ai/po-contract/context';
 import { LabelsDoc } from '@agimon-ai/po-persist';
 import { Deferred, Exit } from 'effect';
@@ -12,14 +12,8 @@ import type { DirectHarnessRuntime, AgentMessage } from '../types/server/directH
 import { requireAssistant as assertAssistantOn } from './agentSessionAccess';
 import { compactionControls } from './directHarnessRuntimeCompaction';
 import { settingsMismatch } from './directHarnessRuntimeDispatch';
-import {
-  PO_ENTRY_KIND,
-  asHarnessError,
-  json,
-  laneExtensionName,
-  text,
-  type InternalDeliveryRecord,
-} from './directHarnessRuntimeHelpers';
+import { PO_ENTRY_KIND, asHarnessError, json, text, type InternalDeliveryRecord } from './directHarnessRuntimeHelpers';
+import { laneControls } from './directHarnessRuntimeLanes';
 import { waitForLaneChange } from './directHarnessRuntimeOperations';
 import { canDispatchAssistantInput } from './directHarnessRuntimeParticipation';
 import { parkAssistantInputs, resumeControls } from './directHarnessRuntimeRecovery';
@@ -229,6 +223,12 @@ export const createLaneRuntimeControls = <TContext extends object | undefined>(
     scope.mainOnly();
     if (!owner || owner.includes(':') || scope.inputAuthorities.has(owner))
       throw new Error('Invalid or duplicate input authority.');
+    if (owner === 'wake') {
+      const initial = scope.admissionRevision;
+      const placement = check;
+      // Only the wake itself may have entered trackReleaseAdmission since registration.
+      check = (proof) => scope.releaseAdmissions === 1 && scope.admissionRevision === initial + 1 && placement(proof);
+    }
     scope.inputAuthorities.set(owner, check);
     return () => {
       if (scope.inputAuthorities.get(owner) === check) scope.inputAuthorities.delete(owner);
@@ -241,6 +241,8 @@ export const createLaneRuntimeControls = <TContext extends object | undefined>(
     placementGuard,
     inputOptions,
   ) {
+    const wake = placementGuard?.startsWith('wake:');
+    const revision = scope.admissionRevision;
     if (scope.options.assistantParticipation) await assertAssistantOn(scope.options);
     if (typeof message !== 'string' && message.role !== 'user' && message.role !== 'custom')
       throw new Error('Internal input must be user or custom message content');
@@ -338,6 +340,17 @@ export const createLaneRuntimeControls = <TContext extends object | undefined>(
                       ? 'queued'
                       : undefined;
           }
+          // Automatic wakes must place immediately or leave no deferred input behind.
+          if (
+            wake &&
+            (heldAtAdmission ||
+              record.resumeOnStart ||
+              record.held.length ||
+              (await tx.doc(InboxDoc, lane.id)).items.length ||
+              scope.releaseAdmissions !== 1 ||
+              scope.admissionRevision !== revision)
+          )
+            throw new Error('Session busy.');
           if (
             heldAtAdmission ||
             cohort ||
@@ -359,7 +372,8 @@ export const createLaneRuntimeControls = <TContext extends object | undefined>(
           return lane.admit(tx, {
             type: 'input',
             content: preserved.content,
-            whenBusy: delivery,
+            whenBusy: wake ? 'reject' : delivery,
+            ...(delivery === 'followUp' && inputOptions?.peerQueued ? { peerQueued: true } : {}),
             requestId,
             entry,
             ...(metadata === undefined ? {} : { metadata }),
@@ -464,37 +478,6 @@ export const createLaneRuntimeControls = <TContext extends object | undefined>(
   interrupt: scope.interrupt,
   ...compactionControls(scope),
   ...resumeControls(scope),
-  openLane(laneConversation, laneOptions) {
-    if (scope.attached) return Promise.reject(new Error('Lanes open on the main lane.'));
-    return scope.createLaneRuntime<TContext>(
-      {
-        ...(scope.options.onFullHistoryRead ? { onFullHistoryRead: scope.options.onFullHistoryRead } : {}),
-        ...(scope.options.onStatsScan ? { onStatsScan: scope.options.onStatsScan } : {}),
-        ...(scope.options.onQueueDiagnostics ? { onQueueDiagnostics: scope.options.onQueueDiagnostics } : {}),
-        ...laneOptions,
-        assistantParticipation: scope.options.assistantParticipation,
-        canDispatchAssistantInput: scope.options.canDispatchAssistantInput,
-        onAssistantInputsHeld: scope.options.onAssistantInputsHeld,
-        bindProviderSession: scope.options.bindProviderSession,
-        platform: scope.platform,
-        models: scope.sourceModels,
-      },
-      {
-        harness: scope.harness,
-        storage: scope.storage,
-        registry: scope.registry,
-        snapshots: scope.projection.snapshots,
-        metadataIndex: scope.projection.metadataIndex,
-        conversation: laneConversation,
-        laneProviderSessions: scope.laneProviderSessions,
-        ownerClosing: () => scope.state.disposed || scope.disposePromise !== undefined,
-        manualCompaction: scope.manualCompaction,
-      },
-    );
-  },
-  closeLane(conversationId) {
-    if (scope.attached) throw new Error('Lanes close on the main lane.');
-    scope.registry.uninstall({ name: laneExtensionName(conversationId) });
-  },
+  ...laneControls(scope),
   dispose: scope.dispose,
 });

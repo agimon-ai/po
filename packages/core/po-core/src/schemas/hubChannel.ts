@@ -1,4 +1,5 @@
 import type { PoChildSessionInput } from '../systems/child/types/childSessionInput';
+import type { PoHeadlessInformationalMessage } from './headlessHistory';
 import type { PoHubChannelConnection, PoHubMediaRegistration } from './hubChannelConnection';
 import type { PoHubSessionReviveOptions, PoSessionRecoveryCheckResult } from './hubChannelRecovery';
 export {
@@ -22,8 +23,8 @@ export {
   poHubMediaIdentity,
   poHubMediaScopeKey,
 } from './hubChannelConnection';
-import type { PoBackgroundWorkSnapshot } from './backgroundWork';
 import type { HomeProjection } from './home';
+import type { PoHubSessionExecutionState, PoScopedWaitAdmission } from './hubChannelExecution';
 import type { HumanActor } from './humanIdentity';
 export type { HumanActor };
 import type {
@@ -144,28 +145,7 @@ export interface PoHubSessionReservations {
   prepare(id: string, parentSessionId: string, cwd: string): Promise<{ sessionId: string; cwd: string }>;
   complete(id: string, parentSessionId: string): Promise<PoHubSessionScope>;
 }
-/** Exclusive usage of one session. Missing measurements are unknown, never zero. */
-export interface PoHubSessionUsage {
-  readonly tokens?: {
-    readonly input: number;
-    readonly output: number;
-    readonly cacheRead: number;
-    readonly cacheWrite: number;
-    readonly total: number;
-  };
-  readonly costUsd?: number;
-  readonly toolCount?: number;
-}
-/** Authoritative execution state. Missing background coordination, awaitingInput, or pendingApprovalCount is unknown, not safe/empty. */
-export interface PoHubSessionExecutionState {
-  readonly isIdle: boolean;
-  readonly hasPendingMessages: boolean;
-  readonly awaitingInput?: boolean;
-  readonly pendingApprovalCount?: number;
-  readonly backgroundWork?: PoBackgroundWorkSnapshot;
-  /** Own durable usage only, excluding separately owned child sessions and lanes. */
-  readonly usage?: PoHubSessionUsage;
-}
+export * from './hubChannelExecution';
 /** Direct lifecycle owned by the canonical headless hub, never by a package transport. */
 export interface PoHubSessionService {
   create(request: PoHubSessionCreateRequest): Promise<
@@ -176,7 +156,14 @@ export interface PoHubSessionService {
   >;
   close(sessionId: string): Promise<void>;
   isLive(sessionId: string): boolean;
-  /** Reads a live child's ownership without starting a turn. */
+  /** Host only. Admit an idle wake without queuing; any pending wait requires a current attestation. */
+  submitScoped?(
+    sessionId: string,
+    message: PoHeadlessInformationalMessage,
+    requestId: string,
+    attestation: PoScopedWaitAdmission | undefined,
+    verify?: () => Promise<boolean>,
+  ): Promise<{ settled: Promise<void> } | false>;
   readExecutionState?(
     sessionId: string,
     options?: Pick<PoHubSessionPromptOptions, 'parentSessionId'>,

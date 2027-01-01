@@ -16,6 +16,8 @@ const task = Type.Object({
   metadata: O(Type.Object({ focus: Type.Object({ day: O(S), window: O(N), rank: O(N) }) })),
   createdAt: O(S),
   updatedAt: O(S),
+  completedAt: O(S),
+  completionTransitionId: O(S),
   startedAt: O(S),
   delegation: O(
     Type.Object({
@@ -85,7 +87,9 @@ export const TasksPayloadSchema = Type.Object({
   ),
   error: O(Type.Literal('unavailable')),
 });
+const coverage = O(literals(['partial', 'complete']));
 export const TaskReadPageSchema = Type.Object({
+  coverage,
   generation: S,
   rev: N,
   items: tasks,
@@ -119,7 +123,9 @@ export const apiContracts = defineApiContract({
       path: '/tasks/{id}',
       description: 'Read one session task.',
       parameters: [id],
-      responses: jsonApiResponses(Type.Object({ generation: S, rev: N, task, blockerCount: N, dependantCount: N })),
+      responses: jsonApiResponses(
+        Type.Object({ generation: S, rev: N, coverage, task, blockerCount: N, dependantCount: N }),
+      ),
     },
     {
       ...route,

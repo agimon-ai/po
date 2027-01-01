@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
 import type { PoDelegationAuthorityService } from '@agimon-ai/po-core/hubChannel';
 import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
@@ -378,6 +382,72 @@ function escalationRoot(
 }
 
 describe('approval root escalation fences', () => {
+  it('keeps linked decisions separate from an execution gate across restart, evidence revisions and expiry', async ({
+    onTestFinished,
+  }) => {
+    let clock = 1000;
+    const now = () => clock;
+    const dir = mkdtempSync(path.join(tmpdir(), 'po-approval-escalation-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const file = path.join(dir, 'approval.sqlite');
+    const onError = (error: unknown) => {
+      throw error;
+    };
+    const authority = makeAuthority({ nomineeSessionId: escalation.sessionId, epoch: 1, coordinationRevision: 1 });
+    const store = await createApprovalStore({ database: await database(file), now });
+    const first = createApprovalRoot({ store, now, onError, delegationAuthority: authority.service });
+    const gate = await store.insert({
+      sessionId: escalation.sessionId,
+      toolCallId: 'gate',
+      operation: { kind: 'tool', name: 'deploy' },
+      requirement: 'human',
+      description: { title: escalation.proposal, summary: escalation.target },
+      input: { expiresAt: 1 },
+    });
+    const link = { taskId: 42, dispatchKey: 'nominee-1:42', dormantSeatWorkspaceId: 'sleeping', expiresAt: 2000 };
+    await expect(first.escalate({ ...escalation, ...link, sessionId: 'other' })).rejects.toMatchObject({ status: 403 });
+    await expect(first.escalate({ ...escalation, idempotencyKey: 'po-live-grant:test' })).rejects.toMatchObject({
+      status: 400,
+    });
+    const { id } = await first.escalate({ ...escalation, ...link, impact: 'Migration waits' });
+    const revised = await first.attachEvidence(escalation.sessionId, { id, note: 'Backup verified' });
+    expect(revised.revision).toBe(2);
+    const late = await first.escalate({ ...escalation, ...link });
+    const racing = await first.escalate({ ...escalation, ...link });
+    first.dispose();
+    await store.close();
+    const reopened = await createApprovalStore({ database: await database(file), now });
+    const root = createApprovalRoot({ store: reopened, now, onError, delegationAuthority: authority.service });
+    const owner = { hostOwner: true };
+    expect(await reopened.get(id)).toMatchObject({
+      input: link,
+      revision: 2,
+      contentDigest: revised.contentDigest,
+      description: {
+        title: escalation.proposal,
+        details: expect.arrayContaining([
+          { label: 'Impact', value: 'Migration waits' },
+          { label: 'Dormant seat', value: 'sleeping' },
+          { label: 'Agent evidence', value: 'Backup verified' },
+        ]),
+      },
+    });
+    await expect(root.decide(id, 1, 'approve', undefined, owner)).rejects.toMatchObject({ status: 409 });
+    await expect(root.decide(id, 2, 'approve', 'Deploy now', owner)).resolves.toMatchObject({ state: 'succeeded' });
+    clock = link.expiresAt;
+    expect(await reopened.update(racing.id, ['pending'], { state: 'succeeded' }, 1)).toBeUndefined();
+    expect(await reopened.get(racing.id)).toMatchObject({ state: 'cancelled', revision: 2 });
+    await expect(root.decide(late.id, 1, 'approve', undefined, owner)).rejects.toThrow();
+    expect(await reopened.get(late.id)).toMatchObject({
+      state: 'cancelled',
+      revision: 2,
+      reason: 'Decision deadline expired.',
+    });
+    expect(await reopened.list({ states: ['pending'] })).toEqual([gate]);
+    root.dispose();
+    await reopened.close();
+  });
+
   it('refuses unavailable authority, executable fields, unsafe evidence and unavailable pinning without a card', async () => {
     const store = await createApprovalStore({ database: await database(':memory:') });
     const unconfigured = escalationRoot(store);

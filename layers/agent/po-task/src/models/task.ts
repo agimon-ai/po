@@ -1,4 +1,8 @@
-import type { PoMeasurementMetricRef, PoMeasurementObjectiveRef } from '@agimon-ai/po-core/hubChannel';
+import type {
+  PoMeasurementMetricRef,
+  PoMeasurementObjectiveRef,
+  TaskOutcomeObligation,
+} from '@agimon-ai/po-core/hubChannel';
 /**
  * Domain types for the file-backed task store.
  *
@@ -101,12 +105,16 @@ export interface TaskArtifactLink {
     | { readonly kind: 'personal-in-space'; readonly parentSpaceId: string };
 }
 
+export type { TaskOutcomeObligation } from '@agimon-ai/po-core/hubChannel';
+
 export interface Task {
+  outcomeObligations?: TaskOutcomeObligation[];
   /** Session-service owned. Never accepted from tool input or metadata. */
   binding?: TaskBinding;
   /** Store-owned explicit typed space artifact links. Never accepted from tool input or metadata. */
   artifactLinks?: TaskArtifactLink[];
   credits?: {
+    origin?: Pick<TaskCompletionEvent, 'workspaceId' | 'sessionId' | 'positionId' | 'tenureId'>;
     objectiveRef?: PoMeasurementObjectiveRef;
     metricRef?: PoMeasurementMetricRef;
     definition: string;
@@ -119,6 +127,9 @@ export interface Task {
   description?: string;
   activeForm?: string;
   status: TaskStatus;
+  /** Store-owned current completion, independent of standing run credits. */
+  completedAt?: string;
+  completionTransitionId?: string;
   blockedBy?: number[];
   owner?: string;
   metadata?: Record<string, unknown>;
@@ -148,6 +159,17 @@ export interface TaskReconcileInput {
   readonly reviewToken: string;
 }
 
+export interface TaskCompletionEvent {
+  transitionId: string;
+  taskId: number;
+  kind: 'task_completed' | 'task_reopened';
+  occurredAt: string;
+  workspaceId: string;
+  sessionId: string;
+  positionId?: string;
+  tenureId?: string;
+}
+
 /** The complete on-disk document. `rev` increments on every committed write. */
 export interface TaskDocument {
   version: number;
@@ -155,6 +177,8 @@ export interface TaskDocument {
   nextId: number;
   tasks: Task[];
   routineCoverage?: TaskRoutineCoverage;
+  completionEvents?: TaskCompletionEvent[];
+  completionCoverage?: 'partial' | 'complete';
 }
 
 /** Only definition fields affect coverage. Runtime status, delegation, focus and runs do not. */

@@ -1,6 +1,6 @@
 import { Result, Schema } from 'effect';
 
-import { defineServiceContract } from './serverScope';
+import { defineServerQuery, defineServiceContract } from './serverScope';
 
 /** Provider-owned service for caller-authored notification requests. */
 export const PO_NOTIFICATION_SERVICE = 'po/notification';
@@ -225,3 +225,12 @@ export function isPoNotificationEntryData(value: unknown): value is PoNotificati
     Schema.decodeUnknownResult(PoNotificationEntryDataSchema, { onExcessProperty: 'error' })(value),
   );
 }
+
+/** Session-local, read-only evidence. No assistant-authored text is forwarded to alerts. */
+export interface PoStallEvidence {
+  readonly kind: 'overdue' | 'escalated';
+  readonly entityId: string;
+  readonly revision: string;
+}
+export const stallEvidenceQuery = (source: 'po-task' | 'po-blocker') =>
+  defineServerQuery<number, () => Promise<readonly PoStallEvidence[]>>('po/notification/stalls/' + source);

@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { PO_APPROVAL_WAIT_CONTRACT } from '@agimon-ai/po-core/hubChannel';
 import type { FileSystem } from '@agimon-ai/po-core/platform';
 import { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import {
@@ -17,10 +18,11 @@ import { Digest } from 'effect/crypto';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createApprovalGlobalRoot, readSessionArtifactBytes } from '../../src/extensions/(backend)/_lib/globalRoot';
+import { createApprovalWaits } from '../../src/extensions/(backend)/_lib/waits';
 import * as approval from '../../src/services/approvalRoot';
 import { APPROVAL_ROOT_CONTRACT } from '../../src/services/approvalRoot/type';
 import * as store from '../../src/services/approvalStore';
-import { approvalNamespace, migrateApproval } from '../support/database';
+import { approvalNamespace, database, migrateApproval } from '../support/database';
 
 /** Builds the host root in its own scope over a test po/db and a filesystem without an old queue file. */
 async function mount(
@@ -132,6 +134,12 @@ describe('approval global root', () => {
       });
       const root = value!;
       expect(provided.get(APPROVAL_ROOT_CONTRACT.name)).toBe(root);
+      const waits = provided.get(PO_APPROVAL_WAIT_CONTRACT.name) as Pick<
+        Awaited<ReturnType<typeof createApprovalWaits>>,
+        'read'
+      >;
+      const empty = waits.read('s1');
+      expect(empty).toMatchObject({ pendingIds: [], blockedTaskIds: [], frozenOperations: [] });
       await root.submit({
         sessionId: 's1',
         toolCallId: 'c1',
@@ -139,6 +147,12 @@ describe('approval global root', () => {
         requirement: 'ask',
         description: { title: 'Send' },
       } as never);
+      const current = waits.read('s1');
+      expect(current?.revision).not.toBe(empty?.revision);
+      expect(current?.pendingIds).toHaveLength(1);
+      expect(current?.blockedTaskIds).toBeUndefined();
+      expect(current?.frozenOperations).toBeUndefined();
+      expect(waits.read('s1')).toEqual(current);
       expect(setSessionPendingApprovals).toHaveBeenLastCalledWith('s1', 1, { durableDormancy: false });
       expect(await db.database.get('SELECT count(*) AS n FROM agimon_ai_po_approva_e6c1ec47_requests')).toEqual({
         n: 1,
@@ -148,6 +162,7 @@ describe('approval global root', () => {
       const release = vi.spyOn(root, 'dispose');
       const close = stores.closes[0]!;
       await dispose();
+      expect(waits.read('s1')).toBeUndefined();
       expect(withdraw).toHaveBeenCalledBefore(quiesce);
       expect(quiesce).toHaveBeenCalledBefore(release);
       expect(release).toHaveBeenCalledBefore(close);
@@ -341,4 +356,40 @@ describe.each([
     expect(large.reader.read).not.toHaveBeenCalled();
     expect(large.reader.close).toHaveBeenCalledTimes(1);
   });
+});
+
+it('hydrates linked approval waits and fails closed during writes, failed refreshes and removal', async () => {
+  const raw = await store.createApprovalStore({ database: await database() });
+  const request = {
+    sessionId: 's',
+    toolCallId: 'c',
+    operation: { kind: 'escalation', name: 'approval.escalate' },
+    requirement: 'human',
+    description: { title: 'Decision', summary: 'Wait' },
+    input: { taskId: 3 },
+  } as const;
+  const first = await raw.insert(request);
+  const report = vi.fn();
+  const waits = await createApprovalWaits(raw, report);
+  const before = waits.read('s');
+  expect(before).toMatchObject({
+    pendingIds: [first.id],
+    blockedTaskIds: ['3'],
+    frozenOperations: [{ owner: '@agimon-ai/po-approval', name: 'approval.escalate' }],
+  });
+  const other = waits.read('other');
+  const changing = waits.store.update(first.id, ['pending'], { reason: 'Evidence changed' }, 1);
+  expect(waits.read('s')).toBeUndefined();
+  await changing;
+  expect(waits.read('s')?.revision).not.toBe(before?.revision);
+  expect(waits.read('other')).toEqual(other);
+  vi.spyOn(raw, 'list').mockRejectedValueOnce(new Error('unavailable'));
+  await waits.store.update(first.id, ['pending'], { state: 'withdrawn' }, 2);
+  expect(report).toHaveBeenCalledOnce();
+  expect(waits.read('s')).toBeUndefined();
+  await waits.store.insert({ ...request, input: {} });
+  expect(waits.read('s')?.blockedTaskIds).toBeUndefined();
+  waits.remove('s');
+  expect(waits.read('s')).toBeUndefined();
+  await raw.close();
 });

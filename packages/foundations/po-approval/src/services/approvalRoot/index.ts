@@ -79,6 +79,11 @@ const boundRow = (value: string): string =>
  * pass the card's row cap collapse into one final bounded "Additional evidence" row so the card never exceeds limits.
  */
 export function escalationDetails(params: {
+  readonly taskId?: number;
+  readonly dispatchKey?: string;
+  readonly dormantSeatWorkspaceId?: string;
+  readonly expiresAt?: number;
+
   readonly target: string;
   readonly risk: string;
   readonly recommendation: string;
@@ -96,6 +101,11 @@ export function escalationDetails(params: {
   ];
   if (params.evidence?.note !== undefined) rows.push({ label: APPROVAL_EVIDENCE_LABEL, value: params.evidence.note });
   if (params.impact !== undefined) rows.push({ label: 'Impact', value: boundRow(params.impact) });
+  if (params.taskId !== undefined) rows.push({ label: 'Task', value: String(params.taskId) });
+  if (params.dispatchKey !== undefined) rows.push({ label: 'Dispatch', value: params.dispatchKey });
+  if (params.dormantSeatWorkspaceId !== undefined)
+    rows.push({ label: 'Dormant seat', value: params.dormantSeatWorkspaceId });
+  if (params.expiresAt !== undefined) rows.push({ label: 'Expires', value: new Date(params.expiresAt).toISOString() });
   const tried = (params.tried ?? []).slice(0, ESCALATION_TRIED_MAX);
   if (tried.length > 0) rows.push({ label: 'What was tried', value: boundRow(tried.join('; ')) });
   const evidence = params.evidence?.details ?? [];
@@ -261,8 +271,8 @@ function outcomeText(record: ApprovalRecord): string {
     switch (record.state) {
       case 'succeeded':
         return record.feedback === undefined
-          ? `The person approved escalation ${label}. No tool was executed automatically; proceed according to this decision.`
-          : `The person approved escalation ${label}. Note: ${record.feedback}. No tool was executed automatically; proceed according to this decision.`;
+          ? `The person approved escalation ${label}. No tool was executed automatically. This decision does not replace any required approval.`
+          : `The person approved escalation ${label}. Note: ${record.feedback}. No tool was executed automatically. This decision does not replace any required approval.`;
       case 'denied':
         return record.feedback === undefined
           ? `The person denied escalation ${label}. Do not proceed with the proposed action.`
@@ -1297,10 +1307,13 @@ export function createApprovalRoot(options: ApprovalRootOptions): ApprovalRoot {
           });
         }
 
-        if (params.idempotencyKey?.startsWith(GRANT_IDEMPOTENCY_PREFIX)) {
+        if (
+          params.idempotencyKey?.startsWith(GRANT_IDEMPOTENCY_PREFIX) ||
+          params.idempotencyKey?.startsWith('po-live-grant:')
+        ) {
           emit('po_approval.escalation_refused', { reason: 'reserved_idempotency_prefix' });
           throw new ApprovalRequestError({
-            message: 'Idempotency key prefix po-grant: is reserved for host hook grants.',
+            message: 'Idempotency key prefix po-grant: or po-live-grant: is reserved for host hook grants.',
             status: 400,
           });
         }
@@ -1308,11 +1321,21 @@ export function createApprovalRoot(options: ApprovalRootOptions): ApprovalRoot {
           const verified = authority.verifyEscalationCaller(sessionId);
           if (!verified.ok) {
             emit('po_approval.escalation_refused', { reason: verified.reason });
-            throw new ApprovalRequestError({ message: verified.message, status: 403 });
+            throw new ApprovalRequestError({
+              message:
+                verified.message + ' Report the blocker or request feedback instead. Keep unrelated work moving.',
+              status: 403,
+            });
           }
           if (params.idempotencyKey !== undefined) {
             const existing = await store.findByIdempotencyKey(sessionId, params.idempotencyKey);
             if (existing !== undefined) {
+              if (existing.operation.kind !== 'escalation' || existing.state !== 'pending') {
+                throw new ApprovalRequestError({
+                  message: 'This key does not identify a pending escalation.',
+                  status: 409,
+                });
+              }
               return { id: existing.id, deduplicated: true as const };
             }
           }
@@ -1324,6 +1347,10 @@ export function createApprovalRoot(options: ApprovalRootOptions): ApprovalRoot {
             })),
           ];
           const operation = { kind: 'escalation' as const, name: 'approval.escalate' };
+          const { taskId, dispatchKey, dormantSeatWorkspaceId, expiresAt } = params;
+          if (expiresAt !== undefined && expiresAt <= nowFn()) {
+            throw new ApprovalRequestError({ message: 'Escalation deadline has passed.', status: 400 });
+          }
           const contentDigest = await computeContentDigest(sha256Hex, operation, description, pins);
           const record = await store.insert(
             {
@@ -1332,7 +1359,7 @@ export function createApprovalRoot(options: ApprovalRootOptions): ApprovalRoot {
               operation,
               requirement: 'human',
               description,
-              input: undefined,
+              input: { taskId, dispatchKey, dormantSeatWorkspaceId, expiresAt },
             },
             {
               contentDigest,
@@ -1649,8 +1676,9 @@ export function createApprovalRoot(options: ApprovalRootOptions): ApprovalRoot {
                     code: 'forbidden',
                   });
               }
-              if (isEscalation && decision === 'approve' && options.delegationAuthority !== undefined) {
+              if (isEscalation && decision === 'approve') {
                 const check =
+                  options.delegationAuthority === undefined ||
                   record.originWorkspaceId === undefined ||
                   record.coordinatorWorkspaceId === undefined ||
                   record.delegationAuthorityEpoch === undefined ||

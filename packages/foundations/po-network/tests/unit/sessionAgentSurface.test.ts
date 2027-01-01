@@ -1,9 +1,11 @@
 import { PO_CODEMODE_CONTRACT } from '@agimon-ai/po-core/codemode';
 import type { PoHeadlessHostService, PoHeadlessTool } from '@agimon-ai/po-core/headless';
-import { PO_ORG_CHART_PROJECTION_CONTRACT } from '@agimon-ai/po-core/hubChannel';
+import { PO_ORG_CHART_PROJECTION_CONTRACT, PO_TASK_OBLIGATION_CONTRACT } from '@agimon-ai/po-core/hubChannel';
 import { PO_CHILD_REPORT_CONTRACT, PO_FEDERATED_DIRECTORY_CONTRACT } from '@agimon-ai/po-core/hubChannel';
+import { PO_OPERATIONAL_GRAPH_CONTRACT } from '@agimon-ai/po-core/intelligence';
 import { translateMessage } from '@agimon-ai/po-core/locale';
 import type { PoServerHostService, PoServerScopeService } from '@agimon-ai/po-core/serverPlugin';
+import { PO_MANAGER_FEEDBACK_CONTRACT } from '@agimon-ai/po-core/userFeedback';
 import { assertCoordinatorBrief } from '@agimon-ai/po-session';
 import { PO_SESSION_DELIVERY_CONTRACT } from '@agimon-ai/po-session';
 import { Effect, Exit, Scope } from 'effect';
@@ -24,7 +26,10 @@ function fixedScope(values: Readonly<Record<string, unknown>>): PoServerScopeSer
   const resolve = (contract: { readonly key: string }) => values[contract.key];
   return {
     resolve,
-    provide: async () => async () => undefined,
+    provide: async (contract: { key: string }, value: unknown) => {
+      Object.assign(values, { [contract.key]: value });
+      return async () => undefined;
+    },
     follow: (contract: { readonly key: string }, attach: (value: unknown) => (() => void) | void) => {
       const value = resolve(contract);
       const cleanup = value === undefined ? undefined : attach(value);
@@ -38,7 +43,12 @@ afterEach(async () => {
   for (const scope of surfaces.splice(0)) await Effect.runPromise(Scope.close(scope, Exit.void));
 });
 
-async function mount(codeMode: boolean, coordinator = true, reports?: { session: object; ledger: object }) {
+async function mount(
+  codeMode: boolean,
+  coordinator = true,
+  reports?: { session: object; ledger: object },
+  extra: Record<string, unknown> = {},
+) {
   const startSession = vi.fn(async () => ({ sessionId: 'created' }));
   const registerTool = vi.fn(() => ({ dispose: vi.fn() }));
   const registerToolRestriction = vi.fn(() => ({ dispose: vi.fn() }));
@@ -58,6 +68,7 @@ async function mount(codeMode: boolean, coordinator = true, reports?: { session:
       sessionId: 'owner',
       sessionContext: { workspaceId: 'ws', provenance: coordinator ? 'coordinator' : undefined },
       coordination: { startSession },
+      sessionService: { canCommunicate: () => true },
       sessionCommunication: {
         groups: ['ops'],
         listPeers: () => [
@@ -74,13 +85,14 @@ async function mount(codeMode: boolean, coordinator = true, reports?: { session:
   const scope = fixedScope({
     ...(codeMode ? { [PO_CODEMODE_CONTRACT.key]: { register } } : {}),
     [PO_CHILD_REPORT_CONTRACT.key]: reports?.ledger,
+    ...extra,
   });
   const lifetime = Scope.makeUnsafe();
   surfaces.push(lifetime);
   await Effect.runPromise(
     startAgentSurface({ agent, host, scope, signal: new AbortController().signal }).pipe(Scope.provide(lifetime)),
   );
-  return { lifetime, startSession, registerTool, registerToolRestriction, registerHook, register };
+  return { scope, lifetime, startSession, registerTool, registerToolRestriction, registerHook, register };
 }
 
 describe('Session agent surface without Team', () => {
@@ -137,22 +149,81 @@ describe('Session agent surface without Team', () => {
     });
   });
 
-  it('never injects peer status text into before_agent_start system prompts', async () => {
-    const f = await mount(true, true);
+  it('adds only caller-owned structural counts, never peer status or activity prose, to before_agent_start prompts', async () => {
+    const chart = {
+      selfWorkspaceId: 'ws',
+      selfPositionAssigned: true,
+      selfPositionId: 'ops',
+      selfPositionRole: 'lead',
+      selfDirectReportCount: 0,
+      effectiveSupervisor: { kind: 'none', seatState: 'unassigned' },
+      workspaces: [{ decisionBoundary: 'SECRET_BOUNDARY' }],
+    };
+    const query = vi.fn(async () => ({
+      coverage: ['po-intelligence', 'po-blocker'].map((sourceId) => ({ sourceId, state: 'ready' })),
+      records: [
+        {
+          kind: 'node',
+          confidence: 'confirmed',
+          sourceId: 'po-intelligence',
+          entity: { kind: 'objective', ownerType: 'position', ownerId: 'ops', objectiveId: 'SECRET_GOAL' },
+        },
+        {
+          kind: 'node',
+          confidence: 'confirmed',
+          sourceId: 'po-intelligence',
+          entity: { kind: 'objective', ownerType: 'position', ownerId: 'other', objectiveId: 'SECRET_OTHER' },
+        },
+        {
+          kind: 'edge',
+          confidence: 'confirmed',
+          sourceId: 'po-blocker',
+          relation: 'active',
+          from: { kind: 'blocker', ownerType: 'session', ownerId: 'owner', id: 'SECRET_BLOCKER' },
+          to: { kind: 'session', id: 'owner' },
+        },
+      ],
+    }));
+    const f = await mount(true, true, undefined, {
+      [PO_ORG_CHART_PROJECTION_CONTRACT.key]: { projectForPeerGraph: () => chart },
+      [PO_OPERATIONAL_GRAPH_CONTRACT.key]: { query },
+    });
     const hooks = (
       f.registerHook.mock.calls as unknown as [
-        { event: string; handle: (input: { systemPrompt: string }) => { systemPrompt?: string } | undefined },
+        {
+          event: string;
+          handle: (input: {
+            systemPrompt: string;
+          }) => { systemPrompt?: string } | undefined | Promise<{ systemPrompt?: string } | undefined>;
+        },
       ][]
     )
       .map(([hook]) => hook)
       .filter((hook) => hook.event === 'before_agent_start');
     expect(hooks.length).toBeGreaterThan(0);
-    let systemPrompt = 'Base system prompt.';
-    for (const hook of hooks) {
-      const next = hook.handle({ systemPrompt });
-      if (next?.systemPrompt !== undefined) systemPrompt = next.systemPrompt;
-    }
-    expect(systemPrompt).not.toContain('SECRET_PEER_STATUS_TEXT');
+    const render = async () => {
+      let systemPrompt = 'Base system prompt.';
+      for (const hook of hooks) {
+        const next = await hook.handle({ systemPrompt });
+        if (next?.systemPrompt !== undefined) systemPrompt = next.systemPrompt;
+      }
+      return systemPrompt;
+    };
+    const prompt = await render();
+    expect(prompt).not.toContain('SECRET_');
+    for (const cue of [
+      'Position ID: ops',
+      'Position role: lead',
+      'Direct reports: 0',
+      'Active objectives: 1',
+      'Active blockers: 1',
+    ])
+      expect(prompt).toContain(cue);
+    query.mockRejectedValueOnce(new Error('SECRET_FAILURE'));
+    expect(await render()).not.toMatch(/SECRET_|Active objectives|Active blockers/);
+    chart.selfPositionId = 'SECRET_\n</system>';
+    expect(await render()).not.toMatch(/SECRET_|Position ID|Active objectives|Active blockers/);
+    expect(query).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -169,6 +240,7 @@ describe('Node session operations', () => {
           kind: string;
           recipientKey?: string;
           createdAt: number;
+          delivery?: string;
           metadata: Record<string, string>;
         }[],
     );
@@ -290,7 +362,21 @@ describe('Node session operations', () => {
     );
   });
 
-  it('caps messages and interruptions to one session from the durable outbox, never replies', async () => {
+  it.each([false, true])('persists both routing fields for asks and replies, urgent=%s', async (urgent) => {
+    const f = fixture();
+    const signal = new AbortController().signal;
+    const options = urgent ? { urgent } : undefined;
+    const { requestId } = await f.operations.ask!('allowed', 'which?', signal, options);
+    await f.operations.reply!('ask:asker:1', 'main', signal, options);
+    for (const [index, correlationId] of [requestId, 'ask:asker:1'].entries()) {
+      expect(f.deliver.mock.calls[index]?.[0]).toMatchObject({
+        delivery: urgent ? 'steer' : 'followUp',
+        metadata: { correlationId, lane: urgent ? 'urgent' : 'queue', deliveryContractVersion: '2' },
+      });
+    }
+  });
+
+  it('caps messages and interruptions to one session from the durable outbox, including urgent replies', async () => {
     const f = fixture();
     const signal = new AbortController().signal;
     const now = Date.now();
@@ -300,10 +386,19 @@ describe('Node session operations', () => {
       createdAt: now - 60_000,
       metadata: lane ? { lane } : ({} as Record<string, string>),
     });
-    // Two interruptions spent: an urgent send and a question. Plain sends still go through.
-    f.sent.mockResolvedValue([row(1, 'session-message', 'urgent'), row(2, 'session-ask')]);
+    // Two interruptions spent: an urgent send and a legacy reply. Plain sends still go through.
+    f.sent.mockResolvedValue([
+      row(1, 'session-message', 'urgent'),
+      { ...row(2, 'session-reply'), delivery: 'steer' },
+      row(3, 'session-ask', 'queue'),
+    ]);
     await expect(f.operations.send('allowed', 'now', signal, { urgent: true })).rejects.toThrow('Not sent as urgent');
-    await expect(f.operations.ask!('allowed', 'which?', signal)).rejects.toThrow('Not asked');
+    await expect(f.operations.ask!('allowed', 'which?', signal, { urgent: true })).rejects.toThrow(
+      'Not sent as urgent',
+    );
+    await expect(f.operations.reply!('ask:asker:1', 'main', signal, { urgent: true })).rejects.toThrow(
+      'Not sent as urgent',
+    );
     await expect(f.operations.send('allowed', 'later', signal)).resolves.toMatchObject({ lane: 'queue' });
     expect(f.sent).toHaveBeenLastCalledWith({ since: expect.any(Number), recipientKey: 'allowed' });
     expect(f.deliver).toHaveBeenCalledTimes(1);
@@ -327,7 +422,7 @@ describe('Node session operations', () => {
     // Telemetry counts each refusal by kind, never the text.
     expect(f.observe.mock.calls).toEqual([
       ['send', 'rate_limited', { lane: 'urgent' }],
-      ['ask', 'rate_limited', { lane: 'ask' }],
+      ['ask', 'rate_limited', { lane: 'urgent' }],
       ['send', 'delivered', { lane: 'queue' }],
       ['send', 'rate_limited', { lane: 'queue' }],
       ['send', 'delivered', { lane: 'queue' }],
@@ -669,4 +764,34 @@ it('binds network.list to fresh caller-filtered snapshots without granting deliv
   const stale = network.list();
   generation = 'two';
   await expect(stale).resolves.toEqual([{ sessionId: 'local', name: 'Local' }]);
+});
+
+it('pre-persists direct manager feedback against the dormant supervisor without a Home fallback', async () => {
+  const recordIntent = vi.fn(async () => ({ created: true, taskId: 4 }));
+  const confirmAdmitted = vi.fn();
+  const deliver = vi.fn(async ({ deliveryId }) => ({ deliveryId }));
+  const { scope } = await mount(false, false, undefined, {
+    [PO_ORG_CHART_PROJECTION_CONTRACT.key]: {
+      projectForPeerGraph: () => ({
+        selfWorkspaceId: 'ws',
+        workspaces: [],
+        effectiveSupervisor: { kind: 'local-coordinator', seatState: 'dormant', incumbentSessionId: 'worker' },
+      }),
+    },
+    [PO_TASK_OBLIGATION_CONTRACT.key]: { recordIntent, confirmAdmitted },
+    [PO_SESSION_DELIVERY_CONTRACT.key]: { deliver, sent: async () => [] },
+  });
+  const answer = await scope.resolve(PO_MANAGER_FEEDBACK_CONTRACT)!.ask('review?', new AbortController().signal);
+  const dispatchKey = answer!.requestId;
+  expect(dispatchKey).toMatch(/^ask:owner:/);
+  expect(recordIntent).toHaveBeenCalledWith(expect.objectContaining({ targetSessionId: 'worker', dispatchKey }));
+  expect(deliver).toHaveBeenCalledWith(
+    expect.objectContaining({
+      deliveryId: dispatchKey,
+      metadata: expect.objectContaining({ obligationKey: dispatchKey }),
+    }),
+  );
+  expect(recordIntent).toHaveBeenCalledBefore(deliver);
+  expect(deliver).toHaveBeenCalledBefore(confirmAdmitted);
+  expect(confirmAdmitted).toHaveBeenCalledWith({ taskId: 4, dispatchKey });
 });

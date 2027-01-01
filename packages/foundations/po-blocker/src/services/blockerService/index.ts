@@ -16,6 +16,7 @@ import {
   openCondition,
   purgeBlockerSession,
   readBlocker,
+  readHomeBatch,
   recordEvent,
   scheduleResumptions,
 } from '../blockerStore';
@@ -81,7 +82,11 @@ export function createBlockerService({
   database: ScopedPoDbNamespace;
   now?: () => number;
 }): PoOperationalBlockersService &
-  PoPositionBlockersService & { notifyChanged(): void; purgeSession(sessionId: string): Promise<void> } {
+  PoPositionBlockersService & {
+    readHome(partitions: string[]): ReturnType<typeof readHomeBatch>;
+    notifyChanged(): void;
+    purgeSession(sessionId: string): Promise<void>;
+  } {
   const listeners = new Set<() => void>();
   function changed() {
     for (const listener of listeners) listener();
@@ -89,6 +94,7 @@ export function createBlockerService({
   const unavailable = { status: 'unavailable' } as const;
   return {
     notifyChanged: changed,
+    readHome: (partitions) => database.transaction((tx) => readHomeBatch(tx, partitions)),
     onChanged(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

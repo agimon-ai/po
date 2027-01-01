@@ -28,13 +28,27 @@ export function createBlockerDuty(options: BlockerDutyOptions): BlockerDuty {
   let running: Promise<void> | undefined;
 
   /** Who must be asked next, or undefined when the person asked last still has time. */
-  const next = async ({ id, revision, author, lastSend }: BlockerRecord) => {
+  const next = async ({ id, revision, author, lastSend, escalation }: BlockerRecord) => {
     const last = lastSend?.revision === revision ? lastSend : undefined;
     // The owner is the end of every line.
     if (last && !last.asked) return undefined;
     if (!author) return 'owner' as const;
     if (!chart) return undefined;
     const line = reviewers(chart, author.positionId);
+    if (escalation) {
+      // A dormant supervisor keeps ownership; silence must never move this request up the chart.
+      const first = chart.route(author.positionId).steps[0];
+      const nearest = line[0];
+      if (
+        !nearest ||
+        first?.workspaceId !== escalation.dormantSeatWorkspaceId ||
+        nearest.positionId !== first.positionId
+      )
+        return undefined;
+      return last?.asked?.positionId === nearest.positionId && last.asked.tenure === nearest.tenure
+        ? undefined
+        : nearest;
+    }
     const current = line.find(({ positionId }) => positionId === last?.asked?.positionId);
     if (current && last?.movesUpAt !== undefined && now() < last.movesUpAt)
       // A replacement is asked in turn, but does not restart the wait.
@@ -48,13 +62,17 @@ export function createBlockerDuty(options: BlockerDutyOptions): BlockerDuty {
   const wait = (delay: number) => {
     clearTimeout(timer);
     if (disposed) return;
-    timer = setTimeout(request, delay);
+    timer = setTimeout(() => {
+      options.onDeadline?.();
+      request();
+    }, delay);
     timer.unref?.();
   };
   const check = async () => {
     let earliest = Infinity;
     for (const record of await store.open()) {
       if (disposed) return;
+      if (record.escalation) earliest = Math.min(earliest, record.escalation.expiresAt);
       let movesUpAt = record.lastSend?.revision === record.revision ? record.lastSend.movesUpAt : undefined;
       const to = await next(record);
       if (to) {
@@ -62,7 +80,7 @@ export function createBlockerDuty(options: BlockerDutyOptions): BlockerDuty {
         if (sent.ok) options.onSent?.(record.id);
         // It changed while this ran, so the next pass reads it again.
         else if (sent.reason === 'changed') requested = true;
-        movesUpAt = to === 'owner' ? undefined : to.movesUpAt;
+        movesUpAt = to === 'owner' || !('movesUpAt' in to) ? undefined : to.movesUpAt;
       }
       // Without a chart nothing can move up. A new chart starts its own check.
       if (movesUpAt !== undefined && (chart || to)) earliest = Math.min(earliest, movesUpAt);

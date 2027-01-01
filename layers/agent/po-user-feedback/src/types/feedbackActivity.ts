@@ -1,3 +1,4 @@
+import type { FeedbackEscalation } from '../schemas/questionnaire';
 import type { FeedbackQuestion } from './questionnaire';
 
 /** The session channel the feedback cards read. */
@@ -18,6 +19,7 @@ export interface FeedbackCardWire {
   readonly id: string;
   /** The revision an answer or decline must name, so a stale submit is refused. */
   readonly revision: number;
+  readonly escalation?: FeedbackEscalation;
   readonly questions: readonly FeedbackQuestion[];
   readonly createdAt: number;
   readonly expiresAt: number;

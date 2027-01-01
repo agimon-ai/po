@@ -53,7 +53,7 @@ export function cloudSessionPlugin(
         declarations: {
           listRow: "{ sessionId: string; name: string; workspaceId: string; sessionProvenance?: 'coordinator' }",
           sendNote:
-            'Immediate steer to an exact session ID (1 to 8,000 characters). No durable queue, lanes, or ask/logbook ledger.',
+            'Queued follow-up to an exact session ID (1 to 8,000 characters). No durable queue, lanes, or ask/logbook ledger.',
           sendResult: '{ to: string; delivered: true; sender: string }',
           readResult:
             '{ live: false } | { live: true; state?: { isIdle: boolean; hasPendingMessages: boolean; backgroundWork?: { items: { provider: string; id: string; sessionId: string; label?: string; status?: string }[]; errors: { provider: string; message: string }[] }; usage?: { tokens?: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number }; costUsd?: number; toolCount?: number } } }',
@@ -79,7 +79,8 @@ export function cloudSessionPlugin(
         effect: 'session',
         label: 'Intercom',
         mainAgentOnly: true,
-        description: 'List related Cloud sessions, read execution state, or send guidance. No stop capability.',
+        description:
+          'List related Cloud sessions, read execution state, or queue follow-up guidance. No stop capability.',
         parameters: {
           type: 'object',
           properties: {

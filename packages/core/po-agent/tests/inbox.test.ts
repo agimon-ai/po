@@ -12,6 +12,62 @@ const hang: Turn = (stream, options) =>
   );
 
 describe('applyBoundary invariants (I1)', () => {
+  it('bounds continuation batches, rechecks placement guards and preserves the FIFO tail', async () => {
+    let authorized = true;
+    const { harness, lane } = await openHarness([hang], { canPlaceInput: () => authorized });
+    try {
+      await lane.submit({ type: 'input', content: 'first' }, ctx);
+      const peers = [];
+      for (let i = 0; i < 12; i++) {
+        const peer = await lane.submit(
+          {
+            type: 'input',
+            content: 'peer ' + i,
+            whenBusy: 'followUp',
+            peerQueued: true,
+            ...(i === 0 ? { placementGuard: 'grant' } : {}),
+          },
+          ctx,
+        );
+        peers.push(peer.id);
+      }
+      const advance = () =>
+        lane.commit(async (tx) => {
+          const boundary = await prepareBoundary(tx, lane.id, {
+            steeringMode: 'all',
+            followUpMode: 'all',
+            canPlaceInput: () => authorized,
+          });
+          return (await applyBoundary(tx, boundary, 'continuation', 1)).users.slice();
+        }, ctx);
+      expect(await advance()).toEqual([]);
+      authorized = false;
+      expect(await advance()).toEqual(peers.slice(1, 11));
+      expect(await advance()).toEqual(peers.slice(11));
+      await lane.abort(ctx, { wait: 'none' });
+    } finally {
+      await harness.close(ctx);
+    }
+  });
+
+  it('places a later human before a peer when only one follow-up can be admitted', async () => {
+    const { harness, lane } = await openHarness([hang]);
+    try {
+      await lane.submit({ type: 'input', content: 'one' }, ctx);
+      const peer = await lane.submit({ type: 'input', content: 'peer', whenBusy: 'followUp', peerQueued: true }, ctx);
+      const human = await lane.submit({ type: 'input', content: 'human', whenBusy: 'followUp' }, ctx);
+      const placed = await lane.commit(async (tx) => {
+        const boundary = await prepareBoundary(tx, lane.id, { steeringMode: 'all', followUpMode: 'one-at-a-time' });
+        return (await applyBoundary(tx, boundary, 'final', 1)).users.slice();
+      }, ctx);
+      expect(placed).toEqual([human.id]);
+      expect((await peer.status(ctx)).status).toBe('queued');
+      await lane.abort(ctx, { wait: 'none' });
+    } finally {
+      await harness.close(ctx);
+    }
+  });
+
   it('postTools places one steer and the run-bound steer of this run; follow-ups and other runs wait or expire', async () => {
     const { harness, lane } = await openHarness([hang]);
     try {

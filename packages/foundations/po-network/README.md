@@ -25,7 +25,7 @@ for recovery.
 Session hosts expose two main-agent code-mode namespaces backed by these services:
 
 - `sessions`: `list()`, `start({ name, brief, workspaceId? })` (starts a briefed child session; briefs over 4,000 characters are refused, and when Goal is active the brief is sent as `/goal -- <brief>` and returns `goal: true`), optional `read({ sessionId })`, and optional `close({ sessionId })` (releases an idle child this session started, keeping it dormant; it refuses with `awaiting-report`, `has-children` or `busy` instead of forcing). No delete operation is exposed.
-- `network`: `list()`, `send({ to, text, urgent? })`, `ask({ to, text })`, `reply({ requestId, text })`, `pending()`, `log({ text, level? })`, `logbook({ unread?, sessionId?, offset?, limit? })`, and `markRead({ ids })` for cross-session messaging and coordinator logbooks.
+- `network`: `list()`, `send({ to, text, urgent? })`, `ask({ to, text, urgent? })`, `reply({ requestId, text, urgent? })`, `pending()`, `log({ text, level? })`, `logbook({ unread?, sessionId?, offset?, limit? })`, and `markRead({ ids })` for cross-session messaging and coordinator logbooks.
 
 On a host with a shared inbox database, `network.list()` shows authorized local contacts with `state: 'dormant'`. Direct messages, questions and replies are saved first, then the host requests an automatic wake for trusted assistants. Listing contacts and writing logbook entries do not wake dormant sessions. Ordinary sessions and assistants whose wake is paused keep their messages until they next run. The recipient checks access again before admission. An accepted receipt confirms storage, not that the recipient read the message.
 
@@ -35,11 +35,11 @@ Session delivery checks current authority before sending, retrying and admitting
 
 Messages between sessions travel in three lanes, so a busy session is not interrupted for news that can wait.
 
-- **Queued** (`network.send`, and Team `intercom` to a session): stored, then folded with other queued messages into one digest when the recipient's run ends. A digest is written once and replayed as written after a restart.
-- **Urgent** (`network.send` with `urgent: true`, `network.ask`, replies): joins the recipient's running turn. `urgent` is offered only where the host has lanes.
+- **Queued** (`network.send`, `network.ask`, `network.reply` by default): stored, then folded with other queued messages into one digest when the recipient's run ends. A digest is written once and replayed as written after a restart.
+- **Urgent** (`urgent: true`): joins the recipient's running turn. `urgent` is offered only where the host has lanes. Steering interrupts the recipient's active turn and may disrupt its in-progress task. Use default queued delivery unless the work cannot safely wait.
 - **Logbook** (`network.log`, stop reports): stored without a turn. A `blocked` entry wakes a live coordinator. A stop report wakes it only for a session it started or messaged in the last 24 hours that is still stopped. Wakes gather for 30 seconds.
 
-A sender may start six messages or questions to one recipient in ten minutes, two of them interrupting. Replies and notices are not counted. An unanswered question brings one reminder after three minutes, also after a restart. A session files a stop report once it has stayed stopped for 90 seconds.
+A sender may start six messages or questions to one recipient in ten minutes, with two interruptions allowed including urgent replies. Queued replies and notices are free. An unanswered question brings one reminder after three minutes, also after a restart. A session files a stop report once it has stayed stopped for 90 seconds.
 
 `sessions.start` sends the brief as `/goal -- <brief>`, so a session with Goal keeps the brief as its goal and the result says `goal: true`. A brief over 4,000 characters is refused before the session is created.
 

@@ -6,7 +6,7 @@ import type {
 } from '@agimon-ai/po-core/hubChannel';
 import { operationalGraphKey } from '@agimon-ai/po-core/intelligence';
 import type { ScopedPoDbTransaction } from '@agimon-ai/po-db';
-import { sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import { blockerPolicy } from '../blockerPolicy';
 import { queries } from './queries';
@@ -20,6 +20,9 @@ export async function readBlocker(tx: ScopedPoDbTransaction, row: Item): Promise
     sql`blocker_id=${row.blocker_id} AND retired_at IS NULL`,
     sql`entity_key,relation`,
   );
+  return projectBlocker(row, links);
+}
+function projectBlocker(row: Item, links: BlockerSchema['links'][]): PoOperationalBlocker {
   return {
     id: row.blocker_id,
     revision: row.revision,
@@ -213,4 +216,59 @@ export async function purgeBlockerSession(sessionId: string, tx: ScopedPoDbTrans
     .where(
       sql`session_id=${sessionId} OR blocker_id IN (SELECT blocker_id FROM ${queries(tx).tables.items} WHERE origin_session_id=${sessionId})`,
     );
+}
+
+// Three bounded reads per snapshot regardless of assistant or blocker count.
+export async function readHomeBatch(tx: ScopedPoDbTransaction, partitions: string[]) {
+  const q = queries(tx);
+  const { items, links, events } = q.tables;
+  const limit = 500;
+  const relatedLimit = 5000;
+  const rows = await q
+    .selectItems(
+      and(openCondition, isNull(items.purged_at), inArray(items.authority_partition, partitions.slice(0, limit))),
+      asc(items.blocker_id),
+    )
+    .limit(limit + 1);
+  const selected = rows.slice(0, limit);
+  const ids = selected.map((row) => row.blocker_id);
+  const attached = await q
+    .selectLinks(and(inArray(links.blocker_id, ids), isNull(links.retired_at)), asc(links.blocker_id))
+    .limit(relatedLimit + 1);
+  // Never authorize a record from a truncated set of linked sessions.
+  const cutoff = attached[relatedLimit]?.blocker_id;
+  const byBlocker = new Map<string, BlockerSchema['links'][]>();
+  for (const link of attached) {
+    const group = byBlocker.get(link.blocker_id) ?? [];
+    group.push(link);
+    byBlocker.set(link.blocker_id, group);
+  }
+  const attempts = await q
+    .selectEvents(
+      and(
+        inArray(events.blocker_id, ids),
+        eq(events.actor, 'host'),
+        inArray(events.event_type, ['retry', 'uncertain', 'ineligible', 'escalated']),
+      ),
+      desc(events.revision),
+    )
+    .limit(relatedLimit + 1);
+  const latest = new Map<string, number>();
+  const revisions = new Map(selected.map((row) => [row.blocker_id, row.revision]));
+  for (const event of attempts) {
+    if (!latest.has(event.blocker_id) && event.revision <= revisions.get(event.blocker_id)!)
+      latest.set(event.blocker_id, event.timestamp);
+  }
+  const records = [];
+  for (const row of selected) {
+    if (row.blocker_id === cutoff) break;
+    records.push({
+      b: projectBlocker(row, byBlocker.get(row.blocker_id) ?? []),
+      lastAttemptAt: latest.get(row.blocker_id),
+    });
+  }
+  return {
+    partial: partitions.length > limit || rows.length > limit || !!cutoff || attempts.length > relatedLimit,
+    records,
+  };
 }

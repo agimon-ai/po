@@ -1,7 +1,13 @@
 import type { PoTelemetryOptions } from '@agimon-ai/po-core/telemetry';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createTaskErrorReporter, TASK_EVENT } from '../src/exports/logSinkTelemetry';
+import {
+  aggregateAutonomyWindows,
+  type AutonomyObservation,
+  type AutonomyWindow,
+  createTaskErrorReporter,
+  TASK_EVENT,
+} from '../src/exports/logSinkTelemetry';
 
 type TelemetryHandle = Awaited<ReturnType<NonNullable<PoTelemetryOptions['telemetryFactory']>>>;
 
@@ -162,5 +168,89 @@ describe('task telemetry', () => {
 
     expect(telemetry.flush).toHaveBeenCalled();
     expect(telemetry.shutdown).toHaveBeenCalledOnce();
+  });
+});
+
+describe('matched autonomy windows (synthetic fixtures)', () => {
+  const cohort = ['id_00000001'];
+  function sample(startMs: number, ...kinds: AutonomyObservation['autonomy.kind'][]): AutonomyWindow {
+    return {
+      startMs,
+      endMs: startMs + 10,
+      members: [
+        {
+          id: cohort[0]!,
+          coverage: 'complete',
+          events: kinds.map((kind) => ({
+            atMs: startMs,
+            'autonomy.kind': kind,
+            'autonomy.status': 'complete',
+            'autonomy.id': 'id_abcdef12',
+          })),
+        },
+      ],
+    };
+  }
+  it('preserves enum and opaque observation attributes through the production sink', async () => {
+    const { logger, telemetryFactory } = createTelemetryDouble();
+    const reporter = createTaskErrorReporter({ telemetryFactory });
+    await reporter.recordEvent(TASK_EVENT.autonomy, {
+      'autonomy.kind': 'verified',
+      'autonomy.status': 'complete',
+      'autonomy.id': 'a'.repeat(64),
+    });
+    expect(logger.info).toHaveBeenCalledWith(TASK_EVENT.autonomy, {
+      attributes: expect.objectContaining({
+        'autonomy.kind': 'verified',
+        'autonomy.status': 'complete',
+        'autonomy.id': expect.stringMatching(/^id_[0-9a-f]{8}$/u),
+      }),
+    });
+  });
+  it('deduplicates both windows and exposes countermetrics independently of intervention delta', () => {
+    const pre = sample(0, 'completion', 'verified', 'verified', 'status', 'status', 'silent_hold', 'hold');
+    const post = sample(
+      10,
+      'completion',
+      'verified',
+      'hold',
+      'approval_violation',
+      'starved',
+      'overdue',
+      'cloud_wake',
+      'cloud_resumed',
+      'node_wake',
+    );
+    expect(aggregateAutonomyWindows(cohort, pre, post)).toMatchObject({
+      pre: { verified: 1, interventionsPer100: 100 },
+      post: { counts: { approval_violation: 1, starved: 1 }, cloudWakeRate: 1, nodeWakeRate: 0, abandonedOverdue: 1 },
+      interventionDelta: -100,
+      silentHoldDecreased: true,
+    });
+  });
+  it('does not manufacture a denominator for reopened, unverified or incomplete observations', () => {
+    const pre = sample(0, 'completion', 'verified', 'reopened');
+    const post = sample(10, 'completion');
+    expect(aggregateAutonomyWindows(cohort, pre, post)).toMatchObject({
+      pre: { verified: 0 },
+      post: { verified: 0 },
+      interventionDelta: null,
+      silentHoldDecreased: null,
+    });
+    const partial = sample(10, 'completion', 'verified');
+    partial.members[0]!.coverage = 'host_unattested';
+    expect(aggregateAutonomyWindows(cohort, pre, partial).post.interventionsPer100).toBeNull();
+  });
+  it('rejects cohort drift, mismatched durations, overlap, boundary spill and prose', () => {
+    const pre = sample(0);
+    const post = sample(10, 'nudge');
+    for (const bad of [sample(9), { ...post, endMs: 21 }, { ...post, members: [] }])
+      expect(() => aggregateAutonomyWindows(cohort, pre, bad)).toThrow();
+    const event = post.members[0]!.events[0]!;
+    event.atMs = 20;
+    expect(() => aggregateAutonomyWindows(cohort, pre, post)).toThrow();
+    event.atMs = 11;
+    event['autonomy.id'] = 'private task';
+    expect(() => aggregateAutonomyWindows(cohort, pre, post)).toThrow();
   });
 });

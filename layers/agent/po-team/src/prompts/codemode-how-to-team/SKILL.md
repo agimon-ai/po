@@ -1,6 +1,6 @@
 ---
 name: codemode-how-to-team
-description: 'Use @agimon-ai/po-team: start, steer and stop subagents, hand off work, resume a finished run or start fresh for an unbiased review, message team members over intercom within budget, await inline agents with team.run, and inspect native team members and tracked runs.'
+description: 'Use @agimon-ai/po-team: queue team messages by default, start, steer only when urgent, and stop subagents, hand off work, resume a finished run or start fresh for an unbiased review, message team members over intercom within budget, await inline agents with team.run, and inspect native team members and tracked runs.'
 ---
 
 # Use Team
@@ -35,6 +35,8 @@ return runs
 
 ## Start, steer and message
 
+Steering interrupts the recipient's active turn and may disrupt its in-progress task. Use default queued delivery unless the work cannot safely wait. Native `team.send`, `team.ask` and `team.reply` (or intercom send, ask and reply) queue by default, independently of network digests. Only pass `urgent: true` to interrupt, or use `team.steer` to redirect a run. Reminders and completion reports queue too.
+
 ```ts
 const names = (await team.agents()).map((agent) => agent.name);
 if (!names.includes('reviewer')) return names;
@@ -47,7 +49,7 @@ return started.text;
 - `team.agents()` returns an array of available agents. Pass `{ name }` for one matching agent. The array also exposes `.text` and `.details` for existing scripts.
 - `team.start`, `team.status`, `team.steer` and `team.stop` are subagent actions. `team.send`, `team.ask`, `team.reply` and `team.pending` are intercom actions. Each takes the tool fields without `action`, returns `{ text, details }` and throws on failure.
 - All of them are main-agent-only: a subagent's call throws and nothing runs. Errors may name the old tool call, such as `subagent({"action":"status"})`; use the matching member.
-- A started run returns its ID at once. Completion arrives later as a message, so end your turn rather than polling `team.status`. Do not start the same work again; steer the existing run instead.
+- A started run returns its ID at once. Completion arrives later as a message, so end your turn rather than polling `team.status`. Do not start the same work again; send updates to the existing run instead.
 - Messages to other sessions go through `network.send`, `network.ask` and `network.reply`, not `team.send`.
 
 ## Hand off, resume, or start fresh

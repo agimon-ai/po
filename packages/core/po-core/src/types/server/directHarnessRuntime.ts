@@ -455,7 +455,7 @@ export interface DirectHarnessRuntime<TContext extends object | undefined = obje
     delivery?: 'steer' | 'followUp' | 'nextTurn',
     requestId?: string,
     placementGuard?: string,
-    options?: { metadata?: EntryMetadata },
+    options?: { metadata?: EntryMetadata; peerQueued?: boolean },
   ): Promise<{ settled: Promise<void>; admitted?: Promise<void>; heldAtAdmission?: InputHoldAtAdmission }>;
   /** A live, synchronous authority check for persisted peer inputs, including after reopen. */
   registerInputAuthority?(owner: string, check: (proof: string) => boolean): () => void;

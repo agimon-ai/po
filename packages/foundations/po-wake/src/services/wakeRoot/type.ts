@@ -1,5 +1,9 @@
 // po-assistant-terminology: ignore - po-core export, renamed by the core step
-import type { PoHubSessionExecutionState, PoSessionAssistant } from '@agimon-ai/po-core/hubChannel';
+import type {
+  PoHubSessionExecutionState,
+  PoHubSessionService,
+  PoSessionAssistant,
+} from '@agimon-ai/po-core/hubChannel';
 import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
 
 import type { RecoveryAdmission, WakeSlot } from '../../schemas/wakeRecords';
@@ -58,6 +62,7 @@ export interface WakeRoot {
   /** Host-owned durable Phase 3 opportunity, disposition, and retry store when DB storage is bound. */
   readonly opportunities?: WakeOpportunityStore;
   /** Reads the authoritative host execution state for a live session. Undefined when unavailable. */
+  submitScoped?: PoHubSessionService['submitScoped'];
   readExecutionState?(sessionId: string): Promise<PoHubSessionExecutionState | undefined>;
 }
 

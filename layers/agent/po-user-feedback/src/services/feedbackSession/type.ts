@@ -1,7 +1,7 @@
 import type { PoHeadlessSession } from '@agimon-ai/po-core/headless';
 import type { PoNotificationRequest } from '@agimon-ai/po-core/notification';
 
-import type { QuestionParams } from '../../schemas/questionnaire';
+import type { FeedbackParams } from '../../schemas/questionnaire';
 import type { FeedbackBlockerReceipt, FeedbackCardWire, FeedbackReceipt } from '../../types/feedbackActivity';
 import type { BlockerRequest } from '../blockerDesk/type';
 import type { BlockerDecision, BlockerRecord } from '../blockerStore/type';
@@ -20,7 +20,7 @@ export interface FeedbackSession {
   start(): void;
   ask(
     toolCallId: string,
-    params: QuestionParams,
+    params: FeedbackParams,
     signal?: AbortSignal,
   ): Promise<FeedbackReceipt | { id: string; route: 'manager'; expiresAt?: never }>;
   /** Saves a blocker that follows positions, or refuses. It never becomes an expiring question. */

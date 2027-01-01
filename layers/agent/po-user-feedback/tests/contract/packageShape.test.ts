@@ -123,6 +123,10 @@ describe('po-user-feedback package contract', () => {
               description: 'The host feedback queue that keeps durable User Feedback cards for every session.',
             },
             {
+              name: 'po/feedback-wait',
+              description: 'Read complete pending feedback facts at wake placement.',
+            },
+            {
               name: 'po/legacy-blocker-source',
               description: 'Project feedback-owned blockers and close them when their objective finishes.',
             },
@@ -135,7 +139,10 @@ describe('po-user-feedback package contract', () => {
           ],
         },
       },
-      provides: { host: ['po/feedback-root', 'po/legacy-blocker-source'], session: ['po/user-feedback'] },
+      provides: {
+        host: ['po/feedback-root', 'po/feedback-wait', 'po/legacy-blocker-source'],
+        session: ['po/user-feedback'],
+      },
       injects: {
         host: ['po/server-host', 'po/server-scope'],
         session: ['po/server-host', 'po/server-scope', 'po/headless-host'],

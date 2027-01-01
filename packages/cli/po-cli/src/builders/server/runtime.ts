@@ -81,6 +81,10 @@ import {
   COORDINATOR_SESSION_PROVENANCE,
   PO_DELEGATION_AUTHORITY_CONTRACT,
   PO_ORG_CHART_PROJECTION_CONTRACT,
+  PO_APPROVAL_PROGRESS_CONTRACT,
+  PO_BLOCKER_PROGRESS_CONTRACT,
+  PO_FEEDBACK_PROGRESS_CONTRACT,
+  PO_TASK_PROGRESS_CONTRACT,
   PO_POSITION_RESULTS_CONTRACT,
   PO_POSITIONS_CONTRACT,
   type PoPositionResultsService,
@@ -128,6 +132,7 @@ import {
   type PackageApiServer,
   type PackageReconcileResult,
 } from '@agimon-ai/po-core/packageApiServer';
+import { PO_PERSON_TIME_ZONE_CONTRACT } from '@agimon-ai/po-core/personTimeZone';
 import { PO_PI_EXTENSION_SUPPORT_CONTRACT, type PoPiExtensionSupport } from '@agimon-ai/po-core/piExtensionSupport';
 import { piAgentDirectory, poHomeDirectory } from '@agimon-ai/po-core/piSettings';
 import {
@@ -2462,6 +2467,7 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
   let positionResults: PoPositionResultsService | undefined;
   let pushOwnerAlert: ((alert: import('./nativePush').OwnerAlertPush) => void) | undefined;
   const orgChartProjection: PoOrgChartProjectionService = createOrgChartPeerProjection({
+    positions: () => positionsService,
     records: currentWorkspaceRecords,
     reporting: (records) => repositoryReporting(records, coordinationByRoot, new Set(invalidDeclarationRoots.keys())),
     hubWorkspaces: () => hub.workspaces(),
@@ -8820,6 +8826,16 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
         return { workspace: entry };
       },
       positions: () => positionsService?.list() ?? [],
+      progressSources: () => ({
+        tasks: hostProfileSourcesContext?.resolve(PO_TASK_PROGRESS_CONTRACT),
+        approvals: hostProfileSourcesContext?.resolve(PO_APPROVAL_PROGRESS_CONTRACT),
+        feedback: hostProfileSourcesContext?.resolve(PO_FEEDBACK_PROGRESS_CONTRACT),
+        blockers: hostProfileSourcesContext?.resolve(PO_BLOCKER_PROGRESS_CONTRACT),
+        timeZone: (id) => {
+          const host = hub.session(id)?.host;
+          return host && sessionServiceRoots.get(host)?.resolve(PO_PERSON_TIME_ZONE_CONTRACT)?.read()?.timeZone;
+        },
+      }),
       positionResults: async () => (await positionResults?.read()) ?? [],
       workspaceCoordination: (visibleWorkspaceIds, owner) =>
         mutateCoordination(async () => {
