@@ -6043,6 +6043,62 @@
     "cpu": [],
     "migrationPrefixes": ["blocker"]
   },
+  "@agimon-ai/po-home": {
+    "exports": {
+      ".": "tir",
+      "./apiContracts": "tir",
+      "./extensions/migrations.postgres": "td",
+      "./extensions/migrations.sqlite": "td",
+      "./extensions/models.postgres": "td",
+      "./extensions/models.sqlite": "td",
+      "./extensions/server": "tir",
+      "./package.json": "esm"
+    },
+    "exportTargets": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "require": "./dist/index.cjs"
+      },
+      "./apiContracts": {
+        "types": "./dist/apiContracts.d.mts",
+        "import": "./dist/apiContracts.mjs",
+        "require": "./dist/apiContracts.cjs"
+      },
+      "./extensions/migrations.postgres": {
+        "types": "./dist/extensions/migrations.postgres.d.mts",
+        "default": "./dist/extensions/migrations.postgres.mjs"
+      },
+      "./extensions/migrations.sqlite": {
+        "types": "./dist/extensions/migrations.sqlite.d.mts",
+        "default": "./dist/extensions/migrations.sqlite.mjs"
+      },
+      "./extensions/models.postgres": {
+        "types": "./dist/extensions/models.postgres.d.mts",
+        "default": "./dist/extensions/models.postgres.mjs"
+      },
+      "./extensions/models.sqlite": {
+        "types": "./dist/extensions/models.sqlite.d.mts",
+        "default": "./dist/extensions/models.sqlite.mjs"
+      },
+      "./extensions/server": {
+        "types": "./dist/extensions/server.d.mts",
+        "import": "./dist/extensions/server.mjs",
+        "require": "./dist/extensions/server.cjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.cjs",
+    "types": "./dist/index.d.mts",
+    "jsnextMain": "./dist/index.mjs",
+    "bin": {},
+    "pi": {},
+    "assets": ["./llms.txt", "./README.md", "./src/prompts/codemode-how-to-home-tabs/SKILL.md"],
+    "files": ["dist", "src/prompts", "llms.txt", "README.md", "LICENSE", "package.json"],
+    "os": [],
+    "cpu": [],
+    "migrationPrefixes": ["home"]
+  },
   "@agimon-ai/po-registry": {
     "exports": {
       ".": "tir",
