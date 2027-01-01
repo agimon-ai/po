@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-di",
-  "version": "0.0.2-alpha.312",
+  "version": "0.0.2-alpha.313",
   "description": "Portable Effect dependency graph, lifecycle and readiness primitives.",
   "keywords": [
     "ai",

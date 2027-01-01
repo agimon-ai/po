@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-mcp",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Domain-aware MCP server selection and access boundaries for Pi sessions composed with Po.",
   "keywords": [
     "ai",

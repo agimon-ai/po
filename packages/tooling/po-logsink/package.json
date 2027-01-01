@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-logsink",
-  "version": "0.0.1-alpha.348",
+  "version": "0.0.1-alpha.349",
   "description": "Log sink MCP server with HTTP ingestion and AI analysis",
   "keywords": [
     "mcp",

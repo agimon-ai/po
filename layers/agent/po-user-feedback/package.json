@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-user-feedback",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Structured user questions with interactive and autonomous Voice handoff for Pi agents.",
   "keywords": [
     "ai",

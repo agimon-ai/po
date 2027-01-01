@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-registry-client",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Authenticated local Po host registry client.",
   "keywords": [
     "ai",
