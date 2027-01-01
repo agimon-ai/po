@@ -29,10 +29,15 @@ it('names who filled each widget without exposing session ids', async () => {
   ]);
 });
 
+it('serves the owner in a plain browser tab, which has no interactive channel', async () => {
+  const result = await homeTabsSnapshot(service, sessions, { hostOwner: true });
+  expect(result.coverage).toBe('ready');
+  expect(result.tabs.map(({ id }) => id)).toEqual(['launch']);
+});
+
 it.each([
   ['a teammate', service, { ...owner, hostOwner: false }],
   ['a closed connection', service, { ...owner, signal: AbortSignal.abort() }],
-  ['a script', service, { hostOwner: true }],
   ['no database', undefined, owner],
 ])('is unavailable for %s', async (_, current, caller) => {
   expect(await homeTabsSnapshot(current, sessions, caller)).toEqual({ coverage: 'unavailable', tabs: [] });

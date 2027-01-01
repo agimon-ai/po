@@ -6,13 +6,12 @@ import type { HomeTabsService } from '../homeTabsService/type';
 
 const unavailable = (): HomeTabsSnapshot => ({ coverage: 'unavailable', tabs: [] });
 
-/** Home belongs to the host owner. Widgets may quote any session, so nobody else reads them. */
+/**
+ * Home belongs to the host owner. Widgets may quote any session, so nobody else reads them. A plain browser tab
+ * has no interactive channel, and the owner reads Home there too, so the channel is not checked.
+ */
 function ownsHome(caller: PoPluginCaller): boolean {
-  return (
-    caller.hostOwner === true &&
-    (caller.interactiveChannel === 'web' || caller.interactiveChannel === 'phone') &&
-    !caller.signal?.aborted
-  );
+  return caller.hostOwner === true && !caller.signal?.aborted;
 }
 
 export async function homeTabsSnapshot(

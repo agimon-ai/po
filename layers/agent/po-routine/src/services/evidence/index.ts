@@ -106,8 +106,9 @@ const unavailable = (detail?: string): EvidenceResult => {
   return {
     ok: false,
     feedback:
-      'Evidence or strict review unavailable. Restore session history and po-review with readable policy.' +
-      (safeDetail ? ` [diag: ${safeDetail}]` : ''),
+      'Evidence or strict review unavailable.' +
+      (safeDetail ? ` [${safeDetail}]` : '') +
+      ' Restore session history and po-review with readable policy.',
     unavailable: true,
   };
 };
@@ -187,7 +188,7 @@ export function verifyRoutineEvidence(
         const detail = (result as { reason?: unknown }).reason;
         const reason = typeof detail === 'string' ? detail : (result.findings?.[0]?.message ?? 'none');
         return unavailable(
-          `review_unavailable: aborted=${signal.aborted}, status=${String(result.status)}, policyReadable=${String(result.policyReadable)}, revMatch=${typeof matched.policyRevision === 'string' && result.policyRevision === matched.policyRevision}, reason=${reason}`,
+          `reason=${reason.replace(/^The AI reviewer could not run \((.+?)\),.*$/u, '$1')}; s=${String(result.status)},pr=${String(result.policyReadable)},rm=${typeof matched.policyRevision === 'string' && result.policyRevision === matched.policyRevision},ab=${signal.aborted}`,
         );
       }
       let rejection: string | undefined;
