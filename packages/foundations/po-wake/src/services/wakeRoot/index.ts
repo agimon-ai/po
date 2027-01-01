@@ -31,6 +31,8 @@ import { WAKE_ROOT_CONTRACT, type WakeRoot, type WakeRootOptions } from './type'
 
 const HOST_ONLY = 'Assistant wake requires the host session directory.';
 const RETRY_MS = 60_000;
+/** Opening a sleeping session loads its whole history, so failed openings space out up to this. */
+const MAX_REOPEN_MS = 60 * 60_000;
 const MAX_CONCURRENT_OWNERS = 3;
 const ownerKey = (row: WakeDeadline) => JSON.stringify([row.workspaceId, row.sessionId]);
 type Invocation = Context.Service.Shape<typeof PoInvocation>;
@@ -71,6 +73,8 @@ export function createWakeRootValue(
   const inFlightRequests = new Set<string>();
   const queuedOwners = new Map<string, WakeDeadline[]>();
   const load = createWakeLoad(now);
+  /** Sleeping sessions this root opened without delivering a wake, and when it may open them again. */
+  const reopens = new Map<string, { failures: number; at: number }>();
   const inFlightTasks = new Set<Promise<void>>();
   const arming = Semaphore.makeUnsafe(1);
   const nextArmAt = () =>
@@ -155,7 +159,20 @@ export function createWakeRootValue(
     };
     return (syncing = syncing.then(sync, sync));
   };
-  type OwnerDelivery = { release?: () => Promise<void>; settlements: Promise<void>[] };
+  type OwnerDelivery = { opened?: true; failed?: true; release?: () => Promise<void>; settlements: Promise<void>[] };
+  /** When to retry. A session that was already live is cheap to ask again; one opened for this wake is not. */
+  const retryAt = (row: WakeDeadline, owner: OwnerDelivery) => {
+    if (!owner.opened) return now() + RETRY_MS;
+    const key = ownerKey(row);
+    const last = reopens.get(key);
+    // Wakes that shared one opening count as one failure.
+    if (owner.failed && last) return last.at;
+    owner.failed = true;
+    const failures = (last?.failures ?? 0) + 1;
+    const at = now() + Math.min(RETRY_MS * 2 ** (failures - 1), MAX_REOPEN_MS);
+    reopens.set(key, { failures, at });
+    return at;
+  };
   const deliver = (row: WakeDeadline, owner: OwnerDelivery) =>
     Effect.gen(function* () {
       if (!timer) return;
@@ -163,6 +180,7 @@ export function createWakeRootValue(
       const current = async () => !disposed && (await store.current(row)) && !disposed;
       const drop = async () => {
         await store.complete(row);
+        reopens.delete(ownerKey(row));
         load.dropped(row);
       };
       if (!(yield* operation(current))) return load.dropped(row);
@@ -228,6 +246,9 @@ export function createWakeRootValue(
         }
         // po-assistant-terminology: ignore - persisted session field
         if (!parseStoredAssistant(saved.bot)) return yield* operation(drop);
+        const reopen = reopens.get(ownerKey(row));
+        if (reopen && reopen.at > now()) return yield* operation(() => store.complete(row, reopen.at, true));
+        owner.opened = true;
         const result = yield* operation(() => sessions.revive!(row.sessionId, { automatic: true }));
         target = live();
         revived = result === 'revived' || !!target;
@@ -244,17 +265,20 @@ export function createWakeRootValue(
       if (placement.kind === 'defer' && placement.reason !== 'session_busy')
         onError(new Error('[po-wake] deferred: ' + placement.reason));
       if (!target || !due || placement.kind === 'defer')
-        return yield* operation(() => store.complete(row, now() + RETRY_MS, true));
+        return yield* operation(() => store.complete(row, retryAt(row, owner), true));
       if (!(yield* operation(current))) return;
       // po-assistant-terminology: ignore - po-core hub session scope field
       if (!live()?.bot || attached.get(row.sessionId)?.due !== due)
-        return yield* operation(() => store.complete(row, now() + RETRY_MS, true));
+        return yield* operation(() => store.complete(row, retryAt(row, owner), true));
       const result = yield* operation(() => due(row, current));
       if (result.settled) owner.settlements.push(result.settled.catch(onError));
-      const nextAt = result.retry ? (result.nextAt ?? now() + RETRY_MS) : result.nextAt;
+      const nextAt = result.retry ? (result.nextAt ?? retryAt(row, owner)) : result.nextAt;
       yield* operation(() => store.complete(row, nextAt, result.retry));
       // A retry is still waiting. The wait ends only when the wake was handled.
-      if (!result.retry) load.handled(row, result.settled);
+      if (!result.retry) {
+        reopens.delete(ownerKey(row));
+        load.handled(row, result.settled);
+      }
     }).pipe(Effect.uninterruptible);
   const finishOwner = async (owner: OwnerDelivery) => {
     if (!owner.release) return;
@@ -277,7 +301,7 @@ export function createWakeRootValue(
           yield* deliver(row, owner).pipe(
             Effect.catch((error) => {
               onError(error.cause);
-              return operation(() => store.complete(row, now() + RETRY_MS, true));
+              return operation(() => store.complete(row, retryAt(row, owner), true));
             }),
             Effect.catch((error) =>
               Effect.sync(() => {
@@ -480,6 +504,8 @@ export function createWakeRootValue(
         .find((entry) => entry.sessionId === owner.sessionId && entry.workspaceId === owner.workspaceId);
       // po-assistant-terminology: ignore - persisted session field
       if (!saved || !parseStoredAssistant(saved.bot)) return;
+      // New work is a reason to try again now.
+      reopens.delete(JSON.stringify([owner.workspaceId, owner.sessionId]));
       await timer.store.bringForward(owner, now());
       await rearm();
     },
