@@ -12,6 +12,7 @@ import {
 import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 
 import { reportTelemetryFailure } from '../serverTelemetry/observe';
+import { codexTransport } from './codexTransport';
 import type { ModelDispatchOptions } from './type';
 
 export const CODEX_API = 'openai-codex-responses';
@@ -247,7 +248,8 @@ export function createModelDispatch(source: Models, options: ModelDispatchOption
             commitDispatch();
           };
         };
-        args[2] = {
+        let authorizeAtFetch = false;
+        const dispatchOptions = {
           ...requestOptions,
           ...(hasMetadata ? { metadata: forwarded } : {}),
           sessionId,
@@ -283,20 +285,42 @@ export function createModelDispatch(source: Models, options: ModelDispatchOption
                 throw new Error('Invalid Codex request payload');
               wire = { ...finalPayload, service_tier: 'priority' };
             }
-            const send = await poBeforeSend();
-            send();
+            if (!authorizeAtFetch) {
+              const send = await poBeforeSend();
+              send();
+            } else assertCurrent();
             observe(wire, !suffixCount ? 'no_suffix' : shaped !== transformed ? 'before_suffix' : 'unsupported');
             return wire;
           },
         };
-        const dispatched: unknown = Reflect.apply(value, target, args);
-        if (!STREAM_METHODS.includes(String(key))) return dispatched;
+        let releasePayload: (() => void) | undefined;
+        args[2] =
+          key === 'fetchDeferred' || key === 'streamDeferred'
+            ? dispatchOptions
+            : codexTransport(args[0] as Model<Api>, args[1], dispatchOptions, (release) => {
+                releasePayload = release;
+              });
+        authorizeAtFetch = args[2] !== dispatchOptions;
+        let dispatched: unknown;
+        try {
+          dispatched = Reflect.apply(value, target, args);
+        } catch (error) {
+          releasePayload?.();
+          throw error;
+        }
+        if (!STREAM_METHODS.includes(String(key))) {
+          if (!releasePayload) return dispatched;
+          if (dispatched instanceof Promise) return dispatched.finally(releasePayload);
+          releasePayload();
+          return dispatched;
+        }
         return abortable(
           dispatched as AssistantMessageEventStream,
           args[0] as Model<Api>,
           args[2] as { signal?: AbortSignal },
           context,
           onModelOutcome,
+          releasePayload,
         );
       };
     },
@@ -310,6 +334,7 @@ function abortable(
   { signal }: { signal?: AbortSignal },
   context: Context,
   onModelOutcome?: ModelDispatchOptions['onModelOutcome'],
+  releasePayload?: () => void,
 ): AssistantMessageEventStream {
   const output = createAssistantMessageEventStream();
   const reference = `${requestedModel.provider}/${requestedModel.id}`;
@@ -383,6 +408,7 @@ function abortable(
       output.push({ type: 'error', reason: 'error', error: failed });
       output.end();
     } finally {
+      releasePayload?.();
       signal?.removeEventListener('abort', cancel);
     }
   })();

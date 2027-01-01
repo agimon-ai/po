@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,7 +36,9 @@ const makeRunState = (runId: string, ownerSessionId = 'owner'): PoWorkflowRunSta
 describe('po-workflow plugin graph reload resilience', () => {
   it('preserves an in-flight queued invocation across unrelated reload without duplicate execution or dropped outcome', async () => {
     const scope = Scope.makeUnsafe();
-    const enqueue = await Effect.runPromise(Effect.provideService(makeWorkflowRunQueue, Scope.Scope, scope));
+    const enqueue = await Effect.runPromise(
+      Effect.provideService(makeWorkflowRunQueue(AsyncLocalStorage.snapshot()), Scope.Scope, scope),
+    );
     const started = Deferred.makeUnsafe<void>();
     const finish = Deferred.makeUnsafe<string>();
     const execute = vi.fn(async () => {

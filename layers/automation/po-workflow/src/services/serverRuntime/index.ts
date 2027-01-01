@@ -40,16 +40,13 @@ import {
   createServerLifecycle,
   makeServerLifecycle,
   startWorkflowSessionLifecycle,
-  WORKFLOW_DELIVERED_ENTRY_TYPE,
-  workflowFinishedRequestId,
   type ScopeRefs,
   type ServerLifecycle,
-  type WorkflowRuntimeScope,
   type WorkflowServerRuntime,
 } from './lifecycle';
 
-export { WORKFLOW_DELIVERED_ENTRY_TYPE, workflowFinishedRequestId };
-export type { WorkflowRuntimeScope, WorkflowServerRuntime };
+export { WORKFLOW_DELIVERED_ENTRY_TYPE, workflowFinishedRequestId } from './lifecycle';
+export type { WorkflowRuntimeScope, WorkflowServerRuntime } from './lifecycle';
 
 function assembleRuntime(
   args: ServerRuntimeArgs,

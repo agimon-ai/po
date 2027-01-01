@@ -230,7 +230,7 @@ export function createCodemodeSurface({
   isolate: () => PoIsolateService | undefined;
   restrictedIsolate?: () => PoIsolateService | undefined;
 }) {
-  const visible = (service: PoIsolateService, tools?: readonly string[]): PoCodemodeNamespace[] =>
+  const visible = (service: Pick<PoIsolateService, 'liveObjects'>, tools?: readonly string[]): PoCodemodeNamespace[] =>
     registry
       .list()
       .filter(
@@ -243,18 +243,26 @@ export function createCodemodeSurface({
     return service?.liveObjects === false ? service : undefined;
   };
 
+  const projection = (namespace: PoCodemodeNamespace, fields: Partial<PoCodemodeNamespace>): PoCodemodeNamespace =>
+    Object.create(Object.getPrototypeOf(namespace), {
+      ...Object.getOwnPropertyDescriptors(namespace),
+      ...Object.getOwnPropertyDescriptors(fields),
+    }) as PoCodemodeNamespace;
   const project = (namespace: PoCodemodeNamespace, hidden: readonly string[]): CodemodeSurfaceEntry =>
     hidden.length === 0
       ? { namespace, view: namespace, names: undefined }
       : {
           namespace,
-          view: { ...namespace, declarations: stripCodemodeMembers(namespace, hidden) },
+          view: projection(namespace, { declarations: stripCodemodeMembers(namespace, hidden) }),
           names: undefined,
           hidden,
         };
 
   // Keep the registered identity for approval rechecks. Only the projected view reaches discovery and the guest.
-  const surface = (service: PoIsolateService, execution: PoHeadlessExecutionContext): CodemodeSurfaceEntry[] => {
+  const surface = (
+    service: Pick<PoIsolateService, 'liveObjects'>,
+    execution: PoHeadlessExecutionContext,
+  ): CodemodeSurfaceEntry[] => {
     const fork = isForkReadonly(execution);
     const tools = execution.restrictedTools;
     if (fork && (execution.caller !== 'child' || !tools || service.liveObjects)) return [];
@@ -275,10 +283,10 @@ export function createCodemodeSurface({
         );
         if (namespace.name === 'shell')
           return names.includes('bash') && namespace.eligible?.(tools) === true
-            ? [{ namespace, view: { ...namespace, ...foregroundShell }, names: ['bash'] }]
+            ? [{ namespace, view: projection(namespace, foregroundShell), names: ['bash'] }]
             : [];
         return names.length
-          ? [{ namespace, names, view: { ...namespace, declarations: filesDeclarations(names) } }]
+          ? [{ namespace, names, view: projection(namespace, { declarations: filesDeclarations(names) }) }]
           : [];
       }
       // Declarative child projection: an explicit child scope and at least one child-allowed member.

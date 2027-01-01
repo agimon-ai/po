@@ -63,6 +63,8 @@ export interface PoCodemodeCatalogEntry {
 
 /** The host's read-only view of the session's code-mode registry, provided by po-codemode under the same id. */
 export interface PoCodemodeCatalog {
+  /** Observed availability only. Invocation must still check the live provider. */
+  boundedAvailable?(): boolean;
   list(): readonly PoCodemodeCatalogEntry[];
   isActive?(namespace: PoCodemodeCatalogEntry, memberPath?: string): boolean;
   sourceOf?(namespace: PoCodemodeCatalogEntry): string | undefined;

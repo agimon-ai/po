@@ -14,7 +14,7 @@ import type { HookMap } from '../../../types/server/directHarnessRuntime';
 import type { DirectHarnessRuntimeOptions } from '../../../types/server/directHarnessRuntime';
 import type { ResolvedHeadlessResource } from '../types/headlessHost';
 import { describeSkillTool, headlessHarnessSkill, systemPromptSkills } from './headlessHost';
-import { type HeadlessSystemPrompt } from './headlessSessionComposition';
+import { type HeadlessSystemPrompt, sameCompositionData } from './headlessSessionComposition';
 import {
   isRecord,
   promptSection,
@@ -29,6 +29,15 @@ import type { HeadlessSessionState } from './headlessSessionState';
 import { modelVisible, toolGuidance } from './headlessSessionTools';
 
 type Contribution = PoHeadlessPromptContribution;
+
+/** Only recursively freeze records created for this snapshot, never plugin declarations. */
+function freezePrompt<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const part of Object.values(value)) freezePrompt(part);
+    Object.freeze(value);
+  }
+  return value;
+}
 
 /** Prompt composition, inspection and the tool hooks around it. */
 export function createPromptClosures(shared: HeadlessSessionState) {
@@ -67,14 +76,14 @@ export function createPromptClosures(shared: HeadlessSessionState) {
     const visible = Object.entries(texts).filter(([, text]) => text);
     if (
       shared.promptSnapshot?.stage === stage &&
-      JSON.stringify(shared.promptTexts) === JSON.stringify(Object.fromEntries(visible)) &&
-      JSON.stringify(shared.promptSnapshot.contributions) === JSON.stringify(entries)
+      sameCompositionData(Object.entries(shared.promptTexts), visible) &&
+      sameCompositionData(shared.promptSnapshot.contributions, entries)
     )
       return;
     const previousTexts = shared.promptTexts;
     const previous = new Map(shared.promptSnapshot?.sections.map((section) => [section.key, section]));
     shared.promptTexts = Object.fromEntries(visible);
-    shared.promptSnapshot = {
+    shared.promptSnapshot = freezePrompt({
       revision: (shared.promptSnapshot?.revision ?? 0) + 1,
       stage,
       estimator: TOKEN_ESTIMATOR,
@@ -93,7 +102,7 @@ export function createPromptClosures(shared: HeadlessSessionState) {
       }),
       removed: [...previous.keys()].filter((key) => !Object.hasOwn(shared.promptTexts, key)),
       contributions: entries,
-    };
+    });
   };
   const hasEffectivePrompt = (): boolean =>
     shared.builtSystemPrompt !== undefined &&
@@ -106,7 +115,7 @@ export function createPromptClosures(shared: HeadlessSessionState) {
       const parts = composeSystemPromptParts(shared.headlessHost.appliedResources, entries);
       savePrompt(parts, entries, 'base');
     }
-    return structuredClone(shared.promptSnapshot);
+    return shared.promptSnapshot;
   };
   const readPromptText: NonNullable<PoHeadlessHostService['readPromptText']> = (input) => {
     const snapshot = inspectPrompt();
@@ -281,9 +290,9 @@ export function createPromptClosures(shared: HeadlessSessionState) {
             parameters,
           ]),
         ];
-        return JSON.stringify([sections, declarations]);
+        return [sections, declarations];
       });
-      return before !== after;
+      return !sameCompositionData(before, after);
     } catch {
       signal.throwIfAborted();
       // An unavailable contribution cannot establish that the prefix changed.
@@ -305,13 +314,15 @@ export function createPromptClosures(shared: HeadlessSessionState) {
   const readSystemPrompt = (): HeadlessSystemPrompt | undefined => {
     if (!shared.headlessHost) return undefined;
     // Context detail is durable on Node. Keep request-only resource text in the live snapshot, not this projection.
-    const effective = hasEffectivePrompt();
-    const parts = effective ? shared.promptTexts : composeSystemPromptParts(shared.headlessHost.appliedResources);
+    const snapshot = inspectPrompt();
+    if (!snapshot) return undefined;
+    const parts = shared.promptTexts;
     return {
       text: joinPromptSections(
         Object.fromEntries(Object.entries(parts).filter(([key]) => !key.startsWith(promptSection.contextTail('')))),
       ),
-      stage: effective ? 'effective' : 'base',
+      stage: snapshot.stage,
+      revision: snapshot.revision,
     };
   };
   const beforeTool: NonNullable<DirectHarnessRuntimeOptions['beforeTool']> = async (event, context) => {

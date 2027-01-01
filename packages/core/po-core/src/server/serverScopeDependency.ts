@@ -1,7 +1,7 @@
 import type { PoEffectServerPlugin } from '../extensions/effectServerPlugin';
 import type { PoApiScope } from '../schemas/packageApi';
 import type { PoServerHostService } from '../schemas/serverPlugin';
-import { fenceHostApi, fenceHostContext, type PeerProfileLease } from '../services/hostServices/fence';
+import { contextFence, fenceHostApi, type PeerProfileLease } from '../services/hostServices/fence';
 import type { PoScopeKey, PoScopeRuntime } from './effectScopeRuntime';
 import type { canonical } from './serverScopeAccess';
 import type { ScopePublication } from './serverScopeCandidate';
@@ -83,6 +83,7 @@ export function fenceServerHost(
   },
 ): PoServerHostService {
   const { open, profiles, ledger } = input;
+  const fence = contextFence(open, profiles, ledger);
   return {
     scope: original.scope,
     registerApi: (api) => original.registerApi(fenceHostApi(api, open, profiles, ledger)),
@@ -94,7 +95,7 @@ export function fenceServerHost(
     mounted: (...args) => original.mounted(...args),
     mountedChannels: (...args) => original.mountedChannels(...args),
     get context() {
-      return fenceHostContext(original.context, open, profiles, ledger);
+      return fence(original.context);
     },
     registerChannel: (channel) => {
       const result = original.registerChannel(channel);

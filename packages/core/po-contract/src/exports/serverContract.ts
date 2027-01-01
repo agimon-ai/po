@@ -20,6 +20,7 @@ export {
   isPoReadinessContract,
   PO_READINESS_CONTRACT,
   requireCurrentScope,
+  snapshotServiceContract,
 } from '../schemas/serverContract';
 export type {
   PoApiScope,

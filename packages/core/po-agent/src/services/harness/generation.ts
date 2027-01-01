@@ -194,8 +194,8 @@ type Request = {
   readonly model: ModelRef;
   readonly thinkingLevel: ModelThinkingLevel | undefined;
   readonly cutoff: EntryId;
-  /** Committed model context through `cutoff`, when the phase already derived it. */
-  readonly messages?: readonly Message[];
+  /** Only committed tool names are needed after the provider returns. */
+  readonly offered?: ReadonlySet<string>;
   /** Set when the message came from polling, so a still deferred result polls strictly later. */
   readonly pollAt?: number;
 };
@@ -211,6 +211,23 @@ function recoveryState(state: {
     ...(state.bridgeStage === undefined ? {} : { bridgeStage: state.bridgeStage }),
     ...(state.replay === undefined ? {} : { replay: state.replay }),
   };
+}
+
+function offeredTools(messages: readonly Message[]): ReadonlySet<string> {
+  return new Set(getCurrentTools(messages).map((tool) => tool.name));
+}
+
+// Keep the full committed view scoped to hooks and replay checks, not the provider stream.
+async function requestMessages(runtime: Runtime, cutoff: EntryId, context: Context, replay?: ReplayGuard) {
+  const view = await runtime.context(runtime.conversationId, context, { at: cutoff });
+  let messages = view.messages;
+  await runtime.hooks.each('beforeRequest', async (hook) => {
+    const replaced = await hook({ messages, view }, runtime, context);
+    if (replaced !== undefined) messages = replaced.messages;
+  });
+  runtime.signal.throwIfAborted();
+  if (replay && replayBytes(messages) >= replay.bytes) return { rejected: true as const, view, replay };
+  return { rejected: false as const, messages, offered: offeredTools(view.messages) };
 }
 
 /** Count only payload text the bridge renders, never binary image data, usage, or tool details. */
@@ -380,21 +397,16 @@ export const GenerationTask = defineTask<GenerationInput, GenerationCheckpoint, 
       );
       const model = runtime.models.getModel(ref.provider, ref.modelId);
       if (model === undefined) return failNoModel(runtime, ref, context);
-      const view = await runtime.context(conversationId, context, { at: cutoff });
-      let messages = view.messages;
-      await runtime.hooks.each('beforeRequest', async (hook) => {
-        const replaced = await hook({ messages, view }, runtime, context);
-        if (replaced !== undefined) messages = replaced.messages;
-      });
-      runtime.signal.throwIfAborted();
       const { replay } = task.state.checkpoint;
-      if (replay && replayBytes(messages) >= replay.bytes) {
+      const prepared = await requestMessages(runtime, cutoff, context, replay);
+      if (prepared.rejected) {
+        const { replay } = prepared;
         // A short history can grow when wrapped as a summary. Do not send it; the still-protected
         // tool exchange can be reduced once against the original rejection's byte count.
         if (
           task.state.checkpoint.bridgeStage === 'history' &&
           ref.provider === BRIDGE_PROVIDER &&
-          canRecoverTools(view) &&
+          canRecoverTools(prepared.view) &&
           compactionPolicy(runtime.settings, ref, (await runtime.agent(context)).compaction).enabled
         ) {
           runtime.signal.throwIfAborted();
@@ -445,7 +457,7 @@ export const GenerationTask = defineTask<GenerationInput, GenerationCheckpoint, 
       let message: AssistantMessage;
       try {
         message = await providerCall('stream', model, context, (telemetry) =>
-          streamResponse(runtime, model, messages, { ...options, telemetry }, attempt, context),
+          streamResponse(runtime, model, prepared.messages, { ...options, telemetry }, attempt, context),
         );
       } catch (error) {
         if (preempted(runtime)) return preemptForSteer(runtime, attempt, undefined, context);
@@ -461,8 +473,8 @@ export const GenerationTask = defineTask<GenerationInput, GenerationCheckpoint, 
         model: ref,
         thinkingLevel,
         cutoff,
-        messages: view.messages,
-        sent: messages,
+        offered: prepared.offered,
+        sent: ref.provider === BRIDGE_PROVIDER ? prepared.messages : undefined,
       };
       await classify(runtime, request, message, context);
     },
@@ -1438,9 +1450,8 @@ async function startToolRound(
   context: Context,
 ): Promise<void> {
   const conversationId = runtime.conversationId;
-  const messages =
-    request.messages ?? (await runtime.context(conversationId, context, { at: request.cutoff })).messages;
-  const offered = new Set(getCurrentTools(messages).map((tool) => tool.name));
+  const offered =
+    request.offered ?? offeredTools((await runtime.context(conversationId, context, { at: request.cutoff })).messages);
   // Read as the round starts; a tool is resolved as its tool task resolves it.
   const tools = (await runtime.agent(context)).tools;
   const sequential =

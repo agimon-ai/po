@@ -94,6 +94,14 @@ function buildServiceContract<T, TName extends string, TScope extends PoApiScope
   });
 }
 
+/** Rehydrate an existing binding's identity without importing plugin-owned keys or policy metadata. */
+export function snapshotServiceContract<T>({
+  name,
+  scope,
+  description,
+}: PoServiceContract<T>): PoServiceContractTag<T> {
+  return buildServiceContract(name, { scope, ...(description ? { description } : {}) });
+}
 /**
  * Declares a contract. Prefer the curried form, `defineServiceContract<Shape>()('po/x', { scope: 'host', ... })`:
  * TypeScript cannot infer the id and scope literals while the shape is explicit, and the compile gate

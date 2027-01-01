@@ -140,17 +140,20 @@ describe('scopeReloadController', () => {
     let revision = 'one';
     const refresh = vi.fn(async () => {});
     const { handlers } = createHandlers({ readSyncRevision: async () => revision, refreshGlobalBuilds: refresh });
-    controller.bind(handlers);
+    const publish = vi.fn(async (run: () => Promise<void>) => run());
+    controller.bind({ ...handlers, publish });
 
     await controller.pickUpSync();
     await controller.checkAllScopes('sync-pointer');
     await controller.checkAllScopes('sync-pointer');
     expect(refresh).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledTimes(1);
     revision = 'manual-sync';
     await controller.checkAllScopes('sync-pointer');
     expect(refresh).toHaveBeenCalledTimes(2);
     for (const source of ['watch', 'revalidate', 'sync', 'upm'] as const) await controller.checkAllScopes(source);
     expect(refresh).toHaveBeenCalledTimes(6);
+    expect(publish).toHaveBeenCalledTimes(6);
   });
 
   it('skips a staged pointer without marking it checked, so a later pickup still runs the full pass', async () => {

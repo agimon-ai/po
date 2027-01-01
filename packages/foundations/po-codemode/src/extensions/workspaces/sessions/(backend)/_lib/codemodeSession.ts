@@ -82,13 +82,30 @@ const buildSession = Effect.gen(function* () {
   yield* Effect.addFinalizer(() =>
     Effect.promise(() => runCleanups(cleanups.toReversed(), 'Code mode session cleanup failed.')),
   );
+  let local: { liveObjects: boolean } | undefined;
+  let remote: { liveObjects: boolean } | undefined;
+  let hasFiles = false;
+  cleanups.push(
+    scope.follow(PO_ISOLATE_CONTRACT, ({ liveObjects }) => {
+      local = { liveObjects };
+      return () => {
+        local = undefined;
+      };
+    }),
+    scope.follow(PO_FS_CONTRACT, () => {
+      hasFiles = true;
+      return () => {
+        hasFiles = false;
+      };
+    }),
+  );
   const registry = createCodemodeRegistry({
     cellFactory: Option.getOrUndefined(yield* Effect.serviceOption(PO_TRANSACTION_FACTORY_CONTRACT)),
     isActive: (source) => agent?.isSourceActive(source) ?? true,
     // Minimal hosts without `matches` fail closed for any `when`-gated namespace.
     matches: (when) => agent?.matches?.(when) ?? false,
-    operations: () =>
-      scope.resolve(PO_ISOLATE_CONTRACT)?.liveObjects && scope.resolve(PO_FS_CONTRACT) ? FS_OPERATIONS : [],
+    boundedAvailable: () => (remote ?? local)?.liveObjects === false,
+    operations: () => (local?.liveObjects && hasFiles ? FS_OPERATIONS : []),
   });
   let temporaryDirectory: string | undefined;
   cleanups.push(
@@ -318,6 +335,11 @@ const buildSession = Effect.gen(function* () {
       ...admission,
       registry,
       isolate: () => scope.resolve(PO_ISOLATE_CONTRACT),
+      discovery: (bounded) => {
+        if (!bounded) return local;
+        const capability = remote ?? local;
+        return capability?.liveObjects === false ? capability : undefined;
+      },
       restrictedIsolate: () => scope.resolve(PO_REMOTE_ISOLATE_CONTRACT),
       npm: () => scope.resolve(PO_NPM_CONTRACT),
       bashActive,
@@ -351,6 +373,7 @@ const buildSession = Effect.gen(function* () {
       bashActive,
       path: hostPath,
       signal: lifetime.signal,
+      discovery: () => (remote?.liveObjects === false ? remote : undefined),
       allowBackground: false,
       defaultTimeoutMs: REMOTE_DEFAULT_EXEC_TIMEOUT_MS,
       maxTimeoutMs: REMOTE_MAX_EXEC_TIMEOUT_MS,
@@ -388,9 +411,13 @@ const buildSession = Effect.gen(function* () {
     for (const listener of remoteListeners) listener();
   };
   cleanups.push(
-    scope.follow(PO_REMOTE_ISOLATE_CONTRACT, () => {
+    scope.follow(PO_REMOTE_ISOLATE_CONTRACT, ({ liveObjects }) => {
+      remote = { liveObjects };
       notifyRemote();
-      return notifyRemote;
+      return () => {
+        remote = undefined;
+        notifyRemote();
+      };
     }),
   );
   const mcpToolCatalog: CodemodeMcpToolCatalog = {

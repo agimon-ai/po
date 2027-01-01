@@ -1,86 +1,61 @@
-import { Deferred, Effect, Exit, Queue } from 'effect';
+import { Deferred, Effect, Exit } from 'effect';
+
+import { snapshotAsyncContext } from '../workflowHost/asyncContext';
 
 interface QueuedWorkflowRun {
   readonly start: () => Promise<unknown>;
-  readonly dispatched: Deferred.Deferred<boolean, DOMException>;
   readonly result: Deferred.Deferred<unknown, unknown>;
 }
 
 const generationRetiredError = () => new DOMException('Workflow generation retired.', 'AbortError');
 
-/** Await dispatch in the mount's async context, not the request receiving the ACK.
+/** Dispatch in the mount's async context, not the request receiving the ACK.
  * The launcher tracks completion and stop requests; runs still enter the generation gate. */
-export const makeWorkflowRunQueue = Effect.gen(function* () {
+export const makeWorkflowRunQueue = Effect.fnUntraced(function* (inMount: ReturnType<typeof snapshotAsyncContext>) {
   const context = yield* Effect.context<never>();
+  const scope = yield* Effect.scope;
   const runPromise = Effect.runPromiseWith(context);
-  const queue = yield* Queue.unbounded<QueuedWorkflowRun>();
-  const pending = new Set<QueuedWorkflowRun>();
+  const startWorker = Effect.runSyncWith(context);
+  const pending: QueuedWorkflowRun[] = [];
   let closed = false;
-
-  const retireItem = (item: QueuedWorkflowRun, error: DOMException) => {
-    pending.delete(item);
-    if (Deferred.doneUnsafe(item.dispatched, Exit.fail(error))) {
-      Deferred.doneUnsafe(item.result, Exit.fail(error));
-    }
-  };
+  let draining = false;
 
   yield* Effect.addFinalizer(() =>
-    Effect.gen(function* () {
+    Effect.sync(() => {
       closed = true;
-      const buffered = yield* Queue.clear(queue);
       const error = generationRetiredError();
-      for (const item of buffered) {
-        retireItem(item, error);
-      }
-      for (const item of Array.from(pending)) {
-        retireItem(item, error);
-      }
-      yield* Queue.shutdown(queue);
+      for (const item of pending) Deferred.doneUnsafe(item.result, Exit.fail(error));
+      pending.length = 0;
     }),
   );
 
-  yield* Effect.forkScoped(
-    Effect.forever(
-      Effect.gen(function* () {
-        const item = yield* Queue.take(queue);
-        yield* Effect.sync(() => {
-          if (closed) {
-            retireItem(item, generationRetiredError());
-            return;
-          }
-          if (!Deferred.doneUnsafe(item.dispatched, Exit.succeed(true))) {
-            pending.delete(item);
-            return;
-          }
-          pending.delete(item);
-          void Promise.resolve()
-            .then(item.start)
-            .then(
-              (value) => Deferred.doneUnsafe(item.result, Exit.succeed(value)),
-              (reason) => Deferred.doneUnsafe(item.result, Exit.fail(reason)),
-            );
-        });
-      }),
-    ),
-  );
+  // Dispatch the whole batch synchronously, without waiting for any run to finish.
+  const drain = Effect.sync(() => {
+    if (closed) return;
+    for (const item of pending) {
+      void Promise.resolve()
+        .then(item.start)
+        .then(
+          (value) => Deferred.doneUnsafe(item.result, Exit.succeed(value)),
+          (reason) => Deferred.doneUnsafe(item.result, Exit.fail(reason)),
+        );
+    }
+    pending.length = 0;
+    draining = false;
+  });
 
   return <A>(start: () => Promise<A>): Promise<A> => {
-    const dispatched = Deferred.makeUnsafe<boolean, DOMException>();
+    if (closed) return Promise.reject(generationRetiredError());
     const result = Deferred.makeUnsafe<unknown, unknown>();
-    if (closed) {
-      const error = generationRetiredError();
-      Deferred.doneUnsafe(dispatched, Exit.fail(error));
-      Deferred.doneUnsafe(result, Exit.fail(error));
-      return Promise.reject(error);
-    }
-    const item: QueuedWorkflowRun = {
-      start,
-      dispatched,
-      result,
-    };
-    pending.add(item);
-    if (!Queue.offerUnsafe(queue, item)) {
-      retireItem(item, generationRetiredError());
+    pending.push({ start, result });
+    if (!draining) {
+      draining = true;
+      inMount(
+        () =>
+          void Promise.resolve().then(() => {
+            if (!closed) startWorker(Effect.forkIn(drain, scope));
+          }),
+      );
     }
     return runPromise(Deferred.await(result) as Effect.Effect<A, unknown>);
   };

@@ -733,7 +733,10 @@ describe('sync checkpoints', () => {
     writePointer(1);
 
     // Every session open whose MCP app build is missing reaches this; only the first starts a job.
-    expect(await checkpoints.requestMissing('mcp-app:a', 'missing')).toBe(true);
+    const requests = await Promise.all(
+      Array.from({ length: 100 }, () => checkpoints.requestMissing('mcp-app:a', 'missing')),
+    );
+    expect(requests.filter(Boolean)).toHaveLength(1);
     children[0]!.emit('exit', 1);
     await background.idle();
     expect(await checkpoints.requestMissing('mcp-app:a', 'missing')).toBe(false);

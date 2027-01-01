@@ -35,4 +35,4 @@ export type {
 } from '../schemas/sharedModels';
 
 export * from '../schemas/remoteExecution';
-export { defaultModelCandidates } from '@agimon-ai/po-provider';
+export { defaultModelCandidates, jsonBytes } from '@agimon-ai/po-provider';

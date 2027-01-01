@@ -133,6 +133,20 @@ export function createSessionSurfaces(shared: HeadlessSessionState, prompt: Prom
         unsubscribePresentation();
         unsubscribeEvents();
       }
+      // A retired host may still be referenced by a reader. Drop the session-owned surfaces after shutdown hooks.
+      shared.listeners.clear();
+      shared.selectionListeners.clear();
+      shared.reportedToolErrors.clear();
+      shared.appliedSessionTools.clear();
+      shared.appliedDescriptions.clear();
+      shared.appliedSkills.clear();
+      shared.appliedMcpTools.clear();
+      shared.appliedMcpSkills.clear();
+      shared.appliedMcpUiResources.clear();
+      shared.auxiliaryConversations?.clear();
+      shared.appliedPackageTools = [];
+      shared.appliedChildTools = [];
+      shared.admittedTools = { packages: new Map(), pi: [] };
       releaseEnvironment();
       if (failures.length) throw new AggregateError(failures, 'Headless session shutdown failed');
     });

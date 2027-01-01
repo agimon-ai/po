@@ -1,7 +1,8 @@
 import type { PoHeadlessRefreshAxis, PoHeadlessSelection } from '../../../exports/headless';
 import { generationContext } from '../../../server/generationGate';
 import { HeadlessHostState } from './headlessHostState';
-import { RETIRED_STATE_KEY, RETIRED_STATE_KEY_MESSAGE, selectionTiming } from './headlessHostSupport';
+import { RETIRED_STATE_KEY, RETIRED_STATE_KEY_MESSAGE } from './headlessHostSupport';
+import { selectionTiming } from './headlessSelectionTelemetry';
 
 type SelectionWork =
   | { kind: 'selection'; patch: Partial<PoHeadlessSelection>; refreshed: readonly PoHeadlessRefreshAxis[] }

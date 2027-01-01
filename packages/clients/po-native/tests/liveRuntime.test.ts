@@ -435,6 +435,37 @@ it('silently wakes through the qualified host without prompting, preserving manu
   );
 });
 
+it('allows manual step-up while a silent wake is still pending and keeps denial local', async () => {
+  const runtime = await start();
+  let finish!: (response: Response) => void;
+  boundaries.connection.request.mockReturnValueOnce(
+    new Promise<Response>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const pending = runtime.wake('session', { silent: true });
+  vi.mocked(fetchWithStepUp).mockResolvedValueOnce(Response.json({}));
+  await runtime.wake('session');
+  expect(fetchWithStepUp).toHaveBeenCalledOnce();
+  finish(Response.json({ error: 'Access denied' }, { status: 403 }));
+  await expect(pending).rejects.toThrow('Access denied');
+  expect(fetchWithStepUp).toHaveBeenCalledOnce();
+});
+
+it('uses the Cloud computer admission rather than paired step-up for a manual wake', async () => {
+  const hostId = '11111111-1111-4111-8111-111111111111';
+  const runtime = startLiveRuntime(
+    { hostId, origin: 'https://example.test', sealed: {} as TrustedSession['sealed'], openLink: vi.fn() },
+    { id: hostId, signer: { publicKey: 'key' } } as unknown as HostRecord,
+    vi.fn(),
+  );
+  started.push(runtime);
+  await vi.waitFor(() => expect(boundaries.updates.check).toHaveBeenCalled());
+  boundaries.connection.request.mockResolvedValueOnce(Response.json({ error: 'Denied' }, { status: 401 }));
+  await expect(runtime.wake(hostId + '/session')).rejects.toThrow('Denied');
+  expect(fetchWithStepUp).not.toHaveBeenCalled();
+});
+
 it('reports silent wake failures, suppressing 404 only after a live session update', async () => {
   const hostId = '11111111-1111-4111-8111-111111111111';
   const runtime = await start(hostId);
@@ -1273,6 +1304,76 @@ it('opens a released step as saved history without attaching or reviving it', as
   expect(lastCall(boundaries.session.focus)).toEqual([null]);
   expect(boundaries.connection.request.mock.calls.some(([request]) => request.method === 'POST')).toBe(false);
   runtime.close();
+});
+
+it('evicts the newest saved page only after paging past the native 8 MiB window', async () => {
+  const { createPagedTranscript: paged, NATIVE_TRANSCRIPT_BYTE_BUDGET } =
+    await import('../../../core/po-web-dashboard/src/web/stores/pagedTranscriptStore');
+  const { requestOlderHistory, sessionStoreFor, dropSessionStore, historyEdge } =
+    await import('../../../core/po-web-dashboard/src/web/stores/sessionStore');
+  expect(NATIVE_TRANSCRIPT_BYTE_BUDGET).toBe(8 * 1024 * 1024);
+  vi.mocked(createPagedTranscript).mockImplementationOnce(paged);
+  const id = 'native-budget';
+  summarize(id, { dormant: true });
+  const runtime = await start();
+  for (const seq of [3, 2, 1]) {
+    const entry = {
+      type: 'message',
+      id: String(seq),
+      timestamp: seq,
+      message: { role: 'user', content: '', timestamp: seq },
+    };
+    entry.message.content = seq > 1 ? 'a'.repeat(4 * 1024 * 1024 - JSON.stringify(entry).length) : 'older';
+    boundaries.connection.request.mockResolvedValueOnce(
+      Response.json({
+        entries: [entry],
+        context: [],
+        generation: 1,
+        revision: 3,
+        startCursor: entry.id,
+        endCursor: entry.id,
+        olderCursor: seq > 1 ? entry.id : null,
+        newerCursor: seq < 3 ? entry.id : null,
+      }),
+    );
+  }
+  const ids = () => sessionStoreFor(id).state.entries.map((entry) => entry.id);
+  try {
+    runtime.open(id);
+    await vi.waitFor(() => expect(ids()).toEqual(['3']));
+    for (const expected of [
+      ['2', '3'],
+      ['1', '2'],
+    ]) {
+      expect(requestOlderHistory(id)).toBe(true);
+      await vi.waitFor(() => expect(ids()).toEqual(expected));
+    }
+    expect(historyEdge(id, 'newer').hasMore).toBe(true);
+  } finally {
+    runtime.close();
+    dropSessionStore(id);
+  }
+});
+
+it('keeps only the focused saved window across 100 dormant navigations', async () => {
+  const runtime = await start();
+  const windows = vi.mocked(startSessionRuntime).mock.calls.at(-1)?.[6]?.windows;
+  for (let index = 0; index < 100; index++) {
+    const id = 'saved-' + index;
+    summarize(id, { dormant: true });
+    runtime.open(id);
+    runtime.open(id);
+    expect([...windows!.keys()]).toEqual([id]);
+    expect(vi.mocked(createPagedTranscript).mock.calls.at(-1)?.[6]?.byteBudget).toBe(8 * 1024 * 1024);
+  }
+  runtime.open(null);
+  expect(windows?.size).toBe(0);
+  expect(createPagedTranscript).toHaveBeenCalledTimes(100);
+  for (const { value } of vi.mocked(createPagedTranscript).mock.results) {
+    expect(value.initialize).toHaveBeenCalledOnce();
+    expect(value.detachReader).toHaveBeenCalledOnce();
+    expect(value.dispose).toHaveBeenCalledOnce();
+  }
 });
 
 it('preserves detached HTTP history through disconnect, wake and return to disk', async () => {

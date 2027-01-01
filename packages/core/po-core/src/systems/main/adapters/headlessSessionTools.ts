@@ -8,7 +8,6 @@ import type { PoCodemodeAccess, PoCodemodeEffect, PoCodemodeNamespaceAccess } fr
 import { poBoundaryFailure, runPoBoundaryPromise } from '../../../schemas/effectBoundary';
 import { PO_ISOLATE_CONTRACT, PO_REMOTE_ISOLATE_CONTRACT } from '../../../schemas/hostServiceContracts';
 import { isApprovalUnavailable } from '../../../services/approvalGate';
-import { observe } from '../../../services/serverTelemetry';
 import { bindContinuationRegistration } from '../../../services/toolContinuation';
 import type { AgentHarnessTool } from '../../../types/server/directHarnessRuntime';
 import {
@@ -17,8 +16,9 @@ import {
   type ChildCodeBinding,
   type PoChildParentTools,
 } from '../../child/adapters/headlessChildTools';
-import { describeSkillTool } from './headlessHost';
+import { describeSkillTool, projectTool } from './headlessHost';
 import { sameStrings, toolEffect } from './headlessHostSupport';
+import { createRefreshTelemetry } from './headlessSelectionTelemetry';
 import { type HeadlessTool, type AppliedSessionTool, toolAdapter } from './headlessSessionHostSupport';
 import type { HeadlessSessionState } from './headlessSessionState';
 
@@ -55,7 +55,7 @@ export function childParentTools(shared: HeadlessSessionState): PoChildParentToo
   const catalog = root?.resolve(PO_CODEMODE_CATALOG_CONTRACT);
   if (!catalog && shared.headlessHost.ownsCodeTool('exec'))
     throw new Error('Child code mode requires the session code-mode catalog.');
-  const runner = root?.resolve(PO_REMOTE_ISOLATE_CONTRACT) ?? root?.resolve(PO_ISOLATE_CONTRACT);
+  const bounded = catalog?.boundedAvailable?.() ?? false;
   return {
     childRun: shared.childRun,
     ...(catalog
@@ -73,7 +73,7 @@ export function childParentTools(shared: HeadlessSessionState): PoChildParentToo
               .list()
               .filter((entry) => entry.portable === true && !entry.childTools?.length && childSafe(entry.access))
               .map((entry) => entry.name),
-            bounded: runner !== undefined && !runner.liveObjects,
+            bounded,
           },
         }
       : {}),
@@ -196,7 +196,7 @@ export function createToolSurfaceClosures(shared: HeadlessSessionState) {
   ): Promise<void> => {
     shared.toolSurfaceReady = false;
     // The model, child adapters and stored guidance share one snapshot of live text.
-    const described = (tool: HeadlessTool): HeadlessTool => ({ ...tool, ...descriptions.get(tool.name)! });
+    const described = (tool: HeadlessTool): HeadlessTool => projectTool(tool, descriptions.get(tool.name)!);
     // Foreground sessions may request durable approval even when their host-set presence is unattended.
     const child = options.childCodeMode;
     const presence = {
@@ -217,18 +217,19 @@ export function createToolSurfaceClosures(shared: HeadlessSessionState) {
     const packageNames = shared.headlessHost?.declaredToolNames ?? new Set(packageTools.map((tool) => tool.name));
     const piTools = (shared.piHost?.tools ?? [])
       .filter((tool) => !packageNames.has(tool.name) && shared.headlessHost?.allowsTool(tool.name) !== false)
-      .map((tool): AgentHarnessTool<object | undefined> => ({
-        ...tool,
-        async execute(...args) {
-          shared.headlessHost!.assertActive();
-          if (!shared.toolSurfaceReady || !shared.headlessHost!.allowsTool(tool.name))
-            throw new Error(`Tool '${tool.name}' is no longer active`);
-          const result = await tool.execute(...args);
-          return Array.isArray(result.content)
-            ? { ...result, content: dropInvalidImages(result.content as PoHeadlessContent[]) as never }
-            : result;
-        },
-      }));
+      .map((tool): AgentHarnessTool<object | undefined> =>
+        projectTool(tool, {
+          async execute(...args) {
+            shared.headlessHost!.assertActive();
+            if (!shared.toolSurfaceReady || !shared.headlessHost!.allowsTool(tool.name))
+              throw new Error(`Tool '${tool.name}' is no longer active`);
+            const result = await tool.execute(...args);
+            return Array.isArray(result.content)
+              ? { ...result, content: dropInvalidImages(result.content as PoHeadlessContent[]) as never }
+              : result;
+          },
+        }),
+      );
     const piNames = new Set(piTools.map((tool) => tool.name));
     const nextToolGuidance = toolGuidance(shared, piNames, modelTools);
     await runtime.replaceTools([...piTools, ...packageTools]);
@@ -246,8 +247,7 @@ export function createToolSurfaceClosures(shared: HeadlessSessionState) {
         // keep the lane's original caller, operations and effect ceiling below.
         const carrier: HeadlessTool =
           binding && (tool.name === 'discover' || tool.name === 'exec')
-            ? {
-                ...tool,
+            ? projectTool(tool, {
                 async execute(...args) {
                   const host = shared.headlessHost;
                   const signal = args[2];
@@ -288,7 +288,7 @@ export function createToolSurfaceClosures(shared: HeadlessSessionState) {
                     throw new Error(`Child code mode requires active discover and exec. Nothing ran.`);
                   return current.execute(...args);
                 },
-              }
+              })
             : tool;
         const adapted = toolAdapter(
           carrier,
@@ -371,26 +371,7 @@ export function createToolSurfaceClosures(shared: HeadlessSessionState) {
     return shared.toolLine;
   };
 
-  const refreshCounts = new Map<string, number>();
-  const recordRefresh = (
-    trigger: 'selection' | 'package' | 'pi',
-    outcome: 'deferred' | 'coalesced' | 'unchanged' | 'changed' | 'discarded_closing',
-  ): void => {
-    if (!options.telemetry?.recordEvent) return;
-    const key = trigger + ':' + outcome;
-    const count = (refreshCounts.get(key) ?? 0) + 1;
-    refreshCounts.set(key, count);
-    observe(
-      Promise.resolve().then(() =>
-        options.telemetry?.recordEvent?.('po_server.tool_surface_refresh', {
-          session_id: runtime.sessionId,
-          trigger,
-          outcome,
-          count,
-        }),
-      ),
-    );
-  };
+  const recordRefresh = createRefreshTelemetry(options, runtime.sessionId);
 
   let toolDescriptionsDirty = false;
   let pendingPackageRefresh: Promise<void> | undefined;

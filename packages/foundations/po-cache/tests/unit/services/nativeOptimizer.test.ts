@@ -73,6 +73,85 @@ const message = (cacheRead = 90, stopReason = 'stop', id = model.id) => ({
 });
 
 describe('native V7 optimizer lifecycle', () => {
+  it('counts maintenance separately and scans once on a warm startup', async () => {
+    const open = vi.fn(fs.openDirReader.bind(fs));
+    const stat = vi.fn(fs.fileInfo.bind(fs));
+    const read = vi.fn(fs.readTextFile.bind(fs));
+    const measured = new Proxy(fs, {
+      get: (target, key) =>
+        key === 'openDirReader'
+          ? open
+          : key === 'fileInfo'
+            ? stat
+            : key === 'readTextFile'
+              ? read
+              : Reflect.get(target, key),
+    });
+    const first = await fixture('first', undefined, model, {}, measured);
+    await first.event('session_start');
+    const due = open.mock.calls.length;
+    await first.event('session_shutdown');
+    open.mockClear();
+    stat.mockClear();
+    read.mockClear();
+    const second = await fixture('second', first.directory, model, {}, measured);
+    await second.event('session_start');
+    const dir = createOptimizerSupport(first.directory, {}, fs, path, tmpdir()).SHARD_FILES_DIR;
+    expect({
+      due,
+      warm: open.mock.calls.length,
+      stats: stat.mock.calls.length,
+      parses: read.mock.calls.filter(([file]) => String(file).startsWith(dir)).length,
+    }).toEqual({ due: 2, warm: 1, stats: 3, parses: 1 });
+  });
+
+  it.each(['epoch', 'writer'] as const)('rescans when a concurrent %s invalidates startup', async (change) => {
+    const first = await fixture('shared');
+    await first.event('session_start');
+    await first.event('message_end', { message: message() });
+    await first.event('session_shutdown');
+    const support = createOptimizerSupport(first.directory, {}, fs, path, tmpdir());
+    const [shard] = await support.readValidStatsShardsV7();
+    const open = vi.fn(fs.openDirReader.bind(fs));
+    let checks = 0;
+    const stat = async (...args: Parameters<typeof fs.fileInfo>) => {
+      if (args[0] === support.SHARD_FILES_DIR && ++checks === 2) {
+        if (change === 'epoch') await support.advanceGlobalStatsEpoch();
+        else {
+          const instanceId = crypto.randomUUID();
+          await support.writeStatsShardV7(join(support.SHARD_FILES_DIR, instanceId + '.json'), {
+            ...shard!,
+            instanceId,
+          });
+        }
+      }
+      return fs.fileInfo(...args);
+    };
+    const tracked = new Proxy(fs, {
+      get: (target, key) => (key === 'fileInfo' ? stat : key === 'openDirReader' ? open : Reflect.get(target, key)),
+    });
+    const second = await fixture('shared', first.directory, model, {}, tracked);
+    await second.event('session_start');
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(second.runtime.snapshot().totals['openai/gpt-test']?.totalRequests).toBe(change === 'epoch' ? undefined : 2);
+  });
+
+  it('restarts after an idle turn and drains a follow-up even after refresh fails', async () => {
+    const open = vi.fn(fs.openDirReader.bind(fs));
+    const tracked = new Proxy(fs, {
+      get: (target, key) => (key === 'openDirReader' ? open : Reflect.get(target, key)),
+    });
+    const f = await fixture('retry', undefined, model, {}, tracked);
+    await f.event('session_start');
+    open.mockRejectedValueOnce(new Error('unavailable'));
+    const retry = f.event('agent_settled').catch(async (error: unknown) => {
+      expect(error).toMatchObject({ message: 'unavailable' });
+      await f.event('message_end', { message: message() });
+    });
+    await Promise.all([retry, f.event('model_select')]);
+    expect(f.runtime.snapshot().processStats['openai/gpt-test']?.totalRequests).toBe(1);
+  });
+
   it('reports only bounded startup timings and survives a failed diagnostic logger', async () => {
     const records: unknown[] = [];
     const logger = Logger.make(({ message, fiber, logLevel }) => {
@@ -545,22 +624,24 @@ describe('optimizer ingestion', () => {
     expect(pendingTimers).toBe(0);
     if (process.env.PO_BENCH === '1') {
       latencies.sort((a, b) => a - b);
-      console.log(
-        'PO_BENCH ' +
-          JSON.stringify({
-            name: 'optimizer-ingestion',
-            concurrency,
-            requests,
-            medianMs: (latencies[49]! + latencies[50]!) / 2,
-            p95Ms: latencies[94],
-            requestsPerSecond: (requests * 1000) / elapsed,
-            shutdownMs,
-            ioCalls,
-            peakInFlight,
-            peakHeapDeltaBytes: peakHeap - initialHeap,
-            pendingTimers,
-            inFlight,
-          }),
+      Effect.runSync(
+        Effect.logInfo(
+          'PO_BENCH ' +
+            JSON.stringify({
+              name: 'optimizer-ingestion',
+              concurrency,
+              requests,
+              medianMs: (latencies[49]! + latencies[50]!) / 2,
+              p95Ms: latencies[94],
+              requestsPerSecond: (requests * 1000) / elapsed,
+              shutdownMs,
+              ioCalls,
+              peakInFlight,
+              peakHeapDeltaBytes: peakHeap - initialHeap,
+              pendingTimers,
+              inFlight,
+            }),
+        ),
       );
     }
   });

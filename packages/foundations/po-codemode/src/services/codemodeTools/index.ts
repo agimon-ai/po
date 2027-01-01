@@ -157,6 +157,8 @@ export interface CodemodeToolsOptions {
   readonly registry: PoCodemodeService;
   /** Resolved per call, so a host that binds the isolate late still works. */
   readonly isolate: () => PoIsolateService | undefined;
+  /** Session observers publish capability metadata, never execution handles. */
+  readonly discovery?: (bounded: boolean) => Pick<PoIsolateService, 'liveObjects'> | undefined;
   readonly restrictedIsolate?: () => PoIsolateService | undefined;
   /** Saves every exec body and backs `import()`; without it nothing is saved or importable. */
   readonly scripts?: CodemodeScriptsPort;
@@ -1183,6 +1185,7 @@ export function createCodemodeTools(
   {
     registry,
     isolate,
+    discovery,
     restrictedIsolate,
     scripts,
     npm,
@@ -2154,7 +2157,8 @@ export function createCodemodeTools(
     promptSnippet: 'List code-mode namespaces and their TypeScript declarations',
     executionMode: 'parallel',
     async execute(_toolCallId, parameters: DiscoverToolParams, _signal, _onUpdate, execution) {
-      const service = runner(execution);
+      const bounded = !!execution.restrictedTools || isForkReadonly(execution);
+      const service = discovery ? discovery(bounded) : runner(execution);
       if (!service) return refused('Code mode is not available on this host.');
       const namespaces = surface(service, execution).map(({ view }) => view);
       if (parameters.namespace !== undefined) {
@@ -2676,7 +2680,8 @@ export function createCodemodeTools(
   ].join('\n');
   // Remote MCP publishes a stable declaration; discovery there remains live.
   const promptNamespaces = () => {
-    const service = allowBackground ? isolate() : undefined;
+    if (!allowBackground) return [];
+    const service = discovery ? discovery(false) : isolate();
     if (!service) return [];
     return visible(service).sort((a, b) => (a.promptPriority ?? Infinity) - (b.promptPriority ?? Infinity));
   };

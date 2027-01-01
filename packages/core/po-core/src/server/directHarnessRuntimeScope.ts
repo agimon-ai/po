@@ -401,6 +401,8 @@ export interface LaneRuntimeScope<TContext extends object | undefined> {
     sessionId: string;
   }>;
   getSessionUsage: () => Promise<import('../schemas/hubChannel').PoHubSessionUsage>;
+  stopReleaseGeneration?: number;
+  stopReleaseTimer?: ReturnType<typeof setTimeout> | undefined;
   disposePromise: Promise<void> | undefined;
   dispose: () => Promise<void>;
   recordUsage: DirectHarnessRuntime<TContext>['recordUsage'];

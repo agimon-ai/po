@@ -1,6 +1,126 @@
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readdirSync, realpathSync, statSync } from 'node:fs';
+import { Session } from 'node:inspector/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve, sep } from 'node:path';
 import { json } from 'node:stream/consumers';
-import { getHeapSnapshot } from 'node:v8';
+import { getHeapSnapshot, getHeapStatistics } from 'node:v8';
 
+import { initializeRuntimeEnvironment } from '@agimon-ai/po-host-node/runtimeEnvironment';
+
+export function requireTestEnvironment(name: string | undefined) {
+  if (name !== 'test') throw new Error('Performance trials require --environment test (PROBE_ENVIRONMENT=test)');
+}
+
+// Each trial uses a disposable detached worktree. Never seed from the caller's home or
+// reuse another trial's credentials, manifests, databases, package publications or ports.
+export function trialEnvironment(root: string) {
+  requireTestEnvironment(process.env.PROBE_ENVIRONMENT);
+  if (process.env.PO_ENVIRONMENT !== undefined) requireTestEnvironment(process.env.PO_ENVIRONMENT);
+  const checkout = realpathSync(resolve('../../..'));
+  const home = join(checkout, '.po/test');
+  if (
+    !checkout.startsWith(realpathSync(tmpdir()) + sep) ||
+    !statSync(join(checkout, '.git')).isFile() ||
+    realpathSync(home) !== home ||
+    readdirSync(home).join() !== 'presets.yaml' ||
+    realpathSync(join(home, 'presets.yaml')) !== join(home, 'presets.yaml')
+  ) {
+    throw new Error('Use an isolated temporary worktree with a pristine .po/test');
+  }
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: checkout, maxBuffer: 64 * 1024 * 1024 });
+  if (git('rev-parse', '--abbrev-ref', 'HEAD').toString().trim() !== 'HEAD')
+    throw new Error('Expected detached worktree');
+  const revision = git('rev-parse', 'HEAD').toString().trim();
+  const diff = createHash('sha256')
+    .update(git('diff', '--binary', 'HEAD'))
+    .digest('hex');
+  const env: NodeJS.ProcessEnv = { HOME: root, USERPROFILE: root, PO_AUTO_SYNC: '0', PATH: process.env.PATH };
+  const selected = initializeRuntimeEnvironment(import.meta.url, {
+    env,
+    cwd: checkout,
+    argv: ['node', 'po', '--environment', 'test'],
+  });
+  if (selected?.home !== home || env.PO_HOME !== home || env.PO_ENVIRONMENT !== 'test')
+    throw new Error('Unexpected checkout');
+  process.stdout.write(
+    JSON.stringify({ revision, diff, checkout, home, pid: process.pid, node: process.version }) + '\n',
+  );
+  return env;
+}
+
+// getrusage is an OS high-water mark, including synchronous work between JS ticks.
+// A previous high-water mark can mask a smaller window; never treat that as a zero delta.
+export function stageMemory() {
+  return {
+    ...sampleMemory(),
+    highWaterRss: process.resourceUsage().maxRSS * 1024,
+    v8Physical: getHeapStatistics().total_physical_size,
+  };
+}
+
+// Calibrate in fresh children so an earlier trial's maxRSS cannot mask the control.
+export function calibratePeak(bytes: number) {
+  const source =
+    'const start=process.resourceUsage().maxRSS;const data=Buffer.alloc(Number(process.argv[1]),1);' +
+    'const peak=process.resourceUsage().maxRSS;process.stdout.write(JSON.stringify({bytes:data.length,delta:(peak-start)*1024}))';
+  return JSON.parse(execFileSync(process.execPath, ['-e', source, String(bytes)], { encoding: 'utf8' })) as {
+    bytes: number;
+    delta: number;
+  };
+}
+
+export async function allocationProfile(kind: 'live' | 'all') {
+  const session = new Session();
+  session.connect();
+  const samplingInterval = kind === 'live' ? 32768 : 131072;
+  await session.post('HeapProfiler.startSampling', {
+    samplingInterval,
+    includeObjectsCollectedByMajorGC: kind === 'all',
+    includeObjectsCollectedByMinorGC: kind === 'all',
+  });
+  return async () => {
+    try {
+      const { profile } = await session.post('HeapProfiler.stopSampling');
+      const totals = new Map<string, number>();
+      // Keep the original leaf totals and attribute shared primitives to their callers separately.
+      const callers = new Map<string, number>();
+      const stack = [{ node: profile.head, caller: '' }];
+      for (let item = stack.pop(); item; item = stack.pop()) {
+        const { node, caller } = item;
+        const { url, lineNumber, functionName } = node.callFrame;
+        const frame = [url.split('/').pop(), lineNumber + 1, functionName].join(':');
+        totals.set(frame, (totals.get(frame) ?? 0) + node.selfSize);
+        if (node.selfSize && caller) {
+          const key = frame + ' <- ' + caller;
+          callers.set(key, (callers.get(key) ?? 0) + node.selfSize);
+        }
+        if (node.children) {
+          const parent = url && !url.startsWith('node:') ? frame : caller;
+          for (const child of node.children) stack.push({ node: child, caller: parent });
+        }
+      }
+      const frames = [...totals].sort((a, b) => b[1] - a[1]);
+      return {
+        kind,
+        samplingInterval,
+        samples: 'samples' in profile && Array.isArray(profile.samples) ? profile.samples.length : undefined,
+        bytes: frames.reduce((sum, row) => sum + row[1], 0),
+        callers: [...callers].sort((a, b) => b[1] - a[1]).slice(0, 40),
+        frames: frames.filter(
+          ([key], i) =>
+            i < 60 ||
+            /wrap|project|publish|executionContext|recordEvent|recordDebug|recordRefresh|onSelectionStep|onPackageSettled|recordLookup|sanitize/i.test(
+              key,
+            ),
+        ),
+      };
+    } finally {
+      session.disconnect();
+    }
+  };
+}
 // RSS is process-wide, not incremental private footprint. ArrayBuffers are already
 // included in external. This subtotal does not account for native SQLite memory.
 export function sampleMemory() {

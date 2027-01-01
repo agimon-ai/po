@@ -129,6 +129,7 @@ async function startRuntime(
     return sessions;
   });
   const telemetry = {
+    isLevelEnabled: (level: string) => level !== 'debug' && level !== 'trace',
     runInSpan: async (_name: string, _attributes: unknown, operation: () => Promise<unknown>) => operation(),
     recordEvent: async (name: string, attributes?: Record<string, unknown>) => hooks.recordEvent?.(name, attributes),
     recordDebug: async (name: string, attributes?: Record<string, unknown>) => hooks.recordEvent?.(name, attributes),
@@ -1386,7 +1387,7 @@ describe('the contained server mode', () => {
       expect(contained.hub().channelTypes()).toContain(MODEL_GATEWAY_FRAME_TYPE);
       // The bound dependencies wait for the host's catalogue, then answer from the stand-in.
       const dependencies = options!.modelDependencies!(options!);
-      await expect(gatewayCall(contained.hub(), 'attach', {})).resolves.toEqual({ ok: true });
+      await expect(gatewayCall(contained.hub(), 'attach', {})).resolves.toEqual({ ok: true, requestChunks: 1 });
       await gatewayCall(contained.hub(), 'setCatalog', {
         revision: 1,
         models: [

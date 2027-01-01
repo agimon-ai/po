@@ -149,7 +149,7 @@ describe('an API the session does not serve itself', () => {
     expect(await missing.json()).toEqual({ error: "No API 'computer-use' in this session." });
   });
 
-  it('times initial scope, preparation, admission and mounts independently of settlement reports', async () => {
+  it.each([false, true])('builds activation phase payloads only when debug enabled: %s', async (debug) => {
     const events: string[] = [];
     const server = await serveSessionApis({
       platform: createNodePlatform(),
@@ -167,7 +167,7 @@ describe('an API the session does not serve itself', () => {
         recordEvent: async () => undefined,
         recordWarning: async () => undefined,
         recordError: async () => undefined,
-        isLevelEnabled: () => true,
+        isLevelEnabled: (level) => level !== 'debug' || debug,
         flush: async () => undefined,
         shutdown: async () => undefined,
         runInSpan: async (_name, _attributes, callback) => callback(),
@@ -176,13 +176,11 @@ describe('an API the session does not serve itself', () => {
     });
     cleanups.push(() => server.close());
     await server.reconcile!([], []);
-    expect(events).toEqual([
-      'session_scope',
-      'package_preparation',
-      'package_admission',
-      'package_mounts',
-      'package_activation',
-    ]);
+    expect(events).toEqual(
+      debug
+        ? ['session_scope', 'package_preparation', 'package_admission', 'package_mounts', 'package_activation']
+        : [],
+    );
   });
 
   it('keeps an empty session available for coordinated publication after activation', async () => {

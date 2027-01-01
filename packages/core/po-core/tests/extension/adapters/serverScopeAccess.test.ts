@@ -25,6 +25,7 @@ import { PO_TRANSACTION_FACTORY_CONTRACT } from '../../../src/schemas/serverTran
 import { loadServerPackages } from '../../../src/server/serverPackages';
 import { PoServerScope } from '../../../src/server/serverScope';
 import { isProtectedServiceName, withoutScopeGrants } from '../../../src/server/serverScopeAccess';
+import { guardHostCapability } from '../../../src/server/serverScopeAccessHost';
 import { createHostMediaReleaseStore } from '../../../src/services/hostMediaRelease';
 import { createHostServicesRegistry } from '../../../src/services/hostServices';
 import { createPoServerHost } from '../../../src/services/serverHost';
@@ -37,6 +38,33 @@ const profile = '@agimon-ai/po-profile';
 const raw = defineServiceContract<object>('po/vault', { scope: 'host' });
 const admin = defineServiceContract<object>('po/environment-mcp-admin', { scope: 'host' });
 const broker = defineServiceContract<object>('po/vault-broker', { scope: 'host' });
+
+it('projects nested host members once per grant and fences saved and unread members', () => {
+  let active = true;
+  const grants = new WeakSet<object>();
+  const read = vi.fn(() => 42);
+  const lookup = vi.fn(() => read);
+  const nested = {
+    get read() {
+      return lookup();
+    },
+  };
+  const raw = { nested, unused: nested };
+  const first = guardHostCapability(raw, () => active, grants) as typeof raw;
+  const second = guardHostCapability(raw, () => true, grants) as typeof raw;
+  expect(Object.keys(first)).toEqual(['nested', 'unused']);
+  expect(lookup).not.toHaveBeenCalled();
+  const saved = first.nested.read;
+  expect(first.nested.read).toBe(saved);
+  expect(lookup).toHaveBeenCalledTimes(1);
+  expect(grants.has(saved)).toBe(true);
+  active = false;
+  expect(() => first.unused).toThrow('expired');
+  expect(saved).toThrow('expired');
+  expect(lookup).toHaveBeenCalledTimes(1);
+  expect(second.nested.read).not.toBe(saved);
+  expect(second.nested.read()).toBe(42);
+});
 
 describe('package capability boundaries', () => {
   it('exposes the snapshot identity through direct and mounting views without collecting a snapshot', async () => {

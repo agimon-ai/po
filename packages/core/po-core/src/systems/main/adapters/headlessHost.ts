@@ -18,7 +18,7 @@ import {
 import type { PoServerBundleEntry } from '../../../exports/serverPlugin';
 import { PO_ASYNC_CONTEXT_CONTRACT } from '../../../schemas/hostServiceContracts';
 import { type PoOperationRunResult } from '../../../schemas/operationHook';
-import { generationContext, untilHandoff } from '../../../server/generationGate';
+import { generationContext, untilHandoff, withExecution } from '../../../server/generationGate';
 import type { PoServerScope } from '../../../server/serverScope';
 import { gateApproval } from '../../../services/approvalGate';
 import type { HeadlessHostOptions } from '../types/headlessHost';
@@ -107,9 +107,8 @@ export class HeadlessHost extends HeadlessHostPreview implements PoHeadlessHostS
         }
         if (!next.has(entry.value.name)) next.set(entry.value.name, entry);
       }
-      const wrap = (entry: Owned<PoHeadlessTool>, childOnly = false): PoHeadlessTool => ({
-        ...entry.value,
-        execute: async (id, parameters, signal, onUpdate, execution) => {
+      const wrap = (entry: Owned<PoHeadlessTool>, childOnly = false): PoHeadlessTool =>
+        withExecution(entry.value, async (id, parameters, signal, onUpdate, execution) => {
           if (signal?.aborted)
             throw Object.assign(
               new Error(`Tool '${entry.value.name}' was cancelled. Nothing ran.`, { cause: signal.reason }),
@@ -250,16 +249,8 @@ export class HeadlessHost extends HeadlessHostPreview implements PoHeadlessHostS
               },
             );
           return notes.length === 0 ? ran.value : { ...ran.value, content: [...ran.value.content, ...notes] };
-        },
-      });
+        });
       const tools = [...next.values()].map((entry) => wrap(entry));
-      // Spreading snapshots getters. Keep model-facing text live for later refreshes.
-      for (const [index, entry] of [...next.values()].entries()) {
-        for (const key of ['description', 'promptSnippet', 'promptGuidelines', 'promptGuidelineContributions']) {
-          const descriptor = Object.getOwnPropertyDescriptor(entry.value, key);
-          if (descriptor?.get) Object.defineProperty(tools[index], key, descriptor);
-        }
-      }
       this.childWriter = writer && { entry: writer, tool: wrap(writer, true) };
       await this.options.applyTools(tools);
       if (!this.startupSignal?.aborted && !this.disposed) this.tools = next;
@@ -485,4 +476,12 @@ export class HeadlessHost extends HeadlessHostPreview implements PoHeadlessHostS
       results.push({ terminate: true });
     return results;
   }
+}
+
+/** Overlay only the host-owned fields. Enumeration must not materialize execution accessors. */
+export function projectTool<T extends object>(tool: T, fields: Partial<T>): T {
+  return Object.create(Object.getPrototypeOf(tool), {
+    ...Object.getOwnPropertyDescriptors(tool),
+    ...Object.getOwnPropertyDescriptors(fields),
+  }) as T;
 }

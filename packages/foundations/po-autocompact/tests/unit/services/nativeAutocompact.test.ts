@@ -6,7 +6,11 @@ import { createModelPromptService } from '@agimon-ai/po-config/modelPrompts';
 import { PO_APPROVAL_CONTRACT } from '@agimon-ai/po-core/approval';
 import { PO_CHILD_SESSION_CONTRACT } from '@agimon-ai/po-core/childSession';
 import { PO_CONTEXT_CONTRIBUTIONS_CONTRACT } from '@agimon-ai/po-core/contextContributions';
-import type { PoHeadlessExecutionContext, PoHeadlessEventName } from '@agimon-ai/po-core/headless';
+import {
+  DEFAULT_COMPACTION_POLICY,
+  type PoHeadlessExecutionContext,
+  type PoHeadlessEventName,
+} from '@agimon-ai/po-core/headless';
 import { PO_LANG_CONTRACT, PO_PERSON_LOCALE_CONTRACT, translateMessage } from '@agimon-ai/po-core/locale';
 import { PO_MODEL_PROMPTS_CONTRACT } from '@agimon-ai/po-core/modelPrompts';
 import { PO_MODEL_TIERS_CONTRACT } from '@agimon-ai/po-core/modelTiers';
@@ -324,6 +328,11 @@ describe('native autocompact lifecycle', () => {
       expect(await f.emit('context', { messages })).toBeUndefined();
       expect((await f.runtime.snapshot()).budget?.omitted).toEqual(['m1']);
       f.setTokens(0);
+      const visible = [...messages, { role: 'user', content: '日本語😀\n\u0000\ud800'.repeat(100) }];
+      const size = new TextEncoder().encode(JSON.stringify(visible)).length;
+      f.setContextWindow(size + DEFAULT_COMPACTION_POLICY.reserveTokens + 64 + 17);
+      expect(await f.emit('context', { messages: visible })).toBeUndefined();
+      expect((await f.runtime.snapshot()).budget?.limitTokens).toBe(17);
       expect(await f.runtime.mutate('unanchor', 'm1', check)).toMatchObject({ changed: true });
       expect(await f.emit('context', { messages })).toBeUndefined();
       await f.runtime.stop();

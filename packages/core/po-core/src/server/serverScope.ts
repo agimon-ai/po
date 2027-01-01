@@ -19,6 +19,7 @@ import {
   type PoServiceContract,
 } from '../schemas/serverScope';
 import { type AnyPoServiceTag } from '../schemas/serviceTag';
+import type { ContextBuildCosts } from '../services/contextDetail';
 import { hostTelemetryContext } from '../services/hostTelemetry';
 import { disposeSessionModeLifecycle } from '../services/modeSessionLifecycle';
 import { runCleanups } from '../services/pluginLifecycle';
@@ -55,6 +56,11 @@ export type {
 
 export class PoServerScope extends PoServerScopeInstall {
   declare readonly parent: PoServerScope | undefined;
+  #contextBuildCosts?: ContextBuildCosts;
+  /** @internal Only the owning workspace shares immutable token costs between builds and sessions. */
+  get contextBuildCosts(): ContextBuildCosts {
+    return (this.#contextBuildCosts ??= new WeakMap());
+  }
 
   /** Opens a scope below `parent`; every binding visible from its ancestors is already visible here. */
   static async open(level: PoApiScope, parent?: PoServerScope): Promise<PoServerScope> {

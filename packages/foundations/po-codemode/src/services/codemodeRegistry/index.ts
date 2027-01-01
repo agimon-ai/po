@@ -75,6 +75,7 @@ export function createCodemodeRegistry(options?: {
   isActive?: (source: string) => boolean;
   /** Whether a condition matches the committed selection. Absent: any `when` fails closed. */
   matches?: (when: PoHeadlessCondition) => boolean;
+  boundedAvailable?: () => boolean;
   operations?: PoCodemodeService['operations'];
 }) {
   type Entry = { source: string; namespace: PoCodemodeNamespace };
@@ -233,6 +234,7 @@ export function createCodemodeRegistry(options?: {
           };
         },
         listScripts: () => [...state.read().scripts],
+        ...(options?.boundedAvailable ? { boundedAvailable: options.boundedAvailable } : {}),
         ...(options?.operations ? { operations: options.operations } : {}),
         subscribe(listener: () => void): () => void {
           state.update((current) => ({ ...current, listeners: new Set(current.listeners).add(listener) }));

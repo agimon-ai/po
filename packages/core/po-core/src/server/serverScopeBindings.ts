@@ -190,7 +190,7 @@ export abstract class PoServerScopeBindings extends PoServerScopeTree {
   watch(name: string, listener: () => void): () => void {
     return this.runtime.subscribe((change) => {
       if (change.scope === this.key && change.tagId === name) listener();
-    });
+    }, name);
   }
 
   /**
@@ -281,7 +281,7 @@ export abstract class PoServerScopeBindings extends PoServerScopeTree {
           draining = false;
           this.notice(`Deferred follower for ${name} failed (${describe(error)})`);
         });
-    });
+    }, name);
     try {
       runSync();
     } catch (error) {
@@ -435,8 +435,6 @@ export abstract class PoServerScopeBindings extends PoServerScopeTree {
 
   /** Records live dependency edges in the scope runtime; the returned release removes them. */
   protected recordEdges(dependent: string, ids: readonly string[], kind: PoDependencyKind): () => void {
-    const edges = Scope.makeUnsafe();
-    for (const id of ids) Effect.runSync(Scope.provide(this.runtime.dependOn(dependent, this.key, id, kind), edges));
-    return () => Effect.runSync(Scope.close(edges, Exit.void));
+    return this.runtime.retainEdges(dependent, this.key, ids, kind);
   }
 }

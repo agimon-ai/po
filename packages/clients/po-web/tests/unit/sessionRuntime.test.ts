@@ -196,6 +196,7 @@ import {
   observeTranscriptViewport,
   dropSessionStore,
   historyEdge,
+  requestOlderHistory,
   requestLatestHistory,
   sessionStoreFor,
 } from '@agimon-ai/po-web-dashboard';
@@ -376,6 +377,95 @@ describe('session runtime presentation', () => {
     } finally {
       stop();
       fetch.mockRestore();
+    }
+  });
+
+  it('evicts the newest edge only after paging past 24 MiB of projected history', async () => {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: {} } });
+    const id = 'web-budget';
+    const stop = startSessionRuntime();
+    const hide = observeTranscriptViewport(id, {} as Element);
+    for (const seq of [4, 3, 2, 1]) {
+      const entry = {
+        type: 'message',
+        id: String(seq),
+        timestamp: seq,
+        message: { role: 'user', content: '', timestamp: seq },
+      };
+      entry.message.content = seq > 1 ? 'a'.repeat(8 * 1024 * 1024 - JSON.stringify(entry).length) : 'older';
+      socketState.history.mockResolvedValueOnce({
+        entries: [entry],
+        context: [],
+        generation: 1,
+        revision: 4,
+        startCursor: entry.id,
+        endCursor: entry.id,
+        olderCursor: seq > 1 ? entry.id : null,
+        newerCursor: seq < 4 ? entry.id : null,
+      });
+    }
+    const ids = () => sessionStoreFor(id).state.entries.map((entry) => entry.id);
+    try {
+      await connect([{ ...pair[0], id, dormant: true }]);
+      setActiveSession(id);
+      await flush();
+      for (const expected of [
+        ['3', '4'],
+        ['2', '3', '4'],
+        ['1', '2', '3'],
+      ]) {
+        expect(requestOlderHistory(id)).toBe(true);
+        await flush();
+        expect(ids()).toEqual(expected);
+      }
+      expect(historyEdge(id, 'newer').hasMore).toBe(true);
+      expect(socketState.history).toHaveBeenCalledTimes(4);
+    } finally {
+      hide();
+      stop();
+      dropSessionStore(id);
+      socketState.history.mockReset();
+    }
+  });
+
+  it('releases each dormant reader across 100 visible navigations', async () => {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: {} } });
+    const rows = Array.from({ length: 100 }, (_, i) => ({ ...pair[0], id: 'saved-' + i, dormant: true }));
+    const stop = startSessionRuntime();
+    socketState.history.mockResolvedValue({
+      entries: [{ type: 'message', id: '1', timestamp: 1, message: { role: 'user', content: 'Saved', timestamp: 1 } }],
+      context: [],
+      generation: 1,
+      revision: 1,
+      startCursor: '1',
+      endCursor: '1',
+      olderCursor: null,
+      newerCursor: '2',
+    });
+    try {
+      await connect(rows);
+      for (const { id } of rows) {
+        setActiveSession(id);
+        const hide = observeTranscriptViewport(id, {} as Element);
+        await flush();
+        hide();
+        expect(historyEdge(id, 'newer').hasMore).toBe(true);
+      }
+      setActiveSession(null);
+      expect(socketState.history).toHaveBeenCalledTimes(rows.length);
+      for (const { id } of rows) {
+        expect(requestLatestHistory(id)).toBe(false);
+        expect(sessionStoreFor(id).state.entries).toHaveLength(rows.slice(-8).some((row) => row.id === id) ? 1 : 0);
+      }
+      expect(telemetryState.recorded.filter((event) => event.name === 'web.browser.transcript_page')).toHaveLength(
+        rows.length,
+      );
+      expect(socketState.watched.every((ids) => ids.size === 0)).toBe(true);
+      for (const [, , signal] of socketState.history.mock.calls) expect(signal.aborted).toBe(true);
+    } finally {
+      stop();
+      for (const { id } of rows) dropSessionStore(id);
+      socketState.history.mockReset();
     }
   });
 

@@ -507,6 +507,31 @@ describe('one dialect of a split package', () => {
     return { pinned, loadModels };
   }
 
+  it('merges sibling requirements and readmits model replacements without changing surviving owners', async () => {
+    const feed = new MigrationFeed();
+    const { pin, apply } = provider(feed);
+    const first = {},
+      second = {};
+    const { pinned } = split('sqlite');
+    const optional = await inspect(feed, { ...pinned, required: false }, false, first);
+    await optional.verify(name);
+    await optional.stage(name, pin);
+    const original = optional.sources.get(name)!;
+    expect(apply).toHaveBeenLastCalledWith([original]);
+    const sibling = await inspect(feed, pinned, false, second);
+    await sibling.verify(name);
+    await sibling.stage(name, pin);
+    expect(apply).toHaveBeenLastCalledWith([{ ...original, required: true }]);
+    expect(original.required).toBe(false);
+    const replacement = await inspect(feed, { ...split('sqlite').pinned, required: false }, true, first);
+    await replacement.verify(name);
+    await replacement.stage(name, pin);
+    expect(apply).toHaveBeenLastCalledWith([{ ...replacement.sources.get(name), required: true }]);
+    await feed.release(second);
+    expect(apply).toHaveBeenLastCalledWith([replacement.sources.get(name)]);
+    await feed.release(first);
+    expect(apply).toHaveBeenLastCalledWith([]);
+  });
   it.each(['sqlite', 'postgres'] as const)('admits only the %s history and models the host loaded', async (dialect) => {
     const { pinned, loadModels } = split(dialect);
     const { sources } = await inspect(new MigrationFeed(), pinned);
@@ -530,4 +555,21 @@ describe('one dialect of a split package', () => {
   ])('refuses %s', async (_, changes, message) => {
     await expect(inspect(new MigrationFeed(), split('sqlite', changes).pinned)).rejects.toThrow(message);
   });
+});
+
+it('shares one immutable applied composition across 100 sibling admissions and releases', async () => {
+  const feed = new MigrationFeed();
+  const { pin, apply, ready } = provider(feed);
+  const { entry } = inventory();
+  const scopes = Array.from({ length: 100 }, () => ({}));
+  for (const scope of scopes) {
+    const batch = await inspect(feed, entry, false, scope);
+    await batch.verify(name);
+    await batch.stage(name, pin);
+  }
+  expect(ready).toHaveBeenCalledTimes(100);
+  for (const scope of scopes.slice(1)) await feed.release(scope);
+  expect(new Set(apply.mock.calls.map((args) => args.at(0))).size).toBe(1);
+  await feed.release(scopes[0]!);
+  expect(apply).toHaveBeenLastCalledWith([]);
 });

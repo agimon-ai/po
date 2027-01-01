@@ -251,12 +251,18 @@ export async function serveSessionApis(options: PackageApiServerOptions): Promis
       : tempDirectory;
   for (const directory of [options.cwd, options.workspaceRoot, sessionsTemp])
     if (directory !== undefined && path.isAbsolute(directory)) fileAccess.register(directory);
+  // One routine success for the initial mount. Preserve slow installs, reloads and all failures.
+  let recordedStartup = false;
   const installOptions = (failed?: PoServerPackageFailure[], borrowed?: string[]) => ({
     ...(borrowed === undefined ? {} : { onPackageBorrowed: (name: string) => borrowed.push(name) }),
     onNotice: options.onNotice,
     ...(failed === undefined ? {} : { onPackageFailed: (failure: PoServerPackageFailure) => failed.push(failure) }),
     onPackageSettled: (report: { packageName: string; outcome: string; durationMs: number }) => {
       if (!options.telemetry) return;
+      if (!failed && report.outcome === 'installed' && report.durationMs < 50) {
+        if (recordedStartup) return;
+        recordedStartup = true;
+      }
       observe(
         options.telemetry.recordEvent('po_server.package_install', {
           session_id: options.sessionId,
@@ -278,7 +284,7 @@ export async function serveSessionApis(options: PackageApiServerOptions): Promis
   // Parallel mounts buffer settlement reports, so the first report is not a start timestamp.
   const phaseEnded = (phase: string) => {
     const telemetry = options.telemetry;
-    if (!telemetry?.recordDebug) return;
+    if (!telemetry?.recordDebug || telemetry.isLevelEnabled?.('debug') === false) return;
     const now = performance.now();
     const duration = now - phaseStarted;
     phaseStarted = now;

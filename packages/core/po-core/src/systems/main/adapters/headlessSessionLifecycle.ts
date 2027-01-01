@@ -134,5 +134,6 @@ export async function runBeforeDispose(owner: object): Promise<unknown[]> {
       failures.push(error);
     }
   }
+  handlers?.clear();
   return failures;
 }

@@ -100,10 +100,8 @@ export function createHeadlessChildSessionService(
 ): HeadlessChildSessionService {
   const parent = options.runtime;
   const context = BACKGROUND_CONTEXT;
-  const supervisor = createChildRunSupervisor({
-    ...(options.turnSemaphore === undefined ? {} : { semaphore: options.turnSemaphore }),
-    ...(options.drainTimeoutMs === undefined ? {} : { drainTimeoutMs: options.drainTimeoutMs }),
-  });
+  let turns: ReturnType<typeof createChildRunSupervisor> | undefined;
+  let closed = false;
   type ThreadSource = number | NonNullable<PoChildSessionRuntime['readTranscriptPage']>;
   const threads = new Map<string, ThreadSource>();
   const threadWaiters = new Map<string, Set<() => void>>();
@@ -127,7 +125,7 @@ export function createHeadlessChildSessionService(
   // Journals resolve synchronously, including a direct page read without a prior subscription. Discover IDs only.
   void readSubagents(parent.harness, context).then(
     (runs) => {
-      if (supervisor.isClosed()) return;
+      if (closed) return;
       for (const [id, run] of Object.entries(runs)) if (!threads.has(id)) addThread(id, run.conversationId);
     },
     // A failed discovery leaves the lookup on read.
@@ -143,8 +141,8 @@ export function createHeadlessChildSessionService(
   // A reported run never runs again, so its lane's tools, prompt and hooks leave the shared registry and state is parked.
   const report = async (runId: string, outcome?: Parameters<typeof markSubagentReported>[3]) => {
     const conversationId = await markSubagentReported(parent.harness, runId, context, outcome);
-    const liveState = supervisor.state(runId);
-    supervisor.releaseState(runId);
+    const liveState = turns?.state(runId);
+    turns?.releaseState(runId);
     if (liveState) await liveState.dispose();
     if (conversationId !== undefined) parent.closeLane(conversationId);
   };
@@ -187,6 +185,12 @@ export function createHeadlessChildSessionService(
           };
         }
       }
+      // Journal discovery and settled recovery do not need an Effect scope or a turn semaphore.
+      if (closed) throw new Error('The Po child-session service is closed.');
+      const supervisor = (turns ??= createChildRunSupervisor({
+        ...(options.turnSemaphore === undefined ? {} : { semaphore: options.turnSemaphore }),
+        ...(options.drainTimeoutMs === undefined ? {} : { drainTimeoutMs: options.drainTimeoutMs }),
+      }));
       const request = await resolveChildAgentSpec(rawRequest, options.agentSpecResolver);
       const parentTools = options.parentTools?.();
       // A restored child may resume before the parent's MCP catalog returns; its tools follow the catalog.
@@ -301,7 +305,7 @@ export function createHeadlessChildSessionService(
             } finally {
               // Delivery can lag settlement. Drop this lane's tools and hooks now, not at acknowledgement.
               // A shutdown detach is not a settled turn; the parent owns teardown in that case.
-              if (!supervisor.isClosed()) parent.closeLane(conversation.id);
+              if (!closed) parent.closeLane(conversation.id);
             }
           },
           prompt: (task) =>
@@ -344,7 +348,7 @@ export function createHeadlessChildSessionService(
       async transcriptReader(runId) {
         if (!threads.has(runId)) {
           const run = (await readSubagents(parent.harness, context))[runId];
-          if (run && !supervisor.isClosed() && !threads.has(runId)) addThread(runId, run.conversationId);
+          if (run && !closed && !threads.has(runId)) addThread(runId, run.conversationId);
         }
         return readerOf(runId);
       },
@@ -381,7 +385,7 @@ export function createHeadlessChildSessionService(
   );
   return {
     ...service,
-    ...(options.remoteChild ? { remote: createRemoteChildren(options.remoteChild, supervisor) } : {}),
+    ...(options.remoteChild ? { remote: createRemoteChildren(options.remoteChild, { isClosed: () => closed }) } : {}),
     harnessSessionId: parent.sessionId,
     async delegatedRun(runId, parentSessionId, key) {
       const run = (await readSubagents(parent.harness, context))[runId];
@@ -396,7 +400,7 @@ export function createHeadlessChildSessionService(
         run.request?.parentSessionId !== parentSessionId ||
         run.request.agent !== 'remote-child' ||
         run.request.runId !== runId ||
-        supervisor.isClosed()
+        closed
       )
         return undefined;
       const id = run.conversationId as ConversationId;
@@ -416,8 +420,8 @@ export function createHeadlessChildSessionService(
     },
     async abandon(runId) {
       const conversationId = await abandonSubagent(parent.harness, runId, context);
-      const liveState = supervisor.state(runId);
-      supervisor.releaseState(runId);
+      const liveState = turns?.state(runId);
+      turns?.releaseState(runId);
       if (liveState) await liveState.dispose();
       if (conversationId !== undefined) parent.closeLane(conversationId);
     },
@@ -439,11 +443,11 @@ export function createHeadlessChildSessionService(
     thread(runId) {
       const reader = readerOf(runId);
       if (!reader) return undefined;
-      const state = supervisor.state(runId)?.state;
+      const state = turns?.state(runId)?.state;
       return { ...(state ? { state } : {}), readTranscriptPage: reader };
     },
     watchThread(runId, ready) {
-      if (supervisor.isClosed()) return undefined;
+      if (closed) return undefined;
       const waiting = threadWaiters.get(runId) ?? new Set();
       threadWaiters.set(runId, waiting.add(ready));
       return () => {
@@ -451,12 +455,15 @@ export function createHeadlessChildSessionService(
         if (waiting.size === 0 && threadWaiters.get(runId) === waiting) threadWaiters.delete(runId);
       };
     },
-    activeCount: () => supervisor.activeCount(),
+    activeCount: () => turns?.activeCount() ?? 0,
     async close() {
       await runCleanups(
         [
           () => service.close(),
-          () => supervisor.close(),
+          async () => {
+            closed = true;
+            await turns?.close();
+          },
           () => {
             threads.clear();
             // Waiting journals fall back to polling even when child disposal failed.

@@ -1,6 +1,56 @@
 import type { ContextItemDetail, ContextPromptStage, ContextToolDetail } from '../../types/contextApi';
 import type { ContextItemSource, ContextSkillInventory } from '../contextProjection';
-import { type CountTokens, type ToolSource, tokensForTool } from '../toolInventory';
+import { type CountTokens, type ToolCost, type ToolEntry, type ToolSource, tokensForTool } from '../toolInventory';
+
+// Each live build owns a bounded set of exact schema, guidance and skill-line
+// costs. Never memoize prompt text, tool access decisions or execution objects.
+const TEMPLATE_BYTES = 64 * 1024;
+export type ContextBuildCosts = WeakMap<object, WeakMap<CountTokens, ContextTokenTemplates>>;
+
+export class ContextTokenTemplates {
+  private readonly costs = new Map<string, number>();
+  private bytes = 0;
+
+  /** Upper bound on payload bytes (UTF-16 keys and numeric counts), not JS heap size. */
+  get payloadBytes(): number {
+    return this.bytes;
+  }
+
+  constructor(private readonly counter: CountTokens) {}
+
+  readonly count = (text: string): number => {
+    const cached = this.costs.get(text);
+    if (cached !== undefined) {
+      this.costs.delete(text);
+      this.costs.set(text, cached);
+      return cached;
+    }
+    const cost = this.counter(text);
+    const size = text.length * 2 + 8;
+    if (size > TEMPLATE_BYTES) return cost;
+    while (this.bytes + size > TEMPLATE_BYTES) {
+      const oldest = this.costs.keys().next().value!;
+      this.costs.delete(oldest);
+      this.bytes -= oldest.length * 2 + 8;
+    }
+    this.costs.set(text, cost);
+    this.bytes += size;
+    return cost;
+  };
+}
+
+export function contextTokenTemplates(
+  workspace: { readonly contextBuildCosts: ContextBuildCosts },
+  build: object,
+  counter: CountTokens,
+): ContextTokenTemplates {
+  const builds = workspace.contextBuildCosts;
+  let counters = builds.get(build);
+  if (!counters) builds.set(build, (counters = new WeakMap()));
+  let templates = counters.get(counter);
+  if (!templates) counters.set(counter, (templates = new ContextTokenTemplates(counter)));
+  return templates;
+}
 
 /**
  * The prose and schema behind the projection's figures.
@@ -31,6 +81,7 @@ interface ContextDetailInput {
   readonly sources: readonly ToolSource[];
   readonly skills: readonly ContextSkillInventory[];
   readonly countTokens: CountTokens;
+  readonly toolCosts?: ReadonlyMap<ToolEntry, ToolCost>;
   /** The assembled prompt, when the host has one to report. */
   readonly systemPrompt?: { readonly text: string; readonly tokens: number; readonly stage: ContextPromptStage };
 }
@@ -41,7 +92,7 @@ export function buildContextDetail(input: ContextDetailInput): ContextItemDetail
   for (const source of input.sources) {
     const owner = ownerOf(source);
     for (const tool of source.tools) {
-      const cost = tokensForTool(tool, input.countTokens);
+      const cost = input.toolCosts?.get(tool) ?? tokensForTool(tool, input.countTokens);
       const description = tool.providerDescription ?? tool.description;
       const detail: ContextToolDetail = {
         itemKind: 'tool',

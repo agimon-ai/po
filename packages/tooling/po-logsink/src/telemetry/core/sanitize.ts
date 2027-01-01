@@ -212,7 +212,8 @@ function sanitizeValue(
 
 export function sanitizeTelemetryAttributes(attributes: Record<string, unknown> = {}): PoTelemetryAttributes {
   const sanitized: PoTelemetryAttributes = {};
-  for (const [key, value] of Object.entries(attributes)) {
+  for (const key of Object.keys(attributes)) {
+    const value = attributes[key];
     if (!isScalar(value)) continue;
     const normalized = key.toLowerCase();
     if (isSensitiveKey(normalized)) continue;

@@ -1,16 +1,12 @@
 import { PO_FILE_WATCH_SERVICE, PO_VAULT_KEY_FILES_SERVICE, PO_WORKSPACE_CACHE_SERVICE } from '@agimon-ai/po-contract';
+import { snapshotServiceContract } from '@agimon-ai/po-contract/serverContract';
 import { WEB_SECURITY_CRYPTO_SERVICE, WebSecurityCrypto } from '@agimon-ai/po-web-security/deviceProof';
 import { Context } from 'effect';
 
 import { HOST_CAPABILITY_CONTRACT_NAMES } from '../schemas/hostCapabilityNames';
 import { hostContributionExclusive, PO_HOST_SERVICES_SERVICE, type PoHostServices } from '../schemas/hostServices';
 import type { PoApiContext, PoApiScope } from '../schemas/packageApi';
-import {
-  defineServiceContract,
-  type PoServerScopeService,
-  type PoServiceBindingMetadata,
-  type PoServiceContract,
-} from '../schemas/serverScope';
+import type { PoServerScopeService, PoServiceBindingMetadata, PoServiceContract } from '../schemas/serverScope';
 import type { HostRegistries } from '../services/hostRegistries/type';
 import type { PoGenerationGate } from './generationGate';
 import { guardHostCapability, ownUntilWithdrawal, sessionMediaTarget } from './serverScopeAccessHost';
@@ -83,7 +79,7 @@ export function isProtectedServiceName(name: string): boolean {
 
 // Outer roots are leased by descendants, but grants must be obtained again at each level.
 export const withoutScopeGrants = Context.omit(
-  ...Array.from(rules, ([name, rule]) => defineServiceContract(name, { scope: rule.scope })),
+  ...Array.from(rules.keys(), (name) => Context.Service<unknown>(name)),
   WebSecurityCrypto,
 );
 
@@ -118,7 +114,7 @@ export function canonical(contract: AnyContract) {
     throw new Error('Inconsistent service contract alias.');
   const description =
     'description' in contract ? contract.description : 'po' in contract ? contract.po.description : undefined;
-  return defineServiceContract(name, { scope, ...(description ? { description } : {}) });
+  return snapshotServiceContract({ name, scope, ...(description ? { description } : {}) });
 }
 
 export function checkProvider(contract: PoServiceContract<unknown>, metadata: PoServiceBindingMetadata): void {
@@ -327,27 +323,28 @@ export function packageScope(
       sessionContext !== undefined,
       site === 'package' && media?.injected.has(tag.name) === true,
     );
-  const cache = new Map<string, { version: unknown; value: unknown }>();
+  let cache: Map<string, { version: unknown; value: unknown }> | undefined;
   // Activation sites supply only a service view. Watch each protected binding once so even
   // a rebind of the same object expires the previous grant.
-  const revisions = new Map<string, number>();
+  let revisions: Map<string, number> | undefined;
   function activationVersion(name: string, level: PoApiScope): number {
-    if (!revisions.has(name)) {
-      revisions.set(name, 0);
+    const versions = (revisions ??= new Map());
+    if (!versions.has(name)) {
+      versions.set(name, 0);
       own(
         scope.follow({ name, scope: level }, () => () => {
-          revisions.set(name, (revisions.get(name) ?? 0) + 1);
+          versions.set(name, (versions.get(name) ?? 0) + 1);
         }),
       );
     }
-    return revisions.get(name) ?? 0;
+    return versions.get(name) ?? 0;
   }
   function project<T>(name: string, raw: T): T {
     const rule = rules.get(name);
     if (!rule) return raw;
     const revisionOf = () => (version ? version(name) : activationVersion(name, rule.scope));
     const revision = revisionOf();
-    const prior = cache.get(name);
+    const prior = cache?.get(name);
     if (prior && prior.version === revision) return prior.value as T;
     const active = () => open() && canRead({ name, scope: rule.scope }) && revisionOf() === revision;
     let value: unknown;
@@ -449,7 +446,7 @@ export function packageScope(
         grants.add(value.pluginStorage);
     }
     if (value && typeof value === 'object') grants.add(value);
-    cache.set(name, { version: revision, value });
+    (cache ??= new Map()).set(name, { version: revision, value });
     return value as T;
   }
   function followProjected<T>(

@@ -531,6 +531,7 @@ export function createSyncCheckpoints(input: SyncCheckpointsInput) {
   };
   /** The missing artifacts a sync was requested for, each with the pointer state it was missing under. */
   const requestedMissing = new Set<string>();
+  const missingAdmissions = createRecoveryCache<boolean>('in-flight');
   /** Why the last attempt, or failing that the pointer, could not prepare each selector. */
   const failures = async (root: string): Promise<Map<string, string>> => {
     const reports = await Promise.all([readSyncLastAttempt(input.globalRoot), readPointer()]);
@@ -576,15 +577,20 @@ export function createSyncCheckpoints(input: SyncCheckpointsInput) {
      * requested again until the pointer or the catalogue moves.
      */
     async requestMissing(artifact: string, reason: string, artifacts?: readonly DeferredArtifact[]): Promise<boolean> {
-      const pointer = await readSyncPointer(input.globalRoot);
-      const state = JSON.stringify([
-        artifact,
-        pointer?.generation ?? null,
-        await packageCatalogHash(input.environment),
-      ]);
-      if (requestedMissing.has(state) || !(await input.background.request(reason, artifacts))) return false;
-      requestedMissing.add(state);
-      return true;
+      let owner = false;
+      const accepted = await missingAdmissions.get(artifact, async () => {
+        owner = true;
+        const pointer = await readPointer();
+        const state = JSON.stringify([
+          artifact,
+          pointer?.generation ?? null,
+          await packageCatalogHash(input.environment),
+        ]);
+        if (requestedMissing.has(state) || !(await input.background.request(reason, artifacts))) return false;
+        requestedMissing.add(state);
+        return true;
+      });
+      return owner && accepted;
     },
     /** Requests a job when `request` allows and the root is stale, then warns about `unsynced`. */
     async check(check: RootSyncCheck, request = true): Promise<RootSyncStatus> {

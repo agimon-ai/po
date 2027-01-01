@@ -12,7 +12,11 @@ describe('makeWorkflowRunQueue', () => {
       Effect.scoped(
         Effect.gen(function* () {
           const clock = yield* TestClock.make();
-          const queue = yield* Effect.provideService(makeWorkflowRunQueue, Clock.Clock, clock);
+          const queue = yield* Effect.provideService(
+            makeWorkflowRunQueue(AsyncLocalStorage.snapshot()),
+            Clock.Clock,
+            clock,
+          );
 
           const started: string[] = [];
           const run = Effect.runPromiseWith(yield* Effect.context<never>());
@@ -51,7 +55,11 @@ describe('makeWorkflowRunQueue', () => {
         Effect.scoped(
           Effect.gen(function* () {
             const clock = yield* TestClock.make();
-            const queue = yield* Effect.provideService(makeWorkflowRunQueue, Clock.Clock, clock);
+            const queue = yield* Effect.provideService(
+              makeWorkflowRunQueue(AsyncLocalStorage.snapshot()),
+              Clock.Clock,
+              clock,
+            );
 
             const observed = yield* Effect.promise(() =>
               context.run('launch-request', () => queue(async () => context.getStore())),
@@ -70,7 +78,7 @@ describe('makeWorkflowRunQueue', () => {
           const clock = yield* TestClock.make();
           const scope = Scope.makeUnsafe();
           const queue = yield* Effect.provideService(
-            Effect.provideService(makeWorkflowRunQueue, Scope.Scope, scope),
+            Effect.provideService(makeWorkflowRunQueue(AsyncLocalStorage.snapshot()), Scope.Scope, scope),
             Clock.Clock,
             clock,
           );
@@ -110,7 +118,7 @@ describe('makeWorkflowRunQueue', () => {
           const clock = yield* TestClock.make();
           const scope = Scope.makeUnsafe();
           const queue = yield* Effect.provideService(
-            Effect.provideService(makeWorkflowRunQueue, Scope.Scope, scope),
+            Effect.provideService(makeWorkflowRunQueue(AsyncLocalStorage.snapshot()), Scope.Scope, scope),
             Clock.Clock,
             clock,
           );
@@ -143,7 +151,11 @@ describe('makeWorkflowRunQueue', () => {
       Effect.scoped(
         Effect.gen(function* () {
           const clock = yield* TestClock.make();
-          const queue = yield* Effect.provideService(makeWorkflowRunQueue, Clock.Clock, clock);
+          const queue = yield* Effect.provideService(
+            makeWorkflowRunQueue(AsyncLocalStorage.snapshot()),
+            Clock.Clock,
+            clock,
+          );
 
           const syncBoom = new Error('sync boom');
           const asyncBoom = new Error('async boom');

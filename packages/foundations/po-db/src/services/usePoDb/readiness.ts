@@ -1,4 +1,4 @@
-import { migrationCatalog } from '../migrationCatalog';
+import { catalogMatches, migrationCatalog } from '../migrationCatalog';
 import type { MigrationSource } from '../migrationCatalog/type';
 import { migrationRunner } from '../migrationRunner';
 import type { NamespaceReport } from '../migrationRunner/type';
@@ -7,11 +7,14 @@ import type { PoDb } from '../poDb/type';
 /** Serialize overlapping workspace/session admissions on the host's connection. */
 export function namespaceReadiness(db: PoDb, notice: (message: string) => void) {
   let pending = Promise.resolve();
+  let matches: ReturnType<typeof catalogMatches> | undefined;
   let applied: string | undefined;
   let reports: readonly NamespaceReport[] = [];
   async function migrate(sources: readonly MigrationSource[]) {
     // A reload can replace a model's code without changing its history, so take the models every time.
     for (const source of sources) if (source.models) db.admitModels(source.ownerPackage, source.models);
+    if (matches?.(sources)) return;
+    matches = undefined;
     if (!sources.length) {
       reports = [];
       applied = undefined;
@@ -19,7 +22,11 @@ export function namespaceReadiness(db: PoDb, notice: (message: string) => void) 
     }
     const entries = migrationCatalog(sources);
     const key = JSON.stringify(entries);
-    if (key === applied) return;
+    const current = catalogMatches(sources, entries);
+    if (key === applied) {
+      matches = current;
+      return;
+    }
     applied = undefined;
     reports = await migrationRunner(db, sources).apply();
     for (const row of reports)
@@ -27,7 +34,10 @@ export function namespaceReadiness(db: PoDb, notice: (message: string) => void) 
     const failed = reports.filter((row) => row.status === 'failed');
     const required = failed.find((row) => entries.some((entry) => entry.prefix === row.prefix && entry.required));
     if (required) throw new Error('Required migration failed: ' + required.prefix + ' (' + required.failure + ')');
-    if (!failed.length) applied = key;
+    if (!failed.length) {
+      applied = key;
+      matches = current;
+    }
   }
   return {
     apply: (sources: readonly MigrationSource[]) => {

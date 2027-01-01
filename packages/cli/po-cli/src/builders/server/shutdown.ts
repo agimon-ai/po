@@ -29,6 +29,30 @@ export async function withShutdownDeadline(operation: () => unknown, label: stri
   }
 }
 
+/** Hub unregistration and caller deadlines can both precede actual session disposal. */
+export function createSessionFinalizers() {
+  const pending = new Map<string, Promise<void>>();
+  return {
+    run(id: string, dispose: () => Promise<void>): Promise<void> {
+      const existing = pending.get(id);
+      if (existing) return existing;
+      const cleanup = Promise.resolve()
+        .then(dispose)
+        .finally(() => pending.delete(id));
+      pending.set(id, cleanup);
+      return cleanup;
+    },
+    async drain(): Promise<void> {
+      const failures: unknown[] = [];
+      while (pending.size) {
+        for (const result of await Promise.allSettled(pending.values())) {
+          if (result.status === 'rejected') failures.push(result.reason);
+        }
+      }
+      if (failures.length) throw new AggregateError(failures, 'Session finalizers failed');
+    },
+  };
+}
 export function waitForSessionShutdown(
   id: string,
   cleanup: Promise<void>,

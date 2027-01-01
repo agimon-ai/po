@@ -32,6 +32,7 @@ export function createRuntimeOptions(
   // A ready host is not proof that this model context was prepared against its current selection.
   let preparedContext: (() => void) | undefined;
   let preparation = 0;
+  let pendingPublication = false;
   const bindDispatch = shared.preparation.bindDispatch;
   const {
     beforeTool,
@@ -69,11 +70,11 @@ export function createRuntimeOptions(
       if (keys.length === current.length && current.every((section, i) => section.key === keys[i])) return;
       const sections = keys.flatMap((key) => current.filter((section) => section.key === key));
       if (sections.length === current.length && sections.every((section, i) => section === current[i])) return;
-      shared.promptSnapshot = {
+      shared.promptSnapshot = Object.freeze({
         ...shared.promptSnapshot,
-        sections,
+        sections: Object.freeze(sections),
         totalTokens: countTokens(sections.map(({ key }) => shared.promptTexts[key]).join('\n\n')),
-      };
+      });
     },
     streamOptions: { cacheRetention: shared.cacheRetention },
     cwd: options.cwd,
@@ -371,6 +372,7 @@ export function createRuntimeOptions(
             throw new Error('Selection changed while preparing the system prompt');
         };
         assertCurrent();
+        const previous = shared.promptSnapshot;
         const changed = !hasEffectivePrompt() || prompt !== shared.builtSystemPrompt?.text;
         savePrompt(sections, entries, 'effective');
         // The panel follows what was sent, so a prompt that changed mid-session
@@ -379,11 +381,13 @@ export function createRuntimeOptions(
         // for this turn, so the published composition and the prompt the model
         // receives cannot disagree. Its own guard: a journal that will not take
         // the entry is a panel that lags, never a turn that is refused.
-        if (changed) {
+        if (changed || previous !== shared.promptSnapshot || pendingPublication) {
           shared.builtSystemPrompt = { selection, surface, text: prompt };
           try {
             await shared.publishComposition();
+            pendingPublication = false;
           } catch (error) {
+            pendingPublication = true;
             if (options.onNotice) options.onNotice(`Composition publication failed: ${harnessErrorMessage(error)}`);
             else throw normalizeError(error);
           }

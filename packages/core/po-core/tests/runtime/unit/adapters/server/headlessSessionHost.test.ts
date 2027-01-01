@@ -72,7 +72,9 @@ import { createHeadlessHub } from '../../../../../src/server/headlessHub';
 import { createHubPermits } from '../../../../../src/server/headlessHubPermits';
 import { PoServerScope } from '../../../../../src/server/serverScope';
 import { bindVoiceAdmissionAuthority } from '../../../../../src/server/voiceAdmissionAuthority';
+import * as contextDetail from '../../../../../src/services/contextDetail';
 import { readContextDetail, writeContextDetail } from '../../../../../src/services/contextDetailStore';
+import * as contextProjection from '../../../../../src/services/contextProjection';
 import { createResumeSnapshots } from '../../../../../src/services/durableResumeSnapshots';
 import { createNodeModelDependencies } from '../../../../../src/services/nodeModelDependencies';
 import { resolveChildAgentSpec } from '../../../../../src/systems/child/adapters/agentSpec';
@@ -112,6 +114,7 @@ async function fixture(
   mcpPlugins: Parameters<typeof createHeadlessSessionHost>[0]['mcpPlugins'] = [],
   options: {
     candidates?: PoServerBundleEntry[];
+    workspace?: PoServerScope;
     startupSignal?: AbortSignal;
     modes?: string[];
     inheritedSelection?: Parameters<typeof createHeadlessSessionHost>[0]['inheritedSelection'];
@@ -169,7 +172,7 @@ async function fixture(
   const hostScope = await PoServerScope.open('host');
   await hostScope.bind(PO_ASYNC_CONTEXT_CONTRACT, platform.asyncContext);
   // The session's own scope root, as serveSessionApis opens it, so packages find the scope service.
-  const scope = await PoServerScope.open('session', hostScope);
+  const scope = await PoServerScope.open('session', options.workspace ?? hostScope);
   const context = scope;
   const bridge = path.join(agentDir, 'cordis-host.mjs');
   if (options.piExtensionPaths) {
@@ -892,6 +895,29 @@ describe('context detail lifetime', () => {
     disposal.abort();
   });
 
+  it('admits recovery behind a wake burst without taking priority over interactive requests', async () => {
+    const { withCreationPermit } = createHubPermits({
+      snapshot: (id: string) => ({ attemptId: 1, trigger: id === 'recovery' ? 'retry' : 'wake' }),
+    } as never);
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started: string[] = [];
+    const submit = (sessionId: string) => {
+      const signal = new AbortController().signal;
+      return withCreationPermit({ id: 1, sessionId, signal }, 'ws', undefined, signal, async () => {
+        started.push(sessionId);
+        await hold;
+      });
+    };
+    const jobs = Array.from({ length: 75 }, (_, i) => submit('wake-' + i));
+    jobs.push(submit('recovery'));
+    release();
+    await Promise.all(jobs);
+    expect(started.at(-1)).toBe('recovery');
+  });
+
   it('reserves interactive wait-queue capacity against automatic floods and cleans up aborted waiters', async () => {
     const snapshots = new Map<string, { attemptId: number; trigger: 'wake' | 'create' | 'boot' | 'retry' }>();
     const lifecycle = {
@@ -1045,6 +1071,158 @@ describe('context detail lifetime', () => {
     await reload;
     expect(resolved).toHaveBeenCalled();
     expect(current.host.host!.status.ready).toBe(true);
+  });
+
+  it('checks composition producers before projection and retries failed journal writes', async () => {
+    const current = await fixture();
+    await current.host.activatePackages([]);
+    const host = current.host.host!;
+    const project = vi.spyOn(contextProjection, 'projectContext');
+    const build = vi.spyOn(contextDetail, 'buildContextDetail');
+    const appendCustomEntry = vi.fn(async (_type: string, _data?: unknown) => 'entry');
+    const tokenizer = vi.spyOn(tokenCount, 'loadTokenCounter').mockResolvedValue((text) => text.length);
+    const prompt: { text: string; stage: 'base' | 'effective'; revision: number } = {
+      text: 'one',
+      stage: 'base',
+      revision: 1,
+    };
+    let requested = 'first';
+    const publish = createHeadlessCompositionPublisher(
+      { sessionId: current.runtime.sessionId, appendCustomEntry },
+      host,
+      {},
+      createNodePlatform(),
+      () => [],
+      () => prompt,
+      () => requested,
+      () => true,
+    );
+    await publish();
+    const stringify = vi.spyOn(JSON, 'stringify');
+    await Promise.all([publish(), publish()]);
+    const serialized = stringify.mock.calls.length;
+    stringify.mockRestore();
+    expect(project).toHaveBeenCalledOnce();
+    expect(build).toHaveBeenCalledOnce();
+    expect(appendCustomEntry).toHaveBeenCalledOnce();
+    expect(serialized).toBe(0);
+    prompt.stage = 'effective';
+    await publish();
+    prompt.text = 'two';
+    await publish();
+    prompt.revision++;
+    await publish();
+    prompt.stage = 'base';
+    await publish();
+    requested = 'second';
+    await publish();
+    tokenizer.mockResolvedValue((text) => text.length * 2);
+    await publish();
+    expect(appendCustomEntry).toHaveBeenCalledTimes(7);
+    prompt.text = 'six';
+    appendCustomEntry.mockRejectedValueOnce(new Error('journal failed'));
+    await expect(publish()).rejects.toThrow('journal failed');
+    await Promise.all([publish(), publish()]);
+    expect(appendCustomEntry).toHaveBeenCalledTimes(9);
+    expect(appendCustomEntry).toHaveBeenLastCalledWith('po-context', expect.objectContaining({ revision: 8 }));
+  });
+
+  it('tracks in-place MCP, provider, resource and schema edits with the same selection', async () => {
+    const current = await fixture();
+    const server = { name: 'live', state: 'connected' as const, tools: ['query'], resourceCount: 1 };
+    await current.context.bind(PO_MCP_STATUS_CONTRACT, {
+      generation: 'one',
+      getSnapshot: () => ({ servers: [server] }),
+    });
+    await current.host.activatePackages([]);
+    const host = current.host.host!;
+    const inventory = host.getContextInventory.bind(host);
+    const parameters = { title: 'one' };
+    const provider = { name: 'query', source: 'extension', generation: 1 };
+    const resource = { name: 'live', kind: 'context' as const, source: 'extension', text: 'one' };
+    vi.spyOn(host, 'appliedResources', 'get').mockReturnValue([resource]);
+    vi.spyOn(host, 'getContextInventory').mockImplementation(() => ({
+      ...inventory(),
+      providers: [provider],
+      sources: [
+        {
+          key: 'extension',
+          label: 'extension',
+          kind: 'extension',
+          tools: [{ name: 'query', parameters, active: true }],
+        },
+      ],
+    }));
+    const appendCustomEntry = vi.fn(async () => 'entry');
+    const publish = createHeadlessCompositionPublisher(
+      { sessionId: current.runtime.sessionId, appendCustomEntry },
+      host,
+      {},
+      current.platform,
+      () => [],
+      () => undefined,
+      () => undefined,
+      () => true,
+    );
+    await publish();
+    server.resourceCount++;
+    await publish();
+    parameters.title = 'two';
+    await publish();
+    provider.generation++;
+    await publish();
+    resource.text = 'two';
+    await publish();
+    await publish();
+    expect(appendCustomEntry).toHaveBeenCalledTimes(5);
+  });
+
+  it('shares bounded token templates by workspace and build without sharing session grants', async () => {
+    const root = await PoServerScope.open('host');
+    await root.bind(PO_ASYNC_CONTEXT_CONTRACT, createNodePlatform().asyncContext);
+    const workspace = await PoServerScope.open('workspace', root);
+    const candidate: PoServerBundleEntry = {
+      packageName: '@test/shared',
+      entry: './server.ts',
+      module: './server.mjs',
+      scopes: ['session'],
+      required: true,
+      owners: [{ preset: 'test', layer: 'default' }],
+    };
+    const open = async (allowedTools: string[]) => {
+      const current = await fixture([], { workspace, candidates: [candidate], allowedTools });
+      await mountOwned(current.context, candidate, (host) => {
+        host.registerTool({
+          name: 'shared_tool',
+          description: 'Shared',
+          parameters: Type.Object({}),
+          execute: async () => ({ content: [] }),
+        });
+      });
+      await current.host.activatePackages([candidate.packageName]);
+      return current.host.host!;
+    };
+    const allowed = await open(['shared_tool']);
+    const denied = await open(['read']);
+    cleanup.push(() => root.dispose());
+    const counter = vi.fn((text: string) => text.length);
+    const first = allowed.contextCounter(candidate.packageName, counter);
+    const second = denied.contextCounter(candidate.packageName, counter);
+    first('template');
+    second('template');
+    expect(counter).toHaveBeenCalledOnce();
+    const active = (host: typeof allowed) =>
+      host
+        .getContextInventory()
+        .sources.flatMap(({ tools }) => tools)
+        .find(({ name }) => name === 'shared_tool')?.active;
+    expect(active(allowed)).toBe(true);
+    expect(active(denied)).toBe(false);
+    const templates = contextDetail.contextTokenTemplates(workspace, candidate, counter);
+    for (let i = 0; i < 128; i++) first(String(i) + 'x'.repeat(1024));
+    expect(templates.payloadBytes).toBeGreaterThan(0);
+    expect(templates.payloadBytes).toBeLessThanOrEqual(65536);
+    expect(contextDetail.contextTokenTemplates(workspace, { ...candidate }, counter).payloadBytes).toBe(0);
   });
 
   it('drops queued compositions from an obsolete selection without reusing journal revisions', async () => {
@@ -3727,6 +3905,51 @@ describe('headless session package surface', () => {
     expect(JSON.stringify(detail())).not.toContain('Reload sentinel');
   });
 
+  it('publishes effective text and contributor changes without a selection change', async () => {
+    const createRuntime = vi.spyOn(directHarnessRuntime, 'createDirectHarnessRuntime');
+    const candidate: PoServerBundleEntry = {
+      packageName: '@test/effective',
+      entry: './server.ts',
+      module: './server.mjs',
+      scopes: ['session'],
+      required: true,
+      owners: [{ preset: 'test', layer: 'default' }],
+    };
+    const current = await fixture([], { candidates: [candidate] });
+    let author = 'first';
+    let text = 'one';
+    await mountOwned(current.context, candidate, (owner) => {
+      for (const name of ['first', 'second'])
+        owner.registerHook({
+          name,
+          event: 'before_agent_start',
+          handle: (event) =>
+            name === author ? { systemPrompt: String(event.systemPrompt) + '\n\n' + text } : undefined,
+        });
+    });
+    await current.host.activatePackages([candidate.packageName]);
+    const host = current.host.host!;
+    const revision = host.promptCompositionRevision;
+    const render = createRuntime.mock.calls.at(-1)![0].systemPrompt as () => Promise<Record<string, string>>;
+    const detail = () => readContextDetail(current.platform, current.runtime.sessionId, {})!;
+    await render();
+    const first = detail();
+    text = 'two';
+    await render();
+    const second = detail();
+    expect(second.revision).toBe(first.revision + 1);
+    expect(second.items).toContainEqual(
+      expect.objectContaining({ itemKind: 'prompt', text: expect.stringContaining('two') }),
+    );
+    author = 'second';
+    await render();
+    expect(detail().revision).toBe(second.revision + 1);
+    expect(host.inspectPrompt()!.contributions.at(-1)!.owner.name).toBe('second');
+    await render();
+    expect(detail().revision).toBe(second.revision + 1);
+    expect(host.promptCompositionRevision).toBe(revision);
+  });
+
   it('reuses unchanged prompt counts and counts the exact joined text when the shown order changes', async () => {
     const count = await tokenCount.loadTokenCounter();
     const counter = vi.fn(count);
@@ -3738,7 +3961,10 @@ describe('headless session package surface', () => {
     const options = createRuntime.mock.calls.at(-1)![0];
     const render = options.systemPrompt as () => Promise<Record<string, string>>;
     const sections = await render();
-    const keys = host.inspectPrompt()!.sections.map(({ key }) => key);
+    const snapshot = host.inspectPrompt()!;
+    expect(host.inspectPrompt()).toBe(snapshot);
+    expect(Object.isFrozen(snapshot.contributions[0]!.owner.sources)).toBe(true);
+    const keys = snapshot.sections.map(({ key }) => key);
     expect(keys.length).toBeGreaterThan(1);
     counter.mockClear();
     await render();
@@ -4458,7 +4684,7 @@ describe('headless session package surface', () => {
     const comparisons = () => outcomes.filter((value) => /:(changed|unchanged)$/.test(value));
     const refresh = () => current.host.host!.refreshToolDescriptions();
     await Promise.all(Array.from({ length: 91 }, refresh));
-    expect(outcomes.filter((value) => value === 'package:coalesced')).toHaveLength(90);
+    expect(outcomes.filter((value) => value === 'package:coalesced')).toHaveLength(1);
     expect(comparisons()).toEqual([]);
     let catalog = '(no namespaces registered yet)';
     let snippet = 'initial';
@@ -4665,6 +4891,7 @@ describe('headless session package surface', () => {
       platform: { ...createNodePlatform(), remoteIsolate: { abiVersion: 1, liveObjects: false, run: vi.fn() } },
     });
     await current.context.bind(PO_CODEMODE_CATALOG_CONTRACT, {
+      boundedAvailable: () => true,
       list: () => [{ name: 'files', portable: true, declarations: '', childTools: ['read', 'write'] }],
       sourceOf: () => candidate.packageName,
     });
@@ -5659,7 +5886,7 @@ describe('MCP execution boundary', () => {
         event: 'po_server.tool_surface_refresh',
         trigger: 'selection',
         outcome: 'unchanged',
-        count: 2,
+        count: 1,
       }),
     );
     expect(current.host.canDispatch()).toBe(true);

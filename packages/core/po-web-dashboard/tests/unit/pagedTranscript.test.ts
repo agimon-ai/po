@@ -1,4 +1,4 @@
-import { BACKGROUND_CONTEXT } from '@agimon-ai/po-contract/context';
+import { BACKGROUND_CONTEXT, withCancel } from '@agimon-ai/po-contract/context';
 import type { JsonValue } from '@agimon-ai/po-contract/json';
 import { PO_NOTIFICATION_ENTRY_TYPE } from '@agimon-ai/po-core/notification';
 import {
@@ -23,7 +23,12 @@ import * as protocolCommands from '../../src/web/lib/sessionProtocolCommands';
 import { liveSwitchNotice } from '../../src/web/lib/switchCue';
 import { createToolCompletionTabs } from '../../src/web/lib/toolCompletionTabs';
 import { sessionModes } from '../../src/web/stores/fileLinkModesStore';
-import { createPagedTranscript, liveActivityOf } from '../../src/web/stores/pagedTranscriptStore';
+import {
+  createPagedTranscript,
+  liveActivityOf,
+  WEB_TRANSCRIPT_BYTE_BUDGET,
+  NATIVE_TRANSCRIPT_BYTE_BUDGET,
+} from '../../src/web/stores/pagedTranscriptStore';
 import {
   applySessionFrame,
   dropSessionStore,
@@ -97,6 +102,96 @@ function fixture(byteBudget = FIVE_FIXTURE_PAGES) {
   return { transcript, read, entries };
 }
 
+it.runIf(process.env.PROBE_TRANSCRIPT === '1').each([WEB_TRANSCRIPT_BYTE_BUDGET, NATIVE_TRANSCRIPT_BYTE_BUDGET])(
+  'measures the retained store at a projected %i byte boundary',
+  async (byteBudget) => {
+    expect(process.env.PROBE_ENVIRONMENT).toBe('test');
+    const sample = async () => {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      global.gc!();
+      return process.memoryUsage().heapUsed;
+    };
+    const readTranscriptPage = async ({ cursor }: TranscriptPageRequest): Promise<TranscriptPage> => {
+      const seq = cursor === undefined ? 3 : Number(cursor) - 1;
+      const entry = fixtureEntry(seq);
+      entry.message.content = '';
+      entry.message.content =
+        seq === 1 ? 'overflow' : String(seq).repeat(byteBudget / 2 - JSON.stringify(entry).length);
+      return {
+        entries: [entry],
+        context: [],
+        generation: 1,
+        revision: 3,
+        startCursor: String(seq),
+        endCursor: String(seq),
+        olderCursor: seq > 1 ? String(seq) : null,
+        newerCursor: seq < 3 ? String(seq) : null,
+      };
+    };
+    const transcript = createPagedTranscript(
+      id,
+      { readTranscriptPage },
+      (key, frame, replay) => applySessionFrame(key, frame, { replay }),
+      BACKGROUND_CONTEXT,
+      undefined,
+      undefined,
+      byteBudget === WEB_TRANSCRIPT_BYTE_BUDGET ? {} : { byteBudget },
+    );
+    const ids = () => sessionStoreFor(id).state.entries.map((entry) => entry.id);
+    const baseline = await sample();
+    try {
+      const start = performance.now();
+      await transcript.initialize();
+      expect(requestOlderHistory(id)).toBe(true);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(ids()).toEqual(['e2', 'e3']);
+      const loadMs = performance.now() - start;
+      const atBudget = (await sample()) - baseline;
+      expect(requestOlderHistory(id)).toBe(true);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(ids()).toEqual(['e1', 'e2']);
+      transcript.detachReader();
+      const afterEviction = (await sample()) - baseline;
+      transcript.dispose();
+      dropSessionStore(id);
+      const afterDrop = (await sample()) - baseline;
+      process.stdout.write(JSON.stringify({ byteBudget, atBudget, afterEviction, afterDrop, loadMs }) + '\n');
+    } finally {
+      transcript.dispose();
+    }
+  },
+);
+// Run in an isolated fork with --expose-gc. Keep the windows alive during collection, not the owners.
+it.runIf(process.env.PROBE_TRANSCRIPT === '1')(
+  'releases detached reader generations across 100 navigations',
+  async () => {
+    expect(process.env.PROBE_ENVIRONMENT).toBe('test');
+    const refs: WeakRef<object>[] = [];
+    const windows = Array.from({ length: 100 }, (_, index) => {
+      const service = {
+        readTranscriptPage: async (): Promise<TranscriptPage> => {
+          throw new Error('unexpected read');
+        },
+      };
+      const { context } = withCancel(BACKGROUND_CONTEXT);
+      refs.push(new WeakRef(service), new WeakRef(context));
+      const transcript = createPagedTranscript('nav-' + index, service, () => {}, context);
+      if (index % 2) transcript.dispose();
+      else transcript.detachReader();
+      return transcript;
+    });
+    try {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      global.gc!();
+      expect(refs.filter((ref) => ref.deref()).length).toBe(0);
+    } finally {
+      windows.forEach((window, index) => {
+        window.dispose();
+        dropSessionStore('nav-' + index);
+      });
+    }
+  },
+);
 it('pages a shared thread through the parent, ignoring late previews and resuming across refreshes', async () => {
   const { transcript, read, entries } = fixture();
   transcript.dispose();

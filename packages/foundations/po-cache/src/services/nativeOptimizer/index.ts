@@ -28,7 +28,7 @@ import type { PoHeadlessExecutionContext, PoHeadlessHook, PoHeadlessModelMetadat
 import { formatMessage } from '@agimon-ai/po-core/locale';
 import type { FileSystem } from '@agimon-ai/po-core/platform';
 import type { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
-import { Cause, Context, Deferred, Effect, Exit, Fiber, Logger, type Path, Queue } from 'effect';
+import { Cause, Context, Deferred, Effect, Exit, Fiber, Logger, type Path, Scope } from 'effect';
 
 import { OptimizerStorageError } from '../../dataTypes/cacheErrors';
 import { createOptimizerSupport, type FooterReader } from '../optimizerSupport';
@@ -76,13 +76,32 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
     workspaceReader,
   );
   // Admit synchronously so scope closure cannot overtake an already submitted hook.
-  const queue = yield* Queue.unbounded<Effect.Effect<void>>();
+  const workers = yield* Scope.make();
+  const startWorker = Effect.runSyncWith(yield* Effect.context<never>());
+  const queue: Effect.Effect<void>[] = [];
+  let draining = false;
+  const drain = Effect.gen(function* () {
+    while (queue.length) yield* Effect.exit(queue.shift()!);
+  });
+  function startDrain() {
+    if (draining || !queue.length) return;
+    draining = true;
+    startWorker(Effect.forkIn(drain, workers)).addObserver(() => {
+      // An enqueue can race the empty check while the last fiber is exiting.
+      draining = false;
+      startDrain();
+    });
+  }
+  function submit(job: Effect.Effect<void>) {
+    queue.push(job);
+    startDrain();
+  }
   const finished = Deferred.makeUnsafe<void, OptimizerStorageError>();
   let closing = false;
   function enqueue(job: Effect.Effect<void, OptimizerStorageError>) {
     if (closing) return run(Effect.void);
     const result = Deferred.makeUnsafe<void, OptimizerStorageError>();
-    Queue.offerUnsafe(queue, Effect.asVoid(Deferred.complete(result, job)));
+    submit(Effect.asVoid(Deferred.complete(result, job)));
     return run(Deferred.await(result));
   }
   async function run(job: Effect.Effect<void, OptimizerStorageError>) {
@@ -239,13 +258,12 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
 
   const schedulePersist = Effect.fnUntraced(function* (context: PoHeadlessExecutionContext) {
     if (persistTimer) yield* Fiber.interrupt(persistTimer);
-    persistTimer = yield* Effect.forkChild(
+    persistTimer = yield* Effect.forkIn(
       Effect.gen(function* () {
         yield* Effect.sleep(PERSIST_DEBOUNCE_MS);
         persistTimer = undefined;
         if (!closing)
-          Queue.offerUnsafe(
-            queue,
+          submit(
             Effect.gen(function* () {
               yield* persist(context);
               yield* refresh();
@@ -256,6 +274,7 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
             ),
           );
       }),
+      workers,
       { startImmediately: true },
     );
   });
@@ -428,20 +447,12 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
   function close(context: PoHeadlessExecutionContext) {
     if (!closing) {
       closing = true;
-      Queue.offerUnsafe(queue, Effect.asVoid(Deferred.complete(finished, shutdown(context))));
+      submit(Effect.asVoid(Deferred.complete(finished, shutdown(context))));
     }
     return Deferred.await(finished);
   }
-  yield* Effect.forkScoped(
-    Effect.gen(function* () {
-      while (!closed) {
-        const job = yield* Queue.take(queue);
-        yield* Effect.exit(job);
-      }
-    }),
-    { startImmediately: true },
-  );
-  yield* Effect.addFinalizer(() => Effect.orDie(close(initial)));
+  // Keep the worker scope open through the final FIFO flush, including scope-only disposal.
+  yield* Effect.addFinalizer(() => Effect.ensuring(Effect.orDie(close(initial)), Scope.close(workers, Exit.void)));
 
   const hooks: PoHeadlessHook[] = [
     {
@@ -455,11 +466,24 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
             currentGlobalEpoch = yield* storage(() => support.readGlobalStatsEpoch());
             yield* storage(() => support.removeLegacyStatsFiles());
             const timing = { enumerate_ms: 0, stat_ms: 0, read_parse_ms: 0, aggregate_ms: 0, publish_ms: 0 };
-            // Restore routing before persisting. The post-cleanup refresh covers both writes.
+            // Restore before persisting. Validate the sibling snapshot before our own atomic
+            // rename changes the directory stamp. Never reuse it across events.
+            const before = yield* storage(() => support.shardDirectoryStamp(timing));
+            const epoch = currentGlobalEpoch;
             yield* refresh(timing);
-            yield* persist(context);
             yield* storage(() => support.maybeCleanupStatsShardsV7(undefined, timing));
-            yield* refresh(timing);
+            const after = yield* storage(() => support.shardDirectoryStamp(timing));
+            yield* persist(context);
+            const latest = yield* storage(() => support.readGlobalStatsEpoch());
+            if (
+              before === undefined ||
+              before !== after ||
+              epoch !== currentGlobalEpoch ||
+              latest !== currentGlobalEpoch
+            ) {
+              support.footerReader.invalidate();
+              yield* refresh(timing);
+            }
             const publishStart = Date.now();
             yield* publish(context);
             timing.publish_ms = Math.max(0, Date.now() - publishStart);

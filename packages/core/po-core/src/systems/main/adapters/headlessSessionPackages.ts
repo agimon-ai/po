@@ -171,6 +171,7 @@ export function createPackageClosures(
       ...(options.resourceIssues
         ? { resourceIssues: { boundary: options.workspaceId ?? options.repoRoot, issues: options.resourceIssues } }
         : {}),
+      ...(scope.parent?.level === 'workspace' ? { contextWorkspace: scope.parent } : {}),
       inspectPrompt,
       readPromptText,
       previewPrompt,
