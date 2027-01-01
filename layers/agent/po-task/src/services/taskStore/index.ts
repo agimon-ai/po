@@ -21,9 +21,11 @@ import {
 } from '../../types/telemetry';
 import { ActivePages } from '../contextContribution';
 import { canonicalizeTasks } from '../invariants';
+import { observeTaskCommit } from '../logSinkTelemetry/autonomy';
 import { resolveStorePath, STORE_PATH_ENV } from '../paths';
 import type { ProcessLivenessHost } from '../processLiveness';
 import type { CompletionHook, CoverageHook } from '../taskService/type';
+import { type completionOrigin, recordCompletions, retainedEvents } from './completions';
 import { TaskPersistence } from './sync';
 
 const MISSING_FILE_CODE = 'ENOENT';
@@ -116,6 +118,7 @@ export interface TaskStoreLogger {
 
 export interface TaskStoreOptions {
   readonly path: Path.Path;
+  completionOrigin?: (sessionId: string) => ReturnType<typeof completionOrigin>;
   invocation?: Effect.Success<typeof PoInvocation>;
   signal?: AbortSignal;
   cwd?: string;
@@ -178,6 +181,10 @@ export function normalizeDocument(parsed: unknown): TaskDocument {
     rev: typeof candidate.rev === 'number' ? candidate.rev : 0,
     nextId: typeof candidate.nextId === 'number' && candidate.nextId > maxId ? candidate.nextId : maxId + 1,
     tasks,
+    ...(candidate.completionEvents !== undefined ? { completionEvents: retainedEvents(candidate, Date.now()) } : {}),
+    ...(candidate.completionCoverage === 'partial' || candidate.completionCoverage === 'complete'
+      ? { completionCoverage: candidate.completionCoverage }
+      : {}),
     ...(routineCoverage ? { routineCoverage } : {}),
   };
 }
@@ -213,7 +220,10 @@ export class TaskStore {
   private readonly logger: TaskStoreLogger;
 
   private readonly path: Path.Path;
+  private sessionId = '';
+  private readonly origin?: TaskStoreOptions['completionOrigin'];
   constructor(options: TaskStoreOptions) {
+    this.origin = options.completionOrigin;
     this.path = options.path;
     this.invocation = options.invocation;
     this.signal = options.signal;
@@ -227,6 +237,7 @@ export class TaskStore {
 
   /** Bind a default store to the current session tree before reading it. */
   configureSession(sessionKey: string): void {
+    this.sessionId = sessionKey;
     this.activePages.clear();
     if (this.env[STORE_PATH_ENV]?.trim()) return;
     this.storePath = resolveStorePath(this.path, this.cwd, this.env, sessionKey);
@@ -389,7 +400,7 @@ export class TaskStore {
     mutate: (
       document: TaskDocument,
       corrupt?: Error,
-    ) => { document?: TaskDocument; value: T; transcript?: TranscriptNotice },
+    ) => { document?: TaskDocument; value: T; transcript?: TranscriptNotice; verifiedDispatchKey?: string },
     signal?: AbortSignal,
   ): Promise<{ document: TaskDocument; value: T }> {
     const storePath = this.storePath;
@@ -399,18 +410,32 @@ export class TaskStore {
       const queue = stored && queueOf(stored);
       this.backlog = corrupt ? undefined : pendingCount(queue);
       this.cached = current;
-      const mutation = mutate(current, corrupt);
+      const mutation = mutate(structuredClone(current), corrupt);
       if (!mutation.document) {
         return { result: { document: current, value: mutation.value } };
       }
+      const next = recordCompletions(
+        current,
+        mutation.document,
+        () => this.origin?.(this.sessionId) ?? { workspaceId: '', sessionId: this.sessionId },
+        mutation.verifiedDispatchKey,
+      );
       if (corrupt) await this.quarantine(storePath, corrupt);
-      const committed = await this.write(storePath, mutation.document, stored, mutation.transcript);
+      const committed = await this.write(storePath, next, stored, mutation.transcript);
       return {
         result: { document: committed, value: mutation.value },
         notification: committed,
+        previous: current,
       };
     }, signal);
     if (outcome.notification && storePath === this.storePath) {
+      if (this.report) {
+        try {
+          observeTaskCommit(outcome.previous, outcome.notification, this.report.event);
+        } catch {
+          // A telemetry failure cannot invalidate a durable commit or suppress listeners.
+        }
+      }
       this.notifyCommitted(outcome.notification);
     }
     return outcome.result;

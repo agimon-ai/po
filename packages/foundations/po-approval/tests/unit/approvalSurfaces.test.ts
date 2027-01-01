@@ -9,6 +9,7 @@ import {
   createApprovalGlobalEvidenceMethod,
   createApprovalSnapshotMethod,
 } from '../../src/extensions/(backend)/_lib/approval-methods.server';
+import { createApprovalProgress } from '../../src/extensions/(backend)/_lib/progress';
 import {
   createApprovalDecideMethod,
   createApprovalDismissMethod,
@@ -525,6 +526,52 @@ it('projects pinned evidence for Home and session Activity without disclosing st
   const host = (await handlerOf(createApprovalSnapshotMethod(root), { hostOwner: true })({ offset: 0 } as never)) as {
     cards: unknown[];
   };
+
+  const owner = { actor: { kind: 'host' as const }, connectionId: 'phone', hostOwner: true, canInteract: () => true };
+  const detail = { sessionId: 's', id: 'a', expectedRevision: 3 };
+  const readDetail = handlerOf(createApprovalSnapshotMethod(root), owner);
+  expect(await readDetail(detail as never)).toMatchObject({ cards: [{ id: 'a', revision: 3 }], nextOffset: null });
+  for (const mismatch of [{ sessionId: 'other' }, { id: 'missing' }, { expectedRevision: 99 }])
+    expect(await readDetail({ ...detail, ...mismatch } as never)).toEqual({ cards: [], nextOffset: null });
+  const progress = createApprovalProgress(root);
+  let current = true;
+  const input = {
+    sessionId: 's',
+    authorityPartition: 'host',
+    workspaceId: long,
+    positionId: 'position',
+    tenureId: 'tenure',
+    asOf: 0,
+    timeZone: 'UTC',
+    live: false,
+    current: () => current,
+  };
+  expect(await progress.read([input], owner)).toEqual({
+    coverage: 'complete',
+    items: [
+      {
+        sessionId: 's',
+        authorityPartition: 'host',
+        workspaceId: long,
+        positionId: 'position',
+        tenureId: 'tenure',
+        kind: 'approval',
+        id: 'a',
+        revision: 3,
+        canResolve: false,
+        title: expect.any(String),
+      },
+    ],
+  });
+  const relay = { ...owner, accountRelayApproval: () => true };
+  expect(await progress.read([input], relay)).toEqual({ coverage: 'unavailable', items: [] });
+  const inflight = progress.read([input], owner);
+  current = false;
+  expect(await inflight).toEqual({ coverage: 'unavailable', items: [] });
+  expect(await handlerOf(createApprovalSnapshotMethod(root), relay)(detail as never)).toEqual({
+    cards: [],
+    nextOffset: null,
+  });
   const restricted = await handlerOf(createApprovalSnapshotMethod(root), { hostOwner: false })({ offset: 0 } as never);
   expect(restricted).toMatchObject({
     cards: [{ eligibleAuthority: 'owner', canDecide: false, canInspectEvidence: false }],

@@ -59,7 +59,11 @@ export interface StopReportOptions {
 
 /** One message a digest folded, in the details shape the chat reads, so it shows as its sender's own message. */
 export interface InboxDigestMessage {
-  readonly kind: string;
+  readonly kind: 'send' | 'ask' | 'reply';
+  readonly deliveryId: string;
+  readonly senderKey: string;
+  readonly requestId?: string;
+  readonly replyAction: 'network.send' | 'network.reply' | 'none';
   /** `sessionId` is the authenticated sender, never a value the message claims. */
   readonly from: { readonly name: string; readonly role: 'session'; readonly sessionId: string };
   readonly message: string;

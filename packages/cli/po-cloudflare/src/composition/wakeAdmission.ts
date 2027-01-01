@@ -1,3 +1,4 @@
+import type { PoHubSessionExecutionState } from '@agimon-ai/po-core/hubChannel';
 import type { WakeAdmission } from '@agimon-ai/po-wake';
 
 export interface WakeAdmissionStarter {
@@ -24,6 +25,7 @@ export interface WakeAdmissionRuntime {
 }
 
 export interface WakeAdmissionOptions {
+  readonly readExecutionState: () => Promise<PoHubSessionExecutionState | undefined>;
   readonly recordedStarter: WakeAdmissionStarter | undefined;
   readonly currentStarter: () => Promise<WakeAdmissionStarter | undefined>;
   readonly getRuntime: () => WakeAdmissionRuntime | undefined;
@@ -52,6 +54,13 @@ function hasStarterIdentity(starter: WakeAdmissionStarter | undefined): starter 
 export function createWakeAdmission(options: WakeAdmissionOptions): WakeAdmission {
   let notified = false;
   const now = options.now ?? Date.now;
+  // Cloud cannot isolate a turn from pending decisions. Recheck after async authorization and at placement.
+  const requireNormal = async () => {
+    const state = await options.readExecutionState();
+    if (state?.isIdle !== true || state.hasPendingMessages !== false) throw new Error('session_busy');
+    if (state.awaitingInput === true || (state.pendingApprovalCount ?? 0) > 0) throw new Error('host_unattested');
+    if (state.awaitingInput !== false || state.pendingApprovalCount !== 0) throw new Error('unscoped_wait');
+  };
   const authorize = async () => {
     try {
       await options.assertAuthorized();
@@ -86,6 +95,7 @@ export function createWakeAdmission(options: WakeAdmissionOptions): WakeAdmissio
       // that moved the starter leaves this runtime stale until it closes, so it must not wake as anyone.
       if (!(await sameStarter())) return false;
       if (verifyFresh && !(await verifyFresh())) return false;
+      await requireNormal();
       const runtime = options.getRuntime();
       if (!runtime) throw new Error('Assistant wake runtime is unavailable.');
       const stale = new Error('Assistant wake is no longer current.');
@@ -93,6 +103,7 @@ export function createWakeAdmission(options: WakeAdmissionOptions): WakeAdmissio
         if (!(await authorize()) || !(await sameStarter()) || options.getRuntime() !== runtime)
           throw new Error('Assistant wake authority is unavailable.');
         if (verifyFresh && !(await verifyFresh())) throw stale;
+        await requireNormal();
       };
       try {
         return await runtime.submitWorkflowPrompt(

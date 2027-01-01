@@ -236,7 +236,7 @@ export interface PoChildSessionRuntime {
   readonly sessionId: string;
   prompt(task: PoChildSessionInput): Promise<string | void>;
   steer(message: PoChildSessionInput): Promise<void>;
-  followUp?(message: PoChildSessionInput): Promise<void>;
+  followUp?(message: PoChildSessionInput, options?: { peerQueued?: boolean }): Promise<void>;
   abort(): Promise<void>;
   onUsage?(listener: (usage: PoChildSessionUsage) => void): () => void;
   /** Reports the current configuration once, then each change. */

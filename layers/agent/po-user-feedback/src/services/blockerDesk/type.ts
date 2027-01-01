@@ -19,7 +19,7 @@ export interface BlockerDeskOptions {
   readonly newBlockersDisabled?: boolean;
 }
 
-export interface BlockerRequest extends Pick<BlockerInput, 'blocker' | 'questions' | 'objective'> {
+export interface BlockerRequest extends Pick<BlockerInput, 'blocker' | 'questions' | 'objective' | 'escalation'> {
   /** An open blocker of the same author to change. Everyone asked before must be asked again. */
   readonly updates?: string;
 }
@@ -28,6 +28,7 @@ export interface BlockerRequest extends Pick<BlockerInput, 'blocker' | 'question
 export interface BlockerDesk {
   /** Change sequence for this mounted projection, including routing changes. */
   readonly revision: number;
+  readonly writing?: boolean;
   raise(sessionId: string, requestId: string, request: BlockerRequest): Promise<BlockerRecord>;
   /** Every open blocker on this host. */
   open(): Promise<BlockerRecord[]>;

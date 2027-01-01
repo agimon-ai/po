@@ -222,6 +222,10 @@
       "provides": {
         "host": [
           {
+            "name": "po/blocker-progress",
+            "description": "Read attributed blockers for the host owner."
+          },
+          {
             "name": "po/operational-blockers",
             "description": "Report, inspect and revise operational blockers and their work links."
           },
@@ -238,6 +242,7 @@
     },
     "provides": {
       "host": [
+        "po/blocker-progress",
         "po/operational-blockers",
         "po/position-blockers",
         "po/wake-recovery"

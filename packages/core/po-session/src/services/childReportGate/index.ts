@@ -94,6 +94,8 @@ export function createChildReportGate(options: ChildReportGateOptions) {
         },
         'followUp',
         `child-report-steer:${sessionId}:${episode.episode}:${steer}`,
+        undefined,
+        { peerQueued: true },
       );
     } catch (error) {
       const latest = await ledger.currentEpisode(sessionId);

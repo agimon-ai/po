@@ -34,3 +34,5 @@ export const REMINDER_MAX_LINES = 10;
 
 /** How long a cockpit edit, removal or retry waits for the agent to apply it before offering Resend. */
 export const TASK_ACK_TIMEOUT_MS = 2 * MINUTE_MS;
+
+export const DEFAULT_RUN_TIMEOUT_MS = 20 * 60 * 1000;

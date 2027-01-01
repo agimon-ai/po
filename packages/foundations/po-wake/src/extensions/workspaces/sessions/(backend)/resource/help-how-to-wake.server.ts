@@ -8,6 +8,11 @@ export default definePackageResource((resources) => ({
   when: PO_HELP_WHEN,
   kind: 'skill' as const,
   relations: [
+    { kind: 'references' as const, skill: 'codemode-how-to-wake', conditional: true },
+    { kind: 'references' as const, skill: 'codemode-how-to-profile-objectives' },
+    { kind: 'references' as const, skill: 'codemode-how-to-intelligence' },
+    { kind: 'references' as const, skill: 'codemode-how-to-blocker' },
+    { kind: 'references' as const, skill: 'codemode-how-to-objective-admin', conditional: true },
     { kind: 'references' as const, skill: 'codemode-how-to-wake-admin' },
     { kind: 'references' as const, skill: 'help-how-to-config' },
     { kind: 'references' as const, skill: 'codemode-how-to-task' },

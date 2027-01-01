@@ -71,27 +71,78 @@ it('hands the chat each folded message under its authenticated sender', () => {
     deliveryId,
     senderKey,
     recipientKey: 'coordinator',
-    kind: 'session-message',
+    kind: kind === 'send' ? 'session-message' : 'session-' + kind,
     prompt: message,
     delivery: 'followUp',
     metadata: {
-      customDetails: JSON.stringify({ kind, from: { name: senderKey.toUpperCase(), sessionId: 'claimed' }, message }),
+      correlationId: 'req-' + deliveryId,
+      customDetails: JSON.stringify({
+        kind,
+        requestId: 'claimed',
+        from: { name: senderKey.toUpperCase(), sessionId: 'claimed' },
+        message,
+      }),
     },
     state: 'admitted',
     consumed: false,
   });
   const metadata = vi.fn(() => ({ customType: 'intercom_message' }));
   const built = buildInboxDigestPayload(
-    [entry('m1', 'a', 'send', 'Shipped.'), entry('m2', 'b', 'ask', 'Which branch?')],
+    [entry('m1', 'a', 'send', 'Shipped.'), entry('m2', 'b', 'ask', 'Which branch?'), entry('m3', 'c', 'reply', 'main')],
     undefined,
     metadata,
     'digest',
   );
-  expect(built?.memberIds).toEqual(['m1', 'm2']);
+  expect(built?.memberIds).toEqual(['m1', 'm2', 'm3']);
+  expect(built?.prompt).toContain('network.reply({ requestId: "req-m2", text })');
+  expect(built?.prompt).toContain('Reply to requestId "req-m3"');
   expect(metadata).toHaveBeenCalledWith(built?.prompt, 'digest', [
-    { kind: 'send', from: { name: 'A', role: 'session', sessionId: 'a' }, message: 'Shipped.' },
-    { kind: 'ask', from: { name: 'B', role: 'session', sessionId: 'b' }, message: 'Which branch?' },
+    {
+      deliveryId: 'm1',
+      senderKey: 'a',
+      replyAction: 'network.send',
+      kind: 'send',
+      from: { name: 'A', role: 'session', sessionId: 'a' },
+      message: 'Shipped.',
+    },
+    {
+      deliveryId: 'm2',
+      senderKey: 'b',
+      requestId: 'req-m2',
+      replyAction: 'network.reply',
+      kind: 'ask',
+      from: { name: 'B', role: 'session', sessionId: 'b' },
+      message: 'Which branch?',
+    },
+    {
+      deliveryId: 'm3',
+      senderKey: 'c',
+      requestId: 'req-m3',
+      replyAction: 'none',
+      kind: 'reply',
+      from: { name: 'C', role: 'session', sessionId: 'c' },
+      message: 'main',
+    },
   ]);
+});
+
+it('splits mixed questions and replies whole, without losing already staged members when group labels grow', async () => {
+  const rows = await inbox([
+    { id: 'ask', from: 'a', kind: 'session-ask' },
+    { id: 'reply', from: 'b', kind: 'session-reply' },
+  ]).inbox();
+  const entries = rows.map((row) => ({
+    ...row,
+    prompt: 'x'.repeat(5850),
+    metadata: { lane: 'queue', correlationId: 'question' },
+  }));
+  const groups = () => ['g'.repeat(200)];
+  const metadata = () => ({});
+  expect(buildInboxDigestPayload(entries, undefined, metadata, 'digest')?.memberIds).toEqual(['ask', 'reply']);
+  expect(buildInboxDigestPayload(entries, groups, metadata, 'digest')?.memberIds).toEqual(['ask']);
+  const replay = buildInboxDigestPayload(entries, groups, metadata, 'digest', 'replay');
+  expect(replay?.memberIds).toEqual(['ask', 'reply']);
+  expect(replay?.prompt).toContain('Reply to requestId "question"');
 });
 
 it('validates input at the namespace boundary', () => {
@@ -164,7 +215,7 @@ it('wakes a coordinator once for the stops of sessions it engaged with and for b
       '- "TESTS" (tests): waiting on the person. Last: Suite is green. Which branch do I merge?\n' +
       'Blocked:\n' +
       '- "DOCS" (docs): Need the API key.\n' +
-      'Details: network.logbook({ sessionId }). Reply to open questions with network.reply, give new work with network.send, or leave it. No acknowledgements.',
+      'Details: network.logbook({ sessionId }). Reply to open questions with network.reply, assign follow-up with network.send, or record the blocker and next review. No acknowledgements.',
   );
   // What the wake shows is read with it, an older report with its newer one, and the stranger's unseen.
   expect(digests[0]!.memberIds).toEqual(['b1', 's1', 's2', 's3']);

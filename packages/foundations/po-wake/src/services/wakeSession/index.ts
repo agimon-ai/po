@@ -95,6 +95,17 @@ import type { WakeSessionScope, WakeSessionState } from './type';
 
 const SESSION_DETACHED = 'Wake session detached.';
 const NAMESPACE_SOURCE = '@agimon-ai/po-wake';
+export const WAKE_SKILL_RELATIONS = [
+  { kind: 'references', skill: 'codemode-how-to-profile-objectives', evidence: 'declared' },
+  { kind: 'references', skill: 'codemode-how-to-intelligence', evidence: 'declared' },
+  { kind: 'references', skill: 'codemode-how-to-blocker', evidence: 'declared' },
+  { kind: 'references', skill: 'codemode-how-to-objective-admin', evidence: 'declared', conditional: true },
+  { kind: 'references', skill: 'codemode-how-to-task', evidence: 'declared' },
+  { kind: 'references', skill: 'codemode-how-to-calendar', evidence: 'declared' },
+  { kind: 'references', skill: 'help-how-to-profile', evidence: 'declared' },
+  // Admitted only in person-created assistant sessions.
+  { kind: 'references', skill: 'codemode-how-to-objectives', evidence: 'declared', conditional: true },
+] as const;
 const WAKE_SKILL_PATH = 'src/prompts/codemode-how-to-wake/SKILL.md';
 const MAX_OBSERVER_SCAN_ENTRIES = 256;
 
@@ -1129,8 +1140,15 @@ export function createWakeSessionState(
       deadline.dispose();
     }
   };
+  const nodeAdmission: WakeAdmission | undefined = root.submitScoped
+    ? {
+        authorize: async () => !lifetime.signal.aborted,
+        submit: (message, key, verify) => root.submitScoped!(owner.sessionId, message, key, undefined, verify),
+        submitScoped: (message, key, scope, verify) => root.submitScoped!(owner.sessionId, message, key, scope, verify),
+      }
+    : undefined;
   const wake = createWake({
-    admission: () => admission,
+    admission: () => admission ?? nodeAdmission,
     trustedAssistant: () => root.trustedAssistantSession(owner),
     providers: () => providers,
     session: () => agent?.context.session,
@@ -1143,35 +1161,7 @@ export function createWakeSessionState(
     warn: logWarn,
     owner,
     ...(root.opportunities ? { opportunities: root.opportunities } : {}),
-    isBusy: async () => {
-      try {
-        const state = await root.readExecutionState?.(owner.sessionId);
-        return !state || !state.isIdle || state.hasPendingMessages;
-      } catch (error) {
-        logWarn(
-          `[po-wake] could not read whether the session is busy; assuming it is (${error instanceof Error ? error.name : typeof error})`,
-        );
-        return true;
-      }
-    },
-    isActiveOrWaiting: async () => {
-      try {
-        const state = await root.readExecutionState?.(owner.sessionId);
-        if (!state) return true;
-        if (!state.isIdle || state.hasPendingMessages) return true;
-        if (state.awaitingInput !== false) return true;
-        if (
-          typeof state.pendingApprovalCount !== 'number' ||
-          !Number.isSafeInteger(state.pendingApprovalCount) ||
-          state.pendingApprovalCount !== 0
-        ) {
-          return true;
-        }
-        return false;
-      } catch {
-        return true;
-      }
-    },
+    readExecutionState: async () => root.readExecutionState?.(owner.sessionId),
     now,
     requestReconcile: () => {
       backgroundCheck(() => wake.reconcileDeadlines());
@@ -1313,13 +1303,7 @@ export function createWakeSessionState(
               "Plan this trusted assistant session's next wake, one durable private nudge to your future self, through the wake namespace.",
             kind: 'skill',
             pinned: true,
-            relations: [
-              { kind: 'references', skill: 'codemode-how-to-task', evidence: 'declared' },
-              { kind: 'references', skill: 'codemode-how-to-calendar', evidence: 'declared' },
-              { kind: 'references', skill: 'help-how-to-profile', evidence: 'declared' },
-              // Admitted only in person-created assistant sessions.
-              { kind: 'references', skill: 'codemode-how-to-objectives', evidence: 'declared', conditional: true },
-            ],
+            relations: WAKE_SKILL_RELATIONS,
             path: packageResource.path(import.meta.url, WAKE_SKILL_PATH),
             read: () => packageResource.read(import.meta.url, WAKE_SKILL_PATH),
           });
@@ -1563,12 +1547,15 @@ export function createWakeSessionState(
               return wake.due(row, current);
             },
             async (kind, key, verify) => {
-              const authority = admission;
+              const authority = admission ?? nodeAdmission;
               const token = readProfileToken();
               if (!profileRuntime || !token || (authority && !(await authority.authorize()))) return false;
               await ready();
               const current = async () =>
-                (await verify()) && !lifetime.signal.aborted && authority === admission && token === readProfileToken();
+                (await verify()) &&
+                !lifetime.signal.aborted &&
+                authority === (admission ?? nodeAdmission) &&
+                token === readProfileToken();
               if ((authority && !(await authority.authorize())) || !(await current())) return false;
               const text =
                 kind === 'assessment'

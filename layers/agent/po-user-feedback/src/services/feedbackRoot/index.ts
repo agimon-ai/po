@@ -4,7 +4,7 @@ import { Effect, Exit, Fiber, Scope, Semaphore } from 'effect';
 import { FEEDBACK_NEVER_EXPIRES, FEEDBACK_TEXT, FEEDBACK_TOOL_CALL_ID } from '../../constants/feedback';
 import { FeedbackInputError, FeedbackOperationFailed } from '../../dataTypes/feedbackErrors';
 import type { FeedbackCardWire } from '../../types/feedbackActivity';
-import { blockerOutcome, blockerQuestions } from '../blockerDesk/render';
+import { blockerOutcome, blockerQuestions, decisionQuestions } from '../blockerDesk/render';
 import type { BlockerDecision, BlockerRecord } from '../blockerStore/type';
 import { runFeedbackEffect } from '../feedbackSession';
 import type { FeedbackRecord } from '../feedbackStore/type';
@@ -36,7 +36,7 @@ function outcome(record: FeedbackRecord): string {
           text(
             record.state === 'declined'
               ? FEEDBACK_TEXT.declined
-              : idle
+              : idle || record.escalation
                 ? FEEDBACK_TEXT.expiredIdle
                 : FEEDBACK_TEXT.expired,
             record,
@@ -46,6 +46,7 @@ function outcome(record: FeedbackRecord): string {
             record.questions.map((question) => `"${question.question}"`).join(', '),
           ),
         ];
+  if (record.escalation) lines.push(FEEDBACK_TEXT.blockerNoAuthority);
   if (idle)
     lines.push(
       FEEDBACK_TEXT.idleAnchor.replace('{anchor}', record.toolCallId.slice(PO_IDLE_FEEDBACK_REQUEST_PREFIX.length)),
@@ -91,6 +92,26 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
   const report = (error: Error) => Effect.sync(() => options.onError(error));
   const reportFailure = (error: FeedbackOperationFailed) => report(toError(error.cause));
   await store.cleanup();
+  // Synchronous wake placement must never observe a half-written decision or an incomplete refresh.
+  type Wait = { id: string; revision: number; sessionId: string; deadline: number | null; taskId?: number };
+  const generation = crypto.randomUUID();
+  const linked = new Map<string, number>();
+  for (const record of await store.pending()) if (record.escalation) linked.set(record.id, record.escalation.taskId);
+  let activeWaits: Wait[] | undefined;
+  let blockerWaits: Wait[] = [];
+  let blockerRevision: number | undefined;
+  let writes = 0;
+  let writeRevision = 0;
+  const mutate = async <T>(work: () => Promise<T>) => {
+    writes++;
+    try {
+      return await work();
+    } finally {
+      writes--;
+      writeRevision++;
+      activeWaits = undefined;
+    }
+  };
   let blockerCards = new Map<string, string>();
   let blockersOwed = new Set<string>();
   let blockersDirty = false;
@@ -217,7 +238,14 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
     serial.withPermits(1)(
       Effect.gen(function* () {
         if (disposed) return;
+        activeWaits = undefined;
+        const revision = writeRevision;
         const rows = yield* attempt(() => store.active());
+        if (revision === writeRevision)
+          activeWaits = rows
+            .filter((row) => row.deadline !== null)
+            .map((row) => ({ ...row, taskId: linked.get(row.id) }));
+        for (const row of rows) if (row.deadline === null) linked.delete(row.id);
         if (disposed) return;
         const groups = new Map<string, [string, number][]>();
         const owed = new Set<string>();
@@ -248,7 +276,7 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
         deadline = earliest;
         timer = undefined;
         if (earliest !== undefined) {
-          const wait = Math.max(1, earliest - now());
+          const wait = Math.min(2_147_483_647, Math.max(1, earliest - now()));
           timer = yield* Effect.forkIn(
             Effect.gen(function* () {
               yield* Effect.sleep(wait);
@@ -285,7 +313,7 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
     const transition: Effect.Effect<FeedbackRecord | undefined, FeedbackOperationFailed> =
       revision === undefined
         ? Effect.succeed(undefined)
-        : attempt(() => store.transition(sessionId, id, state, revision, answers));
+        : attempt(() => mutate(() => store.transition(sessionId, id, state, revision, answers)));
     const next = yield* transition.pipe(Effect.ensuring(refresh().pipe(Effect.catch(reportFailure))));
     if (!next) return yield* refused(sessionId, id);
     // Only a person's answer or decline wakes a dormant session.
@@ -294,14 +322,26 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
     if (request) yield* request;
   });
   const withdrawPending = async (sessionId: string, id: string) => {
-    const next = await store.transition(sessionId, id, 'withdrawn');
+    const next = await mutate(() => store.transition(sessionId, id, 'withdrawn'));
     await run(refresh());
     return next;
   };
   /** One pass per burst. Tells sessions whose cards changed, and brings each new outcome to whoever speaks for it now. */
   const readBlockers = async (desk: NonNullable<typeof blockers>) => {
     const groups = new Map<string, [string, number][]>();
-    for (const record of await desk.forOwner()) {
+    blockerRevision = undefined;
+    const revision = desk.revision;
+    const open = await desk.open();
+    blockerWaits = open.map((record) => ({
+      sessionId: cardSession(record),
+      id: record.id,
+      revision: record.revision,
+      deadline: record.escalation?.expiresAt ?? null,
+      taskId: record.escalation?.taskId,
+    }));
+    blockerRevision = revision;
+    for (const record of open) {
+      if (record.lastSend?.revision !== record.revision || record.lastSend.asked) continue;
       const sessionId = cardSession(record);
       groups.set(sessionId, [...(groups.get(sessionId) ?? []), [record.id, record.revision]]);
     }
@@ -345,8 +385,17 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
     return blockersReading;
   };
   /** Returns false when the id is not a blocker. */
-  const decideBlocker = async (id: string, revision: number, owner: boolean | undefined, decision: BlockerDecision) => {
-    if (!blockers || !(await blockers.get(id))) return false;
+  const decideBlocker = async (
+    sessionId: string,
+    id: string,
+    revision: number,
+    owner: boolean | undefined,
+    decision: BlockerDecision,
+  ) => {
+    const record = await blockers?.get(id);
+    if (!blockers || !record) return false;
+    if (cardSession(record) !== sessionId)
+      throw new FeedbackInputError({ message: FEEDBACK_TEXT.blockerNotFound.replace('{id}', id) });
     if (!owner) throw new FeedbackInputError({ message: FEEDBACK_TEXT.blockerOwnerOnly });
     await blockers.decide('owner', id, revision, decision);
     await refreshBlockers();
@@ -359,19 +408,45 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
   for (const { sessionId } of options.sessions?.dormant?.() ?? []) recover(sessionId);
   return {
     ...(blockers ? { blockers } : {}),
+    readWait(sessionId) {
+      if (
+        disposed ||
+        writes ||
+        !activeWaits ||
+        blockersReading ||
+        blockers?.writing ||
+        blockerRevision !== blockers?.revision
+      )
+        return undefined;
+      const waits = [...activeWaits, ...blockerWaits].filter((row) => row.sessionId === sessionId);
+      if (waits.some((row) => row.deadline !== null && row.deadline <= now())) return undefined;
+      const revision = JSON.stringify([
+        generation,
+        writeRevision,
+        blockerRevision,
+        ...waits.map((row) => [row.id, row.revision]),
+      ]);
+      const pendingIds = waits.map((row) => row.id);
+      if (waits.some((row) => row.taskId === undefined)) return { revision, pendingIds };
+      return { revision, pendingIds, blockedTaskIds: [...new Set(waits.map((row) => String(row.taskId)))] };
+    },
     async ask(sessionId, toolCallId, params) {
       if (disposed) throw new Error('Feedback is closed.');
       // An explicit question supersedes idle-check cards in the same commit, so no snapshot is ever empty between them.
-      const record = await store.insert(sessionId, toolCallId, params, {
-        replaceIdle: !toolCallId.startsWith(PO_IDLE_FEEDBACK_REQUEST_PREFIX),
-      });
+      const record = await mutate(() =>
+        store.insert(sessionId, toolCallId, params, {
+          replaceIdle: !toolCallId.startsWith(PO_IDLE_FEEDBACK_REQUEST_PREFIX),
+        }),
+      );
+      if (record.escalation) linked.set(record.id, record.escalation.taskId);
       // Once the insert commits, return its receipt even if publishing the change fails. Refresh logs the failure.
       await publish();
       return { id: record.id, expiresAt: record.expiresAt };
     },
     async saveIdle(sessionId, requestId, params) {
       if (disposed) throw new Error('Feedback is closed.');
-      const record = await store.insertIfNoPending(sessionId, requestId, params);
+      const record = await mutate(() => store.insertIfNoPending(sessionId, requestId, params));
+      if (record?.escalation) linked.set(record.id, record.escalation.taskId);
       await publish();
       return record ? { id: record.id, expiresAt: record.expiresAt } : undefined;
     },
@@ -424,8 +499,9 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
             origin: 'unanchored' as const,
             questions: blockerQuestions(record),
             createdAt: record.createdAt,
-            expiresAt: FEEDBACK_NEVER_EXPIRES,
-            lasting: true as const,
+            ...(record.escalation
+              ? { escalation: record.escalation, expiresAt: record.escalation.expiresAt }
+              : { expiresAt: FEEDBACK_NEVER_EXPIRES, lasting: true as const }),
             ...names(owner),
           };
         }),
@@ -434,7 +510,8 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
           sessionId: record.sessionId,
           revision: record.revision,
           ...feedbackOrigin(record.toolCallId),
-          questions: record.questions,
+          ...(record.escalation ? { escalation: record.escalation } : {}),
+          questions: decisionQuestions(record.questions, record.escalation),
           createdAt: record.createdAt,
           expiresAt: record.expiresAt,
           ...names(record.sessionId),
@@ -442,11 +519,11 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
       ];
     },
     async answer(sessionId, id, revision, answers, owner) {
-      if (await decideBlocker(id, revision, owner, { state: 'answered', answers })) return;
+      if (await decideBlocker(sessionId, id, revision, owner, { state: 'answered', answers })) return;
       return run(decide(sessionId, id, revision, 'answered', answers));
     },
     async decline(sessionId, id, revision, owner) {
-      if (await decideBlocker(id, revision, owner, { state: 'declined' })) return;
+      if (await decideBlocker(sessionId, id, revision, owner, { state: 'declined' })) return;
       return run(decide(sessionId, id, revision, 'declined'));
     },
     async dismiss(sessionId, id, revision) {
@@ -454,7 +531,8 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
       return run(decide(sessionId, id, revision, 'withdrawn'));
     },
     async withdrawIdle(sessionId) {
-      if (await store.withdrawIdle(sessionId)) await run(refresh());
+      await mutate(() => store.withdrawIdle(sessionId));
+      await run(refresh());
     },
     withdrawPending,
     async withdraw(sessionId, id) {

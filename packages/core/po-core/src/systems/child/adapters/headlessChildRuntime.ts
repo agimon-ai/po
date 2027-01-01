@@ -108,7 +108,11 @@ export function childRuntimeMethods(
     async steer(message) {
       await runtime.submitInternalMessage(childInputMessage(message), 'steer');
     },
-    async followUp(message) {
+    async followUp(message, options) {
+      if (options?.peerQueued) {
+        await runtime.submitInternalMessage(childInputMessage(message), 'followUp', undefined, undefined, options);
+        return;
+      }
       await runtime.submitInternalMessage(childInputMessage(message), 'followUp');
     },
     abort: () => runtime.abort(),

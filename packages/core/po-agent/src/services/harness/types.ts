@@ -105,6 +105,8 @@ export type SubmissionDraft = {
       readonly expectedRunId?: string;
       /** Host-issued proof. An unavailable or revoked checker must prevent journal placement. */
       readonly placementGuard?: string;
+      /** Internal peer follow-up only. Ordinary user input always preempts a continuation. */
+      readonly peerQueued?: boolean;
       /**
        * What `Conversation.abort()` and abort cascades do with the input while it is queued: `withdraw` (default)
        * settles it `unanswered` with reason `aborted`; `keep` leaves it queued, as a failed run leaves its queue under

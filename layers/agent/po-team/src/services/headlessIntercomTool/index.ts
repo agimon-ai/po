@@ -3,6 +3,7 @@ import type { PoSessionPeerDescription } from '@agimon-ai/po-core/hubChannel';
 import { sendSessionMessage } from '@agimon-ai/po-network';
 import { type PoSessionDeliveryMetadata, type PoSessionDeliveryService } from '@agimon-ai/po-session';
 
+import { STEER_WARNING } from '../../schemas/team/intercom';
 import { invalidRequest } from '../errors';
 import {
   parseTeamToolParams,
@@ -66,6 +67,7 @@ export function createHeadlessIntercomTool(
       'Push clear work outcomes to active agents and related live sessions: results, blockers, decisions. No greetings, thanks, or chit-chat.',
     parameters: TeamToolParamsSchema,
     promptGuidelines: [
+      STEER_WARNING,
       'Send only new progress, blockers, or decisions. Do not repeat task briefs or delegation instructions.',
       'Use file-edit notices for overlapping editors, or members for explicit session relationships. Session peers use send, not ask/reply. Contact only when coordination is needed; no acknowledgement is required.',
       'When code mode offers the network namespace, message sessions with network.send, network.ask and network.reply instead; intercom then reaches only your team.',
@@ -118,12 +120,15 @@ export function createHeadlessIntercomTool(
           deliveryId,
           recipient: recipientId,
           text: message,
+          urgent: params.urgent,
           senderName,
           self: metadata?.sourceReference ?? sessions.sessionId,
           group: metadata,
         });
         return {
-          content: [{ type: 'text', text: `Message queued for session ${toName}.` }],
+          content: [
+            { type: 'text', text: `Message ${params.urgent ? 'sent urgently to' : 'queued for'} session ${toName}.` },
+          ],
           details: { ...receipt, to: recipientId, toName, sender: senderName },
         };
       }

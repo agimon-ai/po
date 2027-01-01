@@ -30,7 +30,7 @@ import { approvalHookLedger } from './headlessApprovalLedger';
 import { assertHookPolicy } from './headlessHookPolicy';
 import { HeadlessHostSelection } from './headlessHostSelection';
 import { type Owned, assertCurrentWhen, toError, toolEffectFields } from './headlessHostSupport';
-
+import { ScopedWaitExecutionFence } from './scopedWaitExecutionFence';
 // Leave the rest of the kernel slot deadline for installing the snapshot and updating tools.
 const RESOURCE_APPLY_BUDGET_MS = 5_000;
 const RESOURCE_APPLY_WORKERS = 4;
@@ -193,12 +193,14 @@ export abstract class HeadlessHostOperations extends HeadlessHostSelection {
       }
     }
   }
-
+  private readonly scopedWait = new ScopedWaitExecutionFence();
+  readonly bindScopedWaitFence = this.scopedWait.bind;
   async runOperation<T>(
     call: PoOperationCall,
     perform: (args: readonly unknown[]) => Promise<T>,
     signal?: AbortSignal,
   ): Promise<PoOperationRunResult<T>> {
+    const scopedWaitFence = this.scopedWait.capture(call, this.tools.get(call.operation.name)?.source);
     await this.admitDispatch({ signal });
     const context = signal ? { ...this.context, signal } : this.context;
     const hooks: OperationHookEntry[] = [];
@@ -224,6 +226,7 @@ export abstract class HeadlessHostOperations extends HeadlessHostSelection {
     return dispatchOperation({
       call,
       perform,
+      scopedWaitFence,
       ...(signal === undefined ? {} : { signal }),
       sessionId: this.context.sessionId,
       hooks,

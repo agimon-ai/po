@@ -46,12 +46,26 @@ it('persists edge task CRUD, isolates sessions and serializes multiple store rea
   expect((await otherSession.readAsync()).tasks).toEqual([]);
   await write(reopened, [{ id: 1, status: 'in_progress' }]);
   await write(reopened, [{ id: 1, status: 'completed' }]);
-  expect((await open('first').readAsync()).tasks.find((t) => t.id === 1)?.status).toBe('completed');
+  const firstCommit = await open('first').readAsync();
+  const event = firstCommit.completionEvents![0]!;
+  expect(firstCommit.tasks.find((t) => t.id === 1)).toMatchObject({
+    status: 'completed',
+    completedAt: event.occurredAt,
+    completionTransitionId: event.transitionId,
+  });
+  expect(event).toMatchObject({ sessionId: 'first', kind: 'task_completed', taskId: 1 });
+  await write(secondReader, [{ id: 1, status: 'pending' }]);
+  await Promise.all([first, reopened].map((store) => write(store, [{ id: 1, status: 'completed' }])));
   const result = await reopened.mutate((document) => {
     const next = applyTaskMutation(document, 'delete', { id: 1 });
     return { document: next.document, value: next.op };
   });
   expect(result.document.tasks.find((t) => t.id === 1)?.status).toBe('deleted');
+  expect((await open('first').readAsync()).completionEvents).toEqual([
+    event,
+    expect.objectContaining({ kind: 'task_reopened', transitionId: event.transitionId }),
+    expect.objectContaining({ kind: 'task_completed', transitionId: expect.not.stringMatching(event.transitionId) }),
+  ]);
   expect((await open('other').readAsync()).tasks).toEqual([]);
 });
 

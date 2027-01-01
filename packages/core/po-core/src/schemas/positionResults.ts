@@ -9,6 +9,7 @@ export interface PoPositionObjective {
 }
 
 export interface PoPositionResult {
+  readonly measurementUnavailable?: number;
   readonly positionId: string;
   readonly health: 'blocked' | 'falling' | 'unknown' | 'steady';
   /** The objective that needs a look first. Numbers of different objectives are never added together. */

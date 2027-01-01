@@ -62,10 +62,13 @@ export function createFeedbackSession(options: FeedbackSessionOptions): Feedback
       signal?.throwIfAborted();
       if (disposed) throw new Error('Feedback session is closed.');
       // Only an unsent question falls back to a card. A failed acknowledgement may already have reached the manager.
-      const manager = await options.askManager?.(
-        `Manager feedback requested. Answer each question by label or explain your recommendation. This is guidance, not owner approval.\n${JSON.stringify(params.questions)}`,
-        signal ?? new AbortController().signal,
-      );
+      // A dormant-seat escalation needs a durable, revision-bound decision, not an ephemeral manager reply.
+      const manager = params.escalation
+        ? undefined
+        : await options.askManager?.(
+            `Manager feedback requested. Answer each question by label or explain your recommendation. This is guidance, not owner approval.\n${JSON.stringify(params.questions)}`,
+            signal ?? new AbortController().signal,
+          );
       if (manager) return { id: manager.requestId, route: 'manager' };
       signal?.throwIfAborted();
       if (disposed) throw new Error('Feedback session is closed.');

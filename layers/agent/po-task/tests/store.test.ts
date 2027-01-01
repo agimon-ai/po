@@ -15,6 +15,8 @@ import {
 import { applyTaskMutation, isCommittingOp, type Op, singleItemOutcome } from '../src/exports/storeReducer';
 import { TaskStore } from '../src/exports/storeTaskStore';
 import { emptyDocument, type Task, type TaskDocument } from '../src/exports/storeTypes';
+import { projectTasks } from '../src/services/taskProjection';
+import { RETENTION_MS } from '../src/services/taskStore/completions';
 import { TaskPersistence } from '../src/services/taskStore/sync';
 import { testPath } from './testPath';
 
@@ -951,4 +953,160 @@ describe('reconcileOrphanedDelegations', () => {
 
     expect(result.orphaned).toEqual([]);
   });
+});
+
+it('freezes completion attribution across edits, nets reopen, re-blocks dependants and survives clear', async () => {
+  let tenureId = '1';
+  const open = () =>
+    new TaskStore({
+      ...persistence,
+      path: testPath,
+      storePath,
+      completionOrigin: () => ({ workspaceId: 'workspace', sessionId: 'session', positionId: 'position', tenureId }),
+    });
+  const write = (status: Task['status']) =>
+    open().mutate((document) => {
+      const next = applyTaskMutation(document, 'upsert', { tasks: [{ id: 1, status }] });
+      return { document: next.document, value: next.op };
+    });
+  await open().mutate((document) => ({
+    document: {
+      ...document,
+      tasks: [
+        { id: 1, subject: 'task', status: 'pending' },
+        { id: 2, subject: 'depends', status: 'pending', blockedBy: [1] },
+      ],
+    },
+    value: null,
+  }));
+  const { document: done } = await write('completed');
+  const event = done.completionEvents![0]!;
+  expect(event).toMatchObject({
+    kind: 'task_completed',
+    workspaceId: 'workspace',
+    sessionId: 'session',
+    positionId: 'position',
+    tenureId: '1',
+  });
+  expect(projectTasks(done, 'g').blockers.get(2)).toEqual([]);
+  tenureId = '2';
+  const edited = await open().mutate((document) => {
+    Object.assign(document.tasks[0]!, { subject: 'edit', completedAt: NOW, completionTransitionId: 'forged' });
+    document.completionEvents!.length = 0;
+    return { document, value: null };
+  });
+  expect(edited.document.tasks[0]).toMatchObject({
+    completedAt: event.occurredAt,
+    completionTransitionId: event.transitionId,
+  });
+  expect(edited.document.completionEvents).toEqual([event]);
+  const { document: reopened } = await write('pending');
+  expect(reopened.tasks[0]?.completedAt).toBeUndefined();
+  expect(reopened.completionEvents![1]).toMatchObject({
+    kind: 'task_reopened',
+    transitionId: event.transitionId,
+    tenureId: '1',
+  });
+  const graph = projectTasks(reopened, 'g');
+  expect(graph.blockers.get(2)).toEqual([1]);
+  expect(graph.completions).toEqual([]);
+  const redone = await write('completed');
+  expect(redone.document.tasks[0]?.completionTransitionId).not.toBe(event.transitionId);
+  await open().mutate((document) => ({ document: { ...document, tasks: [] }, value: null }));
+  const cleared = projectTasks(await open().readAsync(), 'g');
+  expect(cleared.completions).toEqual([expect.objectContaining({ taskId: 1, tenureId: '2' })]);
+  expect(cleared.coverage).toBe('complete');
+});
+
+it('retains partial history for legacy tasks after deletion, never synthesizes from edits or routine credits', async () => {
+  fs.writeFileSync(
+    storePath,
+    JSON.stringify({
+      ...emptyDocument(),
+      tasks: [{ id: 1, subject: 'old', status: 'completed', updatedAt: NOW, credits: [{ completedAt: NOW }] }],
+    }),
+  );
+  const store = new TaskStore({ ...persistence, path: testPath, storePath });
+  const { document } = await store.mutate((doc) => ({ document: { ...doc, tasks: [] }, value: null }));
+  expect(document.completionEvents).toEqual([]);
+  expect(projectTasks(await store.readFresh(), 'g').coverage).toBe('partial');
+});
+
+it('expires retained events after 90 days on read and commit without moving completion timestamps', async () => {
+  const store = new TaskStore({ ...persistence, path: testPath, storePath });
+  const { document } = await store.mutate((doc) => ({
+    document: { ...doc, tasks: [{ id: 1, subject: 'old', status: 'completed' }] },
+    value: null,
+  }));
+  const at = document.tasks[0]!.completedAt!;
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse(at) + RETENTION_MS + 1);
+  expect((await store.readFresh()).completionEvents).toEqual([]);
+  await store.mutate((document) => ({ document, value: null }));
+  expect(JSON.parse(fs.readFileSync(storePath, 'utf8'))).toMatchObject({
+    tasks: [{ completedAt: at }],
+    completionEvents: [],
+  });
+});
+
+it('refuses a forged verification or discarded obligation and requires new evidence after reopen', async () => {
+  const report = makeReport();
+  const store = new TaskStore({ report, ...persistence, path: testPath, storePath });
+  const task: Task = {
+    id: 1,
+    subject: 'review',
+    status: 'in_progress',
+    outcomeObligations: [
+      {
+        obligationId: 'o',
+        dispatchKey: 'key',
+        kind: 'subagent',
+        deliveryState: 'admitted',
+        state: 'review_ready',
+        expectedOutcome: 'result',
+        createdAt: NOW,
+        updatedAt: NOW,
+        followUpAt: NOW,
+      },
+    ],
+  };
+  await store.mutate((doc) => ({ document: { ...doc, tasks: [task] }, value: null }));
+  const commit = (change: (row: Task) => void, verifiedDispatchKey?: string) =>
+    store.mutate((document) => {
+      change(document.tasks[0]!);
+      return { document, value: null, verifiedDispatchKey };
+    });
+  const verify = (row: Task) => {
+    row.status = 'completed';
+    Object.assign(row.outcomeObligations![0]!, { state: 'verified', evidenceRef: 'proof' });
+  };
+  await expect(commit(verify)).rejects.toThrow('reviewed evidence');
+  await expect(
+    commit((row) => {
+      row.outcomeObligations = [];
+    }),
+  ).rejects.toThrow('discard');
+  await expect(
+    commit((row) => {
+      delete row.outcomeObligations;
+      row.status = 'completed';
+    }),
+  ).rejects.toThrow('require verification');
+  expect((await store.readFresh()).completionEvents).toEqual([]);
+  expect(report.event).toHaveBeenCalledTimes(1);
+  await commit(verify, 'key');
+  const { document } = await commit((row) => {
+    row.status = 'pending';
+  });
+  expect(report.event.mock.calls.map(([name, attrs]) => [name, attrs?.['autonomy.kind']])).toEqual(
+    ['handoff', 'completion', 'verified', 'reopened'].map((kind) => [TASK_EVENT.autonomy, kind]),
+  );
+  expect(new Set(report.event.mock.calls.slice(1).map(([, attrs]) => attrs?.['autonomy.id'])).size).toBe(1);
+  expect(JSON.stringify(report.event.mock.calls)).not.toMatch(/proof|review|key|result/u);
+  expect(document.tasks[0]?.outcomeObligations).toEqual([expect.objectContaining({ state: 'review_ready' })]);
+  expect(document.tasks[0]?.outcomeObligations?.[0]?.evidenceRef).toBeUndefined();
+  await expect(commit(verify)).rejects.toThrow('reviewed evidence');
+  expect((await store.readFresh()).completionEvents?.map((event) => event.kind)).toEqual([
+    'task_completed',
+    'task_reopened',
+  ]);
 });

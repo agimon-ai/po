@@ -5,7 +5,13 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { assertCodemodeContract } from '@agimon-ai/po-codemode/testing';
 import { PO_APPROVAL_TEXT_LIMITS } from '@agimon-ai/po-core/approval';
-import type { PoSessionCommunicationEndpoint } from '@agimon-ai/po-core/hubChannel';
+import {
+  PO_TASK_OBLIGATION_CONTRACT,
+  type TaskObligationIntent,
+  type TaskObligationLookup,
+  type TaskObligationService,
+  type PoSessionCommunicationEndpoint,
+} from '@agimon-ai/po-core/hubChannel';
 import { PO_HOST_CRYPTO_CONTRACT, type PoServerScopeService } from '@agimon-ai/po-core/serverPlugin';
 import { createNodePlatform } from '@agimon-ai/po-host-node';
 import {
@@ -21,6 +27,7 @@ import { createSessionsNamespace } from '../../src/services/sessionsNamespace';
 import {
   createNodeSessionOperations,
   rearmAskReminders,
+  reconcileNetwork,
   sessionGroupPromptCue,
 } from '../../src/services/sessionsNamespace/nodeOperations';
 import { openDelivery } from '../deliveryDatabase';
@@ -268,6 +275,8 @@ network.pending({direction:'inbound',cursor:'more'});`,
         to: 'lapsed',
         text: longText,
         urgent: true,
+        lane: 'urgent',
+        delivery: 'steer',
         purpose: 'Share release checklist',
       });
       const card = await policy.describe(resolved);
@@ -341,7 +350,7 @@ network.pending({direction:'inbound',cursor:'more'});`,
     const restored: string[] = [];
     const observed: unknown[][] = [];
     const { endpoint, published } = createNoopEndpoint();
-    const { service } = await openDeliveryDb('owner', (peerKey) => peerKey === 'lapsed' && canTalk, endpoint);
+    const { service, dbPath } = await openDeliveryDb('owner', (peerKey) => peerKey === 'lapsed' && canTalk, endpoint);
 
     try {
       const context = deliveryScope(service);
@@ -401,8 +410,24 @@ network.pending({direction:'inbound',cursor:'more'});`,
           ...(approvalId ? { approvedCall: { approvalId } } : {}),
         } as never) as { ask(raw: unknown): Promise<{ requestId: string }> };
 
-      const first = await bind('appr-ask-1').ask({ to: 'lapsed', text: 'Need decision' });
+      const policy = net.approval!.ask!;
+      const raw = { to: 'lapsed', text: 'Need decision' };
+      const [queued] = await policy.resolve!([raw]);
+      const [tracked] = await policy.resolve!([{ ...raw, taskId: 3 }]);
+      expect(tracked).toMatchObject({ taskId: 3 });
+      const [urgent] = await policy.resolve!([{ ...raw, urgent: true }]);
+      expect(queued).toEqual({ ...raw, urgent: false, lane: 'queue', delivery: 'followUp' });
+      expect(urgent).toEqual({ ...raw, urgent: true, lane: 'urgent', delivery: 'steer' });
+      expect((await policy.describe(urgent)).details).toContainEqual({
+        label: 'Impact',
+        value: expect.stringContaining('Steering interrupts'),
+      });
+      await expect(
+        bind('appr-ask-1').ask({ ...raw, urgent: true, lane: 'queue', delivery: 'followUp' }),
+      ).rejects.toThrow('fresh approval');
+      const first = await bind('appr-ask-1').ask(queued);
       expect(first.requestId).toBe('approved-ask:owner:appr-ask-1');
+      await expect(bind('appr-ask-1').ask(tracked)).rejects.toThrow('already bound');
       expect(restored).toEqual(['lapsed']);
       const publishesAfterFirst = published.length;
 
@@ -411,7 +436,39 @@ network.pending({direction:'inbound',cursor:'more'});`,
       const replay = await bind('appr-ask-1').ask({ to: 'lapsed', text: 'Need decision' });
       expect(replay).toEqual({ requestId: first.requestId });
       expect(published).toHaveLength(publishesAfterFirst);
-      expect(observed).toEqual([['ask', 'delivered', { lane: 'ask', recipientBusy: true }]]);
+      expect(observed).toEqual([['ask', 'delivered', { lane: 'queue', recipientBusy: true }]]);
+      await expect(bind('appr-ask-1').ask(urgent)).rejects.toThrow('already bound');
+      const committed = (await service.outboxEnvelope!(first.requestId))!;
+      expect(committed).toMatchObject({
+        delivery: 'followUp',
+        metadata: { lane: 'queue', deliveryContractVersion: '2' },
+      });
+      const { lane, deliveryContractVersion, ...metadata } = committed.metadata;
+      const db = new DatabaseSync(dbPath);
+      try {
+        const update = db.prepare(
+          "UPDATE agimon_ai_po_network_32181186_outbox SET delivery_mode = 'steer', metadata_json = ? WHERE delivery_id = ?",
+        );
+        update.run(JSON.stringify(metadata), first.requestId);
+        expect(await service.sent({ since: 0, recipientKey: 'lapsed' })).toMatchObject([
+          { delivery: 'steer', deliveryId: first.requestId },
+        ]);
+        await expect(bind('appr-ask-1').ask(raw)).resolves.toEqual({ requestId: first.requestId });
+        await expect(bind('appr-ask-1').ask(queued)).rejects.toThrow('already bound');
+        for (const change of [
+          { lane },
+          { deliveryContractVersion },
+          { customDetails: '{}' },
+          { correlationId: 'other' },
+          { customType: 'other' },
+        ]) {
+          update.run(JSON.stringify({ ...metadata, ...change }), first.requestId);
+          await expect(bind('appr-ask-1').ask(raw)).rejects.toThrow('already bound');
+        }
+      } finally {
+        db.close();
+      }
+      expect(published).toHaveLength(publishesAfterFirst);
     } finally {
       await service.close();
     }
@@ -976,4 +1033,85 @@ network.pending({direction:'inbound',cursor:'more'});`,
       await service.close();
     }
   });
+});
+
+it('claims durable asks and task sends before dispatch, then recovers only exact receipts and authenticated returns', async () => {
+  const { service } = await openDeliveryDb('owner');
+  try {
+    const intents = new Map<string, TaskObligationIntent>();
+    const states = new Map<string, string>();
+    const tasks = {
+      async recordIntent(input: TaskObligationIntent) {
+        expect(await service.outbox(input.dispatchKey)).toBeUndefined();
+        const created = !intents.has(input.dispatchKey);
+        intents.set(input.dispatchKey, input);
+        return { taskId: input.taskId ?? 9, created };
+      },
+      confirmAdmitted: vi.fn(async ({ dispatchKey }) => {
+        expect(await service.outbox(dispatchKey)).toMatchObject({ metadata: { obligationKey: dispatchKey } });
+        states.set(dispatchKey, 'admitted');
+      }),
+      markUncertain: vi.fn(async ({ dispatchKey }) => states.set(dispatchKey, 'uncertain')),
+      async reconcilePending(lookup: TaskObligationLookup, kinds: string[]) {
+        expect(kinds).toEqual(['network_ask', 'network_send']);
+        for (const [key, intent] of intents) states.set(key, (await lookup(key, intent.kind))?.state ?? 'uncertain');
+      },
+    };
+    const base = deliveryScope(service);
+    const operations = createNodeSessionOperations(
+      {
+        context: {
+          sessionCommunication: { sessionName: 'Owner', listPeers: () => [] },
+          sessionService: { canCommunicate: () => true },
+        },
+      } as never,
+      {
+        resolve: ((contract: typeof PO_TASK_OBLIGATION_CONTRACT) =>
+          contract.key === PO_TASK_OBLIGATION_CONTRACT.key
+            ? tasks
+            : base.resolve(contract)) as PoServerScopeService['resolve'],
+      },
+      'owner',
+    );
+    const signal = new AbortController().signal;
+    const net = createNetworkNamespace({ sessionId: 'owner', operations, assertAvailable() {} }).bind({
+      sessionId: 'owner',
+      caller: 'main',
+      signal,
+      onDispose() {},
+    } as never) as {
+      ask(input: unknown): Promise<{ requestId: string }>;
+      send(input: unknown): Promise<{ deliveryId: string }>;
+    };
+    const raw = { to: 'peer', text: 'return evidence' };
+    await net.send(raw);
+    expect(intents.size).toBe(0);
+    await expect(net.ask({ ...raw, dispatchKey: 'ask:owner:forged' })).rejects.toThrow();
+    expect(() => operations.ask!('peer', 'x', signal, { dispatchKey: 'ask:other:forged' })).toThrow('session dispatch');
+    const { requestId } = await net.ask(raw);
+    expect(intents.get(requestId)).toMatchObject({ targetSessionId: 'peer', kind: 'network_ask' });
+    tasks.confirmAdmitted.mockRejectedValueOnce(new Error('crash after dispatch'));
+    await expect(net.send({ ...raw, taskId: 12 })).rejects.toThrow('crash after dispatch');
+    const sendKey = [...intents.keys()][1]!;
+    expect(intents.get(sendKey)).toMatchObject({ taskId: 12, kind: 'network_send' });
+    expect(states.get(sendKey)).toBe('uncertain');
+    const missing = 'ask:owner:missing';
+    intents.set(missing, { ...intents.get(requestId)!, dispatchKey: missing });
+    const recover = (senderKey?: string) =>
+      reconcileNetwork(
+        tasks as unknown as TaskObligationService,
+        service,
+        senderKey ? { deliveryId: 'reply:' + requestId, correlationId: requestId, senderKey } : undefined,
+      );
+    await recover();
+    expect(states.get(missing)).toBe('uncertain');
+    expect(states.get(sendKey)).toBe('admitted');
+    await recover('wrong');
+    expect(states.get(requestId)).toBe('admitted');
+    await recover('peer');
+    expect(states.get(requestId)).toBe('returned');
+    expect(await service.sent({ since: 0 })).toHaveLength(3);
+  } finally {
+    await service.close();
+  }
 });

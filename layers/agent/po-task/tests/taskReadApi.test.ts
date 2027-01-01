@@ -139,3 +139,30 @@ it('rejects malformed or foreign selectors and distinguishes missing from unavai
   expect(unavailable.status).toBe(503);
   expect(await unavailable.json()).toEqual({ error: 'unavailable' });
 });
+
+it('projects completion stamps and legacy coverage without exposing internal attribution', async () => {
+  const { doc, advance, page, get } = fixture();
+  const completedAt = '2026-01-01T00:00:00.000Z';
+  const stamp = { completedAt, completionTransitionId: 'transition' };
+  Object.assign(doc.tasks[59]!, stamp);
+  doc.completionEvents = [
+    {
+      taskId: 60,
+      transitionId: 'transition',
+      occurredAt: completedAt,
+      kind: 'task_completed',
+      workspaceId: 'private',
+      sessionId: 'private',
+      tenureId: 'private',
+      positionId: 'private',
+    },
+  ];
+  advance();
+  const history = await page('?group=completed');
+  expect(history.coverage).toBe('partial');
+  expect(history.items[0]).toMatchObject(stamp);
+  const detail = await get('/60');
+  expect(detail).toMatchObject({ coverage: 'partial', task: stamp });
+  expect(JSON.stringify([history, detail])).not.toContain('private');
+  expect(await get('/59')).not.toHaveProperty('task.completedAt');
+});

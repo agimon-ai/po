@@ -4,6 +4,7 @@ import { SUBAGENT_CHILD_ENV, SUBAGENT_PARENT_SESSION_ENV } from '@agimon-ai/po-s
 import type { Path } from 'effect';
 
 import { STORE_SCHEMA_VERSION, type TaskDocument } from '../../models/task';
+import { RETENTION_MS } from '../taskStore/completions';
 
 export const STORE_PATH_ENV = 'PO_TASK_STORE';
 
@@ -50,12 +51,18 @@ export interface StoreSweepResult {
 }
 
 /** Unknown formats and unfinished work must survive inactivity, including failed work. */
-function isArchivedDocument(parsed: unknown): boolean {
+function isArchivedDocument(parsed: unknown, now: number): boolean {
   if (!parsed || typeof parsed !== 'object') return false;
   // The last successful cleanup removes the marker. Unknown or interrupted queues must survive.
   if ('transcriptQueue' in parsed) return false;
   const document = parsed as Partial<TaskDocument>;
   if (document.version !== STORE_SCHEMA_VERSION || !Array.isArray(document.tasks)) return false;
+  if (
+    document.completionEvents !== undefined &&
+    (!Array.isArray(document.completionEvents) ||
+      document.completionEvents.some((event) => !(Date.parse(event?.occurredAt) < now - RETENTION_MS)))
+  )
+    return false;
   return document.tasks.every(
     (task) =>
       task &&
@@ -126,7 +133,7 @@ export async function sweepStoreFiles(
         continue;
       }
       const parsed: unknown = JSON.parse(readResult.value);
-      if (!isArchivedDocument(parsed)) continue;
+      if (!isArchivedDocument(parsed, now)) continue;
       const statResult = fileSystem.statInfo
         ? await fileSystem.statInfo(candidate, BACKGROUND_CONTEXT)
         : await fileSystem.fileInfo(candidate, BACKGROUND_CONTEXT);

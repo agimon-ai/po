@@ -81,6 +81,10 @@ export interface ApprovalEscalateInput {
   };
   /** Optional self-contained HTML report pinned with the escalation. */
   readonly report?: { readonly path: string; readonly label: string };
+  readonly taskId?: number;
+  readonly dispatchKey?: string;
+  readonly dormantSeatWorkspaceId?: string;
+  readonly expiresAt?: number;
   readonly idempotencyKey?: string;
 }
 

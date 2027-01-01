@@ -1,4 +1,4 @@
-import { InboxDoc, type SubmissionId } from '@agimon-ai/po-agent';
+import { InboxDoc, LiveDoc, type SubmissionId } from '@agimon-ai/po-agent';
 
 import { heldRequestId, type HeldInput, type HeldQueue } from '../services/durableQueue';
 import { HeldQueueDoc } from '../services/durableQueue/docs';
@@ -71,6 +71,20 @@ const durableRecovery =
     ) {
       const ids = await parkAssistantInputs(scope);
       if (ids.length) await scope.options.onAssistantInputsHeld?.(ids);
+    }
+    // A scoped turn's operation fence is activation-local. Do not resume it without that fence.
+    if (!scope.attached && scope.options.resume) {
+      const live = await scope.harness.snapshot(LiveDoc, scope.conversation.id, scope.context);
+      if (live?.run)
+        for (const id of live.run.inputs) {
+          const submission = await scope.harness.submission(id, scope.context);
+          if (!submission) throw new Error('Missing live submission during recovery.');
+          if ((await submission.status(scope.context)).requestId?.startsWith('scoped-wake:')) {
+            if (!live.run.runId) throw new Error('Cannot resume a scoped wake without its fence.');
+            await scope.conversation.abortRun(live.run.runId, scope.context);
+            break;
+          }
+        }
     }
     await parkInbox(scope, true);
     const r = await scope.readRecord();

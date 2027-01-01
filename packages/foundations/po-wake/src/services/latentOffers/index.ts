@@ -26,6 +26,7 @@ export function wakeLatentOffers(selection: PoHeadlessSelection): readonly PoLat
     id: `namespace:${name}`,
     kind: 'namespace',
     label: name,
+    ...(name === 'wakeAdmin' ? { guide: 'codemode-how-to-wake-admin' } : {}),
     description,
     source: LATENT_SOURCE,
     active: modes.includes(mode),

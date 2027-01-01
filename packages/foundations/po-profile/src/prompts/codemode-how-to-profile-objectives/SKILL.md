@@ -40,3 +40,5 @@ Give each objective either a `window` or a `deadline` with an explicit offset, n
 5. Pass `null` only when the person asks to remove every objective.
 
 Reapply the profile before the new criteria count. Then only the trusted assistant's main agent reports progress, with `objectives.status()` and `objectives.record()`. If that namespace is missing, `brain.related({ id: 'namespace:objectives' })` says why.
+
+Review placement in Profile > Organization or the Org Chart inspector. Check @skill:codemode-how-to-intelligence for evidence. Team rules require Help and @skill:codemode-how-to-objective-admin.

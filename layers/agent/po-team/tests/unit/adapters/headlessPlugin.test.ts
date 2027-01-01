@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { Harness, MemoryStorage, createRegistry, defineExtension, GenerationTask, hook } from '@agimon-ai/po-agent';
 import { createPoConfigService, PO_CONFIG_CONTRACT } from '@agimon-ai/po-config';
 import { readHarnessState } from '@agimon-ai/po-config/harnessState';
 import {
@@ -39,6 +40,8 @@ import {
 import { SESSION_GROUPS_CHANGED_FRAME } from '@agimon-ai/po-core/sessionProtocol';
 import { createNodePlatform } from '@agimon-ai/po-host-node';
 import {
+  formatOrgChartPromptMetadata,
+  sendSessionMessage,
   createStartSessionTool as sessionStartSessionTool,
   startCoordinatedSession as sessionStartCoordinatedSession,
 } from '@agimon-ai/po-network';
@@ -56,6 +59,7 @@ import {
   type PoDelegationService,
 } from '@agimon-ai/po-session/delegation';
 import { serverPlugin as taskPlugin } from '@agimon-ai/po-task/extensions/server';
+import { PO_TASK_OBLIGATION_CONTRACT } from '@agimon-ai/po-task/taskService';
 import { Logger, Tracer } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -536,12 +540,12 @@ describe('teamServerPlugin', () => {
           identity: nativeName,
           runId: 'collision-run',
         })!;
-        const steer = vi.fn(async () => undefined);
+        const followUp = vi.fn(async () => undefined);
         native.bindRuntime({
           sessionId: 'native-child',
           prompt: async () => undefined,
-          steer,
-          followUp: async () => undefined,
+          steer: vi.fn(),
+          followUp,
           abort: async () => undefined,
           dispose: async () => undefined,
         });
@@ -583,14 +587,17 @@ describe('teamServerPlugin', () => {
               expect.objectContaining({ customType: 'intercom_message' }),
               { kind: 'session-message', senderKey: ids[0] },
             );
-            expect(steer).not.toHaveBeenCalled();
+            expect(followUp).not.toHaveBeenCalled();
             admissions[1]!.mockClear();
           } else {
             expect(collision).toMatchObject({ details: { to: nativeName, delivered: true } });
-            expect(steer).toHaveBeenCalledWith({
-              text: expect.stringContaining('Collision recipient probe.'),
-              sender: { kind: 'agent', id: 'main', name: 'Main agent' },
-            });
+            expect(followUp).toHaveBeenCalledWith(
+              {
+                text: expect.stringContaining('Collision recipient probe.'),
+                sender: { kind: 'agent', id: 'main', name: 'Main agent' },
+              },
+              { peerQueued: true },
+            );
             expect(admissions[1]).not.toHaveBeenCalled();
           }
         } finally {
@@ -981,6 +988,7 @@ describe('teamServerPlugin', () => {
   });
 
   it.each([
+    'TP1-5',
     'idle',
     'busy',
     'sender ended',
@@ -1069,7 +1077,10 @@ describe('teamServerPlugin', () => {
             throw new Error(failure.reason);
           },
         });
-        const releaseTeam = scenario === 'unfinished restart' ? await f.activities[0]!.start(f.execution) : undefined;
+        const releaseTeam =
+          scenario === 'unfinished restart' || scenario === 'TP1-5'
+            ? await f.activities[0]!.start(f.execution)
+            : undefined;
         const release = await f.activities.find((a) => a.name === taskPlugin.name)!.start(f.execution);
         // Core exposes parent tools between these two hooks.
         for (const phase of ['session_start', 'session_ready'] as const) {
@@ -1088,6 +1099,39 @@ describe('teamServerPlugin', () => {
         return { ...f, invoke, close };
       };
       let f = await mount();
+      const acceptance = scenario === 'TP1-5';
+      const intents: string[] = [];
+      type Provider = { records(at: number, horizon: number): Promise<unknown[]> };
+      const wake = vi.fn((_provider: Provider) => () => undefined);
+      if (acceptance) {
+        const { PO_WAKE_RECORDS_CONTRACT } = await import(
+          new URL('../../../../../../packages/foundations/po-wake/dist/wakeRecords.mjs', import.meta.url).href
+        );
+        await f.context.bind(PO_WAKE_RECORDS_CONTRACT, { register: wake });
+        const authority = {
+          selfIsCoordinator: true,
+          selfPositionAssigned: true,
+          selfHasDecisionBoundary: true,
+          selfDecisionBoundaryRevision: 2,
+          selfIsDelegationAuthorityNominee: false,
+          effectiveSupervisor: { kind: 'none', seatState: 'unassigned' },
+          workspaces: [],
+          decisionBoundary: 'private remit',
+        } as const;
+        const orientation = formatOrgChartPromptMetadata(authority);
+        expect(orientation).toContain('sessions.position()');
+        expect(orientation).not.toContain(authority.decisionBoundary);
+        f.context.on(PO_DELEGATION_ACCEPTED_EVENT, (request) => {
+          const snapshot = JSON.parse(fs.readFileSync(taskStore, 'utf8'));
+          const task = snapshot.tasks.find(
+            (row: { delegation?: { requestId: string } }) => row.delegation?.requestId === request.requestId,
+          );
+          expect(task.outcomeObligations).toMatchObject([
+            { dispatchKey: request.requestId, state: 'pending_dispatch' },
+          ]);
+          intents.push(request.requestId);
+        });
+      }
       try {
         if (scenario === 'early cancel')
           f.context.on(PO_DELEGATION_ACCEPTED_EVENT, ({ requestId }) => {
@@ -1095,7 +1139,7 @@ describe('teamServerPlugin', () => {
           });
         if (scenario === 'timeout')
           vi.spyOn(f.runtime.subagentWaiter, 'wait').mockResolvedValue({ reason: 'timeout', elapsedMs: 1, runs: [] });
-        if (scenario === 'busy')
+        if (acceptance || scenario === 'busy')
           vi.mocked(f.execution.session.activity).mockResolvedValue({ isIdle: false, hasPendingMessages: true });
         if (scenario === 'notification failure') {
           vi.mocked(f.client.notify).mockImplementation(() => {
@@ -1105,10 +1149,16 @@ describe('teamServerPlugin', () => {
             throw new Error('transcript');
           });
         }
-        const count =
-          scenario === 'sender ended' ? 3 : scenario === 'busy' || scenario === 'unfinished restart' ? 2 : 1;
+        const count = acceptance
+          ? 10
+          : scenario === 'sender ended'
+            ? 3
+            : scenario === 'busy' || scenario === 'unfinished restart'
+              ? 2
+              : 1;
         const ids = Array.from({ length: count }, (_, i) => i + 1);
         await f.invoke({ action: 'upsert', tasks: ids.map((id) => ({ subject: 'check ' + id })) });
+        if (acceptance) await f.invoke({ action: 'upsert', tasks: [{ subject: 'Publish', blockedBy: [1] }] });
         const sender = new AbortController();
         let resumeFork!: () => void;
         const fork = new Promise<void>((resolve) => {
@@ -1178,31 +1228,101 @@ describe('teamServerPlugin', () => {
         } else if (scenario === 'cancel' || scenario === 'stop failure') await f.invoke({ action: 'cancel', id: 1 });
         else if (scenario !== 'timeout') for (const complete of completions.values()) complete();
         const status =
-          scenario === 'cancel' ? 'pending' : ['stop failure', 'timeout'].includes(scenario) ? 'failed' : 'completed';
+          scenario === 'cancel' ? 'pending' : ['stop failure', 'timeout'].includes(scenario) ? 'failed' : 'in_progress';
         await vi.waitFor(
           () =>
             expect(tasks().map((t: { status: string }) => t.status)).toEqual(
-              scenario === 'restart' ? [status, 'failed', 'pending'] : ids.map(() => status),
+              acceptance
+                ? [...ids.map(() => status), 'pending']
+                : scenario === 'restart'
+                  ? [status, 'failed', 'pending']
+                  : ids.map(() => status),
             ),
           { timeout: 4000 },
         );
-        if (status === 'completed') {
+        if (status === 'in_progress') {
           await vi.waitFor(() => expect(f.execution.session.admitMessage).toHaveBeenCalledTimes(count));
           for (const request of requests) {
             // A wake carries its stable request id after the delivery (plan 6.4); the first two args are the notice.
             expect(
               vi
                 .mocked(f.execution.session.admitMessage!)
-                .mock.calls.some((call) => call[0].text.includes(request.runId) && call[1] === 'steer'),
+                .mock.calls.some(
+                  (call) =>
+                    call[0].text.includes(request.runId) && call[1] === 'followUp' && call[4]?.peerQueued === true,
+                ),
             ).toBe(true);
             expect(tasks()).toContainEqual(
               expect.objectContaining({
+                outcomeObligations: [expect.objectContaining({ state: 'review_ready' })],
                 delegation: expect.objectContaining({
                   runId: request.runId,
                   result: expect.objectContaining({ output: 'verified result' }),
                 }),
               }),
             );
+          }
+          if (acceptance) {
+            expect(new Set(intents).size).toBe(count);
+            for (const peer of ['worker-a', 'worker-b']) {
+              const child = f.runtime.teamChannel.createNativeChildIntercom({
+                rootSessionId: f.sessionId,
+                agent: 'worker',
+                runId: peer,
+              })!;
+              const sender = child.bindRuntime({
+                sessionId: peer,
+                prompt: async () => undefined,
+                steer: async () => undefined,
+                followUp: async () => undefined,
+                abort: async () => undefined,
+                dispose: async () => undefined,
+              });
+              for (const id of ids.slice(0, 5))
+                await sender.execute(peer + id, { action: 'send', to: 'main', message: peer + id });
+            }
+            expect(f.execution.session.admitMessage).toHaveBeenCalledTimes(20);
+            await proveContinuation(directory, f.execution);
+            const [task] = tasks();
+            const dispatchKey = task.delegation.requestId;
+            expect(tasks()[count]).toMatchObject({ blockedBy: [1], status: 'pending' });
+            await f.invoke({
+              action: 'assign',
+              assignments: [{ id: count + 1, agent: 'worker', inlineAgent: { systemPrompt: 'Publish' } }],
+            });
+            expect(tasks()[count].delegation).toBeUndefined();
+            const events = () => JSON.parse(fs.readFileSync(taskStore, 'utf8')).completionEvents ?? [];
+            expect(events()).toEqual([]);
+            const provider = wake.mock.calls[0]![0];
+            const due = Date.parse(task.outcomeObligations[0].followUpAt);
+            const review = expect.objectContaining({
+              taskId: 1,
+              due: true,
+              prompt: expect.stringContaining(dispatchKey),
+            });
+            expect(await provider.records(due - 1, 0)).not.toContainEqual(review);
+            expect(await provider.records(due, 0)).toContainEqual(review);
+            const verification = { taskId: 1, dispatchKey, passed: true, evidenceRef: 'checked:artifact-1' };
+            const obligations = f.context.resolve(PO_TASK_OBLIGATION_CONTRACT)!;
+            await obligations.verify(verification);
+            await obligations.verify(verification);
+            expect(tasks()[0].status).toBe('completed');
+            expect(events()).toMatchObject([{ kind: 'task_completed', taskId: 1, occurredAt: tasks()[0].completedAt }]);
+            expect(await provider.records(due, 0)).not.toContainEqual(review);
+          }
+          if (scenario === 'idle') {
+            const [task] = tasks();
+            await f.context.resolve(PO_TASK_OBLIGATION_CONTRACT)!.verify({
+              taskId: task.id,
+              dispatchKey: task.delegation.requestId,
+              passed: true,
+              evidenceRef: 'verified result',
+            });
+            expect(tasks()[0]).toMatchObject({
+              status: 'completed',
+              completedAt: expect.any(String),
+              outcomeObligations: [{ state: 'verified' }],
+            });
           }
         } else expect(stop).toHaveBeenCalledOnce();
         expect(requests).toHaveLength(count);
@@ -1774,8 +1894,10 @@ describe('teamServerPlugin', () => {
             }),
           }),
         },
-        'steer',
+        'followUp',
         'subagent-report:headless-completion',
+        undefined,
+        { peerQueued: true },
       );
       // A steered run resumes under the same id; its next completion is a new report, not a restart's replay.
       await expect(
@@ -1789,11 +1911,94 @@ describe('teamServerPlugin', () => {
       ).resolves.toBe(true);
       expect(test.execution.session.admitMessage).toHaveBeenLastCalledWith(
         expect.anything(),
-        'steer',
+        'followUp',
         'subagent-report:headless-completion:leg-2',
+        undefined,
+        { peerQueued: true },
       );
       expect(test.execution.session.admitPrompt).not.toHaveBeenCalled();
       expect(test.execution.session.prompt).not.toHaveBeenCalled();
+    } finally {
+      await test.dispose();
+    }
+  });
+
+  it('marks a burst of native sends and completion reports as queued peer work', async () => {
+    const test = await fixture();
+    const stop = await test.activities[0]!.start(test.execution);
+    try {
+      const children = Array.from({ length: 2 }, (_, index) =>
+        test.runtime.teamChannel.createNativeChildIntercom({
+          rootSessionId: test.sessionId,
+          agent: 'worker',
+          runId: 'worker-' + index,
+        })!,
+      );
+      const tools = children.map((child) =>
+        child.bindRuntime({
+          sessionId: 'child',
+          prompt: async () => undefined,
+          steer: async () => undefined,
+          abort: async () => undefined,
+          dispose: async () => undefined,
+        }),
+      );
+      await Promise.all(
+        Array.from({ length: 10 }, (_, i) =>
+          Promise.all([
+            tools[i % 2]!.execute(String(i), { action: 'send', to: 'main', message: 'note ' + i }),
+            test.runtime.completionNotifier.deliver({
+              runId: 'burst-' + i,
+              agent: 'worker',
+              success: true,
+              triggerTurn: true,
+              summary: 'Result ' + i,
+            }),
+          ]),
+        ),
+      );
+      const calls = vi.mocked(test.execution.session.admitMessage!).mock.calls;
+      expect(calls).toHaveLength(20);
+      expect(new Set(calls.map((call) => call[2])).size).toBe(20);
+      for (const [, mode, , , options] of calls) {
+        expect(mode).toBe('followUp');
+        expect(options).toEqual({ peerQueued: true });
+      }
+      for (const child of children) child.dispose?.();
+    } finally {
+      await stop?.();
+      await test.dispose();
+    }
+  });
+
+  it('queues fallback reports with the same leg ID and metadata on retry', async () => {
+    const test = await fixture();
+    try {
+      Object.assign(test.execution.session, { admitMessage: undefined });
+      const prompt = vi.mocked(test.execution.session.admitPrompt!);
+      prompt.mockRejectedValueOnce(new Error('lane closed'));
+      const report = () =>
+        test.runtime.completionNotifier.deliver({
+          runId: 'fallback',
+          leg: 'resume',
+          triggerTurn: true,
+          agent: 'worker',
+          success: true,
+          summary: 'Done',
+        });
+      expect(await report()).toBe(false);
+      expect(await report()).toBe(true);
+      for (const call of prompt.mock.calls) {
+        expect(call).toEqual([
+          expect.stringContaining('Done'),
+          'followUp',
+          undefined,
+          'subagent-report:fallback:resume',
+          undefined,
+          { peerQueued: true, metadata: expect.objectContaining({ source: 'po-team' }) },
+        ]);
+      }
+      expect(prompt).toHaveBeenCalledTimes(2);
     } finally {
       await test.dispose();
     }
@@ -1964,9 +2169,10 @@ describe('teamServerPlugin', () => {
           expect(requestId).toBeTruthy();
           expect(test.execution.session.admitMessage).toHaveBeenCalledWith(
             expect.objectContaining({ details: expect.objectContaining({ requestId, kind: 'ask' }) }),
-            'steer',
+            'followUp',
             requestId,
             'team:' + requestId,
+            { peerQueued: true },
           );
           expect(
             (await tool.execute('ask-blocked', { action: 'ask', to: 'main', message: 'Which database?' })).details,
@@ -2024,6 +2230,11 @@ describe('teamServerPlugin', () => {
       expect(admit).toHaveBeenCalledTimes(2);
       expect(accepted).toEqual([expect.stringContaining('fresh')]);
       const details = admit.mock.calls[1]![0].details as { requestId: string };
+      expect(admit.mock.calls[1]![1]).toBe('followUp');
+      expect(admit.mock.calls[1]![4]).toEqual({ peerQueued: true });
+      await childTool.execute('urgent', { action: 'send', to: 'main', message: 'stop', urgent: true });
+      expect(admit.mock.calls[2]![1]).toBe('steer');
+      expect(admit.mock.calls[2]![4]).toBeUndefined();
       expect(admit.mock.calls[1]![2]).toBe('team-send:run-blocked-main:' + details.requestId);
       child.dispose?.();
     } finally {
@@ -2046,11 +2257,11 @@ describe('teamServerPlugin', () => {
       const childTool = child.bindRuntime({
         sessionId: 'child-session',
         prompt: async () => undefined,
-        steer: async (message) => {
+        followUp: async (message) => {
           received.push(typeof message === 'string' ? message : message.text);
           senders.push(typeof message === 'string' ? undefined : message.sender);
         },
-        followUp: async () => undefined,
+        steer: async () => undefined,
         abort: async () => undefined,
         dispose: async () => undefined,
       });
@@ -2072,9 +2283,10 @@ describe('teamServerPlugin', () => {
             tags: expect.arrayContaining(['subagent', 'subagent:intercom', 'intercom:ask', 'agent:worker']),
           }),
         },
-        'steer',
+        'followUp',
         (asked.details as { requestId: string }).requestId,
         'team:' + (asked.details as { requestId: string }).requestId,
+        { peerQueued: true },
       );
       expect(test.execution.session.admitPrompt).not.toHaveBeenCalled();
       expect(test.execution.session.prompt).not.toHaveBeenCalled();
@@ -2172,3 +2384,89 @@ describe('teamServerPlugin', () => {
     expect(ticked).not.toHaveBeenCalled();
   });
 });
+
+async function proveContinuation(directory: string, execution: PoHeadlessExecutionContext) {
+  const { ctx, agent, scriptedModels, answer, reply } = await import(
+    new URL('./tests/harnessFixture.ts', import.meta.resolve('@agimon-ai/po-agent/package.json')).href
+  );
+  const registry = createRegistry();
+  let yields = 0;
+  registry.install(
+    defineExtension({
+      name: 'owner',
+      hooks: [
+        hook(GenerationTask, {
+          onYield: async () => (++yields <= 4 ? { kind: 'continue', continue: 'verify-' + yields } : undefined),
+        }),
+      ],
+    }),
+  );
+  let resume!: () => void;
+  const { models, requests } = scriptedModels([
+    (stream: unknown) => {
+      resume = () => answer(reply('progress'))(stream);
+    },
+  ]);
+  const harness = await Harness.open(new MemoryStorage(), { models, registry }, ctx);
+  try {
+    const lane = await harness.root(ctx, { agent });
+    await lane.submit({ type: 'input', content: 'Review delegated work' }, ctx);
+    await vi.waitFor(() => expect(resume).toBeDefined());
+    const { openDelivery } = await import(
+      new URL('./tests/deliveryDatabase.ts', import.meta.resolve('@agimon-ai/po-network/package.json')).href
+    );
+    for (const self of ['peer-a', 'peer-b']) {
+      const delivery = await createSessionDeliveryService({
+        storage: await openDelivery(path.join(directory, self + '.sqlite')),
+        recipientKey: self,
+        communication: {
+          sessionId: self,
+          publish: () => false,
+          subscribe: () => () => {},
+          onPeerReady: () => () => {},
+          close: () => {},
+        },
+        authorizePeer: () => true,
+        admitPrompt: async () => {},
+        onError: vi.fn(),
+      });
+      try {
+        for (let i = 0; i < 5; i++) {
+          const deliveryId = self + '-' + i;
+          const sent = await sendSessionMessage(
+            { delivery, deliveryId, recipient: execution.sessionId!, text: deliveryId, self, senderName: self },
+            { deferPublish: true },
+          );
+          expect(sent.lane).toBe('queue');
+          const envelope = await delivery.outboxEnvelope!(deliveryId);
+          expect(envelope).toMatchObject({ delivery: 'followUp' });
+          await lane.submit({ type: 'input', content: envelope!.prompt, whenBusy: 'followUp', peerQueued: true }, ctx);
+        }
+      } finally {
+        await delivery.close();
+      }
+    }
+    for (const [message, mode, , , options] of vi.mocked(execution.session.admitMessage!).mock.calls) {
+      expect(mode).toBe('followUp');
+      expect(options?.peerQueued).toBe(true);
+      await lane.submit(
+        {
+          type: 'input',
+          content: message.text,
+          whenBusy: mode === 'steer' ? mode : 'followUp',
+          peerQueued: options?.peerQueued,
+        },
+        ctx,
+      );
+    }
+    resume();
+    await vi.waitFor(() => expect(requests).toHaveLength(5));
+    expect(requests[1]).toEqual(['Review delegated work', 'verify-1']);
+    expect(requests[2]).toContain('verify-2');
+    expect(requests[3]).toContain('verify-3');
+    expect(requests[4]).toContain('verify-4');
+    expect(requests[4]).toHaveLength(35);
+  } finally {
+    await harness.close(ctx);
+  }
+}

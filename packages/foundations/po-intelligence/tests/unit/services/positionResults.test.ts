@@ -64,7 +64,12 @@ const none: PoPositionBlockersService = {
 it('shows an unknown number as missing, and leaves out a position without an objective', async () => {
   const { open } = await chart(none);
   expect(await open().service.read()).toEqual([
-    { positionId: 'rep', health: 'unknown', objective: { measure: 'Calls', unit: 'calls', target: 10 } },
+    {
+      positionId: 'rep',
+      health: 'unknown',
+      measurementUnavailable: 1,
+      objective: { measure: 'Calls', unit: 'calls', target: 10 },
+    },
   ]);
 });
 
@@ -132,4 +137,23 @@ it('tells the chart once after a burst of changes', async () => {
   await results.idle();
   expect(redraw).toHaveBeenCalledTimes(1);
   expect(await results.service.read()).toMatchObject([{ objective: { value: 3 } }]);
+});
+
+it('separates missing readings from decisions blocking a specific objective revision', async () => {
+  const blocker: PoPositionBlocker = {
+    id: 'b',
+    revision: 1,
+    positionId: 'rep',
+    action: 'Private',
+    decision: 'Approve?',
+    createdAt: NOW,
+    waitingFor: 'owner',
+    objectives: [{ ...key('calls'), revision: 1 }],
+  };
+  const { book, open } = await chart({ ...none, open: async () => [blocker] });
+  const [blocked] = await open().service.read();
+  expect(blocked?.health).toBe('blocked');
+  expect(blocked).not.toHaveProperty('measurementUnavailable');
+  await book.apply([{ kind: 'create', key: key('visits'), draft: draft('Visits') }], owner);
+  expect(await open().service.read()).toMatchObject([{ health: 'blocked', measurementUnavailable: 1 }]);
 });

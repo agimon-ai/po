@@ -45,6 +45,12 @@ export function reconcileOrphanedDelegations(
   const tasks = document.tasks.map((task) => {
     if (!isDelegationActive(task)) return task;
     if (self?.sessionId && task.delegation?.sessionId && task.delegation.sessionId !== self.sessionId) return task;
+    if (
+      task.outcomeObligations?.some(
+        (o) => o.dispatchKey === task.delegation?.requestId && o.state === 'pending_dispatch',
+      )
+    )
+      return task;
     const pid = task.delegation?.pid;
     if (pid === undefined) return task;
 

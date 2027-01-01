@@ -3,7 +3,7 @@ import { Check } from 'typebox/value';
 
 import { FeedbackInputError } from '../../dataTypes/feedbackErrors';
 import { FeedbackBlockerSchema } from '../../schemas/questionnaire';
-import { assertQuestions, completeAnswers } from '../feedbackStore/input';
+import { assertQuestions, completeAnswers, decodeQuestions, encodeQuestions } from '../feedbackStore/input';
 import { queries } from '../feedbackStore/queries';
 import type {
   BlockerInput,
@@ -34,7 +34,7 @@ type Row = {
   objective_owner_id: string | null;
   objective_id: string | null;
   objective_revision: number | null;
-  state: BlockerState;
+  state: Exclude<BlockerState, 'expired'>;
   outcome_by: string | null;
   outcome_json: string | null;
   finished_at: number | null;
@@ -76,7 +76,7 @@ const read = (row: Row, send: SendRow | undefined): BlockerRecord => ({
     ...(row.evidence === null ? {} : { evidence: row.evidence }),
     decision: row.decision_needed,
   },
-  questions: JSON.parse(row.questions_json),
+  ...decodeQuestions(row.questions_json),
   ...(row.objective_id === null
     ? {}
     : {
@@ -87,7 +87,7 @@ const read = (row: Row, send: SendRow | undefined): BlockerRecord => ({
           revision: row.objective_revision!,
         },
       }),
-  state: row.state,
+  state: row.state === 'closed' && row.outcome_by === 'expiry' ? 'expired' : row.state,
   ...(row.outcome_by === null ? {} : { outcomeBy: row.outcome_by }),
   ...(row.outcome_json === null ? {} : JSON.parse(row.outcome_json)),
   createdAt: row.created_at,
@@ -98,13 +98,13 @@ const read = (row: Row, send: SendRow | undefined): BlockerRecord => ({
 });
 
 /** The columns that make up what a reader decides on. A change to any of them voids earlier answers. */
-const contentOf = ({ blocker, questions, objective }: BlockerInput) => ({
+const contentOf = ({ blocker, questions, escalation, objective }: BlockerInput) => ({
   action: blocker.action,
   impact: blocker.impact ?? null,
   tried_json: JSON.stringify(blocker.tried ?? []),
   evidence: blocker.evidence ?? null,
   decision_needed: blocker.decision,
-  questions_json: JSON.stringify(questions),
+  questions_json: encodeQuestions({ questions, escalation }),
   objective_owner_type: objective?.ownerType ?? null,
   objective_owner_id: objective?.ownerId ?? null,
   objective_id: objective?.objectiveId ?? null,
@@ -114,7 +114,12 @@ const contentOf = ({ blocker, questions, objective }: BlockerInput) => ({
 const assertInput = (input: BlockerInput) => {
   if (!Check(FeedbackBlockerSchema, input.blocker))
     throw new FeedbackInputError({ message: 'Invalid blocker details.' });
-  assertQuestions({ questions: input.questions });
+  assertQuestions({ questions: input.questions, escalation: input.escalation });
+  if (
+    input.escalation &&
+    (input.escalation.action !== input.blocker.action || input.escalation.impact !== input.blocker.impact)
+  )
+    throw new FeedbackInputError({ message: 'Escalation action and impact must match the blocker.' });
 };
 
 export function createBlockerStore(options: BlockerStoreOptions): BlockerStore {
@@ -122,6 +127,30 @@ export function createBlockerStore(options: BlockerStoreOptions): BlockerStore {
   const now = options.now ?? Date.now;
   const newId = options.id ?? (() => crypto.randomUUID());
 
+  // Existing CHECK permits closed, not expired. Distinguish deadline closure by its own outcome source.
+  const expire = async (tx: Transaction, row: Row, clock: number) => {
+    if (row.state !== 'open' || !row.questions_json.startsWith('{')) return row;
+    const deadline = decodeQuestions(row.questions_json).escalation?.expiresAt;
+    if (deadline === undefined || deadline > clock) return row;
+    const updated = await queries(tx)
+      .updateBlockers({
+        state: 'closed',
+        outcome_by: 'expiry',
+        revision: sql`revision + 1`,
+        updated_at: clock,
+        finished_at: clock,
+      })
+      .where(sql`blocker_id = ${row.blocker_id} AND revision = ${row.revision} AND state = 'open'`)
+      .returning();
+    return updated[0];
+  };
+  const expireDue = async (tx: Transaction, clock: number) => {
+    for (const row of await queries(tx).selectBlockers(
+      sql`state = 'open' AND questions_json LIKE '{%'`,
+      sql`blocker_id`,
+    ))
+      await expire(tx, row, clock);
+  };
   const load = async (tx: Transaction, row: Row) =>
     read(
       row,
@@ -132,6 +161,7 @@ export function createBlockerStore(options: BlockerStoreOptions): BlockerStore {
     );
   const loadAll = (where: SQL, order: SQL) =>
     db.transaction(async (tx) => {
+      await expireDue(tx, now());
       const records: BlockerRecord[] = [];
       for (const row of await queries(tx).selectBlockers(where, order)) records.push(await load(tx, row));
       return records;
@@ -151,15 +181,16 @@ export function createBlockerStore(options: BlockerStoreOptions): BlockerStore {
     db.transaction(async (tx): Promise<BlockerResult> => {
       const row = await lock(tx, id);
       if (!row) return { ok: false, reason: 'not-found' };
-      if (row.state !== 'open') return { ok: false, reason: 'finished' };
+      const clock = now();
+      if ((await expire(tx, row, clock))?.state !== 'open') return { ok: false, reason: 'finished' };
       if (revision !== undefined && row.revision !== revision) return { ok: false, reason: 'changed' };
-      return work(tx, row, now());
+      return work(tx, row, clock);
     });
   const finish = async (
     tx: Transaction,
     row: Row,
     clock: number,
-    outcome: { state: Exclude<BlockerState, 'open'>; by: string; details: object; delivered?: boolean },
+    outcome: { state: Exclude<BlockerState, 'open' | 'expired'>; by: string; details: object; delivered?: boolean },
   ): Promise<BlockerResult> => {
     const next = await queries(tx)
       .updateBlockers({
@@ -200,8 +231,14 @@ export function createBlockerStore(options: BlockerStoreOptions): BlockerStore {
           .selectBlockers(sql`session_id = ${input.sessionId} AND request_id = ${input.requestId}`, undefined)
           .then((rows) => rows[0]);
         const row = (await lock(tx, known!.blocker_id))!;
+        const current = await expire(tx, row, now());
+        if (current.state !== 'open') return load(tx, current);
+        if (input.escalation && input.escalation.expiresAt <= now())
+          throw new FeedbackInputError({ message: 'Escalation has expired.' });
+        if (!input.escalation && decodeQuestions(row.questions_json).escalation)
+          throw new FeedbackInputError({ message: 'Cannot remove an escalation deadline.' });
         const names = Object.keys(content) as (keyof typeof content)[];
-        if (row.state !== 'open' || names.every((name) => row[name] === content[name])) return load(tx, row);
+        if (names.every((name) => row[name] === content[name])) return load(tx, row);
         const next = await queries(tx)
           .updateBlockers({ ...content, revision: sql`revision+1`, updated_at: clock })
           .where(sql`blocker_id=${row.blocker_id}`)
@@ -249,7 +286,7 @@ export function createBlockerStore(options: BlockerStoreOptions): BlockerStore {
         }
         const details =
           decision.state === 'answered'
-            ? { answers: completeAnswers(JSON.parse(row.questions_json), decision.answers) }
+            ? { answers: completeAnswers(decodeQuestions(row.questions_json).questions, decision.answers) }
             : decision.reason === undefined
               ? {}
               : { reason: decision.reason };
@@ -268,6 +305,7 @@ export function createBlockerStore(options: BlockerStoreOptions): BlockerStore {
     closeObjective: (objective) =>
       db.transaction(async (tx) => {
         const clock = now();
+        await expireDue(tx, clock);
         return queries(tx)
           .updateBlockers({ state: 'closed', outcome_by: 'objective', finished_at: clock, updated_at: clock })
           .where(

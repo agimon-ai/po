@@ -3,16 +3,19 @@ import { PO_CODEMODE_CONTRACT } from '@agimon-ai/po-core/codemode';
 import { PO_CONTEXT_CONTRIBUTIONS_CONTRACT } from '@agimon-ai/po-core/contextContributions';
 import { type PoHeadlessEventName, type PoHeadlessHook, type PoHeadlessHostService } from '@agimon-ai/po-core/headless';
 import {
+  isOrgChartId,
   COORDINATOR_SESSION_PROVENANCE,
   PO_CHILD_REPORT_CONTRACT,
   PO_CHILD_REPORT_WORK_PROVIDER,
   PO_ORG_CHART_PROJECTION_CONTRACT,
   PO_POSITIONS_CONTRACT,
+  PO_TASK_OBLIGATION_CONTRACT,
   PO_SESSION_GROUPS_EVENT,
   reportsToParent,
   type PoChildReportService,
   type PoSessionGroups,
 } from '@agimon-ai/po-core/hubChannel';
+import { PO_OPERATIONAL_GRAPH_CONTRACT } from '@agimon-ai/po-core/intelligence';
 import { formatMessage, PO_LANG_CONTRACT, PO_PERSON_LOCALE_CONTRACT } from '@agimon-ai/po-core/locale';
 import type { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import { type PoServerHostService, type PoServerScopeService } from '@agimon-ai/po-core/serverPlugin';
@@ -23,6 +26,8 @@ import { createChildReportGate, lastAssistantText } from '@agimon-ai/po-session'
 import {
   PO_SESSION_DELIVERY_CONTRACT,
   provideSessionDeliveryService,
+  type PoSessionDeliveryMetadata,
+  SESSION_DIGEST_KIND,
   type SessionDeliveryServiceOptions,
 } from '@agimon-ai/po-session';
 import { Cause, Effect, Exit, FiberSet, Logger, PubSub, Scope } from 'effect';
@@ -49,7 +54,7 @@ import {
 } from '../logbook';
 import type { InboxDigestMessage } from '../logbook/type';
 import { deliveryStorage } from '../networkDatabase/delivery';
-import { createNetworkNamespace, PO_NETWORK_VOICE_CATALOG } from '../networkNamespace';
+import { createNetworkNamespace, dispatchKey, PO_NETWORK_VOICE_CATALOG } from '../networkNamespace';
 import type { PeerInboxRegistry } from '../peerInbox';
 import {
   createPeerCommunication,
@@ -84,6 +89,7 @@ import {
   MESSAGE_KIND,
   REPLY_KIND,
   rearmAskReminders,
+  reconcileNetwork,
   makeAskReminderScheduler,
   type AskReminderScheduler,
   sessionGroupPromptCue,
@@ -92,7 +98,7 @@ import {
 } from '../sessionsNamespace/nodeOperations';
 import type { NetworkEngine } from '../workspaceEngine/type';
 import { childReportSteerText } from './childReportSteerText';
-import { explicitFeedbackManager, formatOrgChartPromptMetadata } from './orgChartPrompt';
+import { explicitFeedbackManager, formatOrgChartPromptMetadata, readOrgActivity } from './orgChartPrompt';
 
 // po-codemode is optional: resolve its services through Effect DI tags and take only its types.
 
@@ -113,8 +119,14 @@ async function remindSession(
 ): Promise<void> {
   const session = agent.context.session;
   if (session?.admitMessage)
-    await session.admitMessage({ type: INTERCOM_MESSAGE_TYPE, text, display: true, details }, 'followUp', requestId);
-  else await session?.admitPrompt?.(text, 'followUp', undefined, requestId);
+    await session.admitMessage(
+      { type: INTERCOM_MESSAGE_TYPE, text, display: true, details },
+      'followUp',
+      requestId,
+      undefined,
+      { peerQueued: true },
+    );
+  else await session?.admitPrompt?.(text, 'followUp', undefined, requestId, undefined, { peerQueued: true });
 }
 
 async function admitCommitted<T>(invocation: typeof PoInvocation.Service | undefined, admit: () => Promise<T>) {
@@ -233,7 +245,9 @@ export const startAgentSurface = Effect.fnUntraced(function* (parts: SessionPart
             const chart = scope.resolve(PO_ORG_CHART_PROJECTION_CONTRACT)?.projectForPeerGraph(options.sessionId);
             const manager = explicitFeedbackManager(chart, options.sessionId);
             if (!manager || !options.operations.ask) return undefined;
-            return options.operations.ask(manager, text, active);
+            return options.operations.outcomeDispatch
+              ? options.operations.ask(manager, text, active, { dispatchKey: dispatchKey(options.sessionId, 'ask') })
+              : options.operations.ask(manager, text, active);
           },
         }),
       catch: (cause) => new NetworkOperationError({ cause }),
@@ -308,9 +322,23 @@ export const startAgentSurface = Effect.fnUntraced(function* (parts: SessionPart
         'Emit trusted structural Org Chart metadata (never raw decisionBoundary prose) for participating sessions.',
       event: 'before_agent_start',
       after: ['session-group-discovery-cue'],
-      handle: ({ systemPrompt }) => {
+      handle: async ({ systemPrompt }) => {
         const projector = scope.resolve(PO_ORG_CHART_PROJECTION_CONTRACT);
-        const projection = projector?.projectForPeerGraph(agent.context.sessionId);
+        const { sessionId } = agent.context;
+        let projection = projector?.projectForPeerGraph(sessionId);
+        const graph = scope.resolve(PO_OPERATIONAL_GRAPH_CONTRACT);
+        if (graph && projection?.selfPositionAssigned && isOrgChartId(projection.selfPositionId)) {
+          const id = projection.selfPositionId;
+          const activity = await readOrgActivity(graph, sessionId, id, signal).catch(() => ({}));
+          projection = scope.resolve(PO_ORG_CHART_PROJECTION_CONTRACT)?.projectForPeerGraph(sessionId);
+          if (signal.aborted) return;
+          if (
+            projection?.selfPositionAssigned &&
+            projection.selfPositionId === id &&
+            graph === scope.resolve(PO_OPERATIONAL_GRAPH_CONTRACT)
+          )
+            projection = { ...projection, ...activity };
+        }
         const cue = formatOrgChartPromptMetadata(projection);
         if (!cue) return;
         return { systemPrompt: `${typeof systemPrompt === 'string' ? systemPrompt : ''}\n\n${cue}` };
@@ -410,7 +438,7 @@ export const startAgentSurface = Effect.fnUntraced(function* (parts: SessionPart
               admit: async (message, requestId) => {
                 const current = session ?? agent.context.session;
                 if (!current?.admitMessage) throw new Error('The session cannot admit a child report.');
-                return await current.admitMessage(message, 'followUp', requestId);
+                return await current.admitMessage(message, 'followUp', requestId, undefined, { peerQueued: true });
               },
             },
           );
@@ -700,8 +728,8 @@ export const startDelivery = Effect.fnUntraced(function* (
   };
   // SQLite validates the envelope before admission. Placement runs on the Session line,
   // so recheck against the live relationship or bridge membership, not its async mirror.
-  const unregisterAuthority = session.registerInputAuthority?.('network', (proof) => {
-    const { sender, recipient, basis, linkGeneration } = JSON.parse(proof) as {
+  const validPlacement = (proof: unknown): boolean => {
+    const { sender, recipient, basis, linkGeneration } = proof as {
       sender: string;
       linkGeneration?: string;
       recipient: string;
@@ -723,7 +751,24 @@ export const startDelivery = Effect.fnUntraced(function* (
       return false;
     const liveIds = new Set(bridge?.sharedGroupIds(recipient, sender) ?? []);
     return parseCandidateGroupIds(basis)?.some((id) => liveIds.has(id)) === true;
+  };
+  const unregisterAuthority = session.registerInputAuthority?.('network', (proof) => {
+    const parsed: unknown = JSON.parse(proof);
+    return Array.isArray(parsed) ? parsed.length > 0 && parsed.every(validPlacement) : validPlacement(parsed);
   });
+  const placementProof = (sender: string, metadata: PoSessionDeliveryMetadata) => {
+    if (!unregisterAuthority) throw new Error('This session cannot verify a question at placement.');
+    const { localAuthBasis, localGroupIds, sourceReference, targetReference, groupId, groupIds } = metadata;
+    const remote = parseRemoteSessionReference(sender);
+    const peer = remote && peers.current()?.peers.find((candidate) => candidate.hostId === remote.hostId);
+    if (remote && !peer) throw new Error('The question sender is no longer linked.');
+    return {
+      sender,
+      recipient: agent.context.sessionId,
+      linkGeneration: peer?.linkGeneration,
+      basis: { localAuthBasis, localGroupIds, sourceReference, targetReference, groupId, groupIds },
+    };
+  };
   if (unregisterAuthority) yield* Effect.addFinalizer(() => Effect.sync(unregisterAuthority));
   /** What this session was working on, so a peer's message ends by pointing back at it. */
   const workAnchor = (): string => {
@@ -787,8 +832,17 @@ export const startDelivery = Effect.fnUntraced(function* (
                 trustedSharedGroups,
                 digestMetadata('Inbox'),
                 digestRow.deliveryId,
+                'replay',
               );
-              return built ? { prompt: built.prompt, metadata: built.metadata } : undefined;
+              if (!built) return undefined;
+              // Only the locally rebuilt digest may supply proofs, never a peer envelope.
+              const proofs = authorizedMembers
+                .filter((member) => member.kind === ASK_KIND)
+                .map((member) => placementProof(member.senderKey, member.metadata));
+              return {
+                prompt: built.prompt,
+                metadata: { ...built.metadata, ...(proofs.length ? { askProofs: JSON.stringify(proofs) } : {}) },
+              };
             }
             if (digestType === 'logbook-wake') {
               const coordinatedMembers = authorizedMembers.filter(
@@ -826,22 +880,13 @@ export const startDelivery = Effect.fnUntraced(function* (
                   ? trustedSharedGroups(rowContext.senderKey)
                   : [];
               const taggedPrompt = engine.taggedPrompt(prompt, sharedGroups);
-              const guard: string[] = [];
+              const guard: [string?, { peerQueued: true }?] = [];
               if (rowContext?.kind === ASK_KIND) {
-                if (!unregisterAuthority) throw new Error('This session cannot verify a question at placement.');
-                const { localAuthBasis, localGroupIds, sourceReference, targetReference, groupId, groupIds } = metadata;
-                const remote = parseRemoteSessionReference(rowContext.senderKey);
-                const peer = remote && peers.current()?.peers.find((candidate) => candidate.hostId === remote.hostId);
-                if (remote && !peer) throw new Error('The question sender is no longer linked.');
-                guard.push(
-                  'network:' +
-                    JSON.stringify({
-                      sender: rowContext.senderKey,
-                      recipient: agent.context.sessionId,
-                      linkGeneration: peer?.linkGeneration,
-                      basis: { localAuthBasis, localGroupIds, sourceReference, targetReference, groupId, groupIds },
-                    }),
-                );
+                guard.push('network:' + JSON.stringify(placementProof(rowContext.senderKey, metadata)));
+              }
+              if (rowContext?.kind === SESSION_DIGEST_KIND && admission === 'followUp') {
+                guard[0] = metadata.askProofs ? 'network:' + metadata.askProofs : undefined;
+                guard[1] = { peerQueued: true };
               }
               if (!metadata.customType) {
                 await session.admitPrompt!(taggedPrompt, admission, undefined, requestId, ...guard);
@@ -864,6 +909,16 @@ export const startDelivery = Effect.fnUntraced(function* (
             }).then((receipt) => {
               // Signal the admitted envelope, never a sender-side attempt or a later digest.
               const context = args[4];
+              if (context?.kind === REPLY_KIND) {
+                const tasks = scope.resolve(PO_TASK_OBLIGATION_CONTRACT);
+                const endpoint = scope.resolve(PO_SESSION_DELIVERY_CONTRACT);
+                if (tasks && endpoint)
+                  void reconcileNetwork(tasks, endpoint, {
+                    deliveryId: args[2],
+                    senderKey: context.senderKey,
+                    correlationId: args[3].correlationId,
+                  }).catch(() => host.context.onNotice('Network return review pending reconciliation.'));
+              }
               if (
                 context &&
                 [MESSAGE_KIND, ASK_KIND, REPLY_KIND].includes(context.kind) &&
@@ -913,6 +968,10 @@ export const startDelivery = Effect.fnUntraced(function* (
   );
   const { service } = delivery;
   yield* bindBudgetLane(service);
+  const stopRecovery = scope.follow(PO_TASK_OBLIGATION_CONTRACT, (tasks) => {
+    void reconcileNetwork(tasks, service).catch(() => host.context.onNotice('Network handoff reconciliation failed.'));
+  });
+  yield* Effect.addFinalizer(() => Effect.sync(stopRecovery));
   // These callbacks inspect stored rows, never inbound wire metadata.
   const authorizeStored: SessionDeliveryServiceOptions['authorizePeer'] = (peer, metadata) =>
     metadata?.localAuthBasis === 'approved'

@@ -145,6 +145,12 @@ export const ApprovalEscalateParametersSchema = Type.Object(
       ),
     ),
     report: Type.Optional(ApprovalReportParameterSchema),
+    taskId: Type.Optional(Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER })),
+    dispatchKey: Type.Optional(Type.String({ pattern: '\\S', maxLength: 300 })),
+    dormantSeatWorkspaceId: Type.Optional(Type.String({ pattern: '\\S', maxLength: 300 })),
+    expiresAt: Type.Optional(
+      Type.Integer({ minimum: 1, maximum: 8640000000000000, description: 'Decision deadline in Unix milliseconds.' }),
+    ),
     idempotencyKey: Type.Optional(
       Type.String({
         minLength: 1,

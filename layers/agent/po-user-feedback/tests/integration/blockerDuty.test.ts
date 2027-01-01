@@ -23,7 +23,7 @@ function createChart(line: PoPosition[]) {
   const chart: BlockerChart = {
     list: () => [seat('member'), ...current],
     route: () => ({
-      steps: current.map(({ id, tenure }) => ({ positionId: id, tenure })) as never,
+      steps: current.map(({ id, tenure }) => ({ positionId: id, tenure, workspaceId: id })) as never,
       skipped: [],
       endedBy: 'top',
     }),
@@ -86,6 +86,31 @@ async function setup() {
 
 beforeEach(() => vi.useFakeTimers({ now: 1_797_926_400_000, toFake: ['Date', 'setTimeout', 'clearTimeout'] }));
 afterEach(() => vi.useRealTimers());
+
+it('retains dormant ownership until the decision expires', async () => {
+  const { start, raise, store } = await setup();
+  const row = await raise();
+  const escalation = {
+    action: row.blocker.action,
+    impact: 'Public',
+    taskId: 12,
+    dispatchKey: 'member:12',
+    dormantSeatWorkspaceId: 'lead',
+    evidenceRefs: ['report:1'],
+    expiresAt: Date.now() + DAY * 2,
+  };
+  await store.raise({ ...row, blocker: { ...row.blocker, impact: 'Public' }, escalation });
+  const duty = start();
+  duty.follow(createChart([seat('lead'), seat('director')]).chart);
+  await duty.idle();
+  vi.setSystemTime(Date.now() + DAY);
+  duty.request();
+  await duty.idle();
+  expect((await store.get(row.id))?.lastSend).toMatchObject({ number: 1, asked: { positionId: 'lead' } });
+  await vi.advanceTimersByTimeAsync(DAY);
+  await duty.idle();
+  expect(await store.get(row.id)).toMatchObject({ state: 'expired', lastSend: { number: 1 } });
+});
 
 it('asks the nearest supervisor, moves up after a day of silence and ends at the owner', async () => {
   const { start, raise, lastSend } = await setup();

@@ -31,8 +31,19 @@ async function active(access: ProjectionAccess) {
   );
 }
 
+export async function escalatedBlockers(access: ProjectionAccess) {
+  if (!access.service()) return [];
+  return (await active(access))
+    .filter((b) => b.state === 'escalated')
+    .map((b) => ({
+      kind: 'escalated' as const,
+      entityId: b.id,
+      revision: String(b.revision),
+    }));
+}
+
 /** Read-only mirror. Only the recovery slot claims, admits and acknowledges an assessment. */
-export function blockerRecords(access: ProjectionAccess): WakeProvider {
+export function blockerRecords(access: ProjectionAccess, recoveryAvailable = false): WakeProvider {
   const source = '@agimon-ai/po-blocker';
   return {
     source,
@@ -64,7 +75,14 @@ export function blockerRecords(access: ProjectionAccess): WakeProvider {
               : [],
           ),
           blocksObjectives: links.flatMap(({ entity: e }) => (e.kind === 'objective' ? [e.objectiveId] : [])),
-          line: '- Blocked work: wait for recovery or explicit resolution. Do not retry here.',
+          line:
+            recoveryAvailable && b.state === 'open' && b.category !== 'decision' && dueAt !== undefined
+              ? '- Blocked work: recovery is scheduled. Do not retry here. Continue unrelated work.'
+              : '- Blocked work: automatic recovery is unavailable. Inspect blockers.list() for the ' +
+                (b.category === 'decision'
+                  ? 'decision and request it through the owning approval or feedback flow.'
+                  : 'required manual action and verify resolution before calling blockers.resolve.') +
+                ' Do not retry here. Continue unrelated work.',
           isCurrent: async () => (await active(access)).some((x) => x.id === b.id && x.revision === b.revision),
           async delivered() {
             // This summary is never due. Acknowledging it cannot complete the recovery slot.
@@ -79,7 +97,7 @@ export function blockerSignals(access: ProjectionAccess) {
   return defineIntelligenceContributor({
     id: 'po-blocker',
     label: 'Blockers',
-    description: 'Active session obstacles. Recovery runs separately.',
+    description: 'Active session obstacles. Automatic recovery requires an approved pilot.',
     version: '1.0.0',
     families: ['signal'],
     supportsDelta: false,

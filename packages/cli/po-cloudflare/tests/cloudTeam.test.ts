@@ -73,6 +73,8 @@ network.pending();`,
       expect(sess.declarations).not.toContain('Promise<unknown>');
       expect(net.declarations).not.toContain('purpose?:');
       expect(net.declarations).not.toContain('pending(');
+      expect(net.declarations).toContain('Queued follow-up');
+      expect(net.declarations).not.toContain('Immediate steer');
       expect(net.declarations).toContain('1 to 8,000 characters');
 
       const bound = net.bind({

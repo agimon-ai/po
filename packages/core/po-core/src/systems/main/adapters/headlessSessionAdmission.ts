@@ -9,10 +9,12 @@ import { Effect } from 'effect';
 import { PoHeadlessPromptAdmissionError, type PoHeadlessSession } from '../../../exports/headless';
 import { generationContext } from '../../../server/generationGate';
 import { resolveVoiceAdmissionActor } from '../../../server/voiceAdmissionAuthority';
+import type { HeadlessSessionHost } from '../types/headlessSessionHost';
 import { completionSender } from './headlessCompletion';
 import { entryWriteOptions, internalArgs } from './headlessSessionHistory';
 import type { SessionServices } from './headlessSessionServices';
 import type { HeadlessSessionState } from './headlessSessionState';
+import type { waitReader } from './scopedWaitFacts';
 
 export function sessionAdmission(
   shared: HeadlessSessionState,
@@ -64,7 +66,7 @@ export function sessionAdmission(
     bindCompletion: completionSender(shared, services, assertReady, async (message, id) => {
       await confirmAdmission(await submitInternal(message, 'steer', id));
     }),
-    async admitMessage(message, delivery = 'followUp', requestId = crypto.randomUUID(), placementGuard) {
+    async admitMessage(message, delivery = 'followUp', requestId = crypto.randomUUID(), placementGuard, options) {
       try {
         // An approved call can change tool restrictions just before reporting its outcome.
         await settleHost();
@@ -78,7 +80,7 @@ export function sessionAdmission(
           delivery,
           requestId,
           placementGuard,
-          entryWriteOptions(message?.metadata),
+          entryWriteOptions(message?.metadata, options?.peerQueued),
         );
         await confirmAdmission(submission);
         const { settled, heldAtAdmission } = submission;
@@ -181,7 +183,7 @@ export function sessionAdmission(
                   delivery === 'steer' ? 'steer' : 'followUp',
                   requestId,
                   placementGuard,
-                  entryWriteOptions(entryOptions?.metadata),
+                  entryWriteOptions(entryOptions?.metadata, entryOptions?.peerQueued),
                 );
         await confirmAdmission(submission);
       } catch (error) {
@@ -246,5 +248,80 @@ export function createSessionCodexBackend(
           closed,
         );
       }),
+  };
+}
+
+/** Wakes have no queue fallback. Bind inside the durable placement authority, before the run exists. */
+export function scopedSubmission(
+  shared: HeadlessSessionState,
+  services: SessionServices,
+  waits: ReturnType<typeof waitReader>,
+): NonNullable<HeadlessSessionHost['submitScoped']> {
+  const { runtime } = shared;
+  return async (current, id, message, requestId, attestation, verify) => {
+    if (id !== runtime.sessionId || !requestId.trim() || !runtime.registerInputAuthority) return false;
+    await services.settleHost();
+    if (verify && !(await verify())) return false;
+    const host = shared.headlessHost;
+    if (!host || !shared.canAdmit() || !current()) return false;
+    if (
+      attestation &&
+      (attestation.supported !== true ||
+        attestation.isolatedFromPendingApprovals !== true ||
+        !Number.isSafeInteger(attestation.attestedAt) ||
+        !Number.isSafeInteger(attestation.maxStaleMs) ||
+        attestation.maxStaleMs <= 0)
+    )
+      return false;
+    const revision = attestation?.attestationRevision;
+    const proof = crypto.randomUUID();
+    let placed = false;
+    let release: (() => void) | undefined;
+    const valid = () => current() && shared.canAdmit() && host === shared.headlessHost;
+    const unregister = runtime.registerInputAuthority('wake', (token) => {
+      if (token !== proof || placed || !valid()) return false;
+      const facts = waits();
+      if (!attestation) return facts.awaitingInput === false && facts.pendingApprovalCount === 0;
+      const fresh = facts.scopedWaitAdmission;
+      const age = Date.now() - attestation.attestedAt;
+      if (
+        !fresh ||
+        revision !== fresh.attestationRevision ||
+        !(age >= 0 && age <= Math.min(attestation.maxStaleMs, fresh.maxStaleMs))
+      )
+        return false;
+      release = host.bindScopedWaitFence(
+        fresh,
+        () => valid() && waits().scopedWaitAdmission?.attestationRevision === revision,
+      );
+      placed = true;
+      return true;
+    });
+    let handedOff = false;
+    try {
+      let pending: ReturnType<typeof runtime.submitInternalMessage> | undefined;
+      const input = services.informationalMessage(message);
+      await runtime.runIfIdle(() => {
+        if (valid())
+          pending = generationContext.run(undefined, () =>
+            runtime.submitInternalMessage(
+              input,
+              'followUp',
+              attestation ? 'scoped-wake:' + requestId : requestId,
+              'wake:' + proof,
+            ),
+          );
+      });
+      if (!pending) return false;
+      const receipt = await pending;
+      if (receipt.heldAtAdmission || (attestation && !placed)) return false;
+      handedOff = true;
+      const settled = receipt.settled.finally(() => release?.());
+      void settled.catch(() => {});
+      return { settled };
+    } finally {
+      unregister();
+      if (!handedOff) release?.();
+    }
   };
 }

@@ -1233,7 +1233,7 @@ async function answer(runtime: Runtime, message: AssistantMessage, context: Cont
 
 /**
  * Settle an answer that stands, or take its continuation: shared by `answer()` and the `yield` phase. A continuation is
- * taken only when the inbox holds no user item and no reset (`takesContinuation()`).
+ * taken only when the inbox holds no preempting input or reset (`takesContinuation()`).
  */
 async function concludeAnswer(
   tx: Tx,
@@ -1251,12 +1251,20 @@ async function concludeAnswer(
     const held = holdRun(tx, live, runtime, { reason: 'answer', answer, last: answer });
     if (held !== undefined) return held;
   }
-  const { users, first } = await applyBoundary(tx, boundary, 'final', runtime.now());
+  const { users, first } = await applyBoundary(
+    tx,
+    boundary,
+    continues === undefined ? 'final' : 'continuation',
+    runtime.now(),
+  );
   if (continues !== undefined) {
     const user = { role: 'user', content: continues, timestamp: runtime.now() } as const;
     await tx.appendEntry(UserEntry, conversationId, { model: [user] });
     // The continuation starts the run's turn count over: bounding `onYield` loops is the extension's job.
-    if (live.run?.taskId === runtime.taskId) live.run.turns = 0;
+    if (live.run?.taskId === runtime.taskId) {
+      live.run.inputs.push(...users);
+      live.run.turns = 0;
+    }
     handOver(live, runtime.taskId, await createGeneration(tx, conversationId));
     delete live.generation;
     return result;
@@ -1404,14 +1412,14 @@ async function endAnsweredCutOff(
 
 /**
  * Whether an answer's `onYield` continuation is taken (spec §8.3), decided from the inbox before the final boundary
- * places anything: only when it holds no user item, of which the boundary would select one, and no reset, which would
+ * places anything: only when it holds no ordinary user item, steer, or reset, which would
  * otherwise run first. A continuation starts the turn count over.
  */
 function takesContinuation(continuation: UserInput | undefined, boundary: Boundary): continuation is UserInput {
   const items = boundary.inbox.items;
   return (
     continuation !== undefined &&
-    !items.some((item) => item.mode === 'steer' || item.mode === 'followUp') &&
+    !items.some((item) => item.mode === 'steer' || (item.mode === 'followUp' && !item.peerQueue)) &&
     !hasQueuedReset(items)
   );
 }

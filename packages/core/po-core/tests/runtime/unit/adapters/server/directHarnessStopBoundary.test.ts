@@ -13,6 +13,7 @@ import { expect, it, vi } from 'vitest';
 import { createDirectHarnessRuntime } from '../../../../../src/server/directHarnessRuntime';
 import * as admission from '../../../../../src/server/directHarnessRuntimeAdmission';
 import * as dispatch from '../../../../../src/services/modelDispatch';
+import { childRuntimeMethods } from '../../../../../src/systems/child/adapters/headlessChildRuntime';
 import { resolveHumanIdentity, steeringOperator } from '../../../../support/steeringOperator';
 
 const model: Model<Api> = {
@@ -96,8 +97,8 @@ async function openAtResult() {
   }
 }
 
-async function open(storage = new MemoryStorage()) {
-  const requests = Array.from({ length: 2 }, () =>
+async function open(storage = new MemoryStorage(), resume = false) {
+  const requests = Array.from({ length: 3 }, () =>
     deferred<{
       answer: () => void;
       fail: () => void;
@@ -145,6 +146,7 @@ async function open(storage = new MemoryStorage()) {
       platform: createNodePlatform(),
       cwd: '/tmp',
       durableStorage: storage,
+      resume,
       models,
       model,
     });
@@ -154,96 +156,113 @@ async function open(storage = new MemoryStorage()) {
       await runtime.dispose();
       await storage.close(BACKGROUND_CONTEXT);
     };
-    return { runtime, scope, live, first: requests[0]!.promise, second: requests[1]!.promise, close };
+    return {
+      runtime,
+      scope,
+      live,
+      first: requests[0]!.promise,
+      second: requests[1]!.promise,
+      third: requests[2]!.promise,
+      close,
+    };
   } finally {
     capture.mockRestore();
   }
 }
 
-it.each(['abort mark', 'placement'] as const)('reopens the exact committed prefix at %s', async (cut) => {
-  const source = new MemoryStorage();
-  const image = new MemoryStorage();
-  const prepare = source.prepareCommit.bind(source);
-  let captured = false;
-  // Mirror only applied writes. Stop copying before the source receives the commit acknowledgement.
-  vi.spyOn(source, 'prepareCommit').mockImplementation((...args) => {
-    const result = prepare(...args);
-    return {
-      ...result,
-      apply() {
-        const seq = result.apply();
-        if (!captured) {
-          image.prepareCommit(result.writes, seq).apply();
-          captured = result.writes.some((w) =>
-            cut === 'abort mark'
-              ? w.type === 'task' && w.value.abortRequested
-              : w.type === 'submission' && w.value.requestId === 'tracked' && w.value.status === 'placed',
-          );
-        }
-        return seq;
-      },
-    };
-  });
-  const a = await open(source);
-  let target: string | undefined;
-  try {
-    if (cut === 'abort mark') {
-      await a.runtime.submitPrompt('active');
-      await a.first;
-      target = (await a.live())!.runId;
-      await a.runtime.enqueueAutomatic('held after crash');
-      await Promise.all([a.runtime.abort(target), a.runtime.abort(target)]);
-    } else {
-      await a.runtime.submitInternalMessage('one peer input', 'followUp', 'tracked');
-      const request = await a.first;
-      target = (await a.live())!.runId;
-      request.answer();
+it.each(['abort mark', 'placement', 'scoped wake'] as const)(
+  'reopens the exact committed prefix at %s',
+  async (cut) => {
+    const tracked = cut === 'scoped wake' ? 'scoped-wake:tracked' : 'tracked';
+    const source = new MemoryStorage();
+    const image = new MemoryStorage();
+    const prepare = source.prepareCommit.bind(source);
+    let captured = false;
+    // Mirror only applied writes. Stop copying before the source receives the commit acknowledgement.
+    vi.spyOn(source, 'prepareCommit').mockImplementation((...args) => {
+      const result = prepare(...args);
+      return {
+        ...result,
+        apply() {
+          const seq = result.apply();
+          if (!captured) {
+            image.prepareCommit(result.writes, seq).apply();
+            captured = result.writes.some((w) =>
+              cut === 'abort mark'
+                ? w.type === 'task' && w.value.abortRequested
+                : w.type === 'submission' && w.value.requestId === tracked && w.value.status === 'placed',
+            );
+          }
+          return seq;
+        },
+      };
+    });
+    const a = await open(source);
+    let target: string | undefined;
+    try {
+      if (cut === 'abort mark') {
+        await a.runtime.submitPrompt('active');
+        await a.first;
+        target = (await a.live())!.runId;
+        await a.runtime.enqueueAutomatic('held after crash');
+        await Promise.all([a.runtime.abort(target), a.runtime.abort(target)]);
+      } else {
+        await a.runtime.submitInternalMessage('one peer input', 'followUp', tracked);
+        const request = await a.first;
+        target = (await a.live())!.runId;
+        request.answer();
+      }
+      expect(captured).toBe(true);
+    } finally {
+      await a.close();
     }
-    expect(captured).toBe(true);
-  } finally {
-    await a.close();
-  }
-  const b = await open(image);
-  const release = deferred<void>();
-  const ending = deferred<unknown>();
-  try {
-    expect(target).toBeTruthy();
-    expect((await b.live())?.runId).toBe(target);
-    if (cut === 'abort mark')
-      b.runtime.onEvent(async (event) => {
-        if (event.type === 'run_end') {
-          ending.resolve(event);
-          await release.promise;
-        }
-      });
-    await b.runtime.recover();
-    if (cut === 'abort mark') {
-      expect(await ending.promise).toMatchObject({ runId: target, aborted: true });
-      expect(await b.live()).toBeUndefined();
-      expect((await b.runtime.readLifecycle()).operation).not.toBeNull();
+    const b = await open(image, cut === 'scoped wake');
+    const release = deferred<void>();
+    const ending = deferred<unknown>();
+    try {
+      expect(target).toBeTruthy();
+      expect((await b.live())?.runId).toBe(target);
+      if (cut === 'abort mark')
+        b.runtime.onEvent(async (event) => {
+          if (event.type === 'run_end') {
+            ending.resolve(event);
+            await release.promise;
+          }
+        });
+      await b.runtime.recover();
+      if (cut === 'scoped wake') {
+        await b.runtime.lane.waitForIdle(BACKGROUND_CONTEXT);
+        expect(await b.live()).toBeUndefined();
+        return;
+      }
+      if (cut === 'abort mark') {
+        expect(await ending.promise).toMatchObject({ runId: target, aborted: true });
+        expect(await b.live()).toBeUndefined();
+        expect((await b.runtime.readLifecycle()).operation).not.toBeNull();
+        release.resolve();
+        await b.scope.eventsSettled;
+        expect(await b.runtime.readLifecycle()).toMatchObject({
+          operation: null,
+          holdReason: 'stopped',
+          queue: [{ text: 'held after crash' }],
+        });
+        await b.runtime.abort(target);
+        expect(await b.live()).toBeUndefined();
+        await b.runtime.resumeQueue();
+      } else {
+        await b.runtime.submitInternalMessage('one peer input', 'followUp', 'tracked');
+        expect(
+          (await b.runtime.readEntries()).entries.filter((entry) => JSON.stringify(entry).includes('one peer input')),
+        ).toHaveLength(1);
+      }
+      (await b.first).answer();
+      await b.runtime.lane.waitForIdle(BACKGROUND_CONTEXT);
+    } finally {
       release.resolve();
-      await b.scope.eventsSettled;
-      expect(await b.runtime.readLifecycle()).toMatchObject({
-        operation: null,
-        holdReason: 'stopped',
-        queue: [{ text: 'held after crash' }],
-      });
-      await b.runtime.abort(target);
-      expect(await b.live()).toBeUndefined();
-      await b.runtime.resumeQueue();
-    } else {
-      await b.runtime.submitInternalMessage('one peer input', 'followUp', 'tracked');
-      expect(
-        (await b.runtime.readEntries()).entries.filter((entry) => JSON.stringify(entry).includes('one peer input')),
-      ).toHaveLength(1);
+      await b.close();
     }
-    (await b.first).answer();
-    await b.runtime.lane.waitForIdle(BACKGROUND_CONTEXT);
-  } finally {
-    release.resolve();
-    await b.close();
-  }
-});
+  },
+);
 
 it.each(['followUp', 'handoff'] as const)('fences a delayed %s on the same line as Stop', async (kind) => {
   const { runtime, scope, first, second, live, close } = await open();
@@ -844,6 +863,90 @@ it('ignores Stop for a finished run when FINAL already started a successor', asy
     await close();
   }
 });
+
+it.each(['human', 'steer', 'reset', 'stop'])('lets %s preempt continuation despite queued peers', async (kind) => {
+  const { runtime, scope, first, second, live, close } = await open();
+  try {
+    const extension = scope.registry.snapshot().extension(scope.extensionName)!;
+    scope.registry.install({
+      ...extension,
+      hooks: [
+        ...(extension.hooks ?? []),
+        hook(GenerationTask, {
+          onYield: () => ({ kind: 'continue', continue: 'should not continue' }),
+        }),
+      ],
+    });
+    const original = await runtime.submitPrompt('first');
+    const request = await first;
+    const run = await live();
+    const peer = await runtime.submitInternalMessage('peer', 'followUp', 'peer', undefined, { peerQueued: true });
+    void peer.settled.catch(() => undefined);
+    if (kind === 'stop') {
+      await runtime.abort(run!.runId);
+      expect(request.signal?.aborted).toBe(true);
+    } else {
+      if (kind === 'human') await runtime.followUp('human input');
+      if (kind === 'steer')
+        await runtime.submitInternalMessage('urgent', 'steer', 'urgent', undefined, { peerQueued: true });
+      if (kind === 'reset')
+        await runtime.lane.submit({ type: 'write', entry: { kind: 'reset', head: 'self' } }, BACKGROUND_CONTEXT);
+      request.answer();
+      await second;
+      expect((await live())?.runId).not.toBe(run?.runId);
+      await runtime.abort((await live())!.runId);
+    }
+    await original.settled;
+    expect(JSON.stringify(await runtime.readEntries())).not.toContain('should not continue');
+  } finally {
+    await close();
+  }
+});
+
+it.each(['network', 'child'])(
+  'defers ten %s peer inputs once, then places them without displacing either continuation',
+  async (source) => {
+    const { runtime, scope, first, second, third, live, close } = await open();
+    try {
+      const extension = scope.registry.snapshot().extension(scope.extensionName)!;
+      let remaining = 2;
+      scope.registry.install({
+        ...extension,
+        hooks: [
+          ...(extension.hooks ?? []),
+          hook(GenerationTask, {
+            onYield: () => (remaining-- > 0 ? { kind: 'continue', continue: 'keep working' } : undefined),
+          }),
+        ],
+      });
+      const original = await runtime.submitPrompt('first');
+      const request = await first;
+      const before = await live();
+      const peers = [];
+      const child = childRuntimeMethods(runtime, 'child');
+      for (let i = 0; i < 10; i++)
+        if (source === 'child') await child.followUp!('peer input ' + i, { peerQueued: true });
+        else
+          peers.push(
+            await runtime.submitInternalMessage('peer input ' + i, 'followUp', 'peer:' + i, undefined, {
+              peerQueued: true,
+            }),
+          );
+      request.answer();
+      const next = await second;
+      expect((await live())?.inputs).toEqual(before?.inputs);
+      expect(JSON.stringify(await runtime.readEntries())).not.toContain('peer input');
+      next.answer();
+      const final = await third;
+      expect((await live())?.runId).toBe(before?.runId);
+      expect((await live())?.inputs).toHaveLength(11);
+      final.answer();
+      await Promise.all([original, ...peers].map((input) => input.settled));
+    } finally {
+      await close();
+    }
+  },
+);
 
 it('keeps the logical operation across a continuation with a new task', async () => {
   const { runtime, scope, first, second, live, close } = await open();

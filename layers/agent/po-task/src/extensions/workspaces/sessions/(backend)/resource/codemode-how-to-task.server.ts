@@ -7,6 +7,9 @@ export default definePackageResource((resources) => ({
   kind: 'skill' as const,
   pinned: true,
   relations: [
+    { kind: 'references' as const, skill: 'codemode-how-to-intelligence' },
+    { kind: 'references' as const, skill: 'codemode-how-to-blocker' },
+    { kind: 'references' as const, skill: 'codemode-how-to-wake', conditional: true },
     { kind: 'references' as const, skill: 'codemode-how-to-team' },
     { kind: 'references' as const, skill: 'codemode-how-to-calendar' },
     { kind: 'references' as const, skill: 'help-how-to-wake' },

@@ -187,7 +187,7 @@ describe('task headless delegation notifier', () => {
         await vi.advanceTimersByTimeAsync(4000);
         // Each wake carries a stable request id (plan 6.4); the content and delivery are what this asserts.
         expect(test.session.admitPrompt.mock.calls.map((call) => call.slice(0, 2))).toEqual(
-          messages.map(({ content }) => [content, 'steer']),
+          messages.map(({ content }) => [content, 'followUp']),
         );
         expect(await admissions).toEqual(messages.map(() => 'admitted'));
         expect(test.session.appendCustomEntryOnce).toHaveBeenCalledOnce();
@@ -237,8 +237,8 @@ describe('task headless delegation notifier', () => {
         ),
       );
       expect(test.session.admitPrompt.mock.calls.map((call) => call.slice(0, 2))).toEqual([
-        ['one', 'steer'],
-        ['two', 'steer'],
+        ['one', 'followUp'],
+        ['two', 'followUp'],
       ]);
       expect(test.client.notify).toHaveBeenCalledOnce();
       expect(test.session.appendCustomEntry).toHaveBeenCalledOnce();
@@ -280,7 +280,9 @@ describe('task headless delegation notifier', () => {
     // `admitPrompt` is the only call that reaches the model. `prompt(_, 'steer')`
     // would not: it is enqueue-only and parks the message on an idle lane.
     await vi.waitFor(() => expect(test.session.admitPrompt).toHaveBeenCalled());
-    expect(test.session.admitPrompt.mock.calls[0]?.slice(0, 2)).toEqual([CONTENT, 'steer']);
+    expect(test.session.admitPrompt).toHaveBeenCalledWith(CONTENT, 'followUp', undefined, undefined, undefined, {
+      peerQueued: true,
+    });
     expect(test.session.prompt).not.toHaveBeenCalled();
 
     // The toast is operator-facing and gets flattened to one line and capped at
@@ -343,7 +345,7 @@ describe('task headless delegation notifier', () => {
     await vi.waitFor(() => expect(test.session.admitPrompt).toHaveBeenCalledTimes(2));
     expect(test.client.notify).toHaveBeenCalledWith({ body: 'Error: lane closed', level: 'warning' });
     // A rejected delivery must not poison the tail the next one is chained on.
-    expect(test.session.admitPrompt.mock.calls[1]?.slice(0, 2)).toEqual(['second', 'steer']);
+    expect(test.session.admitPrompt.mock.calls[1]?.slice(0, 2)).toEqual(['second', 'followUp']);
     expect(test.logs.mock.calls.filter(([message]) => message[0] === 'po_task.notification_failed')).toEqual([
       [['po_task.notification_failed'], { 'error.type': 'Error' }],
     ]);
@@ -468,8 +470,10 @@ it('wakes the agent with the whole result but shows the person only its headline
       display: true,
       details: { notice: 'Subagent finished task #2' },
     },
-    'steer',
+    'followUp',
     'task-notice:2:r',
+    undefined,
+    { peerQueued: true },
   );
   expect(test.session.admitPrompt).not.toHaveBeenCalled();
   await test.dispose();
@@ -525,7 +529,7 @@ it.each(['admission', 'toast'] as const)('bounds a burst with stalled %s', async
     await vi.waitFor(() => expect(appendCustomEntry).toHaveBeenCalledTimes(100));
     await vi.waitFor(() => expect(toast).toHaveBeenCalledTimes(lane === 'toast' ? 64 : 100));
     expect(admitPrompt.mock.calls.map((call) => call.slice(0, 2))).toEqual(
-      messages.map((content) => [content, 'steer']),
+      messages.map((content) => [content, 'followUp']),
     );
     await vi.waitFor(() =>
       expect(appendCustomEntry.mock.calls).toEqual(messages.map((content) => ['po-task-notify', { content }])),
