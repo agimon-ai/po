@@ -1858,7 +1858,7 @@ export function createCodemodeTools(
         guestSources.args =
           json === undefined
             ? '() => undefined'
-            : `() => JSON.parse(decodeURIComponent("${encodeURIComponent(json)}"))`;
+            : `() => JSON.parse("${json.replace(/["\\<>\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))}")`;
       }
       const deny = new Set<string>();
       for (const { namespace, view, names, hidden } of surface(service, execution)) {

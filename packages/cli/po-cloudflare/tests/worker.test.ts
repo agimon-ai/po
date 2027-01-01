@@ -212,7 +212,7 @@ beforeAll(async () => {
                 'export default {',
                 `  '@po-test/edge-approval-probe': () => import(${importLiteral(resolve(import.meta.dirname, 'fixtures/approvalProbe.ts'))}),`,
                 `  '@po-test/edge-db-probe': Object.assign(() => import(${dbProbe}), {
-                  migrations: JSON.parse(decodeURIComponent("${encodeURIComponent(JSON.stringify(await probeManifest(DB_PROBE, dbProbeStatements, ['probe'])))}")),
+                  migrations: JSON.parse(${importLiteral(JSON.stringify(await probeManifest(DB_PROBE, dbProbeStatements, ['probe'])))}),
                   loadMigrations: async () => ({ default: await (await import(${dbProbe})).migrations() }),
                   loadModels: async () => ({ default: (await import(${dbProbe})).models })
                 }),`,

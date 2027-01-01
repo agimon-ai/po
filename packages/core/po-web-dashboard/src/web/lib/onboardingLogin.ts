@@ -2,10 +2,14 @@ import type { LoginFlowSnapshot } from '../../types/auth';
 import { defaultHostId } from './hostIdentity';
 
 // providerAuth assigns a random UUIDv4 lookup key, independent of OAuth state and credentials.
-const flowPointer = (value: string | null) =>
-  typeof value === 'string'
-    ? (/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.exec(value)?.[0] ?? null)
-    : null;
+function flowPointer(value: string | null) {
+  if (!value || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) return null;
+  // Reconstruct only the five numeric UUID fields, in canonical lowercase form.
+  return value
+    .split('-')
+    .map((field) => Number.parseInt(field, 16).toString(16).padStart(field.length, '0'))
+    .join('-');
+}
 
 /** Tab-local pointer only. The host remains authoritative for prompts and completion. */
 export function onboardingLogin(flow?: LoginFlowSnapshot | null): string | null {
