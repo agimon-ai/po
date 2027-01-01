@@ -533,7 +533,14 @@ it('hands 100 wakes over within an hour while urgent work keeps arriving and tur
     onError,
     {
       store,
-      sessions: {},
+      sessions: {
+        readExecutionState: async () => ({
+          isIdle: true,
+          hasPendingMessages: false,
+          awaitingInput: false,
+          pendingApprovalCount: 0,
+        }),
+      },
       invocation: { runExit: Effect.runPromiseExit },
       alarm: {
         arm: async () => undefined,
