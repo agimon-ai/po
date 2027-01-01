@@ -17,13 +17,17 @@ describe.each([
   });
 
   const openWithPendingResponse = async () => {
-    const response = Promise.withResolvers<unknown>();
-    request.catalog.mockReturnValue(response.promise);
+    let resolveResponse: (value: unknown) => void = () => {};
+    request.catalog.mockReturnValue(
+      new Promise((resolve) => {
+        resolveResponse = resolve;
+      }),
+    );
     workflowCatalogChannel.apply('s1', { cwd: '/initial', workflows: [] });
     openCatalog('s1');
     await vi.waitFor(() => expect(request.catalog).toHaveBeenCalledOnce());
     return async (cwd: string) => {
-      response.resolve({ ok: true, data: { cwd, workflows: [] } });
+      resolveResponse({ ok: true, data: { cwd, workflows: [] } });
       await new Promise((resolve) => setTimeout(resolve, 0));
     };
   };

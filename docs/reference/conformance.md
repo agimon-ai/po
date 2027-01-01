@@ -2,7 +2,7 @@
 
 Generated deterministically from workspace test files. Do not edit by hand.
 
-- Total workspace test files: **3914**
+- Total workspace test files: **3915**
 - Conformance, contract, stdlib, soak, and replay test files: **183**
 
 ## Conformance and boundary test files
