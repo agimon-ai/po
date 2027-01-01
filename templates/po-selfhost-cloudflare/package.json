@@ -16,12 +16,12 @@
     "effect": "4.2.1",
     "wrangler": "4.177.0"
   },
-  "engines": {
-    "node": ">=24.11.1"
-  },
   "overrides": {
     "miniflare": {
       "ws": "8.23.4"
     }
+  },
+  "engines": {
+    "node": ">=24.11.1"
   }
 }

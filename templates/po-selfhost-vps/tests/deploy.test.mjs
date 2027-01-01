@@ -8,7 +8,15 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { resolveConfig, ConfigError } from '../scripts/config.mjs';
-import { buildInvocation, connectHelp, loadInstallId, main, remoteCommand, shellQuote, sshArgs } from '../scripts/deploy.mjs';
+import {
+  buildInvocation,
+  connectHelp,
+  loadInstallId,
+  main,
+  remoteCommand,
+  shellQuote,
+  sshArgs,
+} from '../scripts/deploy.mjs';
 
 const projectDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const remoteScript = join(projectDir, 'scripts', 'remote.sh');
