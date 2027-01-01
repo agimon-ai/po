@@ -78,7 +78,7 @@ async function fixture(
   }
   const issuerFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : input.toString();
-    expect(url.startsWith(issuer)).toBe(true);
+    expect(new URL(url).origin).toBe(issuer);
     expect(init?.redirect).toBe('manual');
     if (url.endsWith('/device-key')) {
       const body = JSON.parse(init!.body as string) as { proof: Parameters<typeof verifyEnvelope>[2] };

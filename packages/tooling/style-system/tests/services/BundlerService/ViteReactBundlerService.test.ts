@@ -379,13 +379,13 @@ describe.skipIf(!hasTanStackAppFixtures)('ViteReactBundlerService single-file pr
         outputDirectory = path.dirname(htmlFilePath);
         const html = await fs.readFile(htmlFilePath, 'utf8');
         const documentMarkup = html
-          .replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, '$1</script>')
-          .replace(/(<style\b[^>]*>)[\s\S]*?<\/style>/gi, '$1</style>');
+          .replace(/(<script\b[^>]*>)[\s\S]*?<\/script(?:[\s/][^>]*)?>/gi, '$1</script>')
+          .replace(/(<style\b[^>]*>)[\s\S]*?<\/style(?:[\s/][^>]*)?>/gi, '$1</style>');
 
         expect(stderr.split(INLINE_DYNAMIC_IMPORTS_WARNING)).toHaveLength(1);
         expect((await fs.stat(htmlFilePath)).size).toBeGreaterThan(0);
-        expect(html).toMatch(/<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?\S[\s\S]*?<\/script>/i);
-        expect(html).toMatch(/<style\b[^>]*>[\s\S]*?\S[\s\S]*?<\/style>/i);
+        expect(html).toMatch(/<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?\S[\s\S]*?<\/script(?:[\s/][^>]*)?>/i);
+        expect(html).toMatch(/<style\b[^>]*>[\s\S]*?\S[\s\S]*?<\/style(?:[\s/][^>]*)?>/i);
         expect(documentMarkup).not.toMatch(/<script\b[^>]*\bsrc\s*=/i);
         expect(documentMarkup).not.toMatch(/<link\b[^>]*\brel\s*=\s*["']?stylesheet\b/i);
       } finally {

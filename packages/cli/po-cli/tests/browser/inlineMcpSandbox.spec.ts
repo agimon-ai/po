@@ -179,7 +179,7 @@ test('loads nested frames only from declared frame domains, under their own poli
     page.frameLocator('#relay').frameLocator('iframe').frameLocator('#declared').getByText('preview'),
   ).toBeVisible();
   // The image is outside the App policy, so its request proves the embedded page keeps its own CSP.
-  await expect.poll(() => requests.includes('https://cdn.sites.test/image')).toBe(true);
+  await expect.poll(() => requests).toContain('https://cdn.sites.test/image');
   expect([...requests].sort()).toEqual(['https://cdn.sites.test/image', 'https://preview.sites.test/']);
 });
 

@@ -8,7 +8,7 @@ overrides:
   '@esbuild-kit/core-utils@3.3.2>esbuild': 0.28.2
   '@modelcontextprotocol/server@2.1.0': 2.3.1
   '@modelcontextprotocol/server-legacy@2.1.0': 2.3.1
-  ws@7.5.13: 8.23.2
+  ws@7.5.13: 8.23.4
   '@earendil-works/pi-coding-agent@1.10.0>typebox': 1.4.9
   vite: 8.4.3
   vite-plugin-singlefile@2.3.3>micromatch: npm:picomatch@4.0.7
@@ -23,7 +23,8 @@ overrides:
   fast-uri@3.0.0 - 3.1.6: ^3.1.7
   hyperframes@0.10.45>hono: 4.13.26
   hono@4.0.0 - 4.13.25: 4.13.26
-  js-yaml@4.0.0 - 4.3.1: ^4.3.2
+  js-yaml@3.0.0 - 3.15.2: ^3.15.3
+  js-yaml@4.0.0 - 4.3.2: ^4.3.3
   js-yaml@5.0.0 - 5.2.1: ^5.2.2
   liquidjs@10.0.0 - 10.27.1: ^10.27.2
   '@modelcontextprotocol/client@2.0.0 - 2.1.999': 2.5.0
@@ -32,7 +33,7 @@ overrides:
   smol-toml@0.0.0 - 1.7.0: ^1.7.1
   sharp@0.34.5 - 0.35.4: 0.35.5
   undici@7.0.0 - 7.30.0: 7.30.5
-  ws@8.0.0 - 8.23.1: 8.23.2
+  ws@8.0.0 - 8.23.3: 8.23.4
   node-forge@1.0.0 - 1.4.999: ^1.5.0
   domutils@3.0.0 - 4.0.2: ^4.1.0
   glob@13.0.0 - 14.0.5: 14.0.6
@@ -43,7 +44,7 @@ overrides:
   effect: 4.2.2
   drizzle-orm: 0.45.4
 
-packageExtensionsChecksum: sha256-516ZxbWk/kPBhv5+XwUfji3LyIT4e2LUOKK1aMLtvn4=
+packageExtensionsChecksum: sha256-mXi89EvgsAcYN0vYVhuXyQWTXt1V09aXH9mmMVdfh7s=
 
 importers:
 
@@ -3094,7 +3095,7 @@ importers:
         version: 4.2.2(effect@4.2.2)(redis@6.3.1(@opentelemetry/api@1.9.1))
       alchemy:
         specifier: 2.0.0-beta.88
-        version: 2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.3.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.4)(effect@4.2.2)(react-devtools-core@6.1.5)(vite@8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(ws@8.23.2)
+        version: 2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.3.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.4)(effect@4.2.2)(react-devtools-core@6.1.5)(vite@8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(ws@8.23.4)
       commander:
         specifier: 15.1.0
         version: 15.1.0
@@ -11116,7 +11117,7 @@ packages:
   '@expo/ws-tunnel@2.1.2':
     resolution: {integrity: sha512-rL1m6Foo2nsgjT2FTXGJv29ctNopCfNxiP1TRntI4ZJt2+CVAi4S91+9eRHyoBdp/0sAM9XGFEt5poVaiHPziQ==}
     peerDependencies:
-      ws: 8.23.2
+      ws: 8.23.4
 
   '@expo/xcpretty@4.4.6':
     resolution: {integrity: sha512-uRaZZ/IsX1WkFW69xxTZtMeRvI5ziD9yoian+FMqdhITkU6NGvIWd5uRMh2Gbo/6xstpQ4v0GtF1V5YatTwzDA==}
@@ -15347,7 +15348,7 @@ packages:
       '@effect/platform-node': ~4.2.0
       effect: 4.2.2
       vite: 8.4.3
-      ws: 8.23.2
+      ws: 8.23.4
     peerDependenciesMeta:
       '@alchemy.run/frontend-frameworks':
         optional: true
@@ -17764,12 +17765,12 @@ packages:
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  js-yaml@3.15.2:
-    resolution: {integrity: sha512-6EuL879VkRA+1Cz578mKMiKvjPNEuk6+r1JaFzoSWejZmtf7xWbIyw1e3KkxlkzTIt9Taw6JBhEppG7utc1P+w==}
+  js-yaml@3.15.3:
+    resolution: {integrity: sha512-QsPdBRWuIiRWy9ig+QjZEKaDTc89F1q8fvfiT2ZKPEm0iZbIxsL3zeivFQY0qyGNIartbFz2UEm8RGgMU5mVBQ==}
     hasBin: true
 
-  js-yaml@4.3.2:
-    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
   js-yaml@5.4.2:
@@ -18630,7 +18631,7 @@ packages:
       '@smithy/signature-v4': '>=5.4.0 <6'
       google-auth-library: '>=9.15.1 <12'
       undici: 7.30.5
-      ws: 8.23.2
+      ws: 8.23.4
       zod: 4.6.7
     peerDependenciesMeta:
       '@aws-sdk/credential-provider-node':
@@ -20763,18 +20764,6 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
   ws@8.23.4:
     resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
@@ -21198,7 +21187,7 @@ snapshots:
       ajv: 8.21.0
       ajv-errors: 3.0.0(ajv@8.21.0)
       ajv-formats: 2.1.1
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       jsonpath-plus: 10.4.0
       node-fetch: 2.6.7
     transitivePeerDependencies:
@@ -22975,7 +22964,7 @@ snapshots:
     dependencies:
       '@types/ws': 8.18.2
       effect: 4.2.2
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -23300,7 +23289,7 @@ snapshots:
       '@expo/router-server': 58.0.28(expo-constants@58.0.16(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3))(expo-font@58.0.12(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(react@19.3.1))(expo-server@58.1.2)(expo@58.1.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)
       '@expo/schema-utils': 58.0.3
       '@expo/spawn-async': 1.8.0
-      '@expo/ws-tunnel': 2.1.2(typescript@6.0.3)(ws@8.23.2)
+      '@expo/ws-tunnel': 2.1.2(typescript@6.0.3)(ws@8.23.4)
       '@expo/xcpretty': 4.4.6
       '@react-native/asset-utils': 0.88.2
       '@react-native/dev-middleware': 0.88.2(supports-color@11.0.0)
@@ -23338,7 +23327,7 @@ snapshots:
       tinyglobby: 0.2.17
       toqr: 0.1.1
       wrap-ansi: 7.0.0
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       react-native: 0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)
     transitivePeerDependencies:
@@ -23379,7 +23368,7 @@ snapshots:
       '@expo/router-server': 58.0.28(expo-constants@58.0.16(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@7.0.2))(expo-font@58.0.12(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(react@19.3.1))(expo-server@58.1.2)(expo@58.1.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)
       '@expo/schema-utils': 58.0.3
       '@expo/spawn-async': 1.8.0
-      '@expo/ws-tunnel': 2.1.2(typescript@7.0.2)(ws@8.23.2)
+      '@expo/ws-tunnel': 2.1.2(typescript@7.0.2)(ws@8.23.4)
       '@expo/xcpretty': 4.4.6
       '@react-native/asset-utils': 0.88.2
       '@react-native/dev-middleware': 0.88.2(supports-color@11.0.0)
@@ -23417,7 +23406,7 @@ snapshots:
       tinyglobby: 0.2.17
       toqr: 0.1.1
       wrap-ansi: 7.0.0
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       react-native: 0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)
     transitivePeerDependencies:
@@ -23879,19 +23868,19 @@ snapshots:
       react: 19.3.1
       react-native: 0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0)
 
-  '@expo/ws-tunnel@2.1.2(typescript@6.0.3)(ws@8.23.2)':
+  '@expo/ws-tunnel@2.1.2(typescript@6.0.3)(ws@8.23.4)':
     dependencies:
       2g: 1.0.1(typescript@6.0.3)
       fetch-nodeshim: 0.4.12
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - typescript
 
-  '@expo/ws-tunnel@2.1.2(typescript@7.0.2)(ws@8.23.2)':
+  '@expo/ws-tunnel@2.1.2(typescript@7.0.2)(ws@8.23.4)':
     dependencies:
       2g: 1.0.1(typescript@7.0.2)
       fetch-nodeshim: 0.4.12
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - typescript
 
@@ -23899,7 +23888,7 @@ snapshots:
     dependencies:
       '@babel/code-frame': 7.29.7
       chalk: 4.1.2
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
 
   '@floating-ui/core@1.8.0':
     dependencies:
@@ -23929,7 +23918,7 @@ snapshots:
       google-auth-library: 10.9.1(supports-color@11.0.0)
       p-retry: 4.6.2
       protobufjs: 7.6.6
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.3(@cfworker/json-schema@4.1.1)(supports-color@11.0.0)(zod@4.6.7)
     transitivePeerDependencies:
@@ -24488,7 +24477,7 @@ snapshots:
       picomatch: 4.0.7
       posthog-node: 5.74.0(@opentelemetry/api@1.9.1)(rxjs@7.8.2)
       re2js: 2.11.0
-      ws: 8.23.2
+      ws: 8.23.4
       xxhash-wasm: 1.1.0
       yaml: 2.9.1
       zod: 4.6.7
@@ -26367,7 +26356,7 @@ snapshots:
       nullthrows: 1.1.1
       open: 8.4.2
       serve-static: 1.16.3(supports-color@11.0.0)
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -27796,7 +27785,7 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
-  alchemy@2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.3.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.4)(effect@4.2.2)(react-devtools-core@6.1.5)(vite@8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(ws@8.23.2):
+  alchemy@2.0.0-beta.88(@effect/platform-node@4.2.2(effect@4.2.2)(redis@6.3.1(@opentelemetry/api@1.9.1)))(@types/react@19.3.4)(effect@4.2.2)(react-devtools-core@6.1.5)(vite@8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(ws@8.23.4):
     dependencies:
       '@alchemy.run/node-utils': 2.0.0-beta.88(effect@4.2.2)
       '@alchemy.run/sigil': 0.1.0-alpha.5(@types/react@19.3.4)(react-devtools-core@6.1.5)
@@ -27811,7 +27800,7 @@ snapshots:
     optionalDependencies:
       '@effect/platform-node': 4.2.2(effect@4.2.2)(redis@6.3.1(@opentelemetry/api@1.9.1))
       vite: 8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - '@types/react'
       - react-devtools-core
@@ -28516,7 +28505,7 @@ snapshots:
     dependencies:
       env-paths: 2.2.1
       import-fresh: 3.3.1
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       parse-json: 5.2.0
     optionalDependencies:
       typescript: 7.0.2
@@ -29988,7 +29977,7 @@ snapshots:
 
   gray-matter@4.0.3:
     dependencies:
-      js-yaml: 3.15.2
+      js-yaml: 3.15.3
       kind-of: 6.0.3
       section-matter: 1.0.0
       strip-bom-string: 1.0.0
@@ -30489,12 +30478,12 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  js-yaml@3.15.2:
+  js-yaml@3.15.3:
     dependencies:
       argparse: 1.0.10
       esprima: 4.0.1
 
-  js-yaml@4.3.2:
+  js-yaml@4.3.3:
     dependencies:
       argparse: 2.0.1
 
@@ -31224,7 +31213,7 @@ snapshots:
       serialize-error: 2.1.0
       source-map: 0.5.7
       throat: 5.0.0
-      ws: 8.23.2
+      ws: 8.23.4
       yargs: 17.7.2
     transitivePeerDependencies:
       - bufferutil
@@ -31271,7 +31260,7 @@ snapshots:
       serialize-error: 2.1.0
       source-map: 0.5.7
       throat: 5.0.0
-      ws: 8.23.2
+      ws: 8.23.4
       yargs: 17.7.2
     transitivePeerDependencies:
       - bufferutil
@@ -31502,7 +31491,7 @@ snapshots:
       sharp: 0.35.5(@types/node@25.9.13)
       undici: 8.13.1
       workerd: 1.20261217.1
-      ws: 8.23.2
+      ws: 8.23.4
       youch: 4.1.0-beta.10
       zod: 4.6.6
     transitivePeerDependencies:
@@ -31800,7 +31789,7 @@ snapshots:
   openai@7.59.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1(supports-color@11.0.0))(zod@4.6.7):
     dependencies:
       undici: 7.30.5
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.972.82
       '@smithy/signature-v4': 5.7.6
@@ -32280,7 +32269,7 @@ snapshots:
       devtools-protocol: 0.0.1724436
       typed-query-selector: 2.12.4
       webdriver-bidi-protocol: 1.0.2
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - proxy-agent
@@ -32403,7 +32392,7 @@ snapshots:
   react-devtools-core@6.1.5:
     dependencies:
       shell-quote: 1.12.0
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -32636,7 +32625,7 @@ snapshots:
       stacktrace-parser: 0.1.11
       tinyglobby: 0.2.17
       whatwg-fetch: 3.6.20
-      ws: 8.23.2
+      ws: 8.23.4
       yargs: 17.7.2
     optionalDependencies:
       '@types/react': 19.3.4
@@ -33393,7 +33382,7 @@ snapshots:
       recast: 0.23.21
       semver: 7.8.6
       use-sync-external-store: 1.7.0(react@19.3.1)
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       '@types/react': 19.3.4
     transitivePeerDependencies:
@@ -34287,8 +34276,6 @@ snapshots:
       strip-ansi: 7.2.0
 
   wrappy@1.0.2: {}
-
-  ws@8.23.2: {}
 
   ws@8.23.4: {}
 

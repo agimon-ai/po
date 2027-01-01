@@ -257,7 +257,8 @@ export const sessionAdmissionBoundary: RuleDefinition = {
     const file = projectPath(filePath, configRoot);
     if (
       !file ||
-      !/(?:^|\/)src\/(?:extensions|services)\/.*\.[cm]?tsx?$/u.test(file) ||
+      !/(?:^|\/)src\/(?:extensions|services)\//u.test(file) ||
+      !/\.[cm]?tsx?$/u.test(file) ||
       file.includes('/(frontend)/') ||
       file.endsWith('.d.ts')
     )

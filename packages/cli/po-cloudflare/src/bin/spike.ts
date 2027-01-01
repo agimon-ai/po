@@ -79,8 +79,8 @@ async function runCases(cases: readonly { name: string; run(): Promise<void> }[]
     try {
       await c.run();
       results.push({ name: c.name, ok: true });
-    } catch (error) {
-      results.push({ name: c.name, ok: false, error: String((error as Error)?.stack ?? error).slice(0, 600) });
+    } catch {
+      results.push({ name: c.name, ok: false, error: 'Check failed' });
     }
   }
   return encode({ total: results.length, names: results.map((r) => r.name), failed: results.filter((r) => !r.ok) });
@@ -540,8 +540,8 @@ export const worker = {
         default:
           return text(encode({ error: 'not found' }), 404);
       }
-    } catch (error) {
-      return text(encode({ error: String((error as Error)?.stack ?? error) }), 500);
+    } catch {
+      return text(encode({ error: 'Spike request failed' }), 500);
     }
   },
 };

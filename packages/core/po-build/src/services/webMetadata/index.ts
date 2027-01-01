@@ -196,11 +196,11 @@ export async function readWebMetadata(
     await fs.rm(scratch, { recursive: true, force: true });
     throw error;
   });
-  const printer = `try { const rows = (await import(process.argv[1])).default; const slots = rows.map(({value,name,scope}) => ({name:value.slot ?? name,scope,...(typeof value.description === 'string' ? {description:value.description}:{}),...(typeof value.parent === 'string' ? {parent:value.parent}:{}),kind:typeof value.parse === 'function'?'data':'component'})); process.stdout.write(${JSON.stringify(MARKER)}+JSON.stringify(slots),()=>process.exit(0)); } catch(e) { console.error(e); process.exit(1); }`;
+  const printer = `try { const rows = (await import(process.argv[1])).default; const slots = rows.map(({value,name,scope}) => ({name:value.slot ?? name,scope,...(typeof value.description === 'string' ? {description:value.description}:{}),...(typeof value.parent === 'string' ? {parent:value.parent}:{}),kind:typeof value.parse === 'function'?'data':'component'})); process.stdout.write(JSON.parse(process.argv[2])+JSON.stringify(slots),()=>process.exit(0)); } catch(e) { console.error(e); process.exit(1); }`;
   try {
     const { stdout } = await execute(
       process.execPath,
-      ['--input-type=module', '-e', printer, pathToFileURL(output).href],
+      ['--input-type=module', '-e', printer, pathToFileURL(output).href, JSON.stringify(MARKER)],
       { cwd: packageDir, timeout: 10_000, maxBuffer: 1024 * 1024 },
     );
     const marker = stdout.lastIndexOf(MARKER);

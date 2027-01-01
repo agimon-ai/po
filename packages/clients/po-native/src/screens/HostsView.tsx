@@ -212,6 +212,14 @@ export interface LinkHostsViewProps {
   error?: string;
   onDone?: () => void;
 }
+function isQuickTunnel(origin: string): boolean {
+  try {
+    return new URL(origin).hostname.toLowerCase().replace(/\.$/u, '').endsWith('.trycloudflare.com');
+  } catch {
+    return false;
+  }
+}
+
 export function LinkHostsView({
   hosts,
   firstHostUUID,
@@ -253,7 +261,7 @@ export function LinkHostsView({
           onSelect={onSecondHost}
         />
         <Text style={styles.meta}>
-          {second?.origin.includes('.trycloudflare.com')
+          {second && isQuickTunnel(second.origin)
             ? t(
                 'native.hosts.link.confirmTunnel',
                 '{host} uses a quick tunnel. This phone confirms with its device key and Face ID.',

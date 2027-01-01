@@ -826,7 +826,7 @@ it('installs an uninstalled archive-backed curated package from PO_PACKAGE_CATAL
   const environment = { PO_HOME: path.join(root, '.po'), PO_PACKAGE_CATALOG: catalogFile };
   const fetchSpy = vi.fn(async (url: string | URL | Request) => {
     const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
-    if (href.includes('registry.npmjs.org')) throw new Error(`unexpected registry fetch: ${href}`);
+    if (new URL(href).hostname === 'registry.npmjs.org') throw new Error(`unexpected registry fetch: ${href}`);
     return new Response('offline', { status: 503 });
   });
   const commit = vi.fn(async () => Response.json({ ok: true }));
@@ -884,8 +884,10 @@ it('installs an uninstalled archive-backed curated package from PO_PACKAGE_CATAL
     ),
   ).toBe(true);
   expect(
-    fetchSpy.mock.calls.some(([url]) =>
-      (typeof url === 'string' ? url : url instanceof URL ? url.href : url.url).includes('registry.npmjs.org'),
+    fetchSpy.mock.calls.some(
+      ([url]) =>
+        new URL(typeof url === 'string' ? url : url instanceof URL ? url.href : url.url).hostname ===
+        'registry.npmjs.org',
     ),
   ).toBe(false);
 });

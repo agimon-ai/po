@@ -189,7 +189,7 @@ describe('standalone dashboard browser language', () => {
       const result = await app.request(url, { headers: { 'Accept-Language': locale === 'en' ? 'zh-CN' : 'en' } });
       return { ok: result.ok, json: () => result.json() };
     });
-    const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    const script = html.match(/<script>([\s\S]*?)<\/script(?:[\s/][^>]*)?>/i)?.[1];
     expect(script).toBeDefined();
     const manager = runInNewContext(`${script}\ndashboard;`, {
       document: {

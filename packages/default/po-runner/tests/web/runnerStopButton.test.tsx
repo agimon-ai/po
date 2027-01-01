@@ -27,7 +27,7 @@ it('orders Stop states the same on web: stopping, then a failed stop, then Stop'
     const html = renderToStaticMarkup(
       <RunnerStopButton name="dev" stopping={stopping} failed={failed} onStop={vi.fn()} />,
     );
-    expect(html).toContain(label.replace("'", '&#x27;'));
+    expect(html).toContain(label.replaceAll("'", '&#x27;'));
     expect(html.includes('disabled=""')).toBe(stopping);
     expect(html).toContain('aria-label="Stop runner: dev"');
   }
@@ -39,7 +39,7 @@ it('orders Stop states the same on native, and a disabled Stop never fires', () 
     const onStop = vi.fn();
     expect(
       renderToStaticMarkup(<NativeStopButton name="dev" stopping={stopping} failed={failed} onStop={onStop} />),
-    ).toContain(label.replace("'", '&#x27;'));
+    ).toContain(label.replaceAll("'", '&#x27;'));
     const button = pressed[0]!;
     expect(button.variant).toBe(variant);
     expect(button.disabled).toBe(stopping);

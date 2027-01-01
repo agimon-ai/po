@@ -1,3 +1,9 @@
+import { execFileSync, spawn } from 'node:child_process';
+import { Console } from 'node:console';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 // Local end-to-end check of signed-in Po Cloud on Miniflare (`wrangler dev --local`), no Cloudflare account.
 // Starts a stub email sender and a stub OpenAI-compatible model, runs the built Worker (dist/worker.js) over
 // local HTTPS, then signs in with an email code and drives the native/desktop cookie path:
@@ -9,12 +15,7 @@
 // a key it checks that those stay off.
 // Usage (from packages/cli/po-cloudflare, after `node_modules/.bin/tsdown && node scripts/copyShell.mjs`):
 // node scripts/localCloud.mjs [--self-host] [--keep]
-import { spawn } from 'node:child_process';
-import { Console } from 'node:console';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { setDefaultCACertificates } from 'node:tls';
 
 import { createProtocolClient, PoSessionContract, webSocketLink } from '@agimon-ai/po-core/sessionProtocol';
 import { verifyBundleAsset, verifySignedBundleManifest } from '@agimon-ai/po-web-security/browser';
@@ -23,8 +24,6 @@ import { publicKeyOf } from '@agimon-ai/po-web-security/node';
 import { signingKeyFrom } from './signShell.mjs';
 
 const logger = new Console({ stdout: process.stdout, stderr: process.stderr });
-// Local only: wrangler's HTTPS listener uses a self-signed certificate.
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
 // Override with PO_LOCAL_PORT when 8788 (or the stub and inspector ports beside it) are taken.
 const PORT = Number(process.env.PO_LOCAL_PORT ?? 8788);
@@ -87,6 +86,30 @@ const vars = selfHost
       ...model,
     };
 // Match the integration fixture: local storage for session purge, no remote AI preview.
+// Only trust this run's localhost certificate in the test client.
+const cert = join(state, 'localhost.pem');
+const key = join(state, 'localhost.key');
+execFileSync('openssl', [
+  'req',
+  '-x509',
+  '-newkey',
+  'ec',
+  '-pkeyopt',
+  'ec_paramgen_curve:prime256v1',
+  '-nodes',
+  '-days',
+  '1',
+  '-subj',
+  '/CN=localhost',
+  '-addext',
+  'subjectAltName=DNS:localhost',
+  '-keyout',
+  key,
+  '-out',
+  cert,
+]);
+setDefaultCACertificates([readFileSync(cert, 'utf8')]);
+
 const config = join(state, 'wrangler.jsonc');
 writeFileSync(
   config,
@@ -111,6 +134,10 @@ const wrangler = spawn(
     String(INSPECTOR_PORT),
     '--local-protocol',
     'https',
+    '--https-cert-path',
+    cert,
+    '--https-key-path',
+    key,
     '--persist-to',
     state,
     ...Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`]),

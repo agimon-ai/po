@@ -146,7 +146,8 @@ describe.skipIf(!hasTmux)('TmuxBackend against a real tmux server', () => {
       const detachedCommand = shellJoin([
         process.execPath,
         '-e',
-        `const child = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' }); require('node:fs').writeFileSync(${JSON.stringify(detachedPidFile)}, String(child.pid)); child.unref();`,
+        `const child = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' }); require('node:fs').writeFileSync(process.argv[1], String(child.pid)); child.unref();`,
+        detachedPidFile,
       ]);
       const launch = (backend: TmuxBackend, id: string) =>
         backend.launch({

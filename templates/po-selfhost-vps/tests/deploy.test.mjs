@@ -8,13 +8,21 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { resolveConfig, ConfigError } from '../scripts/config.mjs';
-import { buildInvocation, loadInstallId, main, remoteCommand, shellQuote, sshArgs } from '../scripts/deploy.mjs';
+import {
+  buildInvocation,
+  connectHelp,
+  loadInstallId,
+  main,
+  remoteCommand,
+  shellQuote,
+  sshArgs,
+} from '../scripts/deploy.mjs';
 
 const projectDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const remoteScript = join(projectDir, 'scripts', 'remote.sh');
 const baseEnv = { PO_VPS_SSH_TARGET: 'admin@203.0.113.7', PO_VPS_INSTALL_ID: '0f8c1d2e-aaaa-bbbb' };
 
-test('config applies pinned defaults', () => {
+void test('config applies pinned defaults', () => {
   const config = resolveConfig(baseEnv);
   assert.equal(config.serviceUser, 'po-agent');
   assert.equal(config.webPort, 7533);
@@ -23,7 +31,7 @@ test('config applies pinned defaults', () => {
   assert.equal(config.sshPort, undefined);
 });
 
-test('config rejects values that could change a remote command', () => {
+void test('config rejects values that could change a remote command', () => {
   const bad = [
     { PO_VPS_SSH_TARGET: '-oProxyCommand=touch /tmp/x' },
     { PO_VPS_SSH_TARGET: 'admin@host;reboot' },
@@ -46,7 +54,16 @@ test('config rejects values that could change a remote command', () => {
   }
 });
 
-test('ssh uses strict host keys, batch mode and no forwarding of any kind', () => {
+void test('connection help references SSH variables without logging their contents', () => {
+  const config = resolveConfig({ ...baseEnv, PO_VPS_SSH_PORT: '2222', PO_VPS_SSH_CONFIG: '/private/config' });
+  const help = connectHelp(config);
+  assert.ok(!help.includes(config.sshTarget));
+  assert.ok(!help.includes(config.sshConfig));
+  assert.ok(help.includes('ssh -F "$PO_VPS_SSH_CONFIG" -p "$PO_VPS_SSH_PORT"'));
+  assert.ok(help.includes('-- "$PO_VPS_SSH_TARGET"'));
+});
+
+void test('ssh uses strict host keys, batch mode and no forwarding of any kind', () => {
   const args = sshArgs(resolveConfig({ ...baseEnv, PO_VPS_SSH_PORT: '2222', PO_VPS_SSH_CONFIG: '/tmp/ssh_config' }));
   assert.deepEqual(args.slice(0, 2), ['-F', '/tmp/ssh_config']);
   const joined = args.join(' ');
@@ -65,14 +82,14 @@ test('ssh uses strict host keys, batch mode and no forwarding of any kind', () =
   for (const flag of ['-A', '-L', '-R', '-D', '-X', '-Y']) assert.ok(!args.includes(flag), flag);
 });
 
-test('shellQuote round-trips through a real shell', () => {
+void test('shellQuote round-trips through a real shell', () => {
   for (const value of ['plain', "it's", 'a b', '$(echo no)', '`no`', 'x;y', 'line\nbreak']) {
     const out = spawnSync('sh', ['-c', `printf %s ${shellQuote(value)}`], { encoding: 'utf8' });
     assert.equal(out.stdout, value);
   }
 });
 
-test('the remote command quotes every setting and runs the script from stdin', () => {
+void test('the remote command quotes every setting and runs the script from stdin', () => {
   const config = resolveConfig(baseEnv);
   const invocation = buildInvocation(config, 'install');
   assert.equal(invocation.command, 'ssh');
@@ -83,7 +100,7 @@ test('the remote command quotes every setting and runs the script from stdin', (
   assert.equal(invocation.args.at(-1), remote);
 });
 
-test('install id is created once, then reused', () => {
+void test('install id is created once, then reused', () => {
   const dir = mkdtempSync(join(tmpdir(), 'po-vps-id-'));
   try {
     assert.throws(() => loadInstallId({}, dir, { create: false }), ConfigError);
@@ -96,7 +113,7 @@ test('install id is created once, then reused', () => {
   }
 });
 
-test('purging data needs the installation id repeated, before any connection is made', async () => {
+void test('purging data needs the installation id repeated, before any connection is made', async () => {
   const quiet = console.error;
   console.error = () => {};
   try {
@@ -107,7 +124,7 @@ test('purging data needs the installation id repeated, before any connection is 
   }
 });
 
-test('remote.sh parses as POSIX sh and runs the immutable release on loopback', () => {
+void test('remote.sh parses as POSIX sh and runs the immutable release on loopback', () => {
   assert.equal(spawnSync('sh', ['-n', remoteScript]).status, 0);
   const script = readFileSync(remoteScript, 'utf8');
   assert.match(script, /^Environment=PO_IMMUTABLE_INSTALL=1$/m);
@@ -152,7 +169,7 @@ const populate = (dir) => {
   writeFileSync(join(dir, 'something'), 'x');
 };
 
-test('a clean host, or one with only empty directories, is accepted', () => {
+void test('a clean host, or one with only empty directories, is accepted', () => {
   assert.equal(ownership().status, 0);
   assert.equal(
     ownership((p) => {
@@ -163,7 +180,7 @@ test('a clean host, or one with only empty directories, is accepted', () => {
   );
 });
 
-test('a host holding something this starter did not create is refused with exit 20', () => {
+void test('a host holding something this starter did not create is refused with exit 20', () => {
   assert.equal(ownership((p) => populate(p.app)).status, 20);
   assert.equal(ownership((p) => populate(p.state)).status, 20);
   assert.equal(ownership((p) => writeFileSync(p.unit, '[Unit]\n')).status, 20);
@@ -171,7 +188,7 @@ test('a host holding something this starter did not create is refused with exit 
   assert.equal(ownership(undefined, { PO_SELFHOST_USER: 'nobody' }).status, 20);
 });
 
-test('an installation marker is honored only for the same id and user', () => {
+void test('an installation marker is honored only for the same id and user', () => {
   const same = 'id=0f8c1d2e-aaaa-bbbb\nuser=po-test-absent-user\nlayout=1\n';
   assert.equal(
     ownership((p) => {
@@ -186,14 +203,14 @@ test('an installation marker is honored only for the same id and user', () => {
   assert.equal(ownership((p) => marker(p, '')).status, 20);
 });
 
-test('remote.sh rejects a malformed installation id or the root user', () => {
+void test('remote.sh rejects a malformed installation id or the root user', () => {
   assert.equal(ownership(undefined, { PO_SELFHOST_INSTALL_ID: 'x; id' }).status, 1);
   assert.equal(ownership(undefined, { PO_SELFHOST_USER: 'root' }).status, 1);
 });
 
 // The stack itself, planned (not deployed) with the locally installed alchemy. Skipped before `npm ci`.
 const alchemyBin = join(projectDir, 'node_modules', 'alchemy', 'bin', 'cli.js');
-test(
+void test(
   'alchemy plans one Command.Exec without SSH and names the missing setting',
   { skip: !existsSync(alchemyBin) },
   () => {
@@ -228,7 +245,7 @@ test(
   },
 );
 
-test('host wrapper uses current release, preserves collisions and removes only its own symlink', () => {
+void test('host wrapper uses current release, preserves collisions and removes only its own symlink', () => {
   const root = mkdtempSync(join(tmpdir(), 'po-wrapper-'));
   try {
     const source = readFileSync(remoteScript, 'utf8');

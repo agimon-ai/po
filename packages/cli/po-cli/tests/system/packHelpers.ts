@@ -38,7 +38,7 @@ const PUBLIC_HOST_DEPENDENCIES: Readonly<Record<string, string>> = {
   // Supply both web component peers when automatic peer installation is disabled.
   react: '19.3.0',
   'react-dom': '19.3.0',
-  ws: '8.23.2',
+  ws: '8.23.4',
   zod: '4.6.7',
 };
 function isNonSourceFile(file: string): boolean {

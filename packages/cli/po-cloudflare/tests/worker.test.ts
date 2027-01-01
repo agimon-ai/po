@@ -28,6 +28,7 @@ import { build } from 'tsdown';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createTestHarness, type TestHarness } from 'wrangler';
 
+import { importLiteral } from '../edgeBuild';
 import workerBuild from '../tsdown.config';
 import { DB_PROBE, dbProbeStatements, probeManifest } from './fixtures/probeMigrations';
 import { ownerRestartPlugin, restartOwner } from './fixtures/restartOwner';
@@ -204,14 +205,14 @@ beforeAll(async () => {
             );
           }
           if (id === 'virtual:po-server-packages') {
-            const dbProbe = JSON.stringify(resolve(import.meta.dirname, 'fixtures/dbProbe.ts'));
+            const dbProbe = importLiteral(resolve(import.meta.dirname, 'fixtures/dbProbe.ts'));
             return code.replace(
               'export default {',
               [
                 'export default {',
-                `  '@po-test/edge-approval-probe': () => import(${JSON.stringify(resolve(import.meta.dirname, 'fixtures/approvalProbe.ts'))}),`,
+                `  '@po-test/edge-approval-probe': () => import(${importLiteral(resolve(import.meta.dirname, 'fixtures/approvalProbe.ts'))}),`,
                 `  '@po-test/edge-db-probe': Object.assign(() => import(${dbProbe}), {
-                  migrations: ${JSON.stringify(await probeManifest(DB_PROBE, dbProbeStatements, ['probe']))},
+                  migrations: JSON.parse(${importLiteral(JSON.stringify(await probeManifest(DB_PROBE, dbProbeStatements, ['probe'])))}),
                   loadMigrations: async () => ({ default: await (await import(${dbProbe})).migrations() }),
                   loadModels: async () => ({ default: (await import(${dbProbe})).models })
                 }),`,

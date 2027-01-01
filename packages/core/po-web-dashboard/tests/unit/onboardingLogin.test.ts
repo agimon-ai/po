@@ -20,7 +20,7 @@ it('stores only an active OAuth id, isolated by host, and clears terminal and ke
     removeItem: (key: string) => values.delete(key),
   });
   const flow: LoginFlowSnapshot = {
-    id: 'login-1',
+    id: '7a675cbb-3880-49c8-8b9e-cd55fa854bb2',
     type: 'oauth',
     status: 'running',
     providerId: 'a',
@@ -33,6 +33,11 @@ it('stores only an active OAuth id, isolated by host, and clears terminal and ke
   expect(onboardingLogin()).toBeNull();
   setDefaultHostId(undefined);
   expect(onboardingLogin()).toBe(flow.id);
+  onboardingLogin({ ...flow, id: flow.id + '?token=secret' });
+  expect(values.size).toBe(0);
+  values.set('po.onboarding.oauth.local', 'not-a-flow');
+  expect(onboardingLogin()).toBeNull();
+  onboardingLogin(flow);
   onboardingLogin({ ...flow, status: 'succeeded' });
   expect(values.size).toBe(0);
   onboardingLogin({ ...flow, type: 'api_key' });

@@ -406,8 +406,8 @@ describe('Po Cloud account', () => {
   it('decorates identity and loopback API calls with redirect refusal', async () => {
     const { network, account } = await setup();
     await signIn(account(), network);
-    expect(network.calls.some((call) => call.url.startsWith(ISSUER))).toBe(true);
-    expect(network.calls.some((call) => call.url.startsWith(PROXY.url))).toBe(true);
+    expect(network.calls.some((call) => new URL(call.url).origin === ISSUER)).toBe(true);
+    expect(network.calls.some((call) => new URL(call.url).origin === PROXY.url)).toBe(true);
     for (const call of network.calls) {
       expect(call.headers['x-po-client-metadata']).toBe('desktop-device-only');
       expect(call.redirect).toBe('error');
@@ -442,7 +442,9 @@ describe('Po Cloud account', () => {
       issuer: ISSUER,
     });
     expect(
-      network.calls.filter((call) => call.url.startsWith(ISSUER)).every((call) => call.headers.origin === 'po://'),
+      network.calls
+        .filter((call) => new URL(call.url).origin === ISSUER)
+        .every((call) => call.headers.origin === 'po://'),
     ).toBe(true);
     expect(network.proxy()).toEqual({
       host: { hostKey: 'cloud', origin: ISSUER, label: 'Po Cloud' },

@@ -27,7 +27,7 @@ overrides:
   "@esbuild-kit/core-utils@3.3.2>esbuild": "0.28.2"
   "@modelcontextprotocol/server@2.1.0": "2.3.1"
   "@modelcontextprotocol/server-legacy@2.1.0": "2.3.1"
-  "ws@7.5.13": "8.23.2"
+  "ws@7.5.13": "8.23.4"
   "@earendil-works/pi-coding-agent@1.10.0>typebox": "1.4.9"
   vite: 8.4.3
   # GHSA-vfj7-8cjw-p6xm: this plugin only uses isMatch, which picomatch provides without braces.
@@ -45,7 +45,8 @@ overrides:
   # Match the exact Hono peer required by the server and OpenAPI adapters.
   "hyperframes@0.10.45>hono": "4.13.26"
   "hono@4.0.0 - 4.13.25": "4.13.26"
-  "js-yaml@4.0.0 - 4.3.1": "^4.3.2"
+  "js-yaml@3.0.0 - 3.15.2": "^3.15.3"
+  "js-yaml@4.0.0 - 4.3.2": "^4.3.3"
   "js-yaml@5.0.0 - 5.2.1": "^5.2.2"
   "liquidjs@10.0.0 - 10.27.1": "^10.27.2"
   # GHSA-6qxp-vccf-f47h: the MCP proxy pins the vulnerable client.
@@ -58,7 +59,7 @@ overrides:
   "sharp@0.34.5 - 0.35.4": 0.35.5
   "undici@7.0.0 - 7.30.0": "7.30.5"
   # One ws for every importer: a second copy beside po-core's splits pi-ai's module state.
-  "ws@8.0.0 - 8.23.1": "8.23.2"
+  "ws@8.0.0 - 8.23.3": "8.23.4"
   # Expo and the React Native HTML renderer pin vulnerable releases. The domutils and glob advisories
   # cover their whole previous majors, so the first patched release is a major ahead.
   "node-forge@1.0.0 - 1.4.999": "^1.5.0"
@@ -84,7 +85,7 @@ packageExtensions:
     dependencies:
       undici: "7.30.5"
       # Keep pi-ai's module-local OAuth loaders shared when the host also installs ws.
-      ws: "8.23.2"
+      ws: "8.23.4"
   # openai resolves that peer from its parent, so pi-ai carries the same undici. Without it, importers that
   # also install pi-coding-agent (undici 8) get a second undici copy.
   "@earendil-works/pi-ai@1.10.0":
