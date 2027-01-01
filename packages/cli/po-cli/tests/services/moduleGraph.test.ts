@@ -32,7 +32,7 @@ describe('startup module graph boundaries', () => {
     expect(cacheMcp).toContain('po-use-cache');
     expect(cacheMcp).not.toMatch(/pi-cache-optimizer|nativeOptimizer|optimizerSupport|session_start/u);
     const cacheServer = fs.readFileSync(path.join(CACHE_PACKAGE_ROOT, 'dist/extensions/server.mjs'), 'utf8');
-    expect(cacheServer).toContain('yield* createNativeOptimizer(invocation, agent.context, ');
+    expect(cacheServer).toContain('yield* createNativeOptimizer(invocation, context, ');
     expect(cacheServer).toContain('src/services/optimizerSupport/index.ts');
     expect(cacheServer).not.toMatch(/from ["']pi-cache-optimizer/u);
   });

@@ -46,12 +46,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function openCatalog(sessionId: string, prompt = ''): void {
   catalog.update(sessionId, (current) => ({ ...current, open: true, prompt }));
+  // Every channel payload replaces this array, so a new reference means a live update beat the response.
+  const requested = catalog.select(catalog.store.state, sessionId).workflows;
   void Promise.resolve()
     .then(() => api.session(sessionId).catalog())
     .then(
       (result) => {
-        if (result.ok) workflowCatalogChannel.apply(sessionId, result.data);
-        else
+        if (result.ok) {
+          if (catalog.select(catalog.store.state, sessionId).workflows === requested)
+            workflowCatalogChannel.apply(sessionId, result.data);
+        } else
           catalog.update(sessionId, (current) => ({
             ...current,
             warning:

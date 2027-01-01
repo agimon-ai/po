@@ -389,7 +389,7 @@ const NATIVE_CONTRIBUTIONS: Readonly<Record<string, PackageMatrixEntry['contribu
     {
       field: 'poServer',
       subpath: './extensions/server',
-      scopes: ['session'],
+      scopes: ['workspace', 'session'],
     },
     {
       field: 'poMcp',
