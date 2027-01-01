@@ -383,14 +383,23 @@ export class ConfigFetcherService {
    * Supports ${VAR_NAME} syntax
    */
   private interpolateEnvVars(value: string): string {
-    return value.replace(/\$\{([^}]+)\}/g, (_, varName) => {
-      const envValue = this.env[varName];
-      if (envValue === undefined) {
+    let result = '';
+    let cursor = 0;
+    while (true) {
+      const start = value.indexOf('${', cursor);
+      if (start < 0) break;
+      const end = value.indexOf('}', start + 2);
+      if (end < 0) break;
+      result += value.slice(cursor, start);
+      cursor = end + 1;
+      const varName = value.slice(start + 2, end);
+      const envValue = varName ? this.env[varName] : undefined;
+      if (varName && envValue === undefined) {
         this.logger.warn(`Environment variable ${varName} is not defined, keeping placeholder`);
-        return `\${${varName}}`;
       }
-      return envValue;
-    });
+      result += envValue ?? value.slice(start, cursor);
+    }
+    return result + value.slice(cursor);
   }
 
   /**

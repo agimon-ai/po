@@ -92,9 +92,14 @@ export async function coordinate<T>(
 }
 
 async function claimPort(host: ProxyHostService, key: string, preferred?: number) {
-  const start = crypto.getRandomValues(new Uint16Array(1))[0] % 1000;
+  // Reject the short final bucket so each offset has exactly 65 possible samples.
+  const sample = new Uint16Array(1);
+  do crypto.getRandomValues(sample);
+  while (sample[0] >= 65000);
+  const start = Math.floor(sample[0] / 65);
   for (let attempt = 0; ; attempt++) {
-    const port = preferred ?? 3000 + ((start + attempt) % 1000);
+    const offset = start + attempt;
+    const port = preferred ?? 3000 + (offset >= 1000 ? offset - 1000 : offset);
     const claimToken = crypto.randomUUID();
     try {
       const { leaseId, generation } = await host.registry.request('port/claim', { ...mutation(key), port, claimToken });

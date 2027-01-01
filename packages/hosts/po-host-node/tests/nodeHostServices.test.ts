@@ -503,7 +503,11 @@ describe('Node platform host bindings', () => {
     const host = '127.0.0.1';
     const network = await Effect.runPromise(Effect.provide(HostNetwork, platform));
     const socketServer = net.createServer((socket) => socket.pipe(socket));
-    const httpServer = http2.createServer((req, res) => res.end(req.url));
+    const httpServer = http2.createServer((req, res) => {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.end(req.url);
+    });
     for (const server of [socketServer, httpServer]) {
       server.listen(0, host);
       await once(server, 'listening');

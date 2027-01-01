@@ -126,8 +126,10 @@ export const noModuleMutableState: RuleDefinition = {
   rule: 'Keep mutable backend state inside its owning generation',
   rationale: 'Module bindings can survive disposal or mix state from different sessions.',
   check(filePath) {
+    const normalized = filePath.split(path.sep).join('/');
+    const extension = normalized.indexOf('/src/extensions/');
     if (
-      !/\/src\/(?:services\/|extensions\/.*\(backend\)\/)/u.test(filePath.split(path.sep).join('/')) ||
+      !(normalized.includes('/src/services/') || (extension >= 0 && normalized.includes('(backend)/', extension))) ||
       !filePath.endsWith('.ts') ||
       !fs.existsSync(filePath)
     )

@@ -330,7 +330,7 @@ export class StoriesIndexService {
   private parseStoryFile(filePath: string, content: string, fileHash: string): ComponentInfo | null {
     // Repository lint wants `export const meta = {...}; export default meta;`. csf-tools resolves a default alias
     // only from a plain declaration (and would list the named one as a story), so parse it as `const meta`.
-    const alias = /^export\s+default\s+([A-Za-z_$][\w$]*)\s*;?\s*$/m.exec(content)?.[1];
+    const alias = /^export\s+default\s+([A-Za-z_$][\w$]*)\s*(?:;\s*)?$/m.exec(content)?.[1];
     const parsable = alias
       ? content.replace(new RegExp(`^export\\s+(const|let|var)\\s+(${alias.replaceAll('$', '\\$')})\\b`, 'm'), '$1 $2')
       : content;
@@ -388,10 +388,11 @@ export class StoriesIndexService {
 
     // Priority 2: Extract file header JSDoc comment
     // Look for the first block comment at the start of the file (after optional whitespace)
-    const jsDocMatch = content.match(/^\s*\/\*\*\s*([\s\S]*?)\s*\*\//);
+    const jsDocMatch = content.match(/^\s*\/\*\*([\s\S]*?)\*\//);
     if (jsDocMatch?.[1]) {
       // Clean up JSDoc formatting: remove leading asterisks and normalize whitespace
       const description = jsDocMatch[1]
+        .trim()
         .split('\n')
         .map((line) => line.replace(/^\s*\*\s?/, '').trim())
         .filter((line) => !line.startsWith('@')) // Remove JSDoc tags

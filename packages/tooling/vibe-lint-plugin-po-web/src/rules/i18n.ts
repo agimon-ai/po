@@ -19,8 +19,11 @@ const COPY_ATTRIBUTES = new Set([
 const ACTIVITY_GROUP_ROUTE = /\/(?:\(frontend\)\/)?activity-group\/[^/]+\.[jt]sx?$/u;
 
 function isProductionSource(relativePath: string): boolean {
+  const source = /(?:^|\/)src\//u.exec(relativePath);
   return (
-    /(?:^|\/)src\/.+\.[jt]sx?$/u.test(relativePath) &&
+    source !== null &&
+    /\.[jt]sx?$/u.test(relativePath) &&
+    relativePath.lastIndexOf('.') > source.index + source[0].length &&
     !/(?:^|\/)(?:tests?|__tests__|__mocks__|fixtures?|__fixtures__|generated|__generated__|dist|node_modules)(?:\/|$)/u.test(
       relativePath,
     ) &&

@@ -102,8 +102,14 @@ const server = createServer((request, response) => {
   }
 
   if (url.pathname === '/api/soak/stall') {
+    if (pendingTimers.size >= 256) {
+      response.writeHead(503);
+      response.end();
+      return;
+    }
     const rawMs = Number(url.searchParams.get('ms') ?? '0');
-    const ms = Number.isFinite(rawMs) ? Math.min(Math.max(Math.trunc(rawMs), 0), 5_000) : 0;
+    const requestedMs = Number.isFinite(rawMs) && rawMs > 0 ? Math.trunc(rawMs) : 0;
+    const ms = requestedMs <= 5_000 ? requestedMs : 5_000;
     const timer = setTimeout(() => {
       pendingTimers.delete(timer);
       if (!response.destroyed) {

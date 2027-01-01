@@ -1,3 +1,4 @@
+/// <reference types="./StudioVisuals.fixture.d.ts" />
 import { builtinTheme, themeCssVariables } from '@agimon-ai/po-theme';
 import { Button, Input } from '@agimon-ai/po-web-components';
 import { useEffect, useId, useReducer, useState } from 'react';
@@ -91,7 +92,9 @@ function Visuals({ dark = false, scenario = 'start' }: { dark?: boolean; scenari
     setPath(nextPath);
     dispatch({ type: 'select', binding: { ...binding, sourceSessionId: nextSource, assetPath: nextPath } });
   }
-  function changeTarget(next: keyof typeof art) {
+  function changeTarget(value: string) {
+    const next = (Object.keys(art) as (keyof typeof art)[]).find((key) => key === value);
+    if (!next) return;
     setTarget(next);
     dispatch({
       type: 'select',
@@ -119,7 +122,7 @@ function Visuals({ dark = false, scenario = 'start' }: { dark?: boolean; scenari
             <select
               className="min-h-11 rounded-md border border-po-border bg-po-panel px-2"
               value={target}
-              onChange={(event) => changeTarget(event.target.value as keyof typeof art)}
+              onChange={(event) => changeTarget(event.target.value)}
             >
               <option>Scenery</option>
               <optgroup label="Assistant portrait">

@@ -178,8 +178,7 @@ export function createEnvironmentSession(host: typeof defineHostStore, session: 
       return;
     const sessionId = localId(bound, id);
     if (!sessionId) return;
-    const requestId =
-      Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2);
+    const requestId = switchRequestId();
     return send(id, {
       recoveryScope: view.recoveryScope,
       request: { sessionId, requestId, profileId, expectedGeneration },
@@ -198,7 +197,7 @@ export function createEnvironmentSession(host: typeof defineHostStore, session: 
     try {
       const sessionId = localId(bound, id);
       if (!sessionId) return [];
-      const requestId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+      const requestId = switchRequestId();
       const result: unknown = await bound.invokeServerMethod({
         mount: { scope: 'session', sessionId: id },
         service: 'environment',
@@ -240,4 +239,8 @@ function profileOf(value: unknown): EnvironmentSettingsProfile | undefined {
   return typeof id === 'string' && typeof key === 'string' && typeof label === 'string'
     ? { id, key, label }
     : undefined;
+}
+
+function switchRequestId() {
+  return Array.from(crypto.getRandomValues(new Uint32Array(3)), (part) => part.toString(36)).join('-');
 }

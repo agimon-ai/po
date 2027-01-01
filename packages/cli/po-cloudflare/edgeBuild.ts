@@ -26,6 +26,11 @@ import type { Rolldown } from 'tsdown';
 import { COMPOSED_PACKAGES, WEB_ONLY_PACKAGES } from './src/composition/composedPackages.ts';
 type Plugin = Rolldown.Plugin;
 
+// Keep imports statically analyzable while escaping every non-path character in JS source.
+export function importLiteral(path: string) {
+  return '"' + path.replace(/[^a-zA-Z0-9_@./:-]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '"';
+}
+
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
 
 /** `.edge` variants win over their base sibling, for files and `dir/index` alike. */
@@ -717,7 +722,7 @@ export function bundleResources(
                   ? `async () => ({ default: (await import('@agimon-ai/po-browse/edge')).edgeBrowsePlugin })`
                   : name === '@agimon-ai/po-style-system'
                     ? `() => import('@agimon-ai/po-style-system/portable')`
-                    : `() => import(${JSON.stringify(`${name}/extensions/server`)})`;
+                    : `() => import(${importLiteral(`${name}/extensions/server`)})`;
               if (manifest.poServer.migrations) {
                 const dir = all.get(name)!.dir;
                 const { migrations } = declaredServerPackagesOf(dir, manifest)[0]!;
@@ -732,7 +737,7 @@ export function bundleResources(
                   const built = fs.realpathSync(path.resolve(installed, dist));
                   if (!built.startsWith(installed + path.sep)) throw new Error('Migration entry escapes package');
                   this.addWatchFile(built);
-                  return `() => import(${JSON.stringify(built)})`;
+                  return `() => import(${importLiteral(built)})`;
                 };
                 const sqlite = {
                   ...migrations,

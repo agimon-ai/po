@@ -48,7 +48,7 @@ function Frame({ children, scheme = 'light' }: { children: ReactNode; scheme?: '
 /** Stands in for the host's isolated HTML renderer: shows the report's readable text. */
 function renderFilePreview({ html }: { html: string }) {
   const text = html
-    .replace(/<(head|style)[^>]*>[\s\S]*?<\/\1>/gu, '')
+    .replace(/<(head|style)[^>]*>[\s\S]*?<\/\1>/gu, ' ')
     .replace(/<[^>]+>/gu, ' ')
     .replace(/\s+/gu, ' ')
     .trim();

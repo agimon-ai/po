@@ -78,12 +78,11 @@ export async function createProxyAuthExtension(
       },
     };
 
-    const safeUsername = JSON.stringify(username);
-    const safePassword = JSON.stringify(password);
+    const credentials = encodeURIComponent(JSON.stringify({ username, password }));
 
     const backgroundScript = [
       'chrome.webRequest.onAuthRequired.addListener(',
-      `  (details) => ({ authCredentials: { username: ${safeUsername}, password: ${safePassword} } }),`,
+      `  () => ({ authCredentials: JSON.parse(decodeURIComponent("${credentials}")) }),`,
       '  { urls: ["<all_urls>"] },',
       '  ["blocking"]',
       ');',

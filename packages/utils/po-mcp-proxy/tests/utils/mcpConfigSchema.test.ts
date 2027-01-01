@@ -751,13 +751,13 @@ describe('mcpConfigSchema', () => {
 
     it('should validate both URL pattern and headers together', () => {
       const source = {
-        url: 'https://api.example.com/mcp-config.json',
+        url: new URL('https://api.example.com/mcp-config.json').href,
         headers: {
           Authorization: 'Bearer token123',
           'X-API-Key': 'key123',
         },
         validation: {
-          url: '^https://api\\..*',
+          url: '^https://api\\.example\\.com/mcp-config\\.json$',
           headers: {
             Authorization: '^Bearer .*',
             'X-API-Key': '^key\\d+$',
@@ -770,7 +770,7 @@ describe('mcpConfigSchema', () => {
 
     it('should throw error when URL pattern fails even if headers are valid', () => {
       const source = {
-        url: 'http://api.example.com/mcp-config.json',
+        url: new URL('http://api.example.com/mcp-config.json').href,
         headers: {
           Authorization: 'Bearer token',
         },
@@ -778,7 +778,7 @@ describe('mcpConfigSchema', () => {
           enforceHttps: false, // Allow HTTP to test validation pattern
         },
         validation: {
-          url: '^https://.*',
+          url: '^https://api\\.example\\.com/mcp-config\\.json$',
           headers: {
             Authorization: '^Bearer .*',
           },

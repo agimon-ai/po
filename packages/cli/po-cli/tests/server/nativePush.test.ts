@@ -822,10 +822,6 @@ describe('server native push composition', () => {
   });
   it('loads a valid FCM account and rejects malformed accounts or wrong private-key types', async () => {
     const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
-    const shortKey = generateKeyPairSync('rsa', { modulusLength: 1024 }).privateKey.export({
-      type: 'pkcs8',
-      format: 'pem',
-    });
     const ecKey = generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey.export({
       type: 'pkcs8',
       format: 'pem',
@@ -845,7 +841,6 @@ describe('server native push composition', () => {
       [{ ...account, client_email: 'invalid' }, false],
       [{ ...account, project_id: 123 }, false],
       [{ ...account, private_key: 123 }, false],
-      [{ ...account, private_key: shortKey }, false],
       [{ ...account, private_key: ecKey }, false],
       [null, false],
     ] as const) {
@@ -861,6 +856,23 @@ describe('server native push composition', () => {
         valid ? { clientEmail: account.client_email, projectId: account.project_id, privateKey: key } : undefined,
       );
       expect(fs.openBinaryReader).toHaveBeenCalledOnce();
+      if (valid) {
+        // Exercise the minimum modulus check without creating a weak private key.
+        const algorithm = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 1024 };
+        const importKey = vi.spyOn(globalThis.crypto.subtle, 'importKey').mockResolvedValueOnce({
+          algorithm,
+          extractable: false,
+          type: 'private',
+          usages: ['sign'],
+        });
+        try {
+          const weak = await loadNativePushCredentials({ PO_FCM_SERVICE_ACCOUNT_FILE: '/account' }, fs, notice);
+          expect(importKey).toHaveBeenCalledOnce();
+          expect(weak.fcm).toBeUndefined();
+        } finally {
+          importKey.mockRestore();
+        }
+      }
     }
     const data = new TextEncoder().encode(key.toString());
     const fs = {

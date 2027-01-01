@@ -96,15 +96,15 @@ const run = (invocation, script) =>
     child.stdin.end(script);
   });
 
-const connectHelp = (config) => {
-  const configFile = config.sshConfig ? ` -F ${shellQuote(config.sshConfig)}` : '';
-  const port = config.sshPort ? ` -p ${config.sshPort}` : '';
+export const connectHelp = (config) => {
+  const configFile = config.sshConfig ? ' -F "$PO_VPS_SSH_CONFIG"' : '';
+  const port = config.sshPort ? ' -p "$PO_VPS_SSH_PORT"' : '';
   return [
     '',
-    `Po is running on ${config.sshTarget} and listens on 127.0.0.1 only.`,
+    `Po is running on the VPS and listens on 127.0.0.1 only.`,
     'On the VPS, run the sudo host controls command printed above. Use register to link, then pair to add a phone.',
-    'Open a loopback tunnel with the same web port at both ends, then browse the local address:',
-    `  ssh${configFile}${port} -N -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:${config.webPort}:127.0.0.1:${config.webPort} -- ${shellQuote(config.sshTarget)}`,
+    'With the deployment environment loaded, open a loopback tunnel with the same web port at both ends, then browse the local address:',
+    `  ssh${configFile}${port} -N -o StrictHostKeyChecking=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:${config.webPort}:127.0.0.1:${config.webPort} -- "$PO_VPS_SSH_TARGET"`,
     `  http://127.0.0.1:${config.webPort}`,
     '',
   ].join('\n');
