@@ -11,29 +11,29 @@ import {
 afterEach(() => vi.useRealTimers());
 
 describe('shutdown deadlines', () => {
-  it('allows three individually timely phases on a sweep only', async () => {
+  it.each(['sweep', 'host_shutdown'] as const)('allows three individually timely phases during %s', async (origin) => {
     vi.useFakeTimers();
     const phase = () => new Promise<void>((resolve) => setTimeout(resolve, 1_500));
     const notice = vi.fn();
     const cleanup = disposeSession('idle', phase, phase, phase, notice);
-    const sweep = waitForSessionShutdown('idle', cleanup, 'sweep').catch((error: unknown) => error);
+    const drain = waitForSessionShutdown('idle', cleanup, origin).catch((error: unknown) => error);
     const stop = expect(waitForSessionShutdown('idle', cleanup)).rejects.toThrow('exceeded 2000ms');
     await vi.advanceTimersByTimeAsync(4_500);
     await stop;
-    expect(await sweep).toBeUndefined();
+    expect(await drain).toBeUndefined();
     expect(notice).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('bounds a hung sweep at eight seconds', async () => {
+  it.each(['sweep', 'host_shutdown'] as const)('bounds a hung %s at eight seconds', async (origin) => {
     vi.useFakeTimers();
     const hung = new Promise<void>(() => {});
     const failed = vi.fn();
-    const sweep = waitForSessionShutdown('idle', hung, 'sweep').catch(failed);
+    const drain = waitForSessionShutdown('idle', hung, origin).catch(failed);
     await vi.advanceTimersByTimeAsync(7_999);
     expect(failed).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    await sweep;
+    await drain;
     expect(failed).toHaveBeenCalledWith(new Error("Session 'idle' shutdown exceeded 8000ms"));
   });
 

@@ -125,7 +125,7 @@ export interface HeadlessProcessOptions {
   replacementReadyTimeoutMs?: number;
   /** Interval between non-overlapping post-readiness health probes. */
   healthProbeIntervalMs?: number;
-  /** Per-probe HTTP timeout for post-readiness health checks. */
+  /** Normal probe timeout. The last retry gets at least one probe interval to respond. */
   healthProbeTimeoutMs?: number;
   /** Consecutive failed post-readiness probes before recycling the worker. */
   healthProbeFailureThreshold?: number;
@@ -315,7 +315,10 @@ async function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
 async function probeHealth(url: string, timeoutMs: number, signal?: AbortSignal): Promise<boolean> {
   const combined = signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
   const response = await FetchHttpClient.Fetch.defaultValue()(new URL('/api/health', url), { signal: combined });
-  if (!response.ok) return false;
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`HTTP ${String(response.status)}`);
+  }
   const health = (await response.json()) as { ok?: unknown; role?: unknown };
   return health.ok === true && health.role === 'hub';
 }
@@ -516,11 +519,17 @@ export async function startHeadless(options: HeadlessProcessOptions): Promise<He
     };
     const runProbe = async (): Promise<void> => {
       if (stopping || generation !== activeGeneration || (state !== 'Ready' && state !== 'Suspect')) return;
+      // Give a busy worker one longer chance before interrupting every active session.
+      const finalRetry = consecutiveProbeFailures > 0 && consecutiveProbeFailures + 1 >= healthProbeFailureThreshold;
+      const timeoutMs = finalRetry ? Math.max(healthProbeTimeoutMs, healthProbeIntervalMs) : healthProbeTimeoutMs;
       let ok = false;
+      let detail = 'invalid hub health response';
       try {
-        ok = await probeHealth(url, healthProbeTimeoutMs, supervisorLifetime.signal);
-      } catch {
-        ok = false;
+        ok = await probeHealth(url, timeoutMs, supervisorLifetime.signal);
+      } catch (error) {
+        if (error instanceof Error) {
+          detail = error.name === 'TimeoutError' ? `timeout after ${String(timeoutMs)}ms` : error.message;
+        }
       }
       if (stopping || generation !== activeGeneration || (state !== 'Ready' && state !== 'Suspect')) return;
       if (ok) {
@@ -534,14 +543,14 @@ export async function startHeadless(options: HeadlessProcessOptions): Promise<He
           handleGenerationFailure(
             generation,
             null,
-            `health probe failed ${String(consecutiveProbeFailures)} consecutive times`,
+            `health probe failed ${String(consecutiveProbeFailures)} consecutive times (last: ${detail})`,
           );
           return;
         }
         if (state === 'Ready') {
           emitState(
             'Suspect',
-            `health probe failed (${String(consecutiveProbeFailures)}/${String(healthProbeFailureThreshold)})`,
+            `health probe failed (${String(consecutiveProbeFailures)}/${String(healthProbeFailureThreshold)}): ${detail}`,
           );
         }
       }

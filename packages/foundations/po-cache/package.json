@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-cache",
-  "version": "0.0.0-alpha.365",
+  "version": "0.0.0-alpha.366",
   "description": "Provider prompt cache policy and deterministic routing for Po",
   "keywords": [
     "ai",
@@ -109,6 +109,7 @@
     "entry": "./generated/server.ts",
     "dist": "./dist/extensions/server.mjs",
     "scopes": [
+      "workspace",
       "session"
     ],
     "contracts": {
@@ -132,11 +133,15 @@
       ]
     },
     "injects": {
-      "session": [
-        "po/headless-host",
+      "workspace": [
         "po/server-host",
-        "po/server-scope",
+        "po/fs"
+      ],
+      "session": [
+        "po/server-host",
         "po/fs",
+        "po/headless-host",
+        "po/server-scope",
         "po/config"
       ]
     }

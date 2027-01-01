@@ -187,6 +187,23 @@ describe('native V7 optimizer lifecycle', () => {
     expect(f.runtime.snapshot().processStats).toEqual({});
   });
 
+  it('does not materialize sibling session counters in the default footer', async () => {
+    const a = await fixture();
+    await a.event('session_start');
+    await a.event('message_end', { message: message() });
+    await a.event('session_shutdown');
+    const b = await fixture('other-session', a.directory);
+    await b.event('session_start');
+    expect(b.runtime.snapshot().bySession).toEqual({});
+    expect(b.runtime.snapshot().totals).toEqual({});
+    await b.event('session_shutdown');
+    const c = await fixture('total-session', a.directory, model, { PI_CACHE_OPTIMIZER_FOOTER_MODE: 'total' });
+    await c.event('session_start');
+    expect(c.runtime.snapshot().totals['openai/gpt-test']?.totalRequests).toBe(1);
+    expect(c.runtime.snapshot().bySession).toEqual({});
+    await c.event('session_shutdown');
+  });
+
   it('same-session shards aggregate without duplicate ownership and shared epoch resets hide stale counters', async () => {
     const a = await fixture();
     const b = await fixture('native-session', a.directory);

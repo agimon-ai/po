@@ -270,11 +270,12 @@ export default defineRoot(
     // Already bound: open it (or report why it cannot) before anything reads run state.
     if (dbBound) yield* storeRef.ready.await;
 
-    const environment = host.context.environment ?? {};
-    const homeDirectory = host.context.homeDirectory ?? environment.HOME;
+    const hostContext = host.context;
+    const environment = hostContext.environment ?? {};
+    const homeDirectory = hostContext.homeDirectory ?? environment.HOME;
     if (homeDirectory === undefined)
       return yield* Effect.die(new Error('Workflow storage requires the admitted host home directory.'));
-    const cwd = host.context.cwd ?? fs.cwd;
+    const cwd = hostContext.cwd ?? fs.cwd;
     const sessionPath = yield* Path.Path;
     const boundHost = readBoundWorkflowHost(scope);
     const workflowHost =
@@ -338,8 +339,8 @@ export default defineRoot(
       recoverySettings,
     });
     const { library: templates } = scaffoldLibraryFor({ path: hostPath, host, scope }, initial.fs, {
-      workspaceRoot: host.context.workspaceRoot ?? initial.cwd,
-      ...(host.context.startedBy ? { person: host.context.startedBy } : {}),
+      workspaceRoot: hostContext.workspaceRoot ?? initial.cwd,
+      ...(hostContext.startedBy ? { person: hostContext.startedBy } : {}),
     });
     const admitted: WorkflowRuntimeContext = Object.freeze({
       ...initial,

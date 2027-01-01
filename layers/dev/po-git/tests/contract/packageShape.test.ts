@@ -214,6 +214,33 @@ describe('po-git package contract', () => {
   });
 });
 
+it('acquires one fenced context per session for operations and workflows', async () => {
+  const contexts: string[] = [];
+  for (const sessionId of ['first', 'second']) {
+    const session = await createGitSession({
+      signal: new AbortController().signal,
+      scope: {
+        resolve: () => undefined,
+        follow: () => () => undefined,
+        provide: async () => async () => undefined,
+      },
+      host: {
+        scope: 'session',
+        get context() {
+          contexts.push(sessionId);
+          return {
+            sessionId,
+            cwd: '/repo',
+            environment: { HOME: '/home/' + sessionId },
+            directEvents: { subscribe: () => () => undefined },
+          };
+        },
+      },
+    } as unknown as GitSessionInput);
+    await session.dispose();
+  }
+  expect(contexts).toEqual(['first', 'second']);
+});
 it('reconciles once per visible workflow pair, including replacement and rollback', async () => {
   const reconcile = vi.fn(async (): Promise<void> => {});
   let rejectPending: (error: Error) => void = () => undefined;
@@ -273,6 +300,51 @@ it('reconciles once per visible workflow pair, including replacement and rollbac
   await Promise.resolve();
   expect(onNotice).not.toHaveBeenCalled();
   expect(followers.size).toBe(0);
+});
+it.each([
+  ['Host activation ended.', 0],
+  ['notice failed', 1],
+])('handles a late reconciliation failure when the notice throws "%s"', async (message, rejections) => {
+  const unhandled = vi.fn();
+  process.on('unhandledRejection', unhandled);
+  const onNotice = vi.fn(() => {
+    throw new Error(message);
+  });
+  const current = new Map<unknown, object>([
+    [PO_WORKFLOW_ADMISSIONS_CONTRACT, {}],
+    [PO_WORKFLOW_RUNS_CONTRACT, {}],
+  ]);
+  const session = await createGitSession({
+    signal: new AbortController().signal,
+    scope: {
+      resolve: (key: unknown) => current.get(key),
+      follow: (key: unknown, bind: (value: object) => () => void) => {
+        const value = current.get(key);
+        return value ? bind(value) : () => undefined;
+      },
+      provide: async (_key: unknown, value: { reconcile: () => Promise<void> }) => {
+        value.reconcile = () => Promise.reject(new Error('late reconciliation failure'));
+        return async () => undefined;
+      },
+    },
+    host: {
+      context: {
+        sessionId: 'draining',
+        onNotice,
+        cwd: '/repo',
+        homeDirectory: '/home',
+        directEvents: { subscribe: () => () => undefined },
+      },
+    },
+  } as unknown as GitSessionInput);
+  try {
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(onNotice).toHaveBeenCalledOnce();
+    expect(unhandled).toHaveBeenCalledTimes(rejections);
+  } finally {
+    process.off('unhandledRejection', unhandled);
+    await session.dispose();
+  }
 });
 it('releases subscriptions after failed session acquisition', async () => {
   const closeInbox = vi.fn();

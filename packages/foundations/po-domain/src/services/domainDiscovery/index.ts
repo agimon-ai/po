@@ -44,12 +44,14 @@ function discoveryReader(
   invocation?: Invocation,
   indexNames: (manifest: DomainManifest) => readonly string[] = domainNamesOf,
   content?: PluginContent,
+  workspaceSource?: Parameters<typeof loadDomainsAsync>[7],
 ) {
   const io = withAbortSignal(signal, BACKGROUND_CONTEXT);
   const home = context.configHomeDirectory ?? context.environment.HOME;
   if (!home) throw new Error('Domain discovery requires an admitted home directory.');
   const environment = context.configEnvironment ?? context.environment;
-  const load = (origin: string | null) => loadDomainsAsync(fs, context.repoRoot, io, home, environment, origin, path);
+  const load = (origin: string | null) =>
+    loadDomainsAsync(fs, context.repoRoot, io, home, environment, origin, path, workspaceSource);
   const resolve = (manifest: DomainManifest, domain: string) =>
     resolveManifestPluginEntriesAsync(fs, manifest, [domain], [], io, home, path);
   const install = (entries: PluginEntry[]) =>
@@ -135,8 +137,19 @@ export function mountDomainDiscovery(
   invocation?: Invocation,
   indexNames: (manifest: DomainManifest) => readonly string[] = domainNamesOf,
   content?: PluginContent,
+  workspaceSource?: Parameters<typeof loadDomainsAsync>[7],
 ) {
-  const reader = discoveryReader(execution, fs, path, signal, readOrigin, invocation, indexNames, content);
+  const reader = discoveryReader(
+    execution,
+    fs,
+    path,
+    signal,
+    readOrigin,
+    invocation,
+    indexNames,
+    content,
+    workspaceSource,
+  );
   let revision: readonly string[] | undefined;
   let current: Promise<DomainDiscovery> | undefined;
   scope.answer(DOMAIN_DISCOVERY_QUERY, (refresh) => (!refresh || revision === refresh ? current : undefined));

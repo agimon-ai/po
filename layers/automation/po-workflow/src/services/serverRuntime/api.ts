@@ -281,7 +281,6 @@ export function createDefinitionOwnerBinder(deps: ServerApiDeps) {
     features;
   return (sources: unknown) => {
     const service = sources as WorkflowServices;
-    const launcher = features.currentLauncher();
     const owner = service.registerOwner(host.context.sessionId, {
       location: { cwd: host.context.cwd, repoRoot: host.context.repoRoot },
       async launch(input, admission) {
@@ -290,7 +289,7 @@ export function createDefinitionOwnerBinder(deps: ServerApiDeps) {
           throw new WorkflowAuthorizationError({ message: 'Workflow admission owner changed.' });
         const refusal = await refuseLaunch(input, host.context);
         if (refusal) throw new WorkflowAuthorizationError({ message: refusal });
-        await launcher.launchRegistered({
+        await features.currentLauncher().launchRegistered({
           ...input,
           admission,
           env: { ...input.env, [PO_SESSION_ENV]: host.context.sessionId },

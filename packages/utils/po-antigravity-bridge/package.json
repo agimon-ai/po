@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-antigravity-bridge",
-  "version": "0.1.1-alpha.344",
+  "version": "0.1.1-alpha.345",
   "description": "Standalone Pi extension bridging the Antigravity CLI through the Agent Client Protocol.",
   "homepage": "https://agimon.ai",
   "bugs": {

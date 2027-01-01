@@ -255,13 +255,13 @@ export function createHubPermits(lifecycle?: HeadlessHub['lifecycle']) {
     const caller = generationContext.current();
     if (caller?.kind === 'request' && !caller.scope.active)
       throw new Error('The submitting request is no longer active.');
-    await Effect.runPromise(watchers.take(partitionKey, 1), { signal });
+    await runPoBoundaryPromise(watchers.take(partitionKey, 1), { signal });
     try {
       signal.throwIfAborted();
       // The hub owns admitted reloads even if the request releases while waiting for a permit.
       return await (caller?.kind === 'request' ? generationContext.run(undefined, run) : run());
     } finally {
-      Effect.runSync(watchers.release(1));
+      await runPoBoundaryPromise(watchers.release(1));
     }
   };
   return { disposal, promote, withCreationPermit, withWatcherPermit };

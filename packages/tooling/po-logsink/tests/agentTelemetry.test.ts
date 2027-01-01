@@ -30,7 +30,31 @@ import {
 import { createHttpServer } from '../src/server/http.js';
 import type { LogQueryService } from '../src/services/LogQueryService.js';
 import type { LogStorageService } from '../src/services/LogStorageService.js';
+import { hashIdentifier, sanitizeTelemetryAttributes } from '../src/telemetry/core/sanitize.js';
 import { buildNodeTelemetryResourceAttributes, createNodeTelemetry } from '../src/telemetry/node.js';
+
+it('preserves redaction boundaries and metadata exceptions across separators', () => {
+  expect(
+    sanitizeTelemetryAttributes({
+      'job.SECRET_name': 'private',
+      'job-prompt.name': 'private',
+      payload_count: 2,
+      'payload-count': 3,
+      jobname: 'private',
+      'job-name': 'private',
+      job_name: 'demo',
+      'job.ID': 'raw',
+      'tool.result.spill': 'disk',
+      'message.duration_ms': 4,
+    }),
+  ).toEqual({
+    payload_count: 2,
+    job_name: 'demo',
+    'job.ID': hashIdentifier('raw'),
+    'tool.result.spill': 'disk',
+    'message.duration_ms': 4,
+  });
+});
 
 const NOW_NANOS = `${Date.now()}000000`;
 

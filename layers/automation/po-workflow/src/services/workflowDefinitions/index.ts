@@ -1,4 +1,5 @@
 import { getOrThrow, pathExists } from '@agimon-ai/po-core/platform';
+import { Effect } from 'effect';
 
 import { librarySourceOf } from '../workflowLibrary';
 import type { WorkflowRuntimeContext } from '../workflowRuntime/type';
@@ -26,5 +27,12 @@ export function discoveryCall(runtime: WorkflowRuntimeContext): DiscoveryCall {
   return {
     ...reads(runtime),
     listDir: async (path) => getOrThrow(await (fs.listDirKinds?.(path, ioContext) ?? fs.listDir(path, ioContext))),
+    ...(runtime.invocation && {
+      warnLibraryFailure: async (source: string, reason: string) => {
+        await runtime.invocation!.runExit(
+          Effect.logWarning('Skipping unavailable workflow library', { source, reason }),
+        );
+      },
+    }),
   };
 }

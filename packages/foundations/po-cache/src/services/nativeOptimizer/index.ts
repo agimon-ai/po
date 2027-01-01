@@ -31,7 +31,7 @@ import type { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import { Cause, Context, Deferred, Effect, Exit, Fiber, Logger, type Path, Queue } from 'effect';
 
 import { OptimizerStorageError } from '../../dataTypes/cacheErrors';
-import { createOptimizerSupport } from '../optimizerSupport';
+import { createOptimizerSupport, type FooterReader } from '../optimizerSupport';
 import type { CacheModel, CacheStats, PersistedRoutedModelRef, PersistedStatsShardV7 } from '../optimizerSupport/type';
 import { cacheProcessIdentity } from './sync';
 
@@ -58,6 +58,7 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
     fallback,
     vars,
   ) => formatMessage(fallback, vars),
+  workspaceReader?: FooterReader,
 ) {
   const loggers = new Set(yield* Logger.CurrentLoggers);
   loggers.delete(Logger.defaultLogger);
@@ -72,6 +73,7 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
     homeDirectory,
     initial.configRoot ?? initial.repoRoot,
     warn,
+    workspaceReader,
   );
   // Admit synchronously so scope closure cannot overtake an already submitted hook.
   const queue = yield* Queue.unbounded<Effect.Effect<void>>();
@@ -168,8 +170,10 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
     publish_ms: number;
   };
   const refresh = Effect.fnUntraced(function* (timing?: StartupTiming) {
-    const shards = (yield* storage(() => support.readValidStatsShardsV7(undefined, timing))).filter(
-      (shard) => shard.instanceId !== instanceId,
+    // Only the total footer needs sibling counters. Keep every instance of this session for routing and reloads.
+    const total = support.footerStatsMode() === 'total';
+    const shards = (yield* storage(() => support.readValidStatsShardsV7(undefined, timing, true))).filter(
+      (shard) => shard.instanceId !== instanceId && (total || shard.sessionHash === sessionHash),
     );
     const aggregateStart = timing ? Date.now() : 0;
     if (started) shards.push(buildShard());
@@ -195,9 +199,8 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
       }
     }
     bySession = {};
-    for (const [hash, stats] of Object.entries(aggregate.bySession)) {
-      for (const [key, value] of Object.entries(stats)) bySession[`${hash}:${key}`] = value;
-    }
+    for (const [key, value] of Object.entries(aggregate.bySession[sessionHash] ?? {}))
+      bySession[`${sessionHash}:${key}`] = value;
     totals = aggregate.totalsByModel;
     lastRoutedModel = aggregate.lastRoutedModelBySession[sessionHash];
     lastStatus = undefined;
@@ -230,7 +233,8 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
     persistTimer = undefined;
     yield* refresh();
     yield* persist(context, state);
-    yield* refresh();
+    // The closed session has no footer to refresh after its final durable write.
+    if (state !== 'closed') yield* refresh();
   });
 
   const schedulePersist = Effect.fnUntraced(function* (context: PoHeadlessExecutionContext) {

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-pi-extension",
-  "version": "0.0.0-alpha.365",
+  "version": "0.0.0-alpha.366",
   "description": "Node host support for Pi extensions",
   "keywords": [
     "ai",

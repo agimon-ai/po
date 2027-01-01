@@ -53,7 +53,7 @@ import {
   eventHook,
   validateHeadlessLaunch,
 } from './headlessSessionHostSupport';
-import { attachSessionLifecycle, sessionLifecycle } from './headlessSessionLifecycle';
+import { sessionLifecycle } from './headlessSessionLifecycle';
 import { createMcpSurfaceClosures } from './headlessSessionMcp';
 import { createPackageClosures } from './headlessSessionPackages';
 import { createSessionPreparation } from './headlessSessionPreparation';
@@ -382,7 +382,7 @@ async function composeHeadlessSessionHost(
   });
   const ephemeralForkService = sessionForkService(shared);
   Object.assign(shared, { childHookRegistry, childSessionProvider, ephemeralForkService });
-  const executionContext = attachSessionLifecycle(createExecutionContext(shared, services), sessionLifecycle(shared));
+  const executionContext = createExecutionContext(shared, services, sessionLifecycle(shared));
   const codexBackend = createSessionCodexBackend(shared, services);
 
   shared.client = createHeadlessClient({

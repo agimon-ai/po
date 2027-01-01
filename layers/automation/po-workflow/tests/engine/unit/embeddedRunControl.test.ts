@@ -8,9 +8,10 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { WorkflowRunRecord } from '../../../src/schemas/workflowEngine';
+import * as runners from '../../../src/services/RunWorkflowService';
 import { WorkflowControlService } from '../../../src/services/WorkflowControlService';
 import type { WorkflowRunControl } from '../../../src/services/workflowEngine';
 import { createEmbeddedWorkflowFeature } from '../../../src/services/workflowEngine';
@@ -33,6 +34,30 @@ describe('createRunControl', () => {
     control?.dispose();
     control = undefined;
     rmSync(home, { recursive: true, force: true });
+  });
+
+  it('observes without execution services and creates independent runners on demand', () => {
+    const runtime = createTestWorkflowRuntime({
+      cwd: home,
+      homeDirectory: home,
+      temporaryDirectory: home,
+      baseEnvironment: {},
+    });
+    const create = vi.spyOn(runners, 'createEmbeddedRunWorkflowService');
+    try {
+      const feature = createEmbeddedWorkflowFeature({ runtime });
+      control = feature.createRunControl();
+      expect(create).not.toHaveBeenCalled();
+      expect(feature.runTool).toBe(feature.runTool);
+      expect(feature.runService).toBe(feature.runService);
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(feature.recoverService).not.toBe(feature.runService);
+      expect(feature.recoverService).toBe(feature.recoverService);
+      expect(create).toHaveBeenCalledTimes(2);
+      expect(createEmbeddedWorkflowFeature({ runtime }).runService).not.toBe(feature.runService);
+    } finally {
+      create.mockRestore();
+    }
   });
 
   async function writeRunningRun(registry: WorkflowRegistryService): Promise<WorkflowRunRecord> {

@@ -29,6 +29,10 @@ if (process.env.FAKE_IGNORE_TERM) process.on('SIGTERM', () => {});
 let healthChecks = 0;
 createServer((request, response) => {
   if (request.url === '/api/health') {
+    if (healthChecks > 0 && process.env.FAKE_HEALTH_DELAY_MS) {
+      setTimeout(() => response.end(JSON.stringify({ ok: true, role: 'hub' })), Number(process.env.FAKE_HEALTH_DELAY_MS));
+      return;
+    }
     healthChecks++;
     if (process.env.FAKE_HEALTH_LOG) fs.writeFileSync(process.env.FAKE_HEALTH_LOG, String(healthChecks));
     if (process.env.FAKE_FREEZE_HEALTH_FILE && fs.existsSync(process.env.FAKE_FREEZE_HEALTH_FILE)) return;
@@ -337,7 +341,7 @@ describe('headless supervision', () => {
         packages: JSON.stringify({ '@agimon-ai/po-feature': path.join(root, 'feature') }),
       };
     });
-    const children = [];
+    const children: Awaited<ReturnType<typeof supervised>>[] = [];
     try {
       for (const context of contexts) {
         children.push(
@@ -432,13 +436,7 @@ describe('headless supervision', () => {
       for (let crash = 0; crash < 3; crash++) {
         const pid = await eventually(() => pidOf(headless.url));
         process.kill(pid, 'SIGKILL');
-        await eventually(async () => {
-          try {
-            return (await pidOf(headless.url)) === pid ? undefined : true;
-          } catch {
-            return true;
-          }
-        });
+        await vi.waitFor(() => expect(headlessHost.isProcessAlive(pid)).toBe(false));
       }
       await eventually(async () => (notices.some((notice) => notice.includes('not restarting')) ? true : undefined));
       expect(headless.health().state).toBe('Degraded');
@@ -521,6 +519,28 @@ describe('headless supervision', () => {
     }
   });
 
+  it('keeps the same worker when a slow health response succeeds on the final probe', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'headless-slow-'));
+    directories.push(dir);
+    const entry = path.join(dir, 'fake-server.mjs');
+    fs.writeFileSync(entry, FAKE_HEADLESS);
+    const headless = await startHeadless({
+      host: headlessHost,
+      url: `http://127.0.0.1:${String(await freePort())}`,
+      environment: { ...process.env, PO_SERVER_COMMAND: entry, FAKE_HEALTH_DELAY_MS: '180' },
+      onNotice: (message) => notices.push(message),
+      healthProbeIntervalMs: 400,
+      healthProbeTimeoutMs: 80,
+    });
+    try {
+      await vi.waitFor(() => expect(headless.health().state).toBe('Suspect'), { timeout: 3_000 });
+      await vi.waitFor(() => expect(headless.health().state).not.toBe('Suspect'), { timeout: 3_000 });
+      expect(headless.health()).toMatchObject({ state: 'Ready', generation: 1, consecutiveProbeFailures: 0 });
+    } finally {
+      await headless.close();
+    }
+  });
+
   it('transitions Suspect -> Draining -> Restarting -> Ready for a frozen ready worker', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'headless-suspect-'));
     directories.push(dir);
@@ -546,7 +566,9 @@ describe('headless supervision', () => {
       fs.writeFileSync(freezeFile, '1');
       await vi.waitFor(() => expect(states).toContain('Suspect'), { timeout: 5_000 });
       await vi.waitFor(() => expect(states).toContain('Restarting'), { timeout: 5_000 });
-      expect(notices).toContain('headless server health probe failed 3 consecutive times; restarting it');
+      expect(notices).toContain(
+        'headless server health probe failed 3 consecutive times (last: timeout after 120ms); restarting it',
+      );
       fs.rmSync(freezeFile, { force: true });
       await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce(), { timeout: 5_000 });
       const secondPid = await pidOf(headless.url);
@@ -618,7 +640,7 @@ describe('headless supervision', () => {
       files: {
         ...headlessHost.files,
         readdir: async () => {
-          throw { code: 42 };
+          throw Object.assign(new Error('directory scan failed'), { code: 42 });
         },
       },
     };
@@ -697,7 +719,7 @@ describe('headless supervision', () => {
       );
     } finally {
       controller.abort();
-      await startup.catch(() => undefined);
+      await expect(startup).rejects.toBe(controller.signal.reason);
     }
   });
 

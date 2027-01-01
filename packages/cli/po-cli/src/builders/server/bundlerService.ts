@@ -321,6 +321,9 @@ export function createBundlerService(options: BundlerServiceOptions) {
     };
     const history = await pin(migrations, 'host');
     const tables = models === undefined ? undefined : await pin(models, 'package');
+    // Only overlapping consumers of this exact pin share verification and import.
+    // Later loads must recheck the executable graph, including after a failure.
+    let pendingModels: Promise<unknown> | undefined;
     return {
       migrationSnapshot: Object.freeze({
         serverUrl: url,
@@ -331,7 +334,12 @@ export function createBundlerService(options: BundlerServiceOptions) {
         ...(bundledData !== undefined && { bundledData }),
       }),
       loadMigrations: history.load,
-      ...(tables && { loadModels: tables.load }),
+      ...(tables && {
+        loadModels: () =>
+          (pendingModels ??= tables.load().finally(() => {
+            pendingModels = undefined;
+          })),
+      }),
     };
   };
   const dbDialect = options.dbDialect ?? 'sqlite';

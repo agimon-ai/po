@@ -1,3 +1,4 @@
+import { sha256 } from '@agimon-ai/po-core/runtimeIdentity';
 import type { PoWorkflowDefinitionSource } from '@agimon-ai/po-core/workflow';
 
 import { parseYaml } from '../parseYaml';
@@ -77,14 +78,12 @@ export async function findWorkflowPaths(
   const paths: string[] = [];
 
   for (const entry of entries) {
-    if (entry.kind === 'symlink' || entry.name.startsWith('.')) {
-      continue;
-    }
-
+    if (entry.name.startsWith('.')) continue;
+    const descend = entry.kind === 'directory' && depth < MAX_DIRECTORY_DEPTH;
+    if (!descend && !(entry.kind === 'file' && WORKFLOW_FILE_PATTERN.test(entry.name))) continue;
     const relativePath = relativeDirectory ? `${relativeDirectory}/${entry.name}` : entry.name;
-    if (entry.kind === 'file' && WORKFLOW_FILE_PATTERN.test(entry.name)) {
-      paths.push(relativePath);
-    } else if (entry.kind === 'directory' && depth < MAX_DIRECTORY_DEPTH) {
+    if (!descend) paths.push(relativePath);
+    else {
       paths.push(...(await findWorkflowPaths(runtime, directory, relativePath, depth + 1)));
     }
   }
@@ -92,10 +91,28 @@ export async function findWorkflowPaths(
   return paths;
 }
 
-async function readWorkflowSummary(runtime: DiscoveryCall, directory: string, path: string): Promise<WorkflowSummary> {
-  runtime.signal.throwIfAborted();
-  const parsed = parseYaml(await runtime.readText(resolve(directory, path))) as WorkflowMetadata | null;
-  runtime.signal.throwIfAborted();
+type SummaryFields = Pick<WorkflowSummary, 'name' | 'description' | 'tags'>;
+
+/** Cache only derived fields in this workspace. Each caller still authorizes and reads its own files. */
+export function makeSummaryReader() {
+  const summaries = new Map<string, SummaryFields>();
+  return async (runtime: DiscoveryCall, directory: string, path: string): Promise<WorkflowSummary> => {
+    runtime.signal.throwIfAborted();
+    const text = await runtime.readText(resolve(directory, path));
+    runtime.signal.throwIfAborted();
+    const key = sha256(text);
+    let fields = summaries.get(key);
+    if (!fields) {
+      fields = parseSummary(text);
+      if (summaries.size >= 128) summaries.delete(summaries.keys().next().value!);
+      summaries.set(key, fields);
+    }
+    return { path, ...fields, tags: [...fields.tags] };
+  };
+}
+
+function parseSummary(text: string): SummaryFields {
+  const parsed = parseYaml(text) as WorkflowMetadata | null;
   const tags = Array.isArray(parsed?.tags)
     ? [
         ...new Set(
@@ -107,7 +124,6 @@ async function readWorkflowSummary(runtime: DiscoveryCall, directory: string, pa
       ].sort()
     : [];
   return {
-    path,
     name: typeof parsed?.name === 'string' ? parsed.name : '',
     description: typeof parsed?.description === 'string' ? parsed.description : '',
     tags,
@@ -115,7 +131,11 @@ async function readWorkflowSummary(runtime: DiscoveryCall, directory: string, pa
 }
 
 /** A library folder's workflows. One it cannot read, such as an org set its starter left, lists none. */
-async function librarySummaries(runtime: DiscoveryCall, entry: PoWorkflowDefinitionSource): Promise<WorkflowSummary[]> {
+async function librarySummaries(
+  runtime: DiscoveryCall,
+  entry: PoWorkflowDefinitionSource,
+  readWorkflowSummary: ReturnType<typeof makeSummaryReader>,
+): Promise<WorkflowSummary[]> {
   try {
     const paths = (await findWorkflowPaths(runtime, entry.directory)).sort();
     return await Promise.all(
@@ -125,7 +145,10 @@ async function librarySummaries(runtime: DiscoveryCall, entry: PoWorkflowDefinit
         source: entry.source,
       })),
     );
-  } catch {
+  } catch (error) {
+    runtime.signal.throwIfAborted();
+    if (!runtime.warnLibraryFailure) throw error;
+    await runtime.warnLibraryFailure(entry.source, error instanceof Error ? error.name : 'UnknownError');
     runtime.signal.throwIfAborted();
     return [];
   }
@@ -135,6 +158,7 @@ export async function listWorkflows(
   runtime: DiscoveryCall,
   directory: string,
   options: Pick<ListWorkflowsOptions, 'filter' | 'library' | 'page' | 'pageSize' | 'tags'>,
+  readWorkflowSummary: ReturnType<typeof makeSummaryReader>,
 ): Promise<WorkflowListResult> {
   const resolvedDirectory = resolve(runtime.cwd, directory);
   const library = options.library ?? [];
@@ -144,7 +168,7 @@ export async function listWorkflows(
         .sort()
         .map((path) => readWorkflowSummary(runtime, resolvedDirectory, path)),
     )),
-    ...(await Promise.all(library.map((entry) => librarySummaries(runtime, entry)))).flat(),
+    ...(await Promise.all(library.map((entry) => librarySummaries(runtime, entry, readWorkflowSummary)))).flat(),
   ];
   const normalizedFilter = options.filter?.trim().toLocaleLowerCase();
   const textFiltered = normalizedFilter

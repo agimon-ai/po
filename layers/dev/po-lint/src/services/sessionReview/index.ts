@@ -209,6 +209,7 @@ export async function createSessionReview(input: SessionReviewOptions): Promise<
       path,
       homeDirectory: options.homeDirectory,
       environment: execution.environment,
+      workspaceSource: workspace.engine?.presets,
     });
     const configs = await readPackageConfigurations(
       fs,

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-intelligence",
-  "version": "0.0.1-alpha.74",
+  "version": "0.0.1-alpha.75",
   "description": "Session-scoped proactive intelligence foundation for Po: lifecycle-safe contributor registry and clean seams for authority isolation, bounded collection, ranking, and steering packets.",
   "keywords": [
     "ai",

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-remote",
-  "version": "0.0.0-alpha.365",
+  "version": "0.0.0-alpha.366",
   "description": "Remote access gateway for a Po host: the tunnel, pairing, device trust, passkey step-up, the dev proxy and host federation.",
   "keywords": [
     "ai",
