@@ -193,6 +193,8 @@ export interface PoHeadlessHostService {
   registerToolRestriction(restriction: PoHeadlessToolRestriction): PoHeadlessRegistration;
   registerTool<TParameters extends TSchema>(tool: PoHeadlessTool<TParameters>): PoHeadlessRegistration;
   registerResource(resource: PoHeadlessResource): PoHeadlessRegistration;
+  /** Hold live prompt reads, not activation, until pending registrations finish. Release on settlement or supersession. */
+  deferPromptResources?(): () => void;
   registerCommand(command: PoHeadlessCommand): PoHeadlessRegistration;
   registerHook(hook: PoHeadlessHook): PoHeadlessRegistration;
   registerActivity(activity: PoHeadlessActivity): PoHeadlessRegistration;

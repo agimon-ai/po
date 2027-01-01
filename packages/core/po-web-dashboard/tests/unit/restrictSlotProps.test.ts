@@ -93,6 +93,7 @@ const policy = {
   openOrgChart: 'omit',
   renderOrganizationChart: 'omit',
   organizationAvatarUrls: 'omit',
+  profileWorkspaces: 'omit',
 } satisfies Record<keyof WebPluginSlotProps, 'omit' | 'stub' | 'preview' | 'state'>;
 
 const options = { contentSessionId: 'child', source: { kind: 'session', sessionId: 'child' } } as const;

@@ -65,6 +65,7 @@ const slotProps = (scenario: Scenario, withOverview = false): WebPluginSlotProps
       request: withOverview ? overviewRequest(scenario) : objectivesRequest(scenario),
     },
     openPage: () => undefined,
+    openSession: () => undefined,
     renderStoryPreview: ({ html, title }: { html: string; title: string }) =>
       createElement('iframe', { sandbox: '', title, srcDoc: html, style: { flex: 1, border: 0 } }),
   }) as unknown as WebPluginSlotProps;

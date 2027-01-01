@@ -14,12 +14,18 @@ import {
   TaskIcon,
   WorkflowIcon,
 } from '@agimon-ai/po-native-components';
-import type { HomeActivityItem, HomeActivityModel, HomeWaitingItem } from '@agimon-ai/po-web-dashboard/core';
+import type {
+  HomeActivityItem,
+  HomeActivityModel,
+  HomeTabEntry,
+  HomeWaitingItem,
+} from '@agimon-ai/po-web-dashboard/core';
 import { defaultRailWorkspaces } from '@agimon-ai/po-web-dashboard/testing';
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { DashboardTiles } from '../components/DashboardTiles';
+import { HomeTabWidgets } from '../components/HomeTabWidgets';
 import { TabBar, type TabBarItem } from '../components/TabBar';
 import { PhoneFrame, type DesignScheme } from './designFrame';
 import { HomeScreen } from './HomeScreen';
@@ -183,6 +189,7 @@ function Home({
   workspaces = defaultRailWorkspaces(),
   sentFromPhone = true,
   height,
+  customTabs,
 }: {
   scheme: DesignScheme;
   activity: HomeActivityModel;
@@ -192,6 +199,7 @@ function Home({
   sentFromPhone?: boolean;
   /** A taller phone, so a story can show what sits below the fold. */
   height?: number;
+  customTabs?: readonly HomeTabEntry[];
 }) {
   return (
     <PhoneFrame scheme={scheme} {...(height === undefined ? {} : { height })}>
@@ -204,6 +212,7 @@ function Home({
         onOpenSession={noop}
         onOpenTarget={noop}
         onShowEarlier={noop}
+        {...(customTabs === undefined ? {} : { tabs: customTabs, onAskPo: noop })}
       />
       <TabBar items={tabs(activity.waiting.length)} activeKey="home" onSelect={noop} />
     </PhoneFrame>
@@ -216,6 +225,59 @@ const populated: HomeActivityModel = {
   earlier: true,
   waiting,
   coverage: CHECKED,
+};
+
+const tabsUpdatedAt = new Date(2026, 8, 7, 9, 55).getTime();
+const launchTab: HomeTabEntry = {
+  key: 'launch',
+  label: 'Launch',
+  tab: {
+    id: 'launch',
+    title: 'Launch',
+    requestedBy: 'person',
+    widgets: [
+      {
+        id: 'readiness',
+        title: 'Launch readiness',
+        column: 'side',
+        updatedAt: tabsUpdatedAt,
+        updatedBy: 'Polo',
+        content: { type: 'progress', label: '9 of 12 done', percent: 75 },
+      },
+      {
+        id: 'left',
+        title: 'Still to do',
+        column: 'main',
+        updatedAt: tabsUpdatedAt,
+        updatedBy: 'Polo',
+        content: {
+          type: 'list',
+          rows: [
+            { title: 'App Store screenshots', detail: 'Ponytail is on it', agent: 'Ponytail', at: '11:00' },
+            { title: 'Support replies' },
+          ],
+        },
+      },
+      {
+        id: 'builds',
+        title: 'Builds',
+        column: 'side',
+        updatedAt: tabsUpdatedAt,
+        content: {
+          type: 'stats',
+          stats: [
+            { label: 'Passed', value: '14' },
+            { label: 'Failed', value: '1' },
+          ],
+        },
+      },
+    ],
+  },
+};
+const readingTab: HomeTabEntry = {
+  key: 'reading',
+  label: 'Reading',
+  tab: { id: 'reading', title: 'Reading', requestedBy: 'person', widgets: [] },
 };
 
 export const meta = {
@@ -333,3 +395,25 @@ const styles = StyleSheet.create((theme) => {
     openCalendar: { alignSelf: 'flex-start', marginLeft: -theme.spacing(2.5) },
   };
 });
+/** Today with the assistant-filled tabs beside it. */
+export const WithTabs = {
+  render: () => <Home scheme="light" activity={populated} customTabs={[launchTab, readingTab]} />,
+};
+export const WithTabsDark = {
+  render: () => <Home scheme="dark" activity={populated} customTabs={[launchTab, readingTab]} />,
+};
+/** One assistant-filled tab's page on its own. */
+export const TabPage = {
+  render: () => (
+    <PhoneFrame scheme="light">
+      <HomeTabWidgets tab={launchTab.tab} />
+    </PhoneFrame>
+  ),
+};
+export const TabPageEmpty = {
+  render: () => (
+    <PhoneFrame scheme="dark">
+      <HomeTabWidgets tab={readingTab.tab} />
+    </PhoneFrame>
+  ),
+};

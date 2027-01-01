@@ -18,7 +18,9 @@ import {
   ToolRendererBoundary,
   homeActivity,
   homeRequestFocus,
+  homeTabEntries,
   isConnectedModel,
+  useHomeTabs,
 } from '@agimon-ai/po-web-dashboard/core';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -115,6 +117,15 @@ export function HomeRoute({
   const { workspaces, refresh, reads, sessions } = multi ? homes : single;
   const [showEarlier, setShowEarlier] = useState(false);
   const signedOut = connect !== undefined || restore !== undefined;
+  const tabSnapshots = useHomeTabs(signedOut ? [] : hostStates.map(({ host }) => host.id));
+  const tabs = useMemo(
+    () =>
+      homeTabEntries(
+        hostStates.map(({ host }) => ({ id: host.id, name: hostDisplayName(host) })),
+        tabSnapshots,
+      ),
+    [hostStates, tabSnapshots],
+  );
   const cloud = hostStates.some(({ host }) => host.id === hostId && isCloudHost(host));
   const modelConnected = useModelConnected(hostId, !signedOut && !cloud);
   const summaries = useStore(railSummaries, (state) => state);
@@ -222,6 +233,7 @@ export function HomeRoute({
     void refresh().finally(() => setRefreshing(false));
   }, [refresh]);
   const onShowEarlier = useCallback(() => setShowEarlier(true), []);
+  const onAskPo = useCallback(() => navigation.navigate('Tabs', { screen: 'Sessions' }), [navigation]);
   const onOpenOrgChart = useCallback(
     () => navigation.push('OrgChart', multi || hostId === undefined ? undefined : { host: hostId }),
     [navigation, multi, hostId],
@@ -308,6 +320,8 @@ export function HomeRoute({
       onOpenTarget={onOpenTarget}
       onShowEarlier={onShowEarlier}
       onOpenOrgChart={onOpenOrgChart}
+      {...(tabs === undefined ? {} : { tabs })}
+      onAskPo={onAskPo}
       connect={connection}
       restore={restore}
     />
@@ -391,6 +405,7 @@ function useHomeApps(
   useSyncExternalStore(subscribeWebPluginRegistry, webPluginRegistryRevision);
   const calendarHost = useCalendarHostProps(hostStates, undefined);
   const openWorkspace = useOpenWorkspace();
+  const openSession = useOpenSession();
   const dashboardApis = useMemo(
     () => new Map(hostStates.map(({ host }) => [host.id, { key: host.id, request: apiTransportForHost(host.id) }])),
     [hostStates],
@@ -451,6 +466,7 @@ function useHomeApps(
           : {}),
       },
       openWorkspace: (id: string) => openWorkspace(splitHostId(id) ? id : qualifyHostId(hostId, id)),
+      openSession: (id: string) => openSession(splitHostId(id) ? id : qualifyHostId(hostId, id)),
       openSettings,
       openPage: (pageId: string, itemId?: string) => {
         const route = homePageRoute(hostId, pageId);

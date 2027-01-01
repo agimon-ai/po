@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-cli",
-  "version": "0.0.0-alpha.365",
+  "version": "0.0.0-alpha.366",
   "description": "Opinionated, composable agent harness for scoped tools, skills, MCP servers, and developer workflows.",
   "keywords": [
     "agent-harness",
@@ -228,6 +228,7 @@
     "@agimon-ai/po-domain": "workspace:*",
     "@agimon-ai/po-environment": "workspace:*",
     "@agimon-ai/po-federation": "workspace:*",
+    "@agimon-ai/po-home": "workspace:*",
     "@agimon-ai/po-host-node": "workspace:*",
     "@agimon-ai/po-infinite-canvas": "workspace:*",
     "@agimon-ai/po-intelligence": "workspace:*",

@@ -236,9 +236,15 @@ export function resolveGroupedResponseRows<Entry extends { id: string; activityG
   return rows;
 }
 
+/** The identity of one shown entry across prepends: its journal record, and its place when the record holds several messages. */
+export function stableEntryKey(entry: { id: string; sourceEntryId?: string; deliveryIndex?: number }): string {
+  const source = entry.sourceEntryId ?? entry.id;
+  return entry.deliveryIndex === undefined ? source : `${source}#${entry.deliveryIndex}`;
+}
+
 /** Stable list key for a transcript row across prepends, evictions, and live appends. */
 export function stableTranscriptRowKey(row: TranscriptTurnRow): string {
-  if (row.kind === 'entry') return row.entry.sourceEntryId ?? row.entry.id;
+  if (row.kind === 'entry') return stableEntryKey(row.entry);
   if (row.id.startsWith('turn:')) return row.id;
   const anchor =
     row.sequence.find((entry) => entry.kind === 'assistant' || entry.kind === 'tool') ??

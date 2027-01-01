@@ -22,6 +22,7 @@ const owners = [
   'packages/foundations/po-blocker',
   'packages/foundations/po-environment',
   'packages/foundations/po-federation',
+  'packages/foundations/po-home',
   'packages/foundations/po-intelligence',
   'packages/foundations/po-network',
   'packages/foundations/po-profile',

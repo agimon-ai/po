@@ -69,7 +69,8 @@ const DASHBOARD_SPECIFIERS = [
 ];
 
 /**
- * Story files may also reach for the contract's own slot fixtures.
+ * Story files may also reach for the contract's own slot fixtures and the
+ * shared themes, so a preview shows the real colors instead of a copy.
  *
  * The allowlist exists because the cockpit's bundler compiles a plugin's web/
  * folder into the host bundle. A story is never imported by the plugin entry,
@@ -79,6 +80,7 @@ const DASHBOARD_SPECIFIERS = [
  */
 const STORY_SUFFIX = '.stories.tsx';
 const DASHBOARD_TESTING_PACKAGE = '@agimon-ai/po-web-dashboard/testing';
+const THEME_PACKAGE = '@agimon-ai/po-theme';
 const PLUGIN_ID_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const WEB_PLUGIN_EXPORT = 'webPlugin';
 const DEFINE_WEB_PLUGIN = 'defineWebPlugin';
@@ -353,6 +355,7 @@ export const webPluginImportAllowlist: RuleDefinition = {
     if (templateApp) for (const specifier of DASHBOARD_SPECIFIERS) allowed.add(specifier);
     if (filePath.endsWith(STORY_SUFFIX)) {
       allowed.add(DASHBOARD_TESTING_PACKAGE);
+      allowed.add(THEME_PACKAGE);
       allowed.add(`${COMPONENTS_PACKAGE}/theme`);
     }
     for (const specifier of moduleSpecifiers(sourceFile)) {

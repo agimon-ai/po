@@ -509,6 +509,63 @@ describe('skill server plugin', () => {
       return openHost();
     }
 
+    it('waits for initial skill publication before running first prompt hooks', async () => {
+      const cwd = await repository();
+      const scope = await PoServerScope.open('session', await openHub());
+      scopes.push(scope);
+      const declaration: PoServerBundleEntry = {
+        packageName: serverPlugin.name,
+        entry: './server.ts',
+        module: './server.mjs',
+        scopes: ['session'],
+        required: true,
+        owners: [{ preset: 'development', layer: 'default' }],
+      };
+      const host = new HeadlessHost(scope, {
+        candidates: [declaration],
+        selection: { preset: 'development', activeLayers: [], domains: [], state: {} },
+        context: (selection) =>
+          ({
+            cwd,
+            repoRoot: cwd,
+            environment: { HOME: path.join(cwd, 'home') },
+            selection,
+          }) as unknown as PoHeadlessExecutionContext,
+        applyTools: () => {},
+        applyResources: () => {},
+      });
+      await scope.bind(PoHeadlessHost, host);
+      const actual = await vi.importActual<typeof import('../../src/services/serverInventory')>(
+        '../../src/services/serverInventory',
+      );
+      let release!: () => void;
+      const scan = new Promise<void>((resolve) => (release = resolve));
+      discover.mockImplementationOnce((...args) =>
+        Effect.andThen(
+          Effect.promise(() => scan),
+          actual.discoverServerSkills(...args),
+        ),
+      );
+      await install(scope, declaration);
+      const hook = vi.fn(async () => {
+        // Hold the hook open across publication if the prompt started too early.
+        await vi.waitFor(() => expect(host.readSkill('example')).toBeDefined());
+        await host.settled();
+      });
+      host.forOwner(declaration, () => {}).registerHook({ event: 'before_agent_start', handle: hook });
+      host.setAvailableSources([declaration.packageName]);
+      await host.select({});
+      expect(host.readSkill('example')).toBeUndefined();
+
+      // Activation is independent of discovery. Start the request while the scan is still pending.
+      const pending = host.readResources();
+      setImmediate(release);
+      const resources = await pending;
+      await host.dispatchHook('before_agent_start', { systemPrompt: 'base' });
+      expect(resources.map(({ name }) => name)).toContain('example');
+      expect(hook).toHaveBeenCalledOnce();
+      expect(discover).toHaveBeenCalledOnce();
+    });
     it('mounts a joining sibling before the initiating workspace scan finishes its mount wait', async () => {
       const repoRoot = await repository();
       const workspace = await PoServerScope.open('workspace', await openHub());

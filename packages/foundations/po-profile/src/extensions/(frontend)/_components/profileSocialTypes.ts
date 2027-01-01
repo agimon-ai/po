@@ -19,6 +19,7 @@ export type LockedFieldKey = keyof EditProfileValues;
 export type LockedFields = Partial<Record<LockedFieldKey, LockedFieldReason>>;
 
 export interface SocialProfileItem extends ProfileOverview {
+  objectives?: ManagementProfileDetail['objectives'];
   routines?: ManagementProfileDetail['routines'];
   bio: string;
   avatarTint: 'green' | 'blue' | 'violet' | 'teal';
@@ -125,6 +126,33 @@ export function deriveProfileHandle(displayName: string): string {
     .slice(0, 40)
     .replace(/-+$/gu, '');
   return slug || 'new-agent';
+}
+
+type Objective = NonNullable<SocialProfileItem['objectives']>[number];
+
+/** The target and when it applies, such as "2 sweeps daily" and its time zone, or "10 requests" and its deadline. */
+export function objectiveTarget(
+  { target, unit, window, deadline }: Objective,
+  locale: string,
+  t: typeof Translate,
+): { amount: string; when: string } {
+  const values = { target: new Intl.NumberFormat(locale).format(target), unit };
+  if (!window) {
+    const time = new Date(deadline).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+    return {
+      amount: t('profile.objective.total', '{target} {unit}', values),
+      when: t('profile.objective.due', 'Due {time}', { time }),
+    };
+  }
+  const when = window.timeZone;
+  switch (window.period) {
+    case 'daily':
+      return { amount: t('profile.objective.daily', '{target} {unit} daily', values), when };
+    case 'weekly':
+      return { amount: t('profile.objective.weekly', '{target} {unit} weekly', values), when };
+    case 'monthly':
+      return { amount: t('profile.objective.monthly', '{target} {unit} monthly', values), when };
+  }
 }
 
 export function advancedSummary(profile: SocialProfileItem, t: typeof Translate): string {

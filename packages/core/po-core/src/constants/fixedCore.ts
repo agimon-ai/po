@@ -21,6 +21,7 @@ export const FIXED_CORE_PACKAGES = [
   '@agimon-ai/po-domain',
   '@agimon-ai/po-environment',
   '@agimon-ai/po-federation',
+  '@agimon-ai/po-home',
   '@agimon-ai/po-infinite-canvas',
   '@agimon-ai/po-intelligence',
   '@agimon-ai/po-lang',

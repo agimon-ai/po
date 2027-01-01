@@ -296,6 +296,8 @@ vi.mock('@agimon-ai/po-native-components', () => ({
   SheetBody: 'sheetBody',
 }));
 vi.mock('@agimon-ai/po-web-dashboard/core', async () => ({
+  useHomeTabs: () => [],
+  ...(await import('../../../core/po-web-dashboard/src/web/lib/homeTabs')),
   pauseReconnects: fake.pauseReconnects,
   resumeReconnects: fake.resumeReconnects,
   configureOfflineOutboxStorage: async () => undefined,

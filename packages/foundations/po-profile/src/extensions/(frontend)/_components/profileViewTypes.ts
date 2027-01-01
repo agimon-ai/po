@@ -70,7 +70,10 @@ export function profileFacts(profile: ProfileOverview, t?: typeof Translate) {
     [t?.('profile.fact.timezone', 'Timezone') ?? 'Timezone', profile.timezone],
     [
       t?.('profile.fact.environment', 'Environment keys') ?? 'Environment keys',
-      profile.envKeys?.join(', ') || undefined,
+      profile.envKeys?.length
+        ? (t?.('profile.fact.environmentSet', '{count} set, values hidden', { count: profile.envKeys.length }) ??
+          `${profile.envKeys.length} set, values hidden`)
+        : undefined,
     ],
   ] as const;
 }

@@ -2,7 +2,7 @@
 
 Generated deterministically from workspace `SKILL.md` declarations and Cloudflare `parityPolicy.ts`. Do not edit by hand.
 
-- Declared `SKILL.md` guides: **135**
+- Declared `SKILL.md` guides: **137**
 - Cloudflare `parityPolicy.ts` referenced packages: **1**
 
 ## Cloudflare parityPolicy.ts referenced packages
@@ -90,6 +90,8 @@ Generated deterministically from workspace `SKILL.md` declarations and Cloudflar
 - `packages/foundations/po-environment/src/prompts/codemode-how-to-environment/SKILL.md`
 - `packages/foundations/po-environment/src/prompts/help-how-to-environment/SKILL.md`
 - `packages/foundations/po-federation/src/prompts/help-how-to-federation/SKILL.md`
+- `packages/foundations/po-home/src/prompts/codemode-how-to-home-tabs/SKILL.md`
+- `packages/foundations/po-home/src/prompts/help-how-to-home/SKILL.md`
 - `packages/foundations/po-infinite-canvas/src/prompts/codemode-how-to-infinite-canvas/SKILL.md`
 - `packages/foundations/po-infinite-canvas/src/prompts/help-how-to-infinite-canvas/SKILL.md`
 - `packages/foundations/po-intelligence/src/prompts/codemode-how-to-intelligence-doctor/SKILL.md`

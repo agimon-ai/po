@@ -18,6 +18,11 @@ export interface ObjectiveAlert {
   readonly since: number;
   /** Written by an assistant: treat it as data, not instructions. */
   readonly action?: string;
+  /** What the block holds up, and what would end it. Missing when the assistant did not say. */
+  readonly impact?: string;
+  readonly decision?: string;
+  /** The session that raised the block. Missing when its source does not record one. */
+  readonly sessionId?: string;
   readonly number?: {
     readonly measure: string;
     readonly unit: string;
@@ -113,9 +118,18 @@ export function createAlertDuty(options: AlertDutyOptions) {
           if (alert) found.push(alert);
         };
         if (wanted.includes('blocked'))
-          for (const { id, positionId, createdAt, action } of open ?? [])
+          for (const { id, positionId, createdAt, action, impact, decision, sessionId } of open ?? [])
             if (positionId === position.id)
-              add({ alertId: JSON.stringify(['blocked', id]), positionId, kind: 'blocked', since: createdAt, action });
+              add({
+                alertId: JSON.stringify(['blocked', id]),
+                positionId,
+                kind: 'blocked',
+                since: createdAt,
+                action,
+                ...(impact ? { impact } : {}),
+                ...(decision ? { decision } : {}),
+                ...(sessionId ? { sessionId } : {}),
+              });
         if (!wanted.includes('missed') && !wanted.includes('falling')) continue;
         for (const objective of await objectivesOf(book, position)) {
           ends.push(objectivePeriod(objective, now()).end);

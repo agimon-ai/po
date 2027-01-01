@@ -550,6 +550,41 @@ export function reportPeriod({ start, end, timeZone }: Omit<PageReportSummary, '
   return day.formatRange(start, end - 1);
 }
 
+/** Who is blocked, why, and where it was raised. Its text was written by an assistant. */
+export interface BlockedLine {
+  readonly name: string;
+  readonly action: string;
+  readonly time: string;
+  readonly impact?: string;
+  readonly facts: readonly { readonly id: string; readonly label: string; readonly value: string }[];
+  readonly sessionId?: string;
+}
+
+function blockedLine(t: Translate, alert: PageAlert, name: string, locale: string): BlockedLine {
+  const { action, impact, decision, since, sessionId } = alert;
+  return {
+    name,
+    action: action ?? alertTitle(t, 'blocked', name),
+    time: shownTime(t, since, locale),
+    ...(impact ? { impact } : {}),
+    facts: [
+      ...(impact
+        ? [{ id: 'impact', label: t('intelligence.objectives.blocked.impact', 'Impact'), value: impact }]
+        : []),
+      ...(decision
+        ? [
+            {
+              id: 'needed',
+              label: t('intelligence.objectives.blocked.needed', 'Needed to continue'),
+              value: decision,
+            },
+          ]
+        : []),
+    ],
+    ...(sessionId ? { sessionId } : {}),
+  };
+}
+
 export interface ListLine {
   readonly key: string;
   readonly title: string;
@@ -557,6 +592,8 @@ export interface ListLine {
   readonly badge?: { readonly text: string; readonly tone: 'magenta' | 'yellow' };
   /** What a tap opens. An alert says everything it knows, so it opens nothing. */
   readonly item?: string;
+  /** Set on a block, which is drawn as a card. */
+  readonly blocked?: BlockedLine;
 }
 
 export interface ListSection {
@@ -599,16 +636,34 @@ export function listSections(t: Translate, list: ObjectivesList, locale: string)
   };
   sections.push(
     {
+      key: 'blocked',
+      heading: badges.blocked,
+      lines: alerts
+        .filter(({ kind }) => kind === 'blocked')
+        .map((alert) => {
+          const blocked = blockedLine(t, alert, nameNow(t, positions, alert.positionId), locale);
+          return {
+            key: alert.alertId,
+            title: blocked.name,
+            detail: blocked.action,
+            badge: { text: badges.blocked, tone: 'yellow' },
+            blocked,
+          };
+        }),
+    },
+    {
       key: 'alerts',
       heading: t('intelligence.objectives.section.alerts', 'Alerts'),
-      lines: alerts.map(({ alertId, positionId, kind, since, action, number }) => ({
-        key: alertId,
-        title: alertTitle(t, kind, nameNow(t, positions, positionId)),
-        detail: [action ?? (number && numberText(t, number, locale)), shownTime(t, since, locale)]
-          .filter(Boolean)
-          .join(' · '),
-        badge: { text: badges[kind], tone: 'yellow' },
-      })),
+      lines: alerts
+        .filter(({ kind }) => kind !== 'blocked')
+        .map(({ alertId, positionId, kind, since, action, number }) => ({
+          key: alertId,
+          title: alertTitle(t, kind, nameNow(t, positions, positionId)),
+          detail: [action ?? (number && numberText(t, number, locale)), shownTime(t, since, locale)]
+            .filter(Boolean)
+            .join(' · '),
+          badge: { text: badges[kind], tone: 'yellow' },
+        })),
     },
     {
       key: 'reports',

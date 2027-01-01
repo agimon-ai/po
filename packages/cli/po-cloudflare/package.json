@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-cloudflare",
-  "version": "0.0.2-alpha.264",
+  "version": "0.0.2-alpha.265",
   "description": "Cloudflare Workers and Durable Objects host for Po headless sessions. Ships the built Worker and its wrangler config.",
   "homepage": "https://agimon.ai",
   "bugs": {
@@ -67,6 +67,7 @@
     "@agimon-ai/po-goal": "workspace:*",
     "@agimon-ai/po-grep": "workspace:*",
     "@agimon-ai/po-help": "workspace:*",
+    "@agimon-ai/po-home": "workspace:*",
     "@agimon-ai/po-host-node": "workspace:*",
     "@agimon-ai/po-image-gen": "workspace:*",
     "@agimon-ai/po-infinite-canvas": "workspace:*",

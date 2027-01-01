@@ -21,6 +21,7 @@ vi.mock('react-native', async () => {
 });
 vi.mock('react-native-unistyles', () => ({
   StyleSheet: { create: () => new Proxy({}, { get: () => () => ({}) }) },
+  useUnistyles: () => ({ rt: { insets: { top: 0, bottom: 0 } } }),
 }));
 vi.mock('@agimon-ai/po-web-dashboard/core', async () => ({
   configureOfflineOutboxStorage: async () => undefined,
@@ -28,6 +29,7 @@ vi.mock('@agimon-ai/po-web-dashboard/core', async () => ({
   // The real model, without the web modules the barrel would pull in.
   ...(await vi.importActual<object>('../../../core/po-web-dashboard/src/web/lib/homeActivity')),
   ...(await vi.importActual<object>('../../../core/po-web-dashboard/src/web/lib/setupChecklist')),
+  ...(await vi.importActual<object>('../../../core/po-web-dashboard/src/web/lib/homeTabs')),
   useRenderTrace: () => {},
 }));
 vi.mock('@agimon-ai/po-native-components', async () => {
@@ -58,6 +60,32 @@ vi.mock('@agimon-ai/po-native-components', async () => {
 vi.mock('../src/components/ConnectCard', () => ({ ConnectCard: () => null }));
 vi.mock('../src/components/RestoreCard', () => ({ RestoreCard: () => null }));
 vi.mock('../src/components/DashboardTiles', () => ({ DashboardTiles: () => null }));
+vi.mock('../src/components/CollapsibleTabs', async () => {
+  const { createElement } = await import('react');
+  return {
+    CollapsibleTabs: ({
+      header,
+      tabs,
+    }: {
+      header: ReactNode;
+      tabs: { key: string; label: string; waiting?: number; content: ReactNode }[];
+    }) =>
+      createElement(
+        'main',
+        null,
+        header,
+        tabs.map((tab) =>
+          createElement('section', { key: tab.key, title: tab.label, 'data-waiting': tab.waiting }, tab.content),
+        ),
+      ),
+  };
+});
+vi.mock('../src/components/HomeTabWidgets', async () => {
+  const { createElement } = await import('react');
+  return {
+    HomeTabWidgets: ({ tab }: { tab: { title: string } }) => createElement('p', null, 'widgets of ' + tab.title),
+  };
+});
 vi.mock('../src/components/TabBar', () => ({ TAB_BAR_CLEARANCE: 0 }));
 
 import { keepEqual } from '../src/screens/homeModel';
@@ -272,6 +300,48 @@ it('keeps coverage with the summary and decisions before recovery, health and To
       /^Home1 blocked · 1 needs youPartial coveragePublish\?RecoveringTeam healthToday.*Other apps/,
     );
     expect(container.textContent?.match(/Partial coverage/g)).toHaveLength(1);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it('puts Today first and the assistant tabs after it, and stays plain while signed out or unserved', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const waiting = [{ id: 'a', name: 'Asking', detail: 'Waiting for your input', target: { sessionId: 's' } }];
+  const activity = { summary: 'Summary', coverage: 'Checked', earlier: false, waiting, activity: [] };
+  const onAskPo = vi.fn();
+  const tabs = [
+    {
+      key: 'launch',
+      label: 'Launch',
+      tab: { id: 'launch', title: 'Launch', requestedBy: 'person' as const, widgets: [] },
+    },
+  ];
+  const { createRoot } = await vi.importActual<{
+    createRoot: (container: Element) => { render: (node: ReactNode) => void; unmount: () => void };
+  }>('../node_modules/react-dom/client.js');
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  const show = (props: object) =>
+    act(async () =>
+      root.render(
+        createElement(HomeScreen, { activity, sentFromPhone: true, onOpenSession: () => {}, onAskPo, ...props }),
+      ),
+    );
+  try {
+    await show({ tabs });
+    const pages = [...container.querySelectorAll('section')];
+    expect(pages.map((page) => page.title)).toEqual(['Today', 'Launch']);
+    expect(pages[0]!.dataset.waiting).toBe('1');
+    expect(pages[0]!.textContent).toContain('Waiting on you');
+    expect(pages[1]!.textContent).toContain('widgets of Launch');
+    await act(async () => pages[1]!.querySelector('button')!.click());
+    expect(onAskPo).toHaveBeenCalledOnce();
+    await show({});
+    expect(container.querySelector('section')).toBeNull();
+    expect(container.textContent).toContain('Waiting on you');
+    await show({ tabs, connect: {} });
+    expect(container.querySelector('section')).toBeNull();
   } finally {
     await act(async () => root.unmount());
   }

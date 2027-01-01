@@ -97,6 +97,7 @@ export const CLOUD_PARITY_LEDGER = [
   entry('scaffold', 'server', 'cloud', globalSession, { ownerHost: true }),
   entry('intelligence', 'server', 'cloud', globalSession, { ownerHost: true }),
   entry('grep', 'server', 'both', session),
+  entry('home', 'server', 'cloud', globalSession, { ownerHost: true }),
   entry('lang', 'server', 'cloud', globalSession),
   entry('lang-vi', 'server', 'distribution', globalSession, { layer: 'lang' }),
   entry('lang-zh', 'server', 'distribution', globalSession, { layer: 'lang' }),

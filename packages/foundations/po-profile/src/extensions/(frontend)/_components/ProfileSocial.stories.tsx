@@ -26,7 +26,6 @@ import { ProfileOrganization } from './ProfileOrganization';
 import { ProfileScripts } from './ProfileScripts';
 import {
   AboutPanel,
-  HowWorksPanel,
   AvatarStrip,
   CheckInsPanel,
   DeleteProfileDialog,
@@ -267,6 +266,11 @@ function SocialProfileWorkspace({
         }
         switcher={
           <AvatarStrip
+            workspaces={['Agiflow', 'Executive', 'Marketing'].map((name, i) => ({
+              id: name,
+              name,
+              profiles: profiles.filter((_, index) => index % 3 === i).map((p) => p.name),
+            }))}
             profiles={profiles}
             selectedName={pendingName ? undefined : profile.name}
             defaultName={defaultName}
@@ -684,7 +688,7 @@ export const OrganizationUnsupportedHost = {
 function RoutineAbout({ profile }: { profile: SocialProfileItem }) {
   return (
     <Frame>
-      <HowWorksPanel profile={profile} />
+      <AboutPanel profile={profile} />
     </Frame>
   );
 }

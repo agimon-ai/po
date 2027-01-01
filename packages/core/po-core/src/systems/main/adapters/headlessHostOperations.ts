@@ -326,7 +326,7 @@ export abstract class HeadlessHostOperations extends HeadlessHostSelection {
     );
   }
 
-  private readonly resourceLifetime = new AbortController();
+  protected readonly resourceLifetime = new AbortController();
   private readonly resourceOwner = Symbol();
   get requiresContext(): boolean {
     return this.resources.some(({ value }) => value.kind === 'context' && value.required === true);

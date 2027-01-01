@@ -96,6 +96,7 @@
           "@agimon-ai/po-style-system-tooling",
           "@agimon-ai/po-config",
           "@agimon-ai/po-blocker",
+          "@agimon-ai/po-home",
           "@agimon-ai/po-db",
           "@agimon-ai/po-registry",
           "@agimon-ai/po-registry-client",

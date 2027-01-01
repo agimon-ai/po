@@ -7,6 +7,7 @@ import { defaultHostId, splitHostId } from '../../lib/hostIdentity';
 import type { OrganizationChartSearch } from '../../lib/orgChartDestination';
 import { sessionsStore } from '../../stores/sessionsStore';
 import { useSessionAvatars } from '../../stores/useSessionAvatars';
+import { workspacesStore } from '../../stores/workspacesStore';
 
 const EmbeddedChart = lazy(async () => ({ default: (await import('./OrgChartView')).OrgChartView }));
 
@@ -17,6 +18,23 @@ function useOrganizationPageProps(pageId: string, workspaceId?: string) {
   const hostId = owner?.hostId ?? splitHostId(workspaceId ?? '')?.hostId ?? defaultHostId();
   const chart: OrganizationChartSearch | undefined = useSearch({ strict: false, select: (search) => search.chart });
   const byId = useStore(sessionsStore, (state) => state.byId);
+  const workspaces = useStore(workspacesStore, (state) => state.byId);
+  const members = new Map<string, Set<string>>();
+  for (const [id, { summary }] of Object.entries(byId)) {
+    const key = summary.workspaceId;
+    const profile = summary.profile?.name;
+    if (
+      !key ||
+      !profile ||
+      splitHostId(id)?.hostId !== hostId ||
+      !workspaces[key] ||
+      workspaces[key]?.kind === 'session'
+    )
+      continue;
+    const names = members.get(key) ?? new Set<string>();
+    names.add(profile);
+    members.set(key, names);
+  }
   const ids = Object.keys(byId).filter(
     (id) =>
       splitHostId(id)?.hostId === hostId &&
@@ -41,6 +59,11 @@ function useOrganizationPageProps(pageId: string, workspaceId?: string) {
   };
   return {
     organizationAvatarUrls,
+    profileWorkspaces: Array.from(members, ([id, names]) => ({
+      id,
+      name: workspaces[id]?.name ?? id,
+      profiles: [...names],
+    })).sort((a, b) => a.name.localeCompare(b.name)),
     openOrgChart: ({ profileItem, ...selection }: OrganizationChartSearch & { profileItem?: string } = {}) =>
       onSearchChange({ ...selection, view: 'canvas' }, profileItem),
     renderOrganizationChart: ({ sessionIds, profileItem }: { profileItem?: string; sessionIds: readonly string[] }) => (

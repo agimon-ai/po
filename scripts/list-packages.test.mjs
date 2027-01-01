@@ -49,10 +49,10 @@ await test('excludes sandbox runtime archives from alpha and npm publication', (
   );
 });
 
-await test('public inventory matches 124 alpha projects and excludes internal/private-app packages', () => {
+await test('public inventory matches 125 alpha projects and excludes internal/private-app packages', () => {
   const packages = listPublicPackages(root);
-  assert.equal(packages.length, 124, `Expected 124 public packages, found ${packages.length}`);
-  assert.equal(alphaProjects.length, 124, `Expected 124 alpha release projects, found ${alphaProjects.length}`);
+  assert.equal(packages.length, 125, `Expected 125 public packages, found ${packages.length}`);
+  assert.equal(alphaProjects.length, 125, `Expected 125 alpha release projects, found ${alphaProjects.length}`);
   for (const { directory, manifest } of packages) {
     assert.ok(!directory.replaceAll('\\', '/').includes('/internal/'), `${manifest.name} must not come from internal/`);
     const projectPath = `${directory}/project.json`;

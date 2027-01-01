@@ -77,6 +77,7 @@ it.each(['sqlite', 'postgres'])(
       expect(await service.open()).toEqual([]);
       const holder = { ...origin, seat: { positionId: 'p', tenureId: '1' } };
       await service.report(holder, { ...report, requestId: 'two' });
+      expect(await service.open()).toMatchObject([{ positionId: 'p', sessionId: 's' }]);
       await db.notifySessionRemoved('s');
       const unregister = await scopedNamespace(ns).onSessionRemoved(purgeBlockerSession);
       await service.purgeSession('s');

@@ -4,7 +4,7 @@ Generated deterministically from `drizzle/migrations.lock.json` manifests checke
 
 Declare Drizzle schemas in host `src/extensions/(backend)/model/*.server.ts` entries. Package builds generate SQL and snapshots for SQLite and PostgreSQL. Review and commit `drizzle/` together with schema changes. Never edit shipped revisions.
 
-Total migration lock owners: **20**
+Total migration lock owners: **21**
 
 | Owner Package | Lock Path | Dialects |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ Total migration lock owners: **20**
 | `@agimon-ai/po-blocker` | `packages/foundations/po-blocker/drizzle/migrations.lock.json` | `postgres, sqlite` |
 | `@agimon-ai/po-environment` | `packages/foundations/po-environment/drizzle/migrations.lock.json` | `postgres, sqlite` |
 | `@agimon-ai/po-federation` | `packages/foundations/po-federation/drizzle/migrations.lock.json` | `postgres, sqlite` |
+| `@agimon-ai/po-home` | `packages/foundations/po-home/drizzle/migrations.lock.json` | `postgres, sqlite` |
 | `@agimon-ai/po-intelligence` | `packages/foundations/po-intelligence/drizzle/migrations.lock.json` | `postgres, sqlite` |
 | `@agimon-ai/po-network` | `packages/foundations/po-network/drizzle/migrations.lock.json` | `postgres, sqlite` |
 | `@agimon-ai/po-profile` | `packages/foundations/po-profile/drizzle/migrations.lock.json` | `postgres, sqlite` |

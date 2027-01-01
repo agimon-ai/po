@@ -384,6 +384,8 @@ export interface WebPluginSlotProps {
   /** Host-owned chart and verified portraits for the current profile page, keyed by host-local session ID. */
   renderOrganizationChart?: (request: { profileItem?: string; sessionIds: readonly string[] }) => ReactNode;
   organizationAvatarUrls?: Readonly<Record<string, string>>;
+  /** Profiles used by visible sessions on the page host, grouped by workspace. */
+  profileWorkspaces?: readonly { id: string; name: string; profiles: readonly string[] }[];
 }
 
 export type DashboardTileSize = 'small' | 'wide' | 'tall' | 'large';

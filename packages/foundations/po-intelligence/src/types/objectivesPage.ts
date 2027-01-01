@@ -112,6 +112,11 @@ export interface PageAlert {
   readonly since: number;
   /** What a blocked position waits for, in the words of its assistant. */
   readonly action?: string;
+  /** What the block holds up, and what would end it. Missing when the assistant did not say. */
+  readonly impact?: string;
+  readonly decision?: string;
+  /** The session that raised the block. Missing when its source does not record one. */
+  readonly sessionId?: string;
   readonly number?: PageNumber;
 }
 

@@ -101,11 +101,17 @@ function reject(reason: string): Extract<EvidenceResult, { ok: false }> {
       ' Cite successful current-run tool calls or result IDs. Check external state before retrying.',
   };
 }
-const unavailable = (): EvidenceResult => ({
-  ok: false,
-  feedback: 'Evidence or strict review unavailable. Restore session history and po-review with readable policy.',
-  unavailable: true,
-});
+const unavailable = (detail?: string): EvidenceResult => {
+  const safeDetail = detail ? redact(detail).replace(/\s+/gu, ' ').trim().slice(0, 300) : '';
+  return {
+    ok: false,
+    feedback:
+      'Evidence or strict review unavailable.' +
+      (safeDetail ? ` [${safeDetail}]` : '') +
+      ' Restore session history and po-review with readable policy.',
+    unavailable: true,
+  };
+};
 
 /** Pass session.entriesNewestFirst() from the same session as the injected reviewer. */
 export function verifyRoutineEvidence(
@@ -115,7 +121,7 @@ export function verifyRoutineEvidence(
 ): Effect.Effect<EvidenceResult> {
   return Effect.tryPromise({
     try: async (signal): Promise<EvidenceResult> => {
-      if (!service && !input.completion?.approvedDigest) return unavailable();
+      if (!service && !input.completion?.approvedDigest) return unavailable('service_missing');
       const records = await resolve(entries, input, signal);
       if (!records)
         return reject('Missing, duplicate, failed or expired execution proof (1 to 8 distinct records required).');
@@ -132,7 +138,7 @@ export function verifyRoutineEvidence(
         if (digest !== input.completion.approvedDigest) return reject('Approved run or evidence changed.');
         return { ok: true, references: [...records.keys()].sort() };
       }
-      if (!service) return unavailable();
+      if (!service) return unavailable('service_missing');
       const matched = await service.matchRules(match);
       if (
         signal.aborted ||
@@ -148,7 +154,9 @@ export function verifyRoutineEvidence(
             r.phase === 'before',
         )
       )
-        return unavailable();
+        return unavailable(
+          `policy_match_unavailable: aborted=${signal.aborted}, status=${String(matched.status)}, policyReadable=${String(matched.policyReadable)}`,
+        );
       const result = await service.review(
         {
           ...match,
@@ -176,8 +184,13 @@ export function verifyRoutineEvidence(
         typeof matched.policyRevision !== 'string' ||
         result.policyRevision !== matched.policyRevision ||
         !Array.isArray(result.findings)
-      )
-        return unavailable();
+      ) {
+        const detail = (result as { reason?: unknown }).reason;
+        const reason = typeof detail === 'string' ? detail : (result.findings?.[0]?.message ?? 'none');
+        return unavailable(
+          `reason=${reason.replace(/^The AI reviewer could not run \((.+?)\),.*$/u, '$1')}; s=${String(result.status)},pr=${String(result.policyReadable)},rm=${typeof matched.policyRevision === 'string' && result.policyRevision === matched.policyRevision},ab=${signal.aborted}`,
+        );
+      }
       let rejection: string | undefined;
       for (const finding of result.findings) {
         if (
@@ -187,7 +200,7 @@ export function verifyRoutineEvidence(
             (r) => r.phase === finding.phase && r.id === finding.ruleId && r.severity === finding.severity,
           )
         )
-          return unavailable();
+          return unavailable(`invalid_finding: ruleId=${String(finding.ruleId)}`);
         if (finding.severity === 'warn') continue;
         if (!input.completion || finding.ruleId !== rule.id) return reject(finding.message);
         rejection ??= finding.message;
@@ -200,5 +213,16 @@ export function verifyRoutineEvidence(
       return { ok: true, references: [...records.keys()].sort() };
     },
     catch: (cause) => new RoutineEvidenceError({ cause }),
-  }).pipe(Effect.timeout(30000), Effect.orElseSucceed(unavailable));
+  }).pipe(
+    Effect.timeout(30000),
+    Effect.catch((error) =>
+      Effect.succeed(
+        unavailable(
+          error._tag === 'TimeoutError'
+            ? 'timeout'
+            : `error: ${error.cause instanceof Error ? error.cause.message : String(error.cause)}`,
+        ),
+      ),
+    ),
+  );
 }

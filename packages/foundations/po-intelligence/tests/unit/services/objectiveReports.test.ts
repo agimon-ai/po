@@ -13,7 +13,7 @@ import { createBlockerClosing } from '../../../src/services/objectiveBook/blocke
 import { createReportDuty } from '../../../src/services/objectiveBook/reportDuty';
 import { reportDue } from '../../../src/services/objectiveBook/reportSchedule';
 import { createSessionObjectiveBook } from '../../../src/services/objectiveBook/session';
-import { supervisoryRows } from '../../../src/services/objectiveBook/team';
+import { supervisoryRows, teamRows } from '../../../src/services/objectiveBook/team';
 import type { ObjectiveDraft, ObjectiveKey } from '../../../src/services/objectiveBook/type';
 import { objectiveBookDatabase } from '../../objectiveBookDatabase';
 
@@ -434,6 +434,12 @@ describe('alerts', () => {
     ]);
     await c.look(duty);
     expect(c.tell).toHaveBeenCalledTimes(1);
+    c.open[0] = { ...c.open[0]!, impact: 'No quotes go out.', sessionId: 'rep-session' };
+    expect(await c.look(duty)).toMatchObject([
+      { impact: 'No quotes go out.', decision: 'Which list applies?', sessionId: 'rep-session' },
+    ]);
+    // The reports of a team name the block, and never the session behind it.
+    expect(JSON.stringify(await teamRows(c.book, c.positions.list(), c.open))).not.toContain('rep-session');
     c.open.length = 0;
     expect(await c.look(duty)).toEqual([]);
   });

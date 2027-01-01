@@ -1,3 +1,5 @@
+import { Deferred, Effect, Exit } from 'effect';
+
 import { PO_CODEMODE_CATALOG_CONTRACT } from '../../../exports/codemode';
 import {
   PO_LOAD_SKILL_TOOL,
@@ -9,6 +11,7 @@ import {
   type PoHeadlessToolRestriction,
   type SessionSwitchValues,
 } from '../../../exports/headless';
+import { poBoundaryFailure, runPoBoundaryPromise } from '../../../schemas/effectBoundary';
 import { PO_ISOLATE_CONTRACT } from '../../../schemas/hostServiceContracts';
 import type { ResolvedHeadlessResource } from '../types/headlessHost';
 import { HeadlessHostOperations } from './headlessHostOperations';
@@ -26,6 +29,32 @@ import {
 
 /** Shared selection gates for actual and proposed model-facing surfaces. */
 export abstract class HeadlessHostPreview extends HeadlessHostOperations {
+  private readonly pendingResources = new Map<Deferred.Deferred<void>, string>();
+  deferPromptResources(): () => void {
+    if (!this.caller) throw new Error('Pending resources must have descriptor-owned package identity');
+    const done = Deferred.makeUnsafe<void>();
+    this.pendingResources.set(done, this.caller.owner.packageName);
+    const release = () => {
+      if (this.pendingResources.delete(done)) Deferred.doneUnsafe(done, Exit.void);
+    };
+    this.caller.own(release);
+    return release;
+  }
+
+  private pendingPublication(signal?: AbortSignal): Promise<void> | undefined {
+    for (const [done, source] of this.pendingResources) {
+      if (!this.isSourceActive(source)) continue;
+      const lifetime = this.resourceLifetime.signal;
+      return runPoBoundaryPromise(
+        Deferred.await(done).pipe(
+          Effect.timeout('60 seconds'),
+          Effect.mapError(() => poBoundaryFailure(new Error('Timed out waiting for prompt resources from ' + source))),
+        ),
+        { signal: signal ? AbortSignal.any([signal, lifetime]) : lifetime },
+      );
+    }
+    return undefined;
+  }
   async readResources(
     signal?: AbortSignal,
     onAttempt?: (revision: number) => void,
@@ -35,11 +64,15 @@ export abstract class HeadlessHostPreview extends HeadlessHostOperations {
     let revision = 0;
     for (let attempt = 0; ; attempt++) {
       // Drain inline: awaiting settled() would leave a continuation gap before the readiness check.
-      let pending: Promise<void>;
-      do {
-        pending = this.tail;
+      for (;;) {
+        const pending = this.tail;
         await pending;
-      } while (pending !== this.tail);
+        if (pending !== this.tail) continue;
+        // Publication queues selection work. Drain it before pinning a prompt revision.
+        const publication = this.pendingPublication(signal);
+        if (!publication) break;
+        await publication;
+      }
       this.assertApplied();
       signal?.throwIfAborted();
       if (result !== undefined && revision === this.appliedRevision) return result;

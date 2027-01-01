@@ -1,6 +1,7 @@
 export * from '../schemas/hubChannel';
 export { PoComputerUseHostError, PoHubParentUnavailableError } from '../dataTypes/hubChannelErrors';
 export * from '../schemas/home';
+export * from '../schemas/homeTabs';
 export * from '../schemas/agentRun';
 export * from '../schemas/childReport';
 export * from '../schemas/measurementSource';

@@ -78,6 +78,7 @@ const EXPO_OS_WEB_VALUE = JSON.stringify('web');
 const VITE_RESOLVE_EXTENSIONS = ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.jsx', '.json'] as const;
 const BABEL_TRANSFORM_EXTENSION_PATTERN = /\.[cm]?[jt]sx?$/;
 const REACT_NATIVE_MARKDOWN_DISPLAY_PATH_SEGMENT = 'react-native-markdown-display';
+const VENDORED_BUNDLE_PATH_SEGMENT = '/dist/vendor/';
 const WINDOWS_PATH_SEPARATOR_PATTERN = /\\/g;
 const POSIX_PATH_SEPARATOR = '/';
 const SHIMS_DIR_RELATIVE_CANDIDATES = ['../../shims', 'shims', '../shims', '../src/shims'] as const;
@@ -265,6 +266,8 @@ function createNativeBabelTransformPlugin(appPath: string, host: StyleSystemHost
       const isSupportedNodeModule = isFlowModule || id.includes(REACT_NATIVE_MARKDOWN_DISPLAY_PATH_SEGMENT);
       if (
         (id.includes(nodeModulesPathSegment) && !isSupportedNodeModule) ||
+        // Prebuilt third-party bundles a workspace package ships; minified ESM misparses as TSX.
+        toViteImportPath(id).includes(VENDORED_BUNDLE_PATH_SEGMENT) ||
         !BABEL_TRANSFORM_EXTENSION_PATTERN.test(id)
       ) {
         return null;

@@ -1,4 +1,4 @@
-import { useT } from '@agimon-ai/po-core/web';
+import { useLocale, useT, type WebPluginSlotProps } from '@agimon-ai/po-core/web';
 import {
   AgentAvatar,
   agentInitials,
@@ -25,10 +25,14 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   EditIcon,
   EmptyState,
+  FileIcon,
   GlobeIcon,
   Input,
   KebabIcon,
@@ -49,6 +53,7 @@ import {
   Tabs,
   TabsTrigger,
   TargetIcon,
+  TaskIcon,
   Textarea,
   TrashIcon,
   UserIcon,
@@ -69,6 +74,7 @@ import {
   editProfileValues,
   type EditProfileValues,
   type NewProfileValues,
+  objectiveTarget,
   type SaveResult,
   socialHandle,
   type SocialMemoryItem,
@@ -162,11 +168,13 @@ export function SocialProfileLayout({
 
 export function AvatarStrip({
   profiles,
+  workspaces = [],
   selectedName,
   defaultName,
   onSelect,
   onNew,
 }: {
+  workspaces?: WebPluginSlotProps['profileWorkspaces'];
   profiles: readonly SocialProfileItem[];
   selectedName?: string;
   defaultName?: string;
@@ -174,59 +182,171 @@ export function AvatarStrip({
   onNew?: () => void;
 }) {
   const t = useT();
+  const [query, setQuery] = useState('');
+  const [workspaceId, setWorkspaceId] = useState('');
+  const [limit, setLimit] = useState(20);
+  const list = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const active = workspaces.find((w) => w.id === workspaceId);
+  const members = active && new Set(active.profiles);
+  const term = query.trim().toLowerCase();
+  const matches = profiles.filter(
+    (p) =>
+      (!members || members.has(p.name)) &&
+      (p.displayName.toLowerCase().includes(term) || p.name.toLowerCase().includes(term)),
+  );
+  const hasMore = matches.length > limit;
+  useEffect(() => {
+    if (!more.current || !list.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setLimit(limit + 20);
+      },
+      { root: list.current, rootMargin: '120px' },
+    );
+    observer.observe(more.current);
+    return () => observer.disconnect();
+  }, [limit, hasMore, query, workspaceId]);
+  const resetList = () => {
+    setLimit(20);
+    if (list.current) {
+      list.current.scrollTop = 0;
+      list.current.scrollLeft = 0;
+    }
+  };
+  const search = t('profile.ui.searchByName', 'Search by name');
+  const filter = t('profile.ui.filterWorkspace', 'Filter by workspace');
   return (
     <nav
       aria-label={t('profile.ui.switchProfile', 'Switch profile')}
-      className="flex items-start justify-start gap-5 overflow-x-auto py-1 @4xl:sticky @4xl:top-6 @4xl:max-h-[calc(100dvh-7rem)] @4xl:flex-col @4xl:items-stretch @4xl:gap-0 @4xl:overflow-x-hidden @4xl:overflow-y-auto @4xl:rounded-lg @4xl:border @4xl:border-po-border-soft @4xl:bg-po-panel @4xl:p-1.5"
+      className="flex min-w-0 flex-col gap-2 @4xl:sticky @4xl:top-6 @4xl:max-h-[max(12rem,calc(100dvh-10rem))] @4xl:rounded-lg @4xl:border @4xl:border-po-border-soft @4xl:bg-po-panel @4xl:p-1.5"
     >
-      {profiles.map((profile) => {
-        const isSelected = profile.name === selectedName;
-        return (
-          <button
-            key={profile.name}
-            type="button"
-            aria-pressed={isSelected}
-            onClick={() => onSelect(profile.name)}
-            className="group flex shrink-0 flex-col items-center gap-1.5 rounded-lg px-1.5 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-po-green @4xl:w-full @4xl:flex-row @4xl:items-center @4xl:gap-3 @4xl:px-2.5 @4xl:py-2 @4xl:text-left @4xl:transition-colors @4xl:hover:bg-po-deep/60 @4xl:aria-pressed:bg-po-deep"
-          >
-            <ProfileFace profile={profile} size="strip" selected={isSelected} />
-            <span className="flex min-w-0 flex-col @4xl:flex-1">
-              <span className="flex items-center justify-center gap-1.5 @4xl:justify-between">
-                <span
-                  className={
-                    isSelected
-                      ? 'truncate text-sm font-semibold text-po-hi'
-                      : 'truncate text-sm text-po-dim group-hover:text-po-hi'
-                  }
-                >
-                  {profile.displayName}
+      <div className="flex shrink-0 items-center gap-2 @4xl:p-1.5">
+        <div className="relative min-w-0 flex-1">
+          <SearchIcon
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-po-dim"
+          />
+          <Input
+            type="search"
+            className="w-full pl-9"
+            aria-label={search}
+            placeholder={search}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              resetList();
+            }}
+          />
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant={active ? 'primary' : 'outline'}
+              size="icon-md"
+              aria-label={active ? filter + ': ' + active.name : filter}
+              className="shrink-0 data-[state=open]:bg-po-green data-[state=open]:text-po-deep"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+                className="size-4"
+              >
+                <path d="M3 4h18l-7 8v8l-4-2v-6Z" />
+              </svg>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="max-h-72 w-48 overflow-y-auto">
+            <DropdownMenuLabel>{t('profile.ui.workspaceLabel', 'Workspace')}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={active?.id ?? ''}
+              onValueChange={(id) => {
+                setWorkspaceId(id);
+                resetList();
+              }}
+            >
+              <DropdownMenuRadioItem value="">{t('profile.ui.allWorkspaces', 'All workspaces')}</DropdownMenuRadioItem>
+              {workspaces.map((w) => (
+                <DropdownMenuRadioItem key={w.id} value={w.id}>
+                  {w.name}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div
+        ref={list}
+        className="flex min-h-0 items-start gap-5 overflow-x-auto py-1 @4xl:flex-col @4xl:items-stretch @4xl:gap-0 @4xl:overflow-x-hidden @4xl:overflow-y-auto @4xl:overscroll-contain"
+      >
+        {!matches.length && (
+          <p role="status" className="p-3 text-sm text-po-dim">
+            {t('profile.ui.noMatches', 'No matching profiles')}
+          </p>
+        )}
+        {matches.slice(0, limit).map((profile) => {
+          const isSelected = profile.name === selectedName;
+          return (
+            <button
+              key={profile.name}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => onSelect(profile.name)}
+              className="group flex shrink-0 flex-col items-center gap-1.5 rounded-lg px-1.5 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-po-green @4xl:w-full @4xl:flex-row @4xl:items-center @4xl:gap-3 @4xl:px-2.5 @4xl:py-2 @4xl:text-left @4xl:transition-colors @4xl:hover:bg-po-deep/60 @4xl:aria-pressed:bg-po-deep"
+            >
+              <ProfileFace profile={profile} size="strip" selected={isSelected} />
+              <span className="flex min-w-0 flex-col @4xl:flex-1">
+                <span className="flex items-center justify-center gap-1.5 @4xl:justify-between">
+                  <span
+                    className={
+                      isSelected
+                        ? 'truncate text-sm font-semibold text-po-hi'
+                        : 'truncate text-sm text-po-dim group-hover:text-po-hi'
+                    }
+                  >
+                    {profile.displayName}
+                  </span>
+                  {profile.name === defaultName ? (
+                    <Badge tone="green" className="hidden shrink-0 @4xl:inline-flex">
+                      {t('profile.ui.default', 'Default')}
+                    </Badge>
+                  ) : null}
                 </span>
-                {profile.name === defaultName ? (
-                  <Badge tone="green" className="hidden shrink-0 @4xl:inline-flex">
-                    {t('profile.ui.default', 'Default')}
-                  </Badge>
-                ) : null}
+                <span className="hidden truncate text-xs text-po-dim @4xl:block">{profile.role ?? profile.source}</span>
               </span>
-              <span className="hidden truncate text-xs text-po-dim @4xl:block">{profile.role ?? profile.source}</span>
+            </button>
+          );
+        })}
+        {hasMore && (
+          <button
+            type="button"
+            ref={more}
+            className="shrink-0 p-3 text-sm text-po-dim"
+            onClick={() => setLimit(limit + 20)}
+          >
+            {t('profile.ui.moreProfiles', 'Load more profiles')}
+          </button>
+        )}
+        {onNew ? (
+          <button
+            type="button"
+            onClick={onNew}
+            className="group flex shrink-0 flex-col items-center gap-1.5 rounded-lg px-1.5 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-po-green @4xl:mt-1 @4xl:w-full @4xl:flex-row @4xl:items-center @4xl:gap-3 @4xl:rounded-md @4xl:border-t @4xl:border-po-border-soft @4xl:px-2.5 @4xl:pt-2.5 @4xl:pb-2 @4xl:text-left @4xl:transition-colors @4xl:hover:bg-po-deep/60"
+          >
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-dashed border-po-border bg-po-panel text-po-dim transition-colors group-hover:border-po-green group-hover:text-po-green">
+              <PlusIcon aria-hidden className="size-5" />
+            </span>
+            <span className="text-sm text-po-dim group-hover:text-po-hi @4xl:hidden">{t('profile.ui.new', 'New')}</span>
+            <span className="hidden text-sm font-medium text-po-dim group-hover:text-po-hi @4xl:inline">
+              {t('profile.ui.newProfile', 'New profile')}
             </span>
           </button>
-        );
-      })}
-      {onNew ? (
-        <button
-          type="button"
-          onClick={onNew}
-          className="group flex shrink-0 flex-col items-center gap-1.5 rounded-lg px-1.5 py-1 text-center outline-none focus-visible:ring-2 focus-visible:ring-po-green @4xl:mt-1 @4xl:w-full @4xl:flex-row @4xl:items-center @4xl:gap-3 @4xl:rounded-md @4xl:border-t @4xl:border-po-border-soft @4xl:px-2.5 @4xl:pt-2.5 @4xl:pb-2 @4xl:text-left @4xl:transition-colors @4xl:hover:bg-po-deep/60"
-        >
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-dashed border-po-border bg-po-panel text-po-dim transition-colors group-hover:border-po-green group-hover:text-po-green">
-            <PlusIcon aria-hidden className="size-5" />
-          </span>
-          <span className="text-sm text-po-dim group-hover:text-po-hi @4xl:hidden">{t('profile.ui.new', 'New')}</span>
-          <span className="hidden text-sm font-medium text-po-dim group-hover:text-po-hi @4xl:inline">
-            {t('profile.ui.newProfile', 'New profile')}
-          </span>
-        </button>
-      ) : null}
+        ) : null}
+      </div>
     </nav>
   );
 }
@@ -461,104 +581,216 @@ export function ProfileHero({
   );
 }
 
-export function HowWorksPanel({ profile }: { profile: SocialProfileItem }) {
-  const t = useT();
-  const styleText = profile.persona?.map((entry) => entry.text).join('\n\n');
-
+function AboutSection({
+  title,
+  file,
+  count,
+  grouped,
+  children,
+}: {
+  title: string;
+  file?: string;
+  count?: number;
+  /** A labelled row in the shared card, used while the profile has no objectives or routines. */
+  grouped: boolean;
+  children: ReactNode;
+}) {
+  const fileName = file ? <span className="font-mono text-sm text-po-dim">{file}</span> : null;
+  if (grouped) {
+    return (
+      <section className="grid grid-cols-1 gap-x-4 gap-y-2 py-4 @md:grid-cols-[10rem_minmax(0,1fr)]">
+        <h3 className="text-sm font-medium text-po-dim">{title}</h3>
+        <div className="flex min-w-0 flex-col gap-1">
+          {fileName}
+          {children}
+        </div>
+      </section>
+    );
+  }
   return (
     <Panel className="@container overflow-hidden">
-      <PanelHeader className="justify-between border-b border-po-border-soft px-4 py-3">
-        <h3 className="text-base font-semibold text-po-hi">
-          {t('profile.about.how', 'How {name} works', { name: profile.displayName })}
-        </h3>
+      <PanelHeader className="gap-2.5 border-b border-po-border-soft px-4 py-3">
+        <h3 className="text-base font-semibold text-po-hi">{title}</h3>
+        {fileName}
+        {count ? <span className="text-sm text-po-dim">{count}</span> : null}
       </PanelHeader>
-      <div className="flex flex-col gap-3.5 p-4 text-base leading-relaxed text-po-hi">
-        <div className="grid grid-cols-1 gap-1 @md:grid-cols-[9rem_minmax(0,1fr)] @md:items-baseline">
-          <span className="text-sm font-medium text-po-dim">
-            {t('profile.ui.stylePersonality', 'Style & personality')}
-          </span>
-          {styleText ? (
-            <ExpandableMarkdown
-              text={styleText}
-              className="break-words text-base leading-relaxed text-po-hi"
-              collapsedClass="max-h-32"
-              threshold={280}
-              maxLines={4}
-            />
-          ) : (
-            <p className="text-base leading-relaxed whitespace-pre-line text-po-hi">
-              {t('profile.ui.usesYourStandardPoStyle', 'Uses your standard Po style.')}
-            </p>
-          )}
-        </div>
-        <div className="grid grid-cols-1 gap-1 border-t border-po-border-soft pt-3.5 @md:grid-cols-[9rem_minmax(0,1fr)] @md:items-baseline">
-          <span className="text-sm font-medium text-po-dim">{t('profile.ui.routine', 'Routine')}</span>
-          <div className="flex flex-col gap-3 break-words">
-            {profile.routines?.length ? (
-              profile.routines.map((routine) => (
-                <section key={routine.id} className="flex flex-col gap-2">
-                  <p>{routine.objective}</p>
-                  <div>
-                    <h4 className="text-sm font-semibold">{t('profile.ui.evidenceChecks', 'Evidence checks')}</h4>
-                    <ul className="list-disc pl-5">
-                      {routine.checks.map((check) => (
-                        <li key={check}>{check}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  {routine.kpis?.length ? (
-                    <div>
-                      <h4 className="text-sm font-semibold">{t('profile.ui.kpiTargets', 'KPI targets')}</h4>
-                      <dl>
-                        {routine.kpis.map((kpi) => (
-                          <div key={kpi.id} className="flex flex-wrap items-baseline justify-between gap-x-2">
-                            <dt>{kpi.action}</dt>
-                            <dd>
-                              {kpi.target} {kpi.window} <span className="text-sm text-po-dim">({kpi.timezone})</span>
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </div>
-                  ) : null}
-                </section>
-              ))
-            ) : (
-              <p>{t('profile.ui.noRoutineAddedYet', 'No routine added yet.')}</p>
-            )}
-            <p className="text-sm text-po-dim">
-              {t('profile.ui.routineHelp', 'Ask Po in Help to set up or change routines.')}
-            </p>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-1 border-t border-po-border-soft pt-3.5 @md:grid-cols-[9rem_minmax(0,1fr)] @md:items-baseline">
-          <span className="text-sm font-medium text-po-dim">{t('profile.ui.playbook', 'Playbook')}</span>
-          {profile.playbook ? (
-            <ExpandableMarkdown
-              text={profile.playbook}
-              className="break-words text-base leading-relaxed text-po-hi"
-              collapsedClass="max-h-32"
-              threshold={280}
-              maxLines={4}
-            />
-          ) : (
-            <p className="text-base leading-relaxed whitespace-pre-line text-po-hi">
-              {t('profile.ui.noPlaybook', 'No playbook instructions yet.')}
-            </p>
-          )}
-        </div>
-      </div>
+      <div className="min-w-0 px-4 py-3">{children}</div>
     </Panel>
+  );
+}
+
+function ObjectiveList({ objectives }: { objectives: NonNullable<SocialProfileItem['objectives']> }) {
+  const t = useT();
+  const locale = useLocale();
+  return (
+    <ul className="divide-y divide-po-border-soft">
+      {objectives.map((objective) => {
+        const { amount, when } = objectiveTarget(objective, locale, t);
+        return (
+          <li key={objective.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+              <h4 className="min-w-0 break-words text-base font-semibold text-po-hi">{objective.measure}</h4>
+              <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
+                <span className="font-semibold text-po-hi">{amount}</span>
+                <span className="text-po-dim">{when}</span>
+              </p>
+            </div>
+            <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+              <dt className="text-po-dim">{t('profile.ui.doneWhen', 'Done when')}</dt>
+              <dd className="break-words text-po-hi">{objective.doneCondition}</dd>
+              <dt className="text-po-dim">{t('profile.ui.evidence', 'Evidence')}</dt>
+              <dd className="break-words text-po-hi">{objective.requiredEvidence}</dd>
+            </dl>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function RoutineList({ routines }: { routines: NonNullable<SocialProfileItem['routines']> }) {
+  const t = useT();
+  return (
+    <ul className="divide-y divide-po-border-soft">
+      {routines.map((routine) => (
+        <li key={routine.id} className="flex flex-col gap-2 py-3 first:pt-0">
+          <h4 className="break-words text-base font-semibold text-po-hi">{routine.objective}</h4>
+          <div className="grid grid-cols-1 gap-x-8 gap-y-3 text-sm text-po-hi @lg:grid-cols-2">
+            <div className="min-w-0">
+              <h5 className="font-medium text-po-dim">{t('profile.ui.checklist', 'Checklist')}</h5>
+              <ul className="mt-1 list-disc space-y-1 break-words pl-5">
+                {routine.checks.map((check) => (
+                  <li key={check}>{check}</li>
+                ))}
+              </ul>
+            </div>
+            {routine.kpis?.length ? (
+              <div className="min-w-0">
+                <h5 className="font-medium text-po-dim">{t('profile.ui.kpiTargets', 'KPI targets')}</h5>
+                <dl className="divide-y divide-po-border-soft">
+                  {routine.kpis.map((kpi) => (
+                    <div key={kpi.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1">
+                      <dt className="min-w-0 break-words">{kpi.action}</dt>
+                      <dd>
+                        {t('profile.routine.dailyTarget', '{target} daily', { target: kpi.target })}{' '}
+                        <span className="text-po-dim">({kpi.timezone})</span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export function AboutPanel({ profile }: { profile: SocialProfileItem; onEdit?: () => void }) {
   const t = useT();
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(
+    Boolean(profile.preset || profile.domains?.length || profile.voice || profile.timezone || profile.envKeys?.length),
+  );
   const facts = profileFacts(profile, t).filter(([, value]) => value !== undefined);
+  const styleText = profile.persona?.map((entry) => entry.text).join('\n\n');
+  const grouped = !profile.objectives?.length && !profile.routines?.length;
+  const sections = (
+    <>
+      <AboutSection
+        title={t('profile.ui.objectives', 'Objectives')}
+        count={profile.objectives?.length}
+        grouped={grouped}
+      >
+        {profile.objectives?.length ? (
+          <ObjectiveList objectives={profile.objectives} />
+        ) : (
+          <EmptyState
+            size="compact"
+            surface="plain"
+            icon={<TargetIcon />}
+            title={t('profile.ui.noObjectives', 'No objectives set')}
+            description={t(
+              'profile.ui.noObjectivesHelp',
+              "Add objectives to this profile's file to show what it is measured on.",
+            )}
+          />
+        )}
+      </AboutSection>
+      <AboutSection title={t('profile.ui.routines', 'Routines')} count={profile.routines?.length} grouped={grouped}>
+        {profile.routines?.length ? (
+          <>
+            <RoutineList routines={profile.routines} />
+            <p className="text-sm text-po-dim">
+              {t('profile.ui.routineHelp', 'Ask Po in Help to set up or change routines.')}
+            </p>
+          </>
+        ) : (
+          <EmptyState
+            size="compact"
+            surface="plain"
+            icon={<TaskIcon />}
+            title={t('profile.ui.noRoutineAddedYet', 'No routine added yet.')}
+            description={t('profile.ui.routineHelp', 'Ask Po in Help to set up or change routines.')}
+          />
+        )}
+      </AboutSection>
+      <AboutSection
+        title={t('profile.ui.playbook', 'Playbook')}
+        file={profile.playbook ? 'AGENTS.md' : undefined}
+        grouped={grouped}
+      >
+        {profile.playbook ? (
+          <ExpandableMarkdown
+            text={profile.playbook}
+            className="break-words text-base leading-relaxed text-po-hi"
+            collapsedClass="max-h-32"
+            threshold={280}
+            maxLines={4}
+          />
+        ) : (
+          <EmptyState
+            size="compact"
+            surface="plain"
+            icon={<FileIcon />}
+            title={t('profile.ui.noPlaybook', 'No playbook instructions yet.')}
+            description={t(
+              'profile.ui.noPlaybookHelp',
+              'Add an AGENTS.md file next to this profile to give it instructions.',
+            )}
+          />
+        )}
+      </AboutSection>
+      <AboutSection
+        title={t('profile.ui.stylePersonality', 'Style & personality')}
+        file={styleText ? profile.persona?.map(({ file }) => file).join(', ') : undefined}
+        grouped={grouped}
+      >
+        {styleText ? (
+          <ExpandableMarkdown
+            text={styleText}
+            className="break-words text-base leading-relaxed text-po-hi"
+            collapsedClass="max-h-32"
+            threshold={280}
+            maxLines={4}
+          />
+        ) : (
+          <p className="text-base leading-relaxed text-po-hi">
+            {t('profile.ui.usesYourStandardPoStyle', 'Uses your standard Po style.')}
+          </p>
+        )}
+      </AboutSection>
+    </>
+  );
   return (
     <div className="flex flex-col gap-3">
-      <HowWorksPanel profile={profile} />
+      {grouped ? (
+        <Panel className="@container overflow-hidden">
+          <div className="divide-y divide-po-border-soft px-4">{sections}</div>
+        </Panel>
+      ) : (
+        sections
+      )}
       {facts.length > 0 ? (
         <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
           <Panel className="overflow-hidden">

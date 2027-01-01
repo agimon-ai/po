@@ -2270,6 +2270,9 @@ importers:
       '@agimon-ai/po-federation':
         specifier: workspace:*
         version: link:../../foundations/po-federation
+      '@agimon-ai/po-home':
+        specifier: workspace:*
+        version: link:../../foundations/po-home
       '@agimon-ai/po-host-node':
         specifier: workspace:*
         version: link:../../hosts/po-host-node
@@ -2569,6 +2572,9 @@ importers:
       '@agimon-ai/po-help':
         specifier: workspace:*
         version: link:../../modes/po-help
+      '@agimon-ai/po-home':
+        specifier: workspace:*
+        version: link:../../foundations/po-home
       '@agimon-ai/po-host-node':
         specifier: workspace:*
         version: link:../../hosts/po-host-node
@@ -2869,6 +2875,9 @@ importers:
       '@agimon-ai/po-help':
         specifier: workspace:*
         version: link:../../modes/po-help
+      '@agimon-ai/po-home':
+        specifier: workspace:*
+        version: link:../../foundations/po-home
       '@agimon-ai/po-host-node':
         specifier: workspace:*
         version: link:../../hosts/po-host-node
@@ -6248,6 +6257,67 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 1.10.0
         version: 1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(supports-color@11.0.0)(zod@4.6.7))(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1(supports-color@11.0.0))(supports-color@11.0.0)(zod@4.6.7)
+      '@types/node':
+        specifier: 25.9.13
+        version: 25.9.13
+      '@vitest/coverage-v8':
+        specifier: 5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      tsdown:
+        specifier: 0.23.13
+        version: 0.23.13(tsrs@7.1.0-rc.4)(tsx@4.23.16)(typescript@7.0.2)(unrun@0.2.39)
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@25.9.13)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.1))(vite@8.4.3(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/foundations/po-home:
+    dependencies:
+      '@agimon-ai/po-contract':
+        specifier: workspace:*
+        version: link:../../core/po-contract
+      '@agimon-ai/po-core':
+        specifier: workspace:*
+        version: link:../../core/po-core
+      '@agimon-ai/po-db':
+        specifier: workspace:*
+        version: link:../po-db
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@cloudflare/workers-types@5.20261223.1)(@electric-sql/pglite@0.6.4)(@opentelemetry/api@1.9.1)(@types/better-sqlite3@9.6.0)(@types/pg@8.23.1)(@types/sql.js@1.4.9)(better-sqlite3@13.2.0)(bun-types@1.5.0)(expo-sqlite@58.0.20(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.7(supports-color@11.0.0))(@react-native/metro-config@0.89.1(@babel/core@7.29.7(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.1)(supports-color@11.0.0))(react@19.3.1))(kysely@0.29.7)(pg@8.23.1)(sql.js@1.17.0)
+      effect:
+        specifier: 4.2.2
+        version: 4.2.2
+      hono:
+        specifier: 4.13.26
+        version: 4.13.26
+      typebox:
+        specifier: 1.4.9
+        version: 1.4.9
+    devDependencies:
+      '@agimon-ai/po-build':
+        specifier: workspace:*
+        version: link:../../core/po-build
+      '@agimon-ai/po-codemode':
+        specifier: workspace:*
+        version: link:../po-codemode
+      '@agimon-ai/po-db-postgres':
+        specifier: workspace:*
+        version: link:../../hosts/po-db-postgres
+      '@agimon-ai/po-db-sqlite':
+        specifier: workspace:*
+        version: link:../../hosts/po-db-sqlite
+      '@agimon-ai/po-host-node':
+        specifier: workspace:*
+        version: link:../../hosts/po-host-node
+      '@earendil-works/pi-coding-agent':
+        specifier: 1.10.0
+        version: 1.10.0(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.1)(supports-color@11.0.0)(zod@4.6.7))(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1(supports-color@11.0.0))(supports-color@11.0.0)(zod@4.6.7)
+      '@electric-sql/pglite':
+        specifier: 0.6.4
+        version: 0.6.4
       '@types/node':
         specifier: 25.9.13
         version: 25.9.13

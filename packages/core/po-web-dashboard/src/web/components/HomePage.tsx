@@ -16,6 +16,8 @@ import {
   SelectValue,
   ServerIcon,
   SidebarIcon,
+  Tabs,
+  TabsContent,
   UsersIcon,
 } from '@agimon-ai/po-web-components';
 import { fetchWithStepUpForHost } from '@agimon-ai/po-web-security/browser';
@@ -26,6 +28,7 @@ import { createElement, Fragment, useEffect, useMemo, useState, useSyncExternalS
 import { homeActivity, type HomeHostRead, type HomeTarget } from '../lib/homeActivity';
 import { homeAppEntries, homePageRoute } from '../lib/homeApps';
 import { homeRequestFocus, localHomeRequest, type HomeRequestIntent } from '../lib/homeAttention';
+import { HOME_TODAY_TAB, homeTabEntries } from '../lib/homeTabs';
 import { qualifyHostId, splitHostId } from '../lib/hostIdentity';
 import { pendingCoordinationReviews } from '../lib/orgChartModel';
 import {
@@ -47,11 +50,13 @@ import { useCoordinationHosts } from '../stores/coordinationStore';
 import { useDashboardState, useHostInventory, type DashboardHostInventory } from '../stores/dashboardStateStore';
 import { setPendingNoticeFocus } from '../stores/inAppNoticeStore';
 import { focusMessage, messageRows } from '../stores/messageFocus';
+import { openGeneralSession } from '../stores/newSessionStore';
 import { railSummaries } from '../stores/railSummaryStore';
 import { sessionsStore, useRailEntries } from '../stores/sessionsStore';
 import { openTransientTab } from '../stores/transientTabsStore';
 import { setDockOpen, setDockTab } from '../stores/uiStore';
 import { useHomeReads } from '../stores/useHomeReads';
+import { useHomeTabs } from '../stores/useHomeTabs';
 import { usePluginSlotProps } from '../stores/usePluginSlotProps';
 import { useSessionAvatars } from '../stores/useSessionAvatars';
 import { useWebPluginRegistry } from '../stores/useWebPluginRegistry';
@@ -60,6 +65,8 @@ import { AccessCard } from './AccountJourney';
 import { useAccountRelay, openRelay } from './accountRelay';
 import { DashboardTileGrid, type DashboardTileView } from './DashboardTileGrid';
 import { HomeActivity } from './HomeActivity';
+import { HomeTabStrip } from './HomeTabStrip';
+import { HomeTabWidgets } from './HomeTabWidgets';
 import { OrganizationChartLink } from './OrganizationChartLink';
 import { HomeSetupChecklist } from './SetupChecklist';
 
@@ -430,6 +437,7 @@ export function HomePageContent({
   const labels = useStore(workspaceHostLabelsStore, (state) => state);
   const [hostFilter, setHostFilter] = useDashboardState('home/reporting-host-filter', 'all');
   const [showEarlier, setShowEarlier] = useState(false);
+  const [selectedTab, setSelectedTab] = useState(HOME_TODAY_TAB);
   const order = useStore(sessionsStore, (state) => state.order);
   const byId = useRailEntries();
   const workspaceOrder = useStore(workspacesStore, (state) => state.order);
@@ -450,6 +458,8 @@ export function HomePageContent({
   const several = hosts.length > 1;
   const remoteHosts = hosts.filter((host) => host.id !== 'local');
   const localHost = hosts.find((host) => host.id === 'local');
+  const tabHosts = hosts.length === 0 ? [{ id: 'local', name: localHostLabel(t) }] : hosts;
+  const tabSnapshots = useHomeTabs(tabHosts.map(({ id }) => id));
   const visible = (hostId: string | undefined) => hostFilter === 'all' || (hostId ?? 'local') === hostFilter;
   const admitted = (hostId: string, pluginId: string) => homePluginAdmitted(hosts, hostId, pluginId);
   const dashboardRequests = useMemo(
@@ -732,8 +742,27 @@ export function HomePageContent({
         <SessionInventory inventory={relay.inventory} selection={relay.selection} />
       </div>
     );
-  return (
+  const tabs = homeTabEntries(
+    tabHosts.filter(({ id }) => visible(id)),
+    tabSnapshots,
+  );
+  // The assistant can remove the open tab; Home then rests on Today.
+  const currentTab = tabs?.some(({ key }) => key === selectedTab) ? selectedTab : HOME_TODAY_TAB;
+  const page = (
     <HomeActivity
+      {...(tabs === undefined
+        ? {}
+        : {
+            tabs: {
+              today: HOME_TODAY_TAB,
+              strip: <HomeTabStrip tabs={tabs} waiting={model.waiting.length} onAsk={() => openGeneralSession()} />,
+              panels: tabs.map(({ key, tab }) => (
+                <TabsContent key={key} value={key}>
+                  <HomeTabWidgets tab={tab} />
+                </TabsContent>
+              )),
+            },
+          })}
       renderPageHeader={renderPageHeader}
       operations={model.operations === true}
       blockers={sections.blockers}
@@ -902,5 +931,12 @@ export function HomePageContent({
         ) : null
       }
     />
+  );
+  return tabs === undefined ? (
+    page
+  ) : (
+    <Tabs value={currentTab} onValueChange={setSelectedTab} className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {page}
+    </Tabs>
   );
 }

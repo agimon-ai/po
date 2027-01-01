@@ -187,6 +187,7 @@ describe('standard extension composition', () => {
       '/package/@agimon-ai/po-notification/extensions/server.mjs',
       '/package/@agimon-ai/po-profile/extensions/server.mjs',
       '/package/@agimon-ai/po-blocker/extensions/server.mjs',
+      '/package/@agimon-ai/po-home/extensions/server.mjs',
       '/package/@agimon-ai/po-intelligence/extensions/server.mjs',
       '/package/@agimon-ai/po-wake/extensions/server.mjs',
       '/package/@agimon-ai/po-preset/extensions/server.mjs',
