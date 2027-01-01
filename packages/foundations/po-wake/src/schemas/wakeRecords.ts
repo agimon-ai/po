@@ -61,6 +61,14 @@ export interface WakeProviderSetup {
   readonly lines: readonly string[];
 }
 
+/** Aggregate only: never emit provider keys or record text into wake telemetry. */
+export interface WakeSourceCoverage {
+  readonly sources: number;
+  readonly empty: number;
+  readonly covered: number;
+  readonly gaps: number;
+}
+
 export interface WakeProviderState {
   /** Keyed one-shot setup/reconciliation guidance delivered at most once per unchanged key. */
   readonly setup?: WakeProviderSetup;

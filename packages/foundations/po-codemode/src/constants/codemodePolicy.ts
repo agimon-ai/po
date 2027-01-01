@@ -24,6 +24,7 @@ export const PO_CODEMODE_CORE_ERROR_CODES: readonly string[] = [
   'member/invalid_args',
   'member/not_found',
   'member/capability_unavailable',
+  'operation/scoped-wait',
 ];
 
 /** Names the code-mode host itself injects; a namespace may not take them. */

@@ -33,8 +33,10 @@ import type {
   WakeEvaluatorTelemetryPayload,
   WakeSpanName,
 } from '../wakeTelemetry/type';
+import { wakePlacement } from './admission';
 import type {
   Wake,
+  WakeAdmission,
   WakeDescription,
   WakeEvaluationFailureReason,
   WakeEvaluationResult,
@@ -204,9 +206,21 @@ export async function readWakeRecords(
         .slice(0, 2);
       if (key && lines.length) setups.push({ source: providers[index]!.source, key, lines });
     }
+    // An empty answer is not a failed read. But another provider cannot vouch for a stall,
+    // an overdue transition, or a domain that explicitly reports incomplete coverage.
+    const sourceCoverage = {
+      sources: results.length,
+      empty: results.filter((entry) => !entry.records.length).length,
+      covered: results.filter((entry) => entry.state?.fallbackCovered === true).length,
+      gaps: results.filter(
+        ({ records, state }) =>
+          (state?.fallbackCovered === false && !state.setup) ||
+          records.some((entry) => entry.obstacle === 'untracked' || (entry.dueAt !== undefined && entry.dueAt <= at)),
+      ).length,
+    };
     const providerFallbackCovered =
-      !records.some((entry) => entry.due) && results.some((entry) => entry.state?.fallbackCovered === true);
-    return { status: 'ok', records, guidance, setups, providerFallbackCovered };
+      sourceCoverage.covered > 0 && !sourceCoverage.gaps && !records.some((entry) => entry.due);
+    return { status: 'ok', records, guidance, setups, sourceCoverage, providerFallbackCovered };
   } catch (error) {
     return { status: 'unavailable', reason: error instanceof Error ? error.message : 'Wake records are unavailable.' };
   }
@@ -556,6 +570,31 @@ export function createWake(options: WakeOptions): Wake {
     readonly idempotencyKey: string;
     readonly reservationToken: string;
   };
+  const placement = async () => wakePlacement(await options.readExecutionState().catch(() => undefined), now());
+  const submitWake = async (
+    session: Session,
+    admission: WakeAdmission | undefined,
+    message: Parameters<WakeAdmission['submit']>[0],
+    key: string,
+    due: boolean,
+    verify?: () => Promise<boolean>,
+  ) => {
+    const target = await placement();
+    if (signal.aborted || admission !== options.admission?.()) return;
+    if (target.kind === 'defer') {
+      emitWarn('[po-wake] deferred: ' + target.reason);
+      return;
+    }
+    if (target.kind === 'scoped') {
+      if (!due || !admission?.submitScoped) {
+        emitWarn('[po-wake] deferred: ' + (due ? 'host_unattested' : 'unscoped_wait'));
+        return;
+      }
+      return admission.submitScoped(message, key, target.scope, verify);
+    }
+    if (!admission) return session.admitMessage!(message, 'followUp', key);
+    return verify ? admission.submit(message, key, verify) : admission.submit(message, key);
+  };
   const reserveOpportunity = async (
     opportunity: WakeOpportunityMetadata,
   ): Promise<
@@ -583,17 +622,10 @@ export function createWake(options: WakeOptions): Wake {
       eligibleAt: opportunity.eligibleAt,
       ...(opportunity.expiresAt !== undefined ? { expiresAt: opportunity.expiresAt } : {}),
     });
-    let activeOrWaiting = true;
-    // Due work keeps moving while a question waits for the person. It waits only while the assistant is working.
-    const probe = (opportunity.due ? options.isBusy : undefined) ?? options.isActiveOrWaiting;
-    if (probe) {
-      try {
-        activeOrWaiting = await probe();
-      } catch {
-        emitWarn('[po-wake] failed to check active/waiting state; assuming busy');
-        activeOrWaiting = true;
-      }
-    }
+    const target = await placement();
+    const activeOrWaiting =
+      target.kind === 'defer' ||
+      (target.kind === 'scoped' && (!opportunity.due || !options.admission?.()?.submitScoped));
     const res = await oppStore.store.reserve({
       owner: oppStore.owner,
       itemId: identity.itemId,
@@ -863,12 +895,8 @@ export function createWake(options: WakeOptions): Wake {
           'wake.evaluation_id': evaluationId,
         },
         cycleContext,
-        (): Promise<false | void | { settled: Promise<void> }> =>
-          admission
-            ? verifyFresh
-              ? admission.submit(message, admissionIdempotencyKey, verifyFresh)
-              : admission.submit(message, admissionIdempotencyKey)
-            : session.admitMessage!(message, 'followUp', admissionIdempotencyKey),
+        () =>
+          submitWake(session, admission, message, admissionIdempotencyKey, opportunityMeta?.due === true, verifyFresh),
       );
     } catch (error) {
       await releaseReserved(reserved);
@@ -948,7 +976,18 @@ export function createWake(options: WakeOptions): Wake {
           const plan = await heldPlan();
           if (plan) return { nextAt: Math.max(now(), plan.at) + horizon };
         }
-        if (coveredCount > 0) {
+        if (read.sourceCoverage.gaps) {
+          options.telemetry?.decision({
+            slot: row.slot,
+            outcome: 'coverage-gap',
+            reason: 'provider-gap',
+            dueCount: routines.length,
+            coveredCount,
+            sourceCoverage: read.sourceCoverage,
+            fallbackSuppressed: false,
+          });
+        }
+        if (coveredCount > 0 && !read.sourceCoverage.gaps) {
           if (row.slot === 'reminder') await journal(session, row.slot, 'covered', 'suppressed');
           options.telemetry?.decision({
             slot: row.slot,
@@ -969,6 +1008,7 @@ export function createWake(options: WakeOptions): Wake {
               slot: 'reminder',
               outcome: 'fallback-suppressed',
               reason: 'provider-fallback-covered',
+              sourceCoverage: read.sourceCoverage,
               dueCount: routines.length,
               coveredCount,
               fallbackSuppressed: true,
@@ -1183,12 +1223,15 @@ export function createWake(options: WakeOptions): Wake {
                 'wake.evaluation_id': evaluationId,
               },
               cycleContext,
-              (): Promise<false | void | { settled: Promise<void> }> =>
-                admission
-                  ? verifyFresh
-                    ? admission.submit(message, admissionIdempotencyKey, verifyFresh)
-                    : admission.submit(message, admissionIdempotencyKey)
-                  : session.admitMessage!(message, 'followUp', admissionIdempotencyKey),
+              () =>
+                submitWake(
+                  session,
+                  admission,
+                  message,
+                  admissionIdempotencyKey,
+                  opportunityMeta?.due === true,
+                  verifyFresh,
+                ),
             );
           } catch (error) {
             await releaseReserved(reserved);
@@ -1410,13 +1453,14 @@ export function createWake(options: WakeOptions): Wake {
       if (nudgeOnly) return 'nudge-only';
       if (passiveOnly) return 'passive-only';
       if (plan) return 'planned';
-      if (routinesCover || coveredCount > 0 || fallbackCovered) {
+      if (routinesCover || (coveredCount > 0 && !read.sourceCoverage.gaps) || fallbackCovered) {
         options.telemetry?.decision({
           slot: 'reminder',
           outcome: 'covered',
           reason: fallbackCovered ? 'provider-fallback-covered' : routinesCover ? 'routine-armed' : 'record-covers',
           dueCount: dueRecords(read).length,
           coveredCount,
+          sourceCoverage: read.sourceCoverage,
           fallbackSuppressed: fallbackCovered,
         });
         return 'covered';

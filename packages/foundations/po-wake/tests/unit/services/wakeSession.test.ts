@@ -593,7 +593,9 @@ function createLiveSessionFixture(options: {
     evaluator: vi.fn(async () => options.evaluatorSettings ?? {}),
     setEvaluator: vi.fn(async () => undefined),
     ...(options.opportunities ? { opportunities: options.opportunities } : {}),
-    ...(options.readExecutionState ? { readExecutionState: options.readExecutionState } : {}),
+    readExecutionState:
+      options.readExecutionState ??
+      (async () => ({ isIdle: true, hasPendingMessages: false, awaitingInput: false, pendingApprovalCount: 0 })),
   } as WakeRoot;
   const session = {
     activity: options.activity ?? (async () => ({ isIdle: true, hasPendingMessages: false })),

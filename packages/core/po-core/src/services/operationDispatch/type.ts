@@ -27,6 +27,8 @@ export type OperationHookEntry =
 
 export interface OperationDispatchInput<T> {
   readonly call: PoOperationCall;
+  /** Host-owned, never exposed to hooks. */
+  readonly scopedWaitFence?: (args: readonly unknown[]) => boolean;
   readonly perform: (args: readonly unknown[]) => Promise<T>;
   readonly signal?: AbortSignal;
   readonly sessionId: string;

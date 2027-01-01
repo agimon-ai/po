@@ -2,6 +2,7 @@ import type { PoBackgroundWorkSnapshot } from '@agimon-ai/po-core/backgroundWork
 import type { PoHeadlessExecutionContext, PoHeadlessToolCompletionRequest } from '@agimon-ai/po-core/headless';
 import type { PoSessionAttention } from '@agimon-ai/po-core/hubChannel';
 import type { ModelTierService } from '@agimon-ai/po-core/modelTiers';
+import type { PoStallEvidence } from '@agimon-ai/po-core/notification';
 import type { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import type { PoUserFeedbackService } from '@agimon-ai/po-core/userFeedback';
 import type { Context } from 'effect';
@@ -20,6 +21,7 @@ export interface IdleCheckOptions {
   >;
   /** The setting, read on every settle so a reload applies at once. */
   readonly enabled: () => boolean;
+  readonly stalls?: () => Promise<readonly PoStallEvidence[]>;
   /** Configured tier name or `provider/model-id` for the check. Unset uses the fast tier chain. */
   readonly model?: () => string | undefined;
   readonly thinking?: () => PoHeadlessToolCompletionRequest['thinkingLevel'];

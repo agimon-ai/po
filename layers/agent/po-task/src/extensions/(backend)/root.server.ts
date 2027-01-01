@@ -1,13 +1,25 @@
-import { PO_MEASUREMENT_SOURCE_CONTRACT, PO_TASK_RECOVERY_CONTRACT } from '@agimon-ai/po-core/hubChannel';
+import {
+  PO_MEASUREMENT_SOURCE_CONTRACT,
+  PO_TASK_PROGRESS_CONTRACT,
+  PO_TASK_RECOVERY_CONTRACT,
+  PO_TASK_WAIT_CONTRACT,
+} from '@agimon-ai/po-core/hubChannel';
 import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
-import { PO_FS_CONTRACT, PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
+import {
+  PO_FS_CONTRACT,
+  PO_PRIVATE_DOCUMENTS_CONTRACT,
+  PO_SERVER_HOST_CONTRACT,
+  PO_SERVER_SCOPE_CONTRACT,
+} from '@agimon-ai/po-core/serverPlugin';
 import { usePoDb } from '@agimon-ai/po-db';
 import { sql } from 'drizzle-orm';
 import { Effect, Path } from 'effect';
 
 import { TaskCredits, taskCredits } from '../../services/taskCredits';
+import { TaskProgressReaders, taskProgressReaders } from '../../services/taskCredits/progress';
 import { queries } from '../../services/taskCredits/queries';
 import { taskRecovery } from '../../services/taskRecovery';
+import { taskWait } from '../../services/taskRecovery/wait';
 
 export default defineRoot(
   Effect.gen(function* () {
@@ -49,12 +61,27 @@ export default defineRoot(
         });
         yield* Effect.addFinalizer(() => Effect.sync(stop));
       }
-      const recovery = taskRecovery({
+      const progress = taskProgressReaders();
+      yield* Effect.acquireRelease(
+        Effect.promise(() => scope.provide(TaskProgressReaders, { attach: (reader) => progress.attach(reader) })),
+        (release) => Effect.promise(release),
+      );
+      yield* Effect.acquireRelease(
+        Effect.promise(() => scope.provide(PO_TASK_PROGRESS_CONTRACT, { read: (inputs) => progress.read(inputs) })),
+        (release) => Effect.promise(release),
+      );
+      const input = {
         path: yield* Path.Path,
         fileSystem: scope.resolve(PO_FS_CONTRACT),
         sessions: host.context.sessionService,
         homeDirectory: host.context.homeDirectory,
-      });
+      };
+      const recovery = taskRecovery(input);
+      const wait = taskWait(input, scope.resolve(PO_PRIVATE_DOCUMENTS_CONTRACT));
+      yield* Effect.acquireRelease(
+        Effect.promise(() => scope.provide(PO_TASK_WAIT_CONTRACT, wait)),
+        (release) => Effect.promise(release),
+      );
       yield* Effect.acquireRelease(
         Effect.promise(() => scope.provide(PO_TASK_RECOVERY_CONTRACT, recovery)),
         (release) => Effect.promise(release),
@@ -65,6 +92,12 @@ export default defineRoot(
     id: '@agimon-ai/po-task/host',
     exclusive: true,
     inject: [PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT],
-    publishes: [PO_TASK_RECOVERY_CONTRACT, TaskCredits],
+    publishes: [
+      PO_TASK_RECOVERY_CONTRACT,
+      PO_TASK_WAIT_CONTRACT,
+      TaskCredits,
+      TaskProgressReaders,
+      PO_TASK_PROGRESS_CONTRACT,
+    ],
   },
 );

@@ -1,4 +1,8 @@
-import { PO_DELEGATION_AUTHORITY_CONTRACT } from '@agimon-ai/po-core/hubChannel';
+import {
+  PO_APPROVAL_PROGRESS_CONTRACT,
+  PO_APPROVAL_WAIT_CONTRACT,
+  PO_DELEGATION_AUTHORITY_CONTRACT,
+} from '@agimon-ai/po-core/hubChannel';
 import { poHomeDirectory } from '@agimon-ai/po-core/piSettings';
 import { BACKGROUND_CONTEXT, type FileSystem } from '@agimon-ai/po-core/platform';
 import { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
@@ -11,6 +15,8 @@ import { createApprovalRoot } from '../../../services/approvalRoot';
 import { APPROVAL_ROOT_CONTRACT, type ApprovalRoot } from '../../../services/approvalRoot/type';
 import { removeApprovalSession, createApprovalStore } from '../../../services/approvalStore';
 import type { ApprovalStore } from '../../../services/approvalStore/type';
+import { createApprovalProgress } from './progress';
+import { createApprovalWaits } from './waits';
 
 const SAFE_SESSION_ID = /^[a-zA-Z0-9_-]+$/u;
 const MAX_PINNED_ARTIFACT_BYTES = 2 * 1024 * 1024;
@@ -163,17 +169,32 @@ export const createApprovalGlobalRoot = Effect.gen(function* () {
   };
   // The live generation's teardown, awaited on close so it runs before the lifetime fibers are interrupted.
   let active: Deferred.Deferred<void> | undefined;
+  let removeWaits: ((id: string) => void) | undefined;
   const stop = usePoDb(scope, {
-    onSessionRemoved: removeApprovalSession,
+    onSessionRemoved: (id, tx) => {
+      removeWaits?.(id);
+      return removeApprovalSession(id, tx);
+    },
 
     onBind: async (namespace) => {
       const store = await createApprovalStore({ database: namespace });
       let created: ApprovalRoot | undefined;
-      let release: () => Promise<void> | void;
+      let release: (() => Promise<void> | void) | undefined;
+      let releaseProgress: (() => Promise<void> | void) | undefined;
+      let releaseWaits: () => Promise<void> | void;
       try {
-        created = build(store);
+        const waits = await createApprovalWaits(store, notice);
+        created = build(waits.store);
+        removeWaits = waits.remove;
         release = await scope.provide(APPROVAL_ROOT_CONTRACT, created);
+        releaseProgress = await scope.provide(PO_APPROVAL_PROGRESS_CONTRACT, createApprovalProgress(created));
+        const queue = created;
+        releaseWaits = await scope.provide(PO_APPROVAL_WAIT_CONTRACT, {
+          read: (id) => (current === queue ? waits.read(id) : undefined),
+        });
       } catch (error) {
+        await releaseProgress?.();
+        await release?.();
         created?.dispose();
         await store.close();
         throw error;
@@ -188,7 +209,15 @@ export const createApprovalGlobalRoot = Effect.gen(function* () {
         if (current === live) current = undefined;
         try {
           try {
-            await release();
+            try {
+              try {
+                await releaseWaits();
+              } finally {
+                await releaseProgress?.();
+              }
+            } finally {
+              await release();
+            }
           } finally {
             await live.quiesce();
           }

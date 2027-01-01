@@ -1,6 +1,7 @@
 import type { Task, TaskDocument } from '../../models/task';
 import { deriveBlocks } from '../../models/taskGraph';
 import type { WebTask, WebTaskSummary } from '../../types/webTasks';
+import { completionCoverage, netCompletions } from '../taskStore/completions';
 /** Bounded so a long run never floods the phone; the full output stays in the host's run log. */
 const MAX_DELEGATION_OUTPUT_CHARS = 4000;
 function truncateDelegationOutput(output: string): string {
@@ -29,6 +30,10 @@ export function webTask(task: VisibleTask, blockedBy: readonly number[], mode: '
   if (task.owner) view.owner = task.owner.slice(0, 128);
   if (task.createdAt) view.createdAt = task.createdAt;
   if (task.updatedAt) view.updatedAt = task.updatedAt;
+  if (task.status === 'completed' && task.completedAt && task.completionTransitionId) {
+    view.completedAt = task.completedAt;
+    view.completionTransitionId = task.completionTransitionId;
+  }
   if (task.startedAt) view.startedAt = task.startedAt;
   if (task.delegation) {
     const { runId, agent, identity, state, model, startedAt, endedAt, result } = task.delegation;
@@ -113,6 +118,8 @@ export function projectTasks(document: TaskDocument, generation: string) {
   const preview = active.slice(0, 3).map((t) => view(t));
   return {
     document,
+    coverage: completionCoverage(document),
+    completions: netCompletions(document.completionEvents ?? []),
     byId,
     blockers,
     dependants,

@@ -477,10 +477,8 @@ const buildTeamSession = Effect.gen(function* () {
   //              same custom type the TUI renderer uses, with the full
   //              multi-line content and the structured details.
   //   wake       Admit each run separately even when the transcript groups results.
-  //              Prefer its own intercom message. 'steer' means "how
-  //              to deliver if a turn is running"; an idle agent is woken
-  //              either way. `session.prompt(_, 'steer')` would NOT do this: it
-  //              is enqueue-only and parks the message on an idle lane.
+  //              Queue a peer follow-up behind active work. Admission wakes
+  //              an idle agent, unlike the enqueue-only session.prompt.
   //
   // Serialised through one tail promise. Failures bypass the notifier's batcher
   // (`services/notify`), so two runs failing in the same tick produce two
@@ -558,12 +556,17 @@ const buildTeamSession = Effect.gen(function* () {
                   details: completionIntercomDetails(detail, requestId),
                   metadata,
                 },
-                'steer',
+                'followUp',
                 requestId,
+                undefined,
+                { peerQueued: true },
               );
             } else {
               if (!execution.session.admitPrompt) throw new Error('The session cannot admit a completion prompt.');
-              await execution.session.admitPrompt(text, 'steer', undefined, requestId, undefined, { metadata });
+              await execution.session.admitPrompt(text, 'followUp', undefined, requestId, undefined, {
+                metadata,
+                peerQueued: true,
+              });
             }
             outcomes.push(true);
           } catch {
@@ -616,6 +619,8 @@ const buildTeamSession = Effect.gen(function* () {
         typeof message.content === 'string'
           ? message.content
           : message.content.map((part) => ('text' in part ? part.text : '[image]')).join('\n');
+      const deliveryMode = options?.deliverAs === 'steer' ? 'steer' : 'followUp';
+      const entryOptions = deliveryMode === 'followUp' ? { peerQueued: true } : undefined;
       const details = message.details;
       if (
         options?.triggerTurn !== false &&
@@ -638,9 +643,10 @@ const buildTeamSession = Effect.gen(function* () {
               details,
               metadata: intercomMetadata(details),
             },
-            'steer',
+            deliveryMode,
             key,
             'team:' + key,
+            entryOptions,
           );
           const evidence = receipt?.heldAtAdmission ? { heldAtAdmission: receipt.heldAtAdmission } : undefined;
           notifyIntercom(text);
@@ -661,9 +667,11 @@ const buildTeamSession = Effect.gen(function* () {
             details: message.details,
             metadata: intercomMetadata(message.details),
           },
-          'steer',
+          deliveryMode,
           // A restored channel has lost its in-memory send receipts. Keep retries on the same admission.
           direct?.kind === 'send' ? 'team-send:' + direct.from.runId + ':' + direct.requestId : undefined,
+          undefined,
+          entryOptions,
         );
         notifyIntercom(text);
       });

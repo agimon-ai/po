@@ -11,15 +11,26 @@ export default defineMethod(
   Effect.gen(function* () {
     const root = yield* hostRoot.tag;
     const invocation = yield* PoInvocation;
-    return defineServerMethod(feedbackSnapshotMethod, async ({ offset }, caller) => {
-      // The host method is owner-only.
-      if (!caller.connectionId || caller.signal?.aborted || caller.actor?.kind !== 'host' || caller.hostOwner !== true)
-        return { cards: [], nextOffset: null };
-      const page = root
-        ? await runFeedback(invocation, caller.signal, () =>
-            root.cards(undefined, { offset, limit: FEEDBACK_SNAPSHOT_PAGE + 1 }),
+    return defineServerMethod(feedbackSnapshotMethod, async (input, caller) => {
+      const detail = 'sessionId' in input ? input : undefined;
+      const offset = 'offset' in input ? input.offset : 0;
+      const permitted = () =>
+        !!caller.connectionId &&
+        !caller.signal?.aborted &&
+        caller.actor?.kind === 'host' &&
+        caller.hostOwner === true &&
+        !caller.accountRelayApproval;
+      if (!root || !permitted()) return { cards: [], nextOffset: null };
+      const records = await runFeedback(invocation, caller.signal, () =>
+        detail ? root.cards(detail.sessionId) : root.cards(undefined, { offset, limit: FEEDBACK_SNAPSHOT_PAGE + 1 }),
+      );
+      if (!permitted()) return { cards: [], nextOffset: null };
+      const page = detail
+        ? records.filter(
+            (card) =>
+              card.sessionId === detail.sessionId && card.id === detail.id && card.revision === detail.expectedRevision,
           )
-        : [];
+        : records;
       const app = caller.interactiveChannel === 'phone' || caller.interactiveChannel === 'web';
       return {
         cards: page

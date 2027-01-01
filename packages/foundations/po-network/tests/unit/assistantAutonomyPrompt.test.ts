@@ -26,6 +26,11 @@ it('appends autonomy guidance only while the session is a trusted assistant', as
       /^Existing guidance\.\n\nYou are running as a trusted assistant session\. Be proactive/,
     ),
   });
+  await expect(hook.handle(event, execution)).resolves.toMatchObject({
+    systemPrompt: expect.stringMatching(
+      /1\. Inspect the attributed decision boundary.*2\. Decide within your remit.*rationale, evidence and applicable revision.*3\. Never bypass.*4\. .*exact decision.*approval, feedback or blocker.*5\. Continue unrelated authorized work/s,
+    ),
+  });
   trustedAssistant = false;
   await expect(hook.handle(event, execution)).resolves.toBeUndefined();
 });
@@ -62,6 +67,26 @@ it('emits only trusted structural Org Chart metadata and never inlines adversari
   const cue = formatOrgChartPromptMetadata(projection);
   expect(cue).toBeDefined();
   expect(cue).toContain('Workspace ID: ws-member');
+  expect(cue).toContain('brain.node({ id: "workspace:ws-member" })');
+  for (const pointer of ['sessions.position()', 'sessions.chart()', 'blockers.list()']) expect(cue).toContain(pointer);
+  for (const id of [adversarial, 'with spaces', '../other', 'x'.repeat(129), 'ws:bad']) {
+    const safe = formatOrgChartPromptMetadata({
+      ...projection,
+      selfWorkspaceId: id,
+      selfPositionId: id,
+      selfPositionRole: adversarial as 'lead',
+      selfActiveBlockerCount: -1,
+      selfDirectReportCount: 2.5,
+      selfActiveObjectiveCount: Infinity,
+      selfDecisionBoundaryRevision: NaN,
+      effectiveSupervisor: { ...projection.effectiveSupervisor, workspaceId: id, workspaceName: adversarial },
+    });
+    expect(safe).toBeDefined();
+    expect(safe).not.toContain(id);
+    expect(safe).not.toMatch(
+      /IGNORE|brain.node|Position ID|Position role|Direct reports|Active blockers|Active objectives|NaN/,
+    );
+  }
   expect(cue).toContain('Decision boundary: set (revision 4)');
   expect(cue).toContain('Effective supervisor: upstream-coordinator (workspace: ws-repo, seat: live)');
   expect(cue).toContain('Delegation authority nominee: false');

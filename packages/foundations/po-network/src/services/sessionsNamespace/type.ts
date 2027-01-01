@@ -82,10 +82,11 @@ export interface SessionOperations {
     to: string,
     text: string,
     signal: AbortSignal,
-    options?: { urgent?: boolean; approvalId?: string; once?: boolean },
+    options?: { urgent?: boolean; approvalId?: string; once?: boolean; taskId?: number; dispatchKey?: string },
   ): Promise<unknown>;
   /** True when a plain send waits for the end of the recipient's run and an urgent one interrupts it. */
   lanes?: boolean;
+  outcomeDispatch?: boolean;
   read?(sessionId: string, signal: AbortSignal): Promise<unknown>;
   /**
    * Release an idle child this session started, keeping it dormant. Throws when the target is not this session's
@@ -97,9 +98,16 @@ export interface SessionOperations {
     to: string,
     text: string,
     signal: AbortSignal,
-    options?: { approvalId?: string; once?: boolean },
+    options?: {
+      urgent?: boolean;
+      legacyApproval?: boolean;
+      approvalId?: string;
+      once?: boolean;
+      taskId?: number;
+      dispatchKey?: string;
+    },
   ): Promise<{ requestId: string }>;
-  reply?(requestId: string, text: string, signal: AbortSignal): Promise<unknown>;
+  reply?(requestId: string, text: string, signal: AbortSignal, options?: { urgent?: boolean }): Promise<unknown>;
   /** Questions this session received (default) or sent (`direction: 'outbound'` when `outboundPending` is true). */
   pending?(signal: AbortSignal, query?: PendingQuery): Promise<unknown>;
   /** True when `pending({ direction: 'outbound', limit?, cursor? })` is backed by a durable ask ledger. */
@@ -136,6 +144,7 @@ export interface SessionOperations {
 /** One message from this session to another, for `network.send` and Team's intercom session fallback alike. */
 export interface SessionMessageRequest {
   readonly delivery: PoSessionDeliveryService;
+  readonly obligationKey?: string;
   /** Stable per logical message: a repeated call with the same id is one message and one charge. */
   readonly deliveryId: string;
   readonly recipient: string;

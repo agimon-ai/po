@@ -18,6 +18,7 @@ interface ParsedSend {
   to: string;
   text: string;
   urgent: boolean;
+  taskId?: number;
   purpose?: string;
   terminal?: PoChildReportOutcome;
 }
@@ -32,9 +33,9 @@ function parsePurpose(raw: unknown, allowed: boolean): string | undefined {
 }
 
 /** `{ to, text, urgent?, purpose?, terminal?, outcome? }`, validated at the namespace boundary. */
-function parseSend(raw: unknown, lanes: boolean, terminal = false, allowPurpose = false): ParsedSend {
+function parseSend(raw: unknown, lanes: boolean, terminal = false, allowPurpose = false, tracked = false): ParsedSend {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Expected an object.');
-  const { urgent, purpose, terminal: isTerminal, outcome, ...rest } = raw as Record<string, unknown>;
+  const { urgent, purpose, taskId, terminal: isTerminal, outcome, ...rest } = raw as Record<string, unknown>;
   if (urgent !== undefined && !lanes) throw new Error('Unknown operation field.');
   if (urgent !== undefined && typeof urgent !== 'boolean') throw new Error('urgent must be a boolean.');
   if (!terminal && (isTerminal !== undefined || outcome !== undefined)) throw new Error('Unknown operation field.');
@@ -42,12 +43,18 @@ function parseSend(raw: unknown, lanes: boolean, terminal = false, allowPurpose 
   if (outcome !== undefined && isTerminal !== true) throw new Error('outcome needs terminal: true.');
   if (outcome !== undefined && !CHILD_OUTCOMES.includes(outcome as PoChildReportOutcome))
     throw new Error(`outcome must be one of ${CHILD_OUTCOMES.join(', ')}.`);
+  if (
+    taskId !== undefined &&
+    (!tracked || typeof taskId !== 'number' || !Number.isSafeInteger(taskId) || taskId < 1 || isTerminal)
+  )
+    throw new Error('taskId requires a positive open task ID and durable non-terminal delivery.');
   const parsedPurpose = parsePurpose(purpose, allowPurpose);
   const { to, text } = fields(rest, ['to', 'text']);
   return {
     to: to!,
     text: text!,
     urgent: urgent === true,
+    ...(taskId !== undefined ? { taskId } : {}),
     ...(parsedPurpose !== undefined ? { purpose: parsedPurpose } : {}),
     ...(isTerminal === true ? { terminal: (outcome as PoChildReportOutcome | undefined) ?? 'done' } : {}),
   };
@@ -122,13 +129,27 @@ function clampDetail(value: string): string {
   return value.length > DETAIL_VALUE_MAX ? `${value.slice(0, DETAIL_VALUE_MAX - 3)}...` : value;
 }
 
-/** Only the approval resolver may pin one-off scope. Ordinary calls still reject extra fields. */
-function reviewedInput(raw: unknown) {
-  if (raw && typeof raw === 'object' && 'once' in raw && raw.once === true) {
-    const { once, ...input } = raw;
-    return { input, once };
-  }
-  return { input: raw, once: undefined };
+function steerWarning(t: NonNullable<NetworkNamespaceOptions['translate']>) {
+  return t(
+    'session.approval.steerWarning',
+    "Steering interrupts the recipient's active turn and may disrupt its in-progress task. Use default queued delivery unless the work cannot safely wait.",
+  );
+}
+
+/** Only trusted approval arguments may pin delivery and one-off scope. Old asks had no lane or urgent field. */
+function reviewedInput(raw: unknown, ask = false) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Expected an object.');
+  const { once, delivery, lane, ...input } = raw as Record<string, unknown>;
+  if (once !== undefined && once !== true) throw new Error('Invalid approval scope.');
+  const legacyApproval = delivery === undefined && lane === undefined && input.urgent === undefined;
+  if (
+    (delivery !== undefined || lane !== undefined || (ask && !legacyApproval)) &&
+    (typeof input.urgent !== 'boolean' ||
+      delivery !== (input.urgent ? 'steer' : 'followUp') ||
+      lane !== (input.urgent ? 'urgent' : 'queue'))
+  )
+    throw new Error('Approved delivery changed. Request fresh approval.');
+  return { input, once: once === true ? true : undefined, legacyApproval };
 }
 
 /** Human review of a single directory action or the restoration of an expired user mention. */
@@ -140,6 +161,7 @@ function messageApproval(
     text: string;
     urgent?: boolean;
     purpose?: string;
+    taskId?: number;
     terminal?: PoChildReportOutcome;
   },
   t: NonNullable<NetworkNamespaceOptions['translate']>,
@@ -153,7 +175,7 @@ function messageApproval(
     },
     // Pins the exact session and material fields the person approves, so replay never re-resolves a name or silently drops fields.
     resolve: ([raw]) => {
-      const { to, text, urgent, purpose, terminal } = parse(raw);
+      const { to, text, urgent, purpose, taskId, terminal } = parse(raw);
       if (terminal !== undefined) {
         throw new Error('A terminal report cannot be routed through expired-mention approval.');
       }
@@ -167,27 +189,29 @@ function messageApproval(
       return [
         {
           to: target.sessionId,
+          ...(taskId !== undefined ? { taskId } : {}),
           text,
           ...(target.once && { once: true }),
-          ...(urgent ? { urgent } : {}),
+          ...(operations.lanes && {
+            urgent: urgent === true,
+            delivery: urgent ? 'steer' : 'followUp',
+            lane: urgent ? 'urgent' : 'queue',
+          }),
           ...(purpose !== undefined ? { purpose } : {}),
         },
       ];
     },
     describe: (raw) => {
-      const { input, once } = reviewedInput(raw);
-      const { to, text, urgent, purpose } = parse(input);
+      const { input, once } = reviewedInput(raw, verb === 'ask');
+      const { to, text, urgent, purpose, taskId } = parse(input);
       const target = operations.mentionApprovalTarget?.(to);
       if (!target || target.once !== once || target.sessionId !== to) throw new Error(OUT_OF_SCOPE);
       const { name, sessionId: targetId } = target;
-      const deliveryLabel =
-        verb === 'ask'
-          ? t('session.approval.deliveryAsk', 'Question (interrupts turn)')
-          : urgent
-            ? t('session.approval.deliveryUrgent', 'Urgent (interrupts turn)')
-            : t('session.approval.deliveryQueued', 'Queued');
+      const deliveryLabel = urgent
+        ? t('session.approval.deliveryUrgent', 'Urgent (interrupts turn)')
+        : t('session.approval.deliveryQueued', 'Queued');
       // The gate describes each gated call once, as it asks the person.
-      const lane = verb === 'ask' ? 'ask' : urgent ? 'urgent' : 'queue';
+      const lane = urgent ? 'urgent' : 'queue';
       observe?.(verb === 'ask' ? 'ask' : 'send', 'needs_approval', { lane });
       return {
         source: t('session.approval.source', 'Sessions'),
@@ -217,7 +241,18 @@ function messageApproval(
         details: [
           { label: t('session.approval.session', 'Session'), value: clampDetail(name) },
           { label: t('session.approval.sessionId', 'Session ID'), value: clampDetail(targetId) },
+          ...(taskId !== undefined
+            ? [{ label: t('session.approval.task', 'Outcome task'), value: String(taskId) }]
+            : []),
           { label: t('session.approval.delivery', 'Delivery'), value: clampDetail(deliveryLabel) },
+          ...(urgent
+            ? [
+                {
+                  label: t('session.approval.impact', 'Impact'),
+                  value: steerWarning(t),
+                },
+              ]
+            : []),
           ...(purpose !== undefined
             ? [{ label: t('session.approval.purpose', 'Purpose'), value: clampDetail(purpose) }]
             : []),
@@ -229,19 +264,24 @@ function messageApproval(
   };
 }
 
+/** Approved actions retain their original stable replay identity. */
+export function dispatchKey(sessionId: string, verb: 'ask' | 'send', approvalId?: string) {
+  if (approvalId) return 'approved-' + verb + ':' + sessionId + ':' + approvalId;
+  return (verb === 'ask' ? 'ask:' : 'sessions:') + sessionId + ':' + crypto.randomUUID();
+}
+
 /** Messaging between sessions on this host and linked hosts, with Team intercom's send, ask, reply and pending. */
 export function createNetworkNamespace(options: NetworkNamespaceOptions): PoCodemodeNamespace {
   const { operations, terminal } = options;
   const t = options.translate ?? ((_key, fallback, vars) => formatMessage(fallback, vars));
   const allowPurpose = operations.mentionApprovalTarget !== undefined;
-  const parse = (raw: unknown) => parseSend(raw, operations.lanes === true, terminal !== undefined, allowPurpose);
-  const parseAsk = (raw: unknown) => {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Expected an object.');
-    const { purpose, ...rest } = raw as Record<string, unknown>;
-    const parsedPurpose = parsePurpose(purpose, allowPurpose);
-    const { to, text } = fields(rest, ['to', 'text']);
-    return { to: to!, text: text!, ...(parsedPurpose !== undefined ? { purpose: parsedPurpose } : {}) };
-  };
+  const parse = (raw: unknown) =>
+    parseSend(raw, operations.lanes === true, terminal !== undefined, allowPurpose, operations.outcomeDispatch);
+  const parseAsk = (raw: unknown) =>
+    parseSend(raw, operations.lanes === true, false, allowPurpose, operations.outcomeDispatch);
+  const taskField = operations.outcomeDispatch ? '; taskId?: number' : '';
+  const urgentField = operations.lanes ? '; urgent?: boolean' : '';
+  const warning = operations.lanes ? steerWarning(t) : '';
   const sendResultType = (() => {
     const base =
       operations.declarations?.sendResult ??
@@ -251,7 +291,7 @@ export function createNetworkNamespace(options: NetworkNamespaceOptions): PoCode
   const sendNote = operations.declarations?.sendNote
     ? `/** ${operations.declarations.sendNote} */\n  `
     : operations.lanes
-      ? `/** Queued: arrives in one digest when the recipient's run ends. urgent joins its running turn. Both are budgeted per session. */\n  `
+      ? `/** Queued: arrives in one digest when the recipient's run ends. Both lanes are budgeted per session. ${warning} */\n  `
       : '';
   const purposeField = allowPurpose ? '; purpose?: string' : '';
   const pendingDecl = operations.pending
@@ -291,14 +331,19 @@ export function createNetworkNamespace(options: NetworkNamespaceOptions): PoCode
     declarations: `declare const network: {
   ${formatListDeclaration(operations)}
   ${options.voiceCatalog ? '/** Authorized Voice destinations. Daily Work can start in an idle session. Pass target and revision to transfer_voice on an explicit request, never to send. */ list(input: { voice: true }): Promise<{ name: string; target: number; revision: string }[]>;' : ''}
-  ${`${sendNote}send(input: { to: string; text: string${operations.lanes ? '; urgent?: boolean' : ''}${purposeField}${terminal ? TERMINAL_FIELDS : ''} }): Promise<${sendResultType}>;${terminal ? `\n  /** terminal: true reports how your work for parent session '${terminal.parentSessionId}' ended, once per piece of work; to must be that parent. */` : ''}`}
+  ${`${sendNote}send(input: { to: string; text: string${operations.lanes ? '; urgent?: boolean' : ''}${purposeField}${taskField}${terminal ? TERMINAL_FIELDS : ''} }): Promise<${sendResultType}>;${terminal ? `\n  /** terminal: true reports how your work for parent session '${terminal.parentSessionId}' ended, once per piece of work; to must be that parent. */` : ''}`}
   ${
     operations.ask
-      ? `/** Joins the recipient's running turn, so it spends the interrupt budget. The reply arrives later as a message. */
-  ask(input: { to: string; text: string${purposeField} }): Promise<{ requestId: string }>;`
+      ? `/** Queued by default. ${warning} The reply arrives later as a message. */
+  ask(input: { to: string; text: string${urgentField}${purposeField}${taskField} }): Promise<{ requestId: string }>;`
       : ''
   }
-  ${operations.reply ? `reply(input: { requestId: string; text: string }): Promise<${operations.declarations?.replyResult ?? '{ deliveryId?: string; requestId?: string; to?: string }'}>;` : ''}
+  ${
+    operations.reply
+      ? `/** Queued by default. ${warning} */
+  reply(input: { requestId: string; text: string${urgentField} }): Promise<${operations.declarations?.replyResult ?? '{ deliveryId?: string; requestId?: string; to?: string }'}>;`
+      : ''
+  }
   ${pendingDecl}
   ${
     operations.receipt
@@ -377,7 +422,7 @@ export function createNetworkNamespace(options: NetworkNamespaceOptions): PoCode
           recorded(run, 'network.send', raw, async () => {
             check();
             const { input, once } = run.approvedCall?.approvalId ? reviewedInput(raw) : { input: raw };
-            const { to, text, urgent, terminal: outcome } = parse(input);
+            const { to, text, urgent, taskId, terminal: outcome } = parse(input);
             if (outcome !== undefined && terminal) {
               if (to !== terminal.parentSessionId)
                 throw new Error(`A terminal report goes to your parent session '${terminal.parentSessionId}' only.`);
@@ -385,6 +430,9 @@ export function createNetworkNamespace(options: NetworkNamespaceOptions): PoCode
               if (report) return { to, reported: true, ...(report.duplicate ? { duplicate: true } : {}) };
             }
             const sendOptions = {
+              ...(taskId !== undefined
+                ? { taskId, dispatchKey: dispatchKey(options.sessionId, 'send', run.approvedCall?.approvalId) }
+                : {}),
               ...(urgent ? { urgent } : {}),
               ...(run.approvedCall?.approvalId ? { approvalId: run.approvedCall.approvalId } : {}),
               ...(once && { once }),
@@ -400,11 +448,24 @@ export function createNetworkNamespace(options: NetworkNamespaceOptions): PoCode
         methods.ask = (raw: unknown) =>
           recorded(run, 'network.ask', raw, async () => {
             check();
-            const { input, once } = run.approvedCall?.approvalId ? reviewedInput(raw) : { input: raw };
-            const { to, text } = parseAsk(input);
+            const { input, once, legacyApproval } = run.approvedCall?.approvalId
+              ? reviewedInput(raw, true)
+              : { input: raw };
+            const { to, text, urgent, taskId } = parseAsk(input);
+            const handoff = operations.outcomeDispatch
+              ? { dispatchKey: dispatchKey(options.sessionId, 'ask', run.approvedCall?.approvalId), taskId }
+              : undefined;
             const result = await (run.approvedCall?.approvalId
-              ? operations.ask!(to, text, signal, { approvalId: run.approvedCall.approvalId, ...(once && { once }) })
-              : operations.ask!(to, text, signal));
+              ? operations.ask!(to, text, signal, {
+                  urgent,
+                  ...handoff,
+                  legacyApproval,
+                  approvalId: run.approvedCall.approvalId,
+                  ...(once && { once }),
+                })
+              : urgent || handoff
+                ? operations.ask!(to, text, signal, { ...handoff, urgent })
+                : operations.ask!(to, text, signal));
             options.rearm?.(to);
             return detach(result);
           });
@@ -412,8 +473,16 @@ export function createNetworkNamespace(options: NetworkNamespaceOptions): PoCode
         methods.reply = (raw: unknown) =>
           recorded(run, 'network.reply', raw, async () => {
             check();
-            const { requestId, text } = fields(raw, ['requestId', 'text']);
-            return detach(await operations.reply!(requestId!, text!, signal));
+            if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Expected an object.');
+            const { urgent, ...rest } = raw as Record<string, unknown>;
+            if (urgent !== undefined && !operations.lanes) throw new Error('Unknown operation field.');
+            if (urgent !== undefined && typeof urgent !== 'boolean') throw new Error('urgent must be a boolean.');
+            const { requestId, text } = fields(rest, ['requestId', 'text']);
+            return detach(
+              await (urgent
+                ? operations.reply!(requestId!, text!, signal, { urgent })
+                : operations.reply!(requestId!, text!, signal)),
+            );
           });
       if (operations.pending)
         methods.pending = async (raw?: unknown) => {

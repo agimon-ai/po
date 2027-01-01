@@ -355,9 +355,19 @@ export interface PoOrgChartEffectiveSupervisor {
   readonly incumbentSessionName?: string;
 }
 
+export function isOrgChartId(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(value);
+}
+
 /** Caller-filtered, redacted org-chart projection exposed through `readPeerGraph` and `PO_ORG_CHART_PROJECTION_SERVICE`. */
 export interface PoOrgChartPeerProjection {
   readonly selfWorkspaceId?: string;
+  readonly selfPositionAssigned?: boolean;
+  readonly selfPositionId?: string;
+  readonly selfPositionRole?: 'lead' | 'member';
+  readonly selfDirectReportCount?: number;
+  readonly selfActiveObjectiveCount?: number;
+  readonly selfActiveBlockerCount?: number;
   readonly selfIsCoordinator: boolean;
   readonly selfHasDecisionBoundary: boolean;
   readonly selfDecisionBoundaryRevision: number;

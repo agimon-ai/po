@@ -179,6 +179,22 @@ export async function createApprovalStore(options: ApprovalStoreOptions): Promis
   const id = options.id ?? (() => crypto.randomUUID());
   const db: Database = options.database;
   const q = queries(db);
+  // Check on reads and again inside the write transaction, after any device or authority checks.
+  const expire = async (tx: ScopedPoDbTransaction, record: ApprovalRecord | undefined) => {
+    if (record?.operation.kind !== 'escalation' || record.state !== 'pending') return record;
+    const deadline = (record.input as { expiresAt?: number } | undefined)?.expiresAt;
+    if (deadline === undefined || deadline > now()) return record;
+    const [expired] = await queries(tx)
+      .updateRequest({
+        state: 'cancelled',
+        reason: 'Decision deadline expired.',
+        finished_at: now(),
+        revision: sql`revision+1`,
+      })
+      .where(sql`id=${record.id} AND state='pending' AND revision=${record.revision}`)
+      .returning();
+    return read(expired ?? (await byId(tx, record.id)));
+  };
   const insert = (tx: ScopedPoDbTransaction, record: ApprovalRecord) =>
     queries(tx).insertRequest({
       id: record.id,
@@ -430,16 +446,19 @@ export async function createApprovalStore(options: ApprovalStoreOptions): Promis
       }
       return record;
     },
-    get: async (recordId) => read(await byId(db, recordId)),
+    get: async (recordId) => expire(db, read(await byId(db, recordId))),
     findByIdempotencyKey: async (sessionId, key) =>
-      read(
-        (
-          await q
-            .selectRequests(desc(sql`rowid`))
-            .where(sql`session_id=${sessionId} AND idempotency_key=${key}`)
+      expire(
+        db,
+        read(
+          (
+            await q
+              .selectRequests(desc(sql`rowid`))
+              .where(sql`session_id=${sessionId} AND idempotency_key=${key}`)
 
-            .limit(1)
-        )[0],
+              .limit(1)
+          )[0],
+        ),
       ),
     findInFlightByIdempotencyKey: async (sessionId, key) =>
       read(
@@ -560,7 +579,7 @@ export async function createApprovalStore(options: ApprovalStoreOptions): Promis
     },
     async list(filter) {
       const t = q.tables.requests;
-      return (
+      const rows = (
         await q
           .selectRequests(sql`rowid`)
           .where(
@@ -573,10 +592,16 @@ export async function createApprovalStore(options: ApprovalStoreOptions): Promis
       )
 
         .map((row) => read(row)!);
+      const records: ApprovalRecord[] = [];
+      for (const row of rows) {
+        const current = await expire(db, row);
+        if (current && (!filter?.states || filter.states.includes(current.state))) records.push(current);
+      }
+      return records;
     },
     update(recordId, from, patch, revision) {
       return db.transaction(async (tx) => {
-        const current = read(await byId(tx, recordId));
+        const current = await expire(tx, read(await byId(tx, recordId)));
         if (
           current === undefined ||
           !from.includes(current.state) ||

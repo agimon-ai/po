@@ -259,6 +259,8 @@ const STEERING_EDITABLE = [
   '- Nothing against it: act. Hand this item over.',
   '- Its work for this window is already finished, only the record is still open: act, but say only to close the record. Never have finished work done again. Work finished before the "due since" time does not count: recurring work is due again in every window.',
   '- It is already running (it reports by itself, so do not check on it), the owner said to stop or wait, or a question about it was asked and the person has not answered yet: skip it and look at the next item. Never ask the same question again. An open question about something else is no reason to skip it.',
+  'A pending decision freezes that work and its dependents. Only hand off unrelated, authorized work within the host scope. Never answer or replay a pending request. If the host cannot isolate the wait, defer.',
+  'When a delegated review is due, verify the outcome and evidence. Silence, delivery and a finished run are not proof of completion.',
   'If every item is skipped, stay quiet and name the reason.',
   'If nothing is due or planned, act only on a candidate opportunity that is ready, useful now and has nothing listed against it. Otherwise stay quiet.',
   'These are never reasons to stay quiet: nobody wrote, nothing changed, the last check stayed quiet, it is late, or it could also be done later.',

@@ -65,3 +65,5 @@ export function toFailureReporter(reporter: TaskErrorReporter): TaskFailureRepor
     event: (event, attributes) => void reporter.recordEvent(event, attributes),
   };
 }
+
+export { aggregateAutonomyWindows, type AutonomyObservation, type AutonomyWindow } from './autonomy';

@@ -29,16 +29,18 @@ function makePi() {
   return pi;
 }
 
-/** A child runtime whose steer records the text it was given; `senders` records who the envelope says sent it. */
+/** A child runtime whose followUp records the text it was given; `senders` records who the envelope says sent it. */
 function childRuntime(steer: (message: string) => Promise<void>, senders: unknown[] = []): PoChildSessionRuntime {
   return {
     sessionId: 'native-child-session',
     prompt: async () => undefined,
-    steer: async (input) => {
+    followUp: async (input) => {
       senders.push(typeof input === 'string' ? undefined : input.sender);
       await steer(typeof input === 'string' ? input : input.text);
     },
-    followUp: async () => undefined,
+    steer: async () => {
+      throw new Error('Unexpected steer');
+    },
     abort: async () => undefined,
     dispose: async () => undefined,
   };
@@ -70,6 +72,27 @@ describe('direct in-process native Team channel', () => {
       messageId: '84c814985bc2ab5abd360e43e255b127059cb8e6b7b9f36274aa7378cae2d155',
     });
     await expect(main.execute('big', { ...send, message: send.message + '!' })).rejects.toThrow(/64 KiB/);
+    main.dispose();
+  });
+  it('queues marked child input by default and interrupts only for explicit urgency', async () => {
+    const service = new NativeTeamChannelService();
+    const main = service.createRuntime(makePi() as never);
+    main.bindMainSession('root');
+    const child = service.createNativeChildIntercom({ rootSessionId: 'root', agent: 'worker', runId: 'one' })!;
+    const followUp = vi.fn(async () => undefined);
+    const steer = vi.fn(async () => undefined);
+    child.bindRuntime({ ...childRuntime(steer), followUp, steer });
+    const send = { action: 'send', to: 'worker', message: 'update' };
+    await main.execute('one', send);
+    expect(followUp).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining('update') }), {
+      peerQueued: true,
+    });
+    await expect(main.execute('one', { ...send, urgent: true })).rejects.toThrow('Conflicting');
+    await expect(main.execute('two', { ...send, urgent: 'false' })).rejects.toThrow('boolean');
+    expect(steer).not.toHaveBeenCalled();
+    await main.execute('two', { ...send, urgent: true });
+    expect(steer).toHaveBeenCalledOnce();
+    expect(followUp).toHaveBeenCalledOnce();
     main.dispose();
   });
   it('routes members and messages directly between the parent and native child', async () => {
@@ -486,7 +509,7 @@ describe('direct in-process native Team channel', () => {
   it('declares a flat schema the model can see and still validates each action', () => {
     const schema = TeamToolParamsSchema as unknown as { type: string; properties: object; oneOf?: unknown };
     expect(schema.type).toBe('object');
-    expect(Object.keys(schema.properties)).toEqual(['action', 'to', 'message', 'requestId']);
+    expect(Object.keys(schema.properties)).toEqual(['action', 'to', 'message', 'urgent', 'requestId']);
     expect(schema.oneOf).toBeUndefined();
     expect(() => parseTeamToolParams({ action: 'send', message: 'hi' })).toThrow('requires to');
     expect(() => parseTeamToolParams({ action: 'ask', to: ' ', message: 'hi' })).toThrow('requires to');

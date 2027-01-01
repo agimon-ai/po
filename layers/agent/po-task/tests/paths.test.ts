@@ -208,6 +208,31 @@ describe('store retention', () => {
     expect(fs.existsSync(unrelated)).toBe(true);
   });
 
+  it('keeps archived stores through the ledger retention window even with a shorter task TTL', async () => {
+    const current = path.join(directory, 'current', 'tasks.json');
+    const sibling = path.join(directory, 'inactive-assistant', 'tasks.json');
+    const now = Date.now();
+    writeStore(
+      sibling,
+      JSON.stringify({
+        ...emptyDocument(),
+        completionEvents: [
+          {
+            taskId: 1,
+            transitionId: 'event',
+            kind: 'task_completed',
+            workspaceId: 'w',
+            sessionId: 'inactive-assistant',
+            occurredAt: new Date(now).toISOString(),
+          },
+        ],
+      }),
+    );
+    const after = (days: number) => sweepStoreFiles(testPath, current, 1000, now + days * 86400000, io, process);
+    expect((await after(89)).removed).toEqual([]);
+    expect((await after(91)).removed).toEqual([path.dirname(sibling)]);
+  });
+
   it.each([
     { status: 'pending' },
     { status: 'in_progress' },

@@ -12,6 +12,7 @@ import { attentionNotification, notificationBody, type NotificationTranslate } f
 import type { IdleCheck, IdleCheckOptions, IdleCheckVerdict } from './type';
 
 export const IDLE_CHECK_TIMEOUT_MS = 60_000;
+const STALL_CHECKPOINT = 'po.notification-stalls';
 const POLL_MS = 1_000;
 /** The person may still be reading or replying; a check sooner would only interrupt them. */
 export const IDLE_CHECK_SETTLE_MS = 180_000;
@@ -163,6 +164,7 @@ export function createIdleCheck(options: IdleCheckOptions): IdleCheck {
   let episode: Episode | undefined;
   let disposed = false;
   let checked = false;
+  const announced = new Set<string>();
   let last: Promise<void> = Promise.resolve();
   // ponytail: in memory, so a restarted session checks again once it has enough messages; persist if that repeats.
   let lastChecked: unknown;
@@ -245,6 +247,61 @@ export function createIdleCheck(options: IdleCheckOptions): IdleCheck {
       );
       if (yield* blocked) return;
       yield* live;
+      // Owner evidence is sufficient even on a short turn, with no model or transcript.
+      if (options.stalls) {
+        const stalls = yield* Effect.tryPromise({
+          try: options.stalls,
+          catch: (cause) => new NotificationOperationError({ cause }),
+        });
+        yield* live;
+        if (stalls.length) {
+          const session = execution.session;
+          const keyed = new Map(
+            stalls.map(({ kind, entityId, revision }) => [JSON.stringify([kind, entityId, revision]), kind]),
+          );
+          const saved = yield* Effect.tryPromise({
+            try: async () => session.customSnapshot?.(STALL_CHECKPOINT),
+            catch: (cause) => new NotificationOperationError({ cause }),
+          });
+          const prior = saved?.entry?.['data'];
+          if (Array.isArray(prior)) for (const key of prior) if (typeof key === 'string') announced.add(key);
+          const fresh = [...keyed].filter(([key]) => !announced.has(key));
+          if (!fresh.length || (yield* blocked)) return;
+          yield* live;
+          if (session.admissionReady === false) return;
+          const overdue = fresh.some(([, kind]) => kind === 'overdue');
+          const escalated = fresh.some(([, kind]) => kind === 'escalated');
+          const body =
+            overdue && escalated
+              ? 'Review overdue delegations and escalated blockers.'
+              : overdue
+                ? 'Review overdue delegations.'
+                : 'Review escalated blockers.';
+          // Claim before publication. A cancelled or ambiguous send must not replay the alert.
+          for (const [key] of fresh) announced.add(key);
+          if (saved?.available) {
+            yield* Effect.tryPromise({
+              try: () => session.appendCustomEntry(STALL_CHECKPOINT, [...keyed.keys()]),
+              catch: (cause) => new NotificationOperationError({ cause }),
+            });
+            yield* live;
+            if (yield* blocked) return;
+            yield* live;
+          }
+          yield* Effect.tryPromise({
+            try: async () =>
+              execution.client.notify({
+                title: t('notification.attention.title', 'Po needs your input'),
+                body,
+                level: 'info',
+                attention: true,
+                ref: { kind: PO_IDLE_FEEDBACK_REF_KIND, id: idleEpoch },
+              }),
+            catch: (cause) => new NotificationOperationError({ cause }),
+          });
+          return;
+        }
+      }
       const entries = yield* Effect.tryPromise({
         try: async (abort) => {
           const messages: Record<string, unknown>[] = [];

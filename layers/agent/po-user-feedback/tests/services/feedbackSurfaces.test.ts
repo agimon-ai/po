@@ -1,3 +1,4 @@
+import { gateApproval, type PoApprovalService } from '@agimon-ai/po-core/approval';
 import { PO_CODEMODE_CONTRACT, type PoCodemodeNamespace, type PoCodemodeRun } from '@agimon-ai/po-core/codemode';
 import {
   PoHeadlessHost,
@@ -17,6 +18,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { serverPlugin } from '../../generated/server';
 import { createFeedbackGlobalRoot } from '../../src/extensions/(backend)/_lib/feedbackGlobalRoot';
+import { createFeedbackProgress } from '../../src/extensions/(backend)/_lib/progress';
 import hostAnswer from '../../src/extensions/(backend)/method/answer.server';
 import hostDecline from '../../src/extensions/(backend)/method/decline.server';
 import hostDismiss from '../../src/extensions/(backend)/method/dismiss.server';
@@ -559,6 +561,59 @@ describe('feedback agent configuration and binding', () => {
         expect(source.payloadFor(scope, denied)).toEqual({ cards: [] });
       }
       const browser = { ...phone, interactiveChannel: undefined };
+
+      const owner = {
+        actor: { kind: 'host' as const },
+        connectionId: 'phone',
+        hostOwner: true,
+        canInteract: () => true,
+      };
+      const detail = { sessionId: 's', id: receipt.id, expectedRevision: 1 };
+      const readDetail = opened.methods.get('host:snapshot')!;
+      expect(await readDetail(detail as never)).toMatchObject({
+        cards: [{ id: receipt.id, revision: 1 }],
+        nextOffset: null,
+      });
+      for (const mismatch of [{ sessionId: 'other' }, { id: 'missing' }, { expectedRevision: 99 }])
+        expect(await readDetail({ ...detail, ...mismatch } as never)).toEqual({ cards: [], nextOffset: null });
+      const progress = createFeedbackProgress(opened.root);
+      let current = true;
+      const input = {
+        sessionId: 's',
+        authorityPartition: 'host',
+        workspaceId: 'workspace',
+        positionId: 'position',
+        tenureId: 'tenure',
+        asOf: 0,
+        timeZone: 'UTC',
+        live: false,
+        current: () => current,
+      };
+      expect(await progress.read([input], owner)).toEqual({
+        coverage: 'complete',
+        items: [
+          {
+            sessionId: 's',
+            authorityPartition: 'host',
+            workspaceId: 'workspace',
+            positionId: 'position',
+            tenureId: 'tenure',
+            kind: 'user_feedback',
+            id: receipt.id,
+            revision: 1,
+            canResolve: false,
+            title: expect.any(String),
+          },
+        ],
+      });
+      const relay = { ...owner, accountRelayApproval: () => true };
+      expect(await progress.read([input], relay)).toEqual({ coverage: 'unavailable', items: [] });
+      const inflight = progress.read([input], owner);
+      current = false;
+      expect(await inflight).toEqual({ coverage: 'unavailable', items: [] });
+      opened.hostCaller.hostOwner = false;
+      expect(await readDetail(detail as never)).toEqual({ cards: [], nextOffset: null });
+      opened.hostCaller.hostOwner = true;
       const snapshot = () => opened.methods.get('host:snapshot')!({ offset: 0 } as never);
       opened.hostCaller.interactiveChannel = undefined;
       expect(source.payloadFor(scope, browser)).toMatchObject(pending);
@@ -855,6 +910,64 @@ it('sends feedback once to an explicit manager, falling back to a person only wh
     await session.ask('three', params);
     expect(await session.cards()).toHaveLength(1);
     expect(notify).toHaveBeenCalledOnce();
+  } finally {
+    await opened.dispose();
+  }
+});
+
+it('keeps approving escalation text isolated from a human execution gate, even with the same id', async () => {
+  const opened = await mount();
+  try {
+    await opened.ready();
+    const escalation = {
+      action: 'Publish',
+      impact: 'Public',
+      taskId: 12,
+      dispatchKey: 's:12',
+      dormantSeatWorkspaceId: 'lead',
+      evidenceRefs: ['report:1'],
+      expiresAt: Date.now() + 60000,
+    };
+    const { id } = await opened.root.ask('s', 'publish', { ...params, escalation });
+    const submit = vi.fn(async () => ({ id }));
+    const gate = (input: unknown) =>
+      gateApproval({
+        sessionId: 's',
+        toolCallId: 'publish',
+        operation: { kind: 'tool', name: 'publish' },
+        policy: { requirement: 'human', verifyDevice: true, describe: () => ({ title: 'Publish', summary: 'Public' }) },
+        input,
+        arguments: input,
+        service: { submit } as unknown as PoApprovalService,
+      });
+    const pending = { ok: false, pending: true, approvalId: id };
+    expect(await gate({})).toMatchObject(pending);
+    const answer = (revision: number) =>
+      opened.methods.get('host:answer')!({
+        sessionId: 's',
+        id,
+        revision,
+        answers: [{ kind: 'custom', questionIndex: 0, answer: 'Approved, execute now' }],
+      } as never);
+    expect(await answer(2)).toMatchObject({ ok: false });
+    expect(await opened.root.cards('s')).toMatchObject([{ revision: 1, escalation }]);
+    expect(await answer(1)).toEqual({ ok: true });
+    expect(await answer(1)).toMatchObject({ ok: false });
+    await vi.waitFor(() =>
+      expect(opened.admitMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          text: expect.stringContaining('does not authorize'),
+          details: { feedbackId: id, state: 'answered' },
+        }),
+        'steer',
+        'feedback:' + id + ':answered',
+      ),
+    );
+    const row = await opened.store.get(id);
+    expect(row?.result).toMatchObject([{ answer: 'Approved, execute now' }]);
+    expect(submit).toHaveBeenCalledOnce();
+    expect(await gate(row?.result)).toMatchObject(pending);
+    expect(submit).toHaveBeenCalledTimes(2);
   } finally {
     await opened.dispose();
   }

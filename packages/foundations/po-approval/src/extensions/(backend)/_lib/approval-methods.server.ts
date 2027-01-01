@@ -38,11 +38,27 @@ function eligible(
 
 /** Restrict the source before paging so offsets cannot reveal excluded approvals. */
 export function createApprovalSnapshotMethod(source: QueueSource) {
-  return defineServerMethod(approvalSnapshotMethod, async ({ offset }, caller) => {
+  return defineServerMethod(approvalSnapshotMethod, async (input, caller) => {
+    const detail = 'sessionId' in input ? input : undefined;
+    const offset = 'offset' in input ? input.offset : 0;
+    const permitted = () =>
+      !caller.signal?.aborted &&
+      (!detail ||
+        (!!caller.connectionId &&
+          caller.actor?.kind === 'host' &&
+          caller.hostOwner === true &&
+          !caller.accountRelayApproval));
+    if (!permitted()) return { cards: [], nextOffset: null };
     const root = current(source);
+    const page = (await root?.open(detail?.sessionId)) ?? [];
+    if (!permitted()) return { cards: [], nextOffset: null };
     const owner = !caller.accountRelayApproval && (caller.hostOwner === true || caller.actor?.kind === 'host');
-    const records = ((await root?.open()) ?? []).filter((record) =>
-      eligible(record, caller.accountRelayApproval?.bind(caller)),
+    const records = page.filter((record) =>
+      detail
+        ? record.sessionId === detail.sessionId &&
+          record.id === detail.id &&
+          record.revision === detail.expectedRevision
+        : eligible(record, caller.accountRelayApproval?.bind(caller)),
     );
     const cards = records.slice(offset, offset + PAGE_SIZE).map((record) => ({
       sessionId: record.sessionId,

@@ -236,6 +236,7 @@ export function createHubChannels(
             homeWorkspaceId: hub.sessionService.homeWorkspaceId?.bind(hub.sessionService),
             prompt: hub.sessionService.prompt?.bind(hub.sessionService),
             steer: hub.sessionService.steer?.bind(hub.sessionService),
+            submitScoped: hub.sessionService.submitScoped?.bind(hub.sessionService),
             readExecutionState: hub.sessionService.readExecutionState?.bind(hub.sessionService),
             release: hub.sessionService.release?.bind(hub.sessionService),
           }

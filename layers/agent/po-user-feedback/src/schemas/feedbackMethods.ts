@@ -4,7 +4,7 @@ import { Type } from 'typebox';
 import { FEEDBACK_SNAPSHOT_PAGE, MAX_WIRE_TEXT_LENGTH } from '../constants/feedback';
 import { MAX_OPTIONS, MAX_QUESTIONS } from '../constants/questionnaire';
 import { feedbackMethodService } from '../types/feedbackActivity';
-import { QuestionSchema } from './questionnaire';
+import { FeedbackEscalationSchema, QuestionSchema } from './questionnaire';
 
 const Address = { service: feedbackMethodService, scope: 'session', direction: 'client-to-server' } as const;
 const HostAddress = { ...Address, scope: 'host' } as const;
@@ -44,6 +44,7 @@ const Card = Type.Object({
   revision: Revision,
   toolCallId: Type.Optional(Id),
   origin: Type.Optional(Type.Union([Type.Literal('idle'), Type.Literal('unanchored'), Type.Literal('tool-candidate')])),
+  escalation: Type.Optional(FeedbackEscalationSchema),
   questions: Type.Array(QuestionSchema, { minItems: 1, maxItems: MAX_QUESTIONS }),
   createdAt: Type.Integer({ minimum: 0 }),
   expiresAt: Type.Integer({ minimum: 0 }),
@@ -57,7 +58,13 @@ const Card = Type.Object({
 export const feedbackSnapshotMethod = definePoPluginMethod({
   ...HostAddress,
   method: 'snapshot',
-  input: Type.Object({ offset: Type.Integer({ minimum: 0 }) }, { additionalProperties: false }),
+  input: Type.Union([
+    Type.Object({ offset: Type.Integer({ minimum: 0 }) }, { additionalProperties: false }),
+    Type.Object(
+      { sessionId: Id, id: Id, expectedRevision: Type.Integer({ minimum: 1 }) },
+      { additionalProperties: false },
+    ),
+  ]),
   output: Type.Object({
     cards: Type.Array(Card, { maxItems: FEEDBACK_SNAPSHOT_PAGE }),
     nextOffset: Type.Union([Type.Integer({ minimum: 1 }), Type.Null()]),

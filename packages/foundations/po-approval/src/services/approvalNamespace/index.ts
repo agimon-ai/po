@@ -116,6 +116,11 @@ const DECLARATIONS = `declare const approval: {
     };
     /** Optional self-contained HTML report (.html or .htm, under 2 MiB). Stays with the host owner, never in approvals/. */
     report?: { path: string; label: string };
+    /** Work-item references, not authority. expiresAt is a Unix millisecond deadline. */
+    taskId?: number;
+    dispatchKey?: string;
+    dormantSeatWorkspaceId?: string;
+    expiresAt?: number;
     /** Optional deduplication key so retries do not create duplicate cards. */
     idempotencyKey?: string;
   }): Promise<{ approvalId: string; deduplicated?: true }>;

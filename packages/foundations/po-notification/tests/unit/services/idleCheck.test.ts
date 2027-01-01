@@ -52,6 +52,7 @@ function fixture(
   result: () => Promise<PoHeadlessToolCompletionResult> = async () => asks,
   entries: Record<string, unknown>[] = [waiting, ...chat(9)],
   available: readonly string[] = ['pick/fast'],
+  journal?: { data?: unknown },
 ) {
   const notify = vi.fn(async (_request: unknown) => {});
   const complete = vi.fn((_reference: string, _request: unknown) => result());
@@ -68,6 +69,12 @@ function fixture(
       textCompletion: { available: (reference: string) => available.includes(reference) } as never,
       client: { notify } as never,
       session: {
+        ...(journal && {
+          customSnapshot: async () => ({ available: true, entry: journal }),
+          appendCustomEntry: async (_type: string, data: unknown) => {
+            journal.data = data;
+          },
+        }),
         get admissionReady() {
           return readiness.ready;
         },
@@ -681,4 +688,54 @@ describe('idle check', () => {
     expect(() => parse('needs_user_input', { summary: 'ok', extra: 1 })).toThrow(/unexpected/);
     expect(parse('session_finished', {})).toEqual({ kind: 'finished' });
   });
+});
+
+it('coalesces deterministic stalls without model calls, rearms only on revision change', async () => {
+  const overdue = { kind: 'overdue' as const, entityId: 'private', revision: 'a' };
+  const escalated = { kind: 'escalated' as const, entityId: 'stop', revision: '1' };
+  const stalls = vi.fn(async () => [overdue, overdue, escalated]);
+  const { check, notify, complete } = fixture({ stalls });
+  const run = async () => {
+    check.started();
+    check.settled();
+    check.attention(idle);
+    await check.idle();
+  };
+  await run();
+  await run();
+  expect(notify).toHaveBeenCalledOnce();
+  expect(notify).toHaveBeenCalledWith(
+    expect.objectContaining({ attention: true, body: 'Review overdue delegations and escalated blockers.' }),
+  );
+  escalated.revision = '2';
+  await run();
+  expect(notify).toHaveBeenCalledTimes(2);
+  expect(complete).not.toHaveBeenCalled();
+  const disabled = fixture({ stalls, enabled: () => false });
+  disabled.check.settled();
+  disabled.check.attention(idle);
+  await disabled.check.idle();
+  expect(stalls).toHaveBeenCalledTimes(3);
+});
+
+it('retains announced revisions across session restart and suppresses a pending approval', async () => {
+  const journal = {};
+  const stalls = async () => [{ kind: 'escalated' as const, entityId: 'b', revision: '1' }];
+  async function run(active: boolean) {
+    const { check, notify } = fixture(
+      { stalls, approvalActive: async () => active },
+      undefined,
+      [],
+      undefined,
+      journal,
+    );
+    check.settled();
+    check.attention(idle);
+    await check.idle();
+    check.dispose();
+    return notify;
+  }
+  expect(await run(true)).not.toHaveBeenCalled();
+  expect(await run(false)).toHaveBeenCalledOnce();
+  expect(await run(false)).not.toHaveBeenCalled();
 });

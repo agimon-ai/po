@@ -263,6 +263,10 @@
             "description": "The host feedback queue that keeps durable User Feedback cards for every session."
           },
           {
+            "name": "po/feedback-wait",
+            "description": "Read complete pending feedback facts at wake placement."
+          },
+          {
             "name": "po/legacy-blocker-source",
             "description": "Project feedback-owned blockers and close them when their objective finishes."
           }
@@ -278,6 +282,7 @@
     "provides": {
       "host": [
         "po/feedback-root",
+        "po/feedback-wait",
         "po/legacy-blocker-source"
       ],
       "session": [

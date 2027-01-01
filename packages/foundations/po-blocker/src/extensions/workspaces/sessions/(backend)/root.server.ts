@@ -7,6 +7,7 @@ import {
   PO_OPERATIONAL_BLOCKERS_CONTRACT,
 } from '@agimon-ai/po-core/hubChannel';
 import { operationalQuery, PO_INTELLIGENCE_CONTRACT } from '@agimon-ai/po-core/intelligence';
+import { stallEvidenceQuery } from '@agimon-ai/po-core/notification';
 import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
 import { PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
 import { PO_WAKE_RECORDS_CONTRACT } from '@agimon-ai/po-wake';
@@ -15,7 +16,7 @@ import { Effect } from 'effect';
 import { blockerOrigin } from '../../../../services/blockerAuthority';
 import { createBlockerNamespace } from '../../../../services/blockerNamespace';
 import { blockerProjection } from '../../../../services/blockerProjection';
-import { blockerRecords, blockerSignals } from '../../../../services/wakeProvider/session';
+import { blockerRecords, blockerSignals, escalatedBlockers } from '../../../../services/wakeProvider/session';
 /** Offers `blockers` to code mode in this session while code mode is bound. */
 export default defineRoot(
   Effect.gen(function* () {
@@ -31,9 +32,12 @@ export default defineRoot(
         ),
       service: () => scope.resolve(PO_OPERATIONAL_BLOCKERS_CONTRACT),
     };
+    const releaseStalls = scope.answer(stallEvidenceQuery('po-blocker'), () => () => escalatedBlockers(access));
     const release = scope.answer(operationalQuery('po-blocker'), blockerProjection(access));
     const stopWake = scope.follow(PO_WAKE_RECORDS_CONTRACT, (wake) => {
-      const remove = wake.register(blockerRecords(access));
+      // No approved host attestation of automatic recovery for these records.
+      const recoveryAvailable = false;
+      const remove = wake.register(blockerRecords(access, recoveryAvailable));
       const stop = scope.follow(PO_OPERATIONAL_BLOCKERS_CONTRACT, (service) =>
         service.onChanged(() => wake.notifyChanged?.()),
       );
@@ -50,6 +54,7 @@ export default defineRoot(
       Effect.sync(() => {
         stopSignals();
         stopWake();
+        releaseStalls();
         release();
       }),
     );

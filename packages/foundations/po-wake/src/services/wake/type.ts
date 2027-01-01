@@ -1,12 +1,16 @@
 import type { ParentContextCursor } from '@agimon-ai/po-core/childSession';
 import type { PoHeadlessExecutionContext, PoHeadlessHostService } from '@agimon-ai/po-core/headless';
 // po-assistant-terminology: ignore - po-core export, renamed by the core step
-import type { PoSessionAssistant } from '@agimon-ai/po-core/hubChannel';
+import type {
+  PoHubSessionExecutionState,
+  PoScopedWaitAdmission,
+  PoSessionAssistant,
+} from '@agimon-ai/po-core/hubChannel';
 import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
 import type { ProfileRuntimeSnapshot } from '@agimon-ai/po-profile';
 
 import type { WakeDecision } from '../../schemas/wakeDecision';
-import type { WakeProvider, WakeRecord, WakeSlot } from '../../schemas/wakeRecords';
+import type { WakeProvider, WakeRecord, WakeSlot, WakeSourceCoverage } from '../../schemas/wakeRecords';
 import type { WakeDeadline, WakeOwner, WakePlan, WakePlannerSettings, WakePlanOrigin } from '../wakeDeadlines/type';
 import type { WakeEvaluationPromptInput } from '../wakeEvaluator/type';
 import type { OpportunityEntityRef, OpportunityWindow } from '../wakeOpportunityPolicy/type';
@@ -27,6 +31,7 @@ export type WakeRecordsRead =
       records: readonly WakeRecord[];
       guidance: readonly string[];
       setups: readonly WakeSetupEntry[];
+      sourceCoverage: WakeSourceCoverage;
       providerFallbackCovered: boolean;
     }
   | { status: 'unavailable'; reason: string };
@@ -57,6 +62,13 @@ export interface WakeAdmission {
   authorize(): Promise<boolean>;
   /** Register the session-translated notice, including a refusal before session boot. */
   onRefused?(notify: () => Promise<void>): () => void;
+  /** Only a host that fences the entire turn may implement this. */
+  submitScoped?(
+    message: WakeMessage,
+    requestId: string,
+    attestation: PoScopedWaitAdmission,
+    verify?: () => Promise<boolean>,
+  ): Promise<{ settled: Promise<void> } | false>;
   submit(
     message: WakeMessage,
     requestId: string,
@@ -203,10 +215,7 @@ export interface WakeOptions {
   owner?: WakeOwner;
   /** Optional Phase 3 durable opportunity, disposition, and retry store. */
   opportunities?: WakeOpportunityStore;
-  /** Fail-closed host execution state probe (active, pending messages, awaitingInput, pendingApprovalCount). */
-  isActiveOrWaiting?: () => Promise<boolean>;
-  /** Working right now. Waiting for the person does not count, so work that is due keeps moving. */
-  isBusy?: () => Promise<boolean>;
+  readExecutionState: () => Promise<PoHubSessionExecutionState | undefined>;
   signal: AbortSignal;
   now?: () => number;
   warn?: (message: string) => void;

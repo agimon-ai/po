@@ -320,7 +320,7 @@ describe('CompletionNotifier.attachHost', () => {
 
   interface RecordedSend {
     message: RecordedMessage;
-    options?: { triggerTurn?: boolean; deliverAs?: 'steer' };
+    options?: { triggerTurn?: boolean; deliverAs?: 'followUp' };
   }
 
   function recordingHost(): { host: CompletionNotifyHost; sent: RecordedSend[] } {
@@ -347,7 +347,7 @@ describe('CompletionNotifier.attachHost', () => {
     expect(sent[0]?.message.customType).toBe(SUBAGENT_NOTIFY_MESSAGE_TYPE);
     expect(sent[0]?.message.display).toBe(true);
     expect(sent[0]?.message.content).toContain('porter');
-    expect(sent[0]?.options).toEqual({ triggerTurn: true, deliverAs: 'steer' });
+    expect(sent[0]?.options).toEqual({ triggerTurn: true, deliverAs: 'followUp' });
   });
 
   /**

@@ -20,6 +20,7 @@ export type InboxItem =
       /** Submitted with `onAbort: "keep"`: an abort leaves it queued. */
       onAbort?: 'keep';
       placementGuard?: string;
+      peerQueue?: 'new' | 'deferred';
       expectedRunId?: string;
       /** Normalized metadata the placed entry carries. */
       metadata?: JsonRepresentation<EntryMetadata>;
@@ -95,14 +96,14 @@ export async function prepareBoundary(tx: Tx, conversationId: ConversationId, mo
 export async function applyBoundary(
   tx: Tx,
   boundary: Boundary,
-  at: 'postTools' | 'final',
+  at: 'postTools' | 'final' | 'continuation',
   now: number,
   continuingRunId?: string,
 ): Promise<BoundaryResult> {
   const { conversationId, inbox } = boundary;
   const items = inbox.items;
   const reset = hasQueuedReset(items);
-  const final = at === 'final' || reset;
+  const final = at !== 'postTools' || reset;
   const writes = items.flatMap((item, index) => (item.mode === 'write' ? [index] : []));
   const users: number[] = [];
 
@@ -125,8 +126,21 @@ export async function applyBoundary(
   }
   const placed: SubmissionId[] = [];
   const filled = new Set<string>();
-  for (const [index, item] of items.entries()) {
+  // Reserve ordinary follow-up slots for people, even when a peer arrived first.
+  const ordered = [...items.entries()];
+  if (items.some((item) => item.mode === 'followUp' && !item.peerQueue))
+    ordered.sort(([, a], [, b]) => Number('peerQueue' in a) - Number('peerQueue' in b));
+  for (const [index, item] of ordered) {
     if (item.mode === 'write') continue;
+    // Give a continuation one uninterrupted turn. Then drain up to ten FIFO peers
+    // alongside each continuation, without dropping the continuation or bypassing guards.
+    if (at === 'continuation' && item.peerQueue) {
+      if (item.peerQueue === 'new') {
+        item.peerQueue = 'deferred';
+        continue;
+      }
+      if (placed.length >= 10) continue;
+    }
     // FINAL and resets start successors. Expire every run-bound input, even behind a full slot.
     const eligible = (final || item.mode === 'steer') && !filled.has(item.mode);
     if (item.expectedRunId !== undefined) {
@@ -148,7 +162,8 @@ export async function applyBoundary(
       continue;
     }
     // A denied item must not consume the only placement slot and strand its successor.
-    if ((item.mode === 'steer' ? boundary.steeringMode : boundary.followUpMode) !== 'all') filled.add(item.mode);
+    if (at !== 'continuation' && (item.mode === 'steer' ? boundary.steeringMode : boundary.followUpMode) !== 'all')
+      filled.add(item.mode);
     const entry = await appendInput(
       tx,
       conversationId,

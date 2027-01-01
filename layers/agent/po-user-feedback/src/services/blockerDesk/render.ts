@@ -16,9 +16,27 @@ function blockerText({ action, impact, tried, evidence, decision }: FeedbackBloc
   ].join('\n');
 }
 
-export function blockerQuestions({ blocker, questions }: Pick<BlockerRecord, 'blocker' | 'questions'>) {
-  return questions.map((entry, index) =>
+export function blockerQuestions({
+  blocker,
+  questions,
+  escalation,
+}: Pick<BlockerRecord, 'blocker' | 'questions' | 'escalation'>) {
+  return decisionQuestions(questions, escalation).map((entry, index) =>
     index === 0 ? { ...entry, question: `${blockerText(blocker)}\n\n${entry.question}` } : entry,
+  );
+}
+
+export function decisionQuestions(questions: BlockerRecord['questions'], escalation: BlockerRecord['escalation']) {
+  if (!escalation) return questions;
+  const context = [
+    'Decision only. ' + FEEDBACK_TEXT.blockerNoAuthority,
+    'Action: ' + escalation.action,
+    'Impact: ' + escalation.impact,
+    'Evidence: ' + escalation.evidenceRefs.join('; '),
+    'Task: ' + escalation.taskId + ' / ' + escalation.dispatchKey + ' / ' + escalation.dormantSeatWorkspaceId,
+  ].join('\n');
+  return questions.map((entry, index) =>
+    index === 0 ? { ...entry, question: context + '\n\n' + entry.question } : entry,
   );
 }
 
@@ -32,6 +50,7 @@ export function blockerOutcome(record: BlockerRecord, titleOf: (positionId: stri
       .replace('{state}', state)
       .replace('{by}', () => by)
       .replace('{action}', () => blocker.action);
+  if (state === 'expired') return fill(FEEDBACK_TEXT.expiredIdle) + ' ' + FEEDBACK_TEXT.blockerNoAuthority;
   if (state === 'closed') return `${fill(FEEDBACK_TEXT.blockerClosed)}\n${FEEDBACK_TEXT.blockerNoAuthority}`;
   const positionId = outcomeBy?.startsWith(BY_POSITION) ? outcomeBy.slice(BY_POSITION.length) : undefined;
   const lines = [

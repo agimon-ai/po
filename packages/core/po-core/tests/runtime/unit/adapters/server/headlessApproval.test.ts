@@ -34,6 +34,7 @@ async function setup(
     Pick<PoHeadlessExecutionContext, 'caller' | 'interaction' | 'sessionContext' | 'isTrustedAssistantSession'>
   > = {},
   requirement: 'ask' | 'human' = 'human',
+  scoped?: { verify: () => Promise<boolean>; check: () => Promise<boolean[]>; commit: () => Promise<boolean> },
 ) {
   const hostScope = await PoServerScope.open('host');
   bindGenerationContext(createNodePlatform().asyncContext);
@@ -44,6 +45,7 @@ async function setup(
   const executors = new Map<string, PoApprovalExecutor>();
   await root.bind(PO_APPROVAL_CONTRACT, {
     mintHookGrant,
+    ...(scoped ? { checkHookGrants: scoped.check, commitHookGrants: scoped.commit } : {}),
     submit: async (request: PoApprovalRequest) => {
       requests.push(request);
       return { id: 'a1' };
@@ -69,6 +71,24 @@ async function setup(
   const executions: PoHeadlessExecutionContext[] = [];
   await root.bind(PoHeadlessHost, host);
   const plugin = headlessPlugin(declaration.packageName, (service) => {
+    if (scoped) {
+      service.registerHook({ event: 'operation_before', handle: () => ({ args: [{ id: 3 }] }) });
+      service.registerHook({
+        event: 'operation_before',
+        handle: ({ callId }) => (callId === 'redirect' ? { args: [{ id: 1 }] } : undefined),
+      });
+      service.registerHook({
+        event: 'operation_before',
+        handle: () => ({
+          approval: {
+            requirement: 'human',
+            pin: 'pin',
+            describe: () => ({ title: 'Review', summary: 'Task' }),
+            verifyBeforeSpend: scoped.verify,
+          },
+        }),
+      });
+    }
     service.registerTool({
       name: 'send',
       description: 'Sends.',
@@ -281,5 +301,100 @@ describe('direct tool approval', () => {
     expect(executors.has('tool')).toBe(true);
     await root.dispose();
     expect(executors.has('tool')).toBe(false);
+  });
+});
+
+const admission = {
+  supported: true,
+  isolatedFromPendingApprovals: true,
+  blockedTaskIds: ['1', '2'],
+  eligibleUnblockedTaskIds: ['3'],
+  frozenPendingApprovalIds: ['a1'],
+  frozenPendingFeedbackIds: ['f1'],
+  frozenOperations: [{ owner: 'guard', name: 'tasks.delete' }],
+  attestationRevision: 'r1',
+  attestedAt: Date.now(),
+  maxStaleMs: 60000,
+};
+
+describe('scoped wait execution fence', () => {
+  it('refuses blocked tasks, dependents, unknown mutations and frozen waits even without hooks', async () => {
+    const { host, root } = await setup();
+    const perform = vi.fn(async () => 'ran');
+    const release = host.bindScopedWaitFence(admission, () => true);
+    try {
+      for (const [name, input] of [
+        ['task', { action: 'cancel', id: 1 }],
+        ['tasks.upsert', { items: [{ id: 3 }, { id: 2 }] }],
+        ['tasks.clear', {}],
+        ['tasks.delete', 3],
+        ['unknown', { id: 3 }],
+        ['feedback.withdraw', 'f1'],
+        ['feedback.answer', 'f1'],
+        ['approval.replay', 'a1'],
+      ] as const) {
+        const result = await host.runOperation(
+          {
+            operation: { kind: name === 'task' ? 'tool' : 'codemode', name },
+            args: [input],
+            callId: name,
+            effect: 'session',
+          },
+          perform,
+        );
+        expect(result).toMatchObject({ status: 'blocked', code: 'operation/scoped-wait' });
+      }
+      expect(perform).not.toHaveBeenCalled();
+      release();
+      await host.runOperation({ operation: { kind: 'tool', name: 'unknown' }, callId: 'normal', args: [] }, perform);
+      expect(perform).toHaveBeenCalledOnce();
+    } finally {
+      release();
+      await root.dispose();
+    }
+  });
+
+  it('rechecks final hook targets and wait revision before approval spend and execution', async () => {
+    let current = true;
+    const verify = vi.fn(async () => true);
+    const check = vi.fn(async () => [true]);
+    const commit = vi.fn(async () => true);
+    const { host, root } = await setup({}, 'human', { verify, check, commit });
+    const release = host.bindScopedWaitFence(admission, () => current);
+    const perform = vi.fn(async () => 'ran');
+    const run = (callId: string) =>
+      host.runOperation(
+        { operation: { kind: 'codemode', name: 'tasks.upsert' }, callId, args: [{ id: 3 }], effect: 'session' },
+        perform,
+      );
+    try {
+      expect(await run('redirect')).toMatchObject({ status: 'blocked', code: 'operation/scoped-wait' });
+      expect(check).not.toHaveBeenCalled();
+      verify.mockImplementationOnce(async () => {
+        current = false;
+        return true;
+      });
+      expect(await run('drift')).toMatchObject({ status: 'blocked', code: 'operation/scoped-wait' });
+      current = true;
+      verify.mockResolvedValueOnce(false);
+      expect(await run('verify')).toMatchObject({ status: 'blocked', code: 'operation/live-verification-failed' });
+      expect(commit).not.toHaveBeenCalled();
+      expect(perform).not.toHaveBeenCalled();
+      commit.mockImplementationOnce(async () => {
+        current = false;
+        return true;
+      });
+      expect(await run('late')).toMatchObject({ status: 'blocked', code: 'operation/scoped-wait' });
+      expect(perform).not.toHaveBeenCalled();
+      current = true;
+      expect(await run('allowed')).toMatchObject({ status: 'executed' });
+      expect(check).toHaveBeenCalledTimes(4);
+      expect(verify).toHaveBeenCalledTimes(4);
+      expect(commit).toHaveBeenCalledTimes(2);
+      expect(perform).toHaveBeenCalledExactlyOnceWith([{ id: 3 }]);
+    } finally {
+      release();
+      await root.dispose();
+    }
   });
 });

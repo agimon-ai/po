@@ -65,3 +65,5 @@ Where the result carries `goal`, the brief is the session's goal: it keeps worki
 You hear back without asking. When a session you started stays stopped for 90 seconds and an active reporting route exists within 24 hours of engagement, the host files a stop report that wakes you with its last answer. Do not poll it or ask for status: read `network.logbook({ unread: true })` and peer `summary`/status first, give it new work with `network.send`, or leave it. When a child you started reports `done` and needs no more work, close it with `sessions.close` instead of leaving it running.
 
 `start_session` remains the fallback on hosts without code mode. While this namespace is bound, its covered direct tool is hidden. Team's `intercom` still handles native team coordination.
+
+If sessions.position() or sessions.chart() is unavailable, report missing context rather than inferring authority. Review Profile > Organization and the Org Chart inspector, @skill:codemode-how-to-profile-objectives for targets and @skill:codemode-how-to-intelligence for evidence. Record impediments via @skill:codemode-how-to-blocker.

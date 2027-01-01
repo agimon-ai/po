@@ -1,6 +1,6 @@
 import type { WakeProvider, WakeProviderState, WakeRecord } from '@agimon-ai/po-wake/wakeRecords';
 
-import { ROUTINE_RUN_LIMIT_LABEL } from '../../constants/task';
+import { DEFAULT_RUN_TIMEOUT_MS, ROUTINE_RUN_LIMIT_LABEL } from '../../constants/task';
 import { DELETED_STATUS, isDelegationActive, standingSignature, staleAt, type Task, wrapUpAt } from '../../models/task';
 import { runsInWindow, taskFocusRank, timeboxBucket, timeboxSoonAt, timeboxWindow } from '../../models/timebox';
 import type { TimeboxWakeOptions } from './type';
@@ -25,6 +25,56 @@ function untimedRecord(task: Task, at: number): WakeRecord {
   };
 }
 
+/** Stable across scans and restarts. A new follow-up time arms a new review. */
+function reviewDeadlines(task: Task) {
+  const records: { dispatchKey: string; dueAt: number; bucket: string }[] = [];
+  const review = (dispatchKey: string, dueAt: number) => {
+    if (!Number.isFinite(dueAt)) return;
+    const bucket = new Date(dueAt).toISOString();
+    records.push({ dispatchKey, dueAt, bucket });
+  };
+  const rows = task.outcomeObligations ?? [];
+  for (const row of rows) {
+    if (row.state === 'verified' || row.state === 'cancelled' || row.state === 'reassigned') continue;
+    const deadline = row.dueAt ? Date.parse(row.dueAt) : Infinity;
+    const checked = row.lastCheckedAt ? Date.parse(row.lastCheckedAt) : -Infinity;
+    review(row.dispatchKey, Math.min(Date.parse(row.followUpAt), deadline > checked ? deadline : Infinity));
+  }
+  const leg = task.delegation;
+  if (leg?.startedAt && isDelegationActive(task) && !rows.some((row) => row.dispatchKey === leg.requestId))
+    review(leg.requestId, Date.parse(leg.startedAt) + DEFAULT_RUN_TIMEOUT_MS);
+  return records;
+}
+
+export function overdueReviews(tasks: readonly Task[], at: number) {
+  return tasks.flatMap((task) =>
+    !OPEN.has(task.status) || task.timebox?.target !== undefined
+      ? []
+      : reviewDeadlines(task)
+          .filter(({ dueAt }) => at >= dueAt)
+          .map(({ dispatchKey, bucket }) => ({
+            kind: 'overdue' as const,
+            entityId: dispatchKey,
+            revision: bucket,
+          })),
+  );
+}
+
+function ownerReviews(task: Task, at: number): WakeRecord[] {
+  return reviewDeadlines(task).map(({ dispatchKey, dueAt, bucket }) => ({
+    source: SOURCE,
+    taskId: task.id,
+    title: task.subject,
+    covers: false,
+    dueAt,
+    due: at >= dueAt,
+    deliveryKey: JSON.stringify([dispatchKey, bucket]),
+    progress: bucket,
+    line: `- #${task.id} (owner review ${bucket})`,
+    prompt: `Review task #${task.id} with tasks.get. Check dispatch ${JSON.stringify(dispatchKey)} without rerunning it. Verify returned evidence with tasks.verify or schedule tasks.recordReview with reviewBucket ${bucket}.`,
+  }));
+}
+
 /** `HH:MM` of an instant in a zone. */
 function clock(at: number, timeZone: string): string {
   return new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
@@ -38,7 +88,7 @@ function clock(at: number, timeZone: string): string {
  * count or bucket, so po-wake fires once per window and bucket instead of on every check. A standing run in
  * progress is not due until its run limit ends (`dueAt`), then due once with a wrap-up prompt keyed to that run.
  * Open tasks without a timebox all contribute summaries, stale first; stale undelegated `in_progress` work is due,
- * with `dueAt` armed before it turns. Active delegations are waiting lines only, never due. None covers on its
+ * with `dueAt` armed before it turns. Owner reviews supersede generic stale prompts. None covers on its
  * own; po-wake decides.
  */
 export function createTimeboxWakeProvider(options: TimeboxWakeOptions): WakeProvider {
@@ -61,6 +111,13 @@ export function createTimeboxWakeProvider(options: TimeboxWakeOptions): WakeProv
       for (const task of tasks) {
         if (task.status === DELETED_STATUS) continue;
         const box = task.timebox;
+        if (open.has(task.id) && box?.target === undefined) {
+          const reviews = ownerReviews(task, at);
+          if (reviews.length) {
+            untimed.push(...reviews);
+            continue;
+          }
+        }
         const objectiveId = task.metadata?.['objectiveId'];
         const window = box ? timeboxWindow(box, at) : undefined;
         const link =

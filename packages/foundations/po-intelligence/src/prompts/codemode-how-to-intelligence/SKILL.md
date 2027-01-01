@@ -40,3 +40,5 @@ Contributor and evidence calls resolve the live `po/intelligence` service, host-
 - Results fail closed (`ok: false` with a typed `code`, or a typed `IntelligenceNamespaceError`) when references are unknown, stale, captured, expired, from another authority partition, belong to an inactive contributor or undeclared inspection, or are cancelled/disposed mid-call.
 - Zero registration, mutation, or unrestricted enumeration is exposed on this namespace.
 - Honor `AbortSignal` and never attempt to pass caller-supplied credentials, `authority`, `partitionKey`, or `authorityFingerprint` into `inspect()`.
+
+Trusted assistants can check @skill:codemode-how-to-objectives when available. Otherwise the main agent can read @skill:codemode-how-to-profile-objectives. Track dependencies via @skill:codemode-how-to-blocker. Use @skill:codemode-how-to-intelligence-doctor for diagnostics in Help mode.

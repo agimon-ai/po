@@ -384,6 +384,7 @@ export async function admitSubmission(
             }),
         ...(metadata === undefined ? {} : { metadata: copyJson(metadata) as JsonRepresentation<EntryMetadata> }),
         ...(draft.expectedRunId === undefined ? {} : { expectedRunId: draft.expectedRunId }),
+        ...(mode === 'followUp' && draft.peerQueued ? { peerQueue: 'new' as const } : {}),
         ...(draft.placementGuard === undefined ? {} : { placementGuard: draft.placementGuard }),
         ...(draft.onAbort === 'keep' ? { onAbort: 'keep' as const } : {}),
       });

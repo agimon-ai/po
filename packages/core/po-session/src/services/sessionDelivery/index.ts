@@ -839,7 +839,8 @@ async function startService(
       const rows = history<OutboxRow>((last) => database.sent(sessionKey, query, last, PAGE_SIZE));
 
       const entries: PoSessionSentEntry[] = [];
-      for await (const row of rows) entries.push({ ...outboxEntryOf(row), createdAt: Number(row.created_at) });
+      for await (const row of rows)
+        entries.push({ ...outboxEntryOf(row), delivery: row.delivery_mode, createdAt: Number(row.created_at) });
       return entries;
     },
     async openAskCandidatePage(query: {

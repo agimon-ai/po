@@ -1,4 +1,9 @@
-import { PO_LEGACY_BLOCKER_SOURCE_CONTRACT, PO_POSITIONS_CONTRACT } from '@agimon-ai/po-core/hubChannel';
+import {
+  PO_FEEDBACK_PROGRESS_CONTRACT,
+  PO_FEEDBACK_WAIT_CONTRACT,
+  PO_LEGACY_BLOCKER_SOURCE_CONTRACT,
+  PO_POSITIONS_CONTRACT,
+} from '@agimon-ai/po-core/hubChannel';
 import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
 import { PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
 import { type ScopedPoDbSessionHook, PO_DB_STATUS_CONTRACT, usePoDb } from '@agimon-ai/po-db';
@@ -10,6 +15,7 @@ import { FEEDBACK_ROOT_SERVICE, type FeedbackRoot } from '../../services/feedbac
 import { queries } from '../../services/feedbackStore/queries';
 import { createLegacyBlockerSource } from '../../services/positionBlockers';
 import { createFeedbackGlobalRoot } from './_lib/feedbackGlobalRoot';
+import { createFeedbackProgress } from './_lib/progress';
 
 /**
  * The durable feedback queue lives in the `feedback` namespace of `po/db`. Each `po/db` binding builds the queue
@@ -62,7 +68,9 @@ export default defineRoot(
           // Only a host scope owns the shared queue; a hub-less session keeps it to itself.
           if (opened.value !== undefined && scope.level === 'host') {
             releases.push(await scope.provide(FEEDBACK_ROOT_SERVICE, opened.value));
-            const { blockers } = opened.value;
+            releases.push(await scope.provide(PO_FEEDBACK_PROGRESS_CONTRACT, createFeedbackProgress(opened.value)));
+            const { blockers, readWait } = opened.value;
+            if (readWait) releases.push(await scope.provide(PO_FEEDBACK_WAIT_CONTRACT, { read: readWait }));
             if (blockers)
               releases.push(
                 await scope.provide(PO_LEGACY_BLOCKER_SOURCE_CONTRACT, createLegacyBlockerSource(blockers)),
@@ -109,6 +117,6 @@ export default defineRoot(
     id: '@agimon-ai/po-user-feedback/host',
     exclusive: true,
     inject: [PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT],
-    publishes: [FEEDBACK_ROOT_SERVICE, PO_LEGACY_BLOCKER_SOURCE_CONTRACT],
+    publishes: [FEEDBACK_ROOT_SERVICE, PO_FEEDBACK_WAIT_CONTRACT, PO_LEGACY_BLOCKER_SOURCE_CONTRACT],
   },
 );

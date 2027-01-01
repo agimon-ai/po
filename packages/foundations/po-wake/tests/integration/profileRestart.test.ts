@@ -144,7 +144,12 @@ it.each(['absent', 'throws', 'timeout', 'late', 'provider outage', 'workflow mis
         due = deliver;
         return vi.fn();
       },
-      readExecutionState: async () => ({ isIdle: true, hasPendingMessages: false }),
+      readExecutionState: async () => ({
+        isIdle: true,
+        hasPendingMessages: false,
+        awaitingInput: false,
+        pendingApprovalCount: 0,
+      }),
       evaluator: async () => ({ enabled: false, steeringPacketEnabled: false }),
       planner: async () => ({}),
       schedule: vi.fn(),

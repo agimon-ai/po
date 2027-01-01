@@ -8,8 +8,10 @@ import { PO_CHILD_SESSION_CONTRACT } from '@agimon-ai/po-core/childSession';
 import { PO_CODEMODE_CONTRACT } from '@agimon-ai/po-core/codemode';
 import { PO_CONTEXT_CONTRIBUTIONS_CONTRACT } from '@agimon-ai/po-core/contextContributions';
 import { PO_PLAN_CONTEXT_CONTRACT, PoHeadlessHost } from '@agimon-ai/po-core/headless';
+import { PO_POSITIONS_CONTRACT } from '@agimon-ai/po-core/hubChannel';
 import { operationalQuery } from '@agimon-ai/po-core/intelligence';
 import { PO_INTELLIGENCE_AUTHORITY_CONTRACT, PO_INTELLIGENCE_CONTRACT } from '@agimon-ai/po-core/intelligence';
+import { stallEvidenceQuery } from '@agimon-ai/po-core/notification';
 import { PO_PERSON_TIME_ZONE_CONTRACT } from '@agimon-ai/po-core/personTimeZone';
 import {
   defineRoot,
@@ -29,7 +31,7 @@ import { PO_DELEGATION_CONTRACT } from '@agimon-ai/po-session/delegation';
 import { PO_WAKE_RECORDS_CONTRACT, type PoWakeRecordsService } from '@agimon-ai/po-wake/wakeRecords';
 import { Context, Effect, Logger, Path, Semaphore } from 'effect';
 
-import { PO_TASK_CONTRACT } from '../../../../schemas/taskService';
+import { PO_TASK_CONTRACT, PO_TASK_OBLIGATION_CONTRACT } from '../../../../schemas/taskService';
 import { getDelegationTimeoutMs, getMaxTasks, getStoreTtlMs } from '../../../../services/config';
 import { createTaskContextContribution } from '../../../../services/contextContribution';
 import { BACKGROUND_WORK_PROVIDER, DelegationManager, makeDeliveryCoordination } from '../../../../services/delegation';
@@ -40,14 +42,17 @@ import { hasStorePathOverride, resolveSessionKey, createStoreSweeper } from '../
 import { createRoutineNamespace } from '../../../../services/routineNamespace';
 import { mountTaskSpaceArtifactLinks } from '../../../../services/spaceArtifactLinks';
 import { TaskCredits } from '../../../../services/taskCredits';
+import { TaskProgressReaders } from '../../../../services/taskCredits/progress';
 import { createTaskNamespace } from '../../../../services/taskNamespace';
+import { createTaskObligationService, type TaskObligationService } from '../../../../services/taskObligation';
 import { taskProjectionCache } from '../../../../services/taskProjection';
 import { createTaskReminderDelivery, reminderItems } from '../../../../services/taskReminder';
 import { TaskRepository } from '../../../../services/taskRepository';
 import { createTaskService } from '../../../../services/taskService';
 import type { TaskService } from '../../../../services/taskService/type';
 import { TaskStore } from '../../../../services/taskStore';
-import { createTimeboxWakeProvider } from '../../../../services/timeboxWake';
+import { completionOrigin } from '../../../../services/taskStore/completions';
+import { createTimeboxWakeProvider, overdueReviews } from '../../../../services/timeboxWake';
 import { transcriptDrain } from '../../../../services/transcriptDrain';
 import { WorkspaceEngine } from '../../../../services/workspaceEngine';
 import { TASK_EVENT, type TaskEventName, type TaskFailureReporter } from '../../../../types/telemetry';
@@ -57,10 +62,15 @@ import { TASKS_CHANNEL_TYPE } from '../../../../types/webTasks';
 
 const SESSION_ROOT_ID = '@agimon-ai/po-task/session';
 // Like po-browse, expose only the service from the root layer already mounted beneath it.
-const SessionRootValue = Context.Service<PoRootIdentity<typeof SESSION_ROOT_ID>, { service: TaskService }>(
-  SESSION_ROOT_ID,
-);
+const SessionRootValue = Context.Service<
+  PoRootIdentity<typeof SESSION_ROOT_ID>,
+  { service: TaskService; obligations: TaskObligationService }
+>(SESSION_ROOT_ID);
 const readService = Effect.map(SessionRootValue, (root) => root.service) as unknown as Effect.Effect<TaskService>;
+const obligations = Effect.map(
+  SessionRootValue,
+  (root) => root.obligations,
+) as unknown as Effect.Effect<TaskObligationService>;
 const SOURCE = '@agimon-ai/po-task';
 /** Narrow restated reader for the ready applied profile snapshot (no `@agimon-ai/po-profile` dependency). */
 interface ProfilePlaybookReader {
@@ -183,6 +193,8 @@ const root = defineRoot(
         : undefined;
     };
     const store = new TaskStore({
+      completionOrigin: (sessionId) =>
+        completionOrigin(serverHost.context.workspaceId, sessionId, scope.resolve(PO_POSITIONS_CONTRACT)),
       path,
       invocation,
       signal: pluginSignal,
@@ -335,18 +347,16 @@ const root = defineRoot(
                   details: { notice: headlineOf(message.content) },
                   ...(message.metadata ? { metadata: message.metadata } : {}),
                 },
-                'steer',
+                'followUp',
                 options?.requestId,
+                undefined,
+                { peerQueued: true },
               );
             else
-              await session.admitPrompt!(
-                message.content,
-                'steer',
-                undefined,
-                options?.requestId,
-                undefined,
-                ...(message.metadata ? [{ metadata: message.metadata }] : []),
-              );
+              await session.admitPrompt!(message.content, 'followUp', undefined, options?.requestId, undefined, {
+                peerQueued: true,
+                ...(message.metadata ? { metadata: message.metadata } : {}),
+              });
             return 'admitted' as const;
           } catch (error) {
             if (message.notice) record('Error', TASK_EVENT.notificationFailed);
@@ -399,6 +409,18 @@ const root = defineRoot(
     let creditChanged: (() => void) | undefined;
     const stops: (() => void)[] = [];
     stops.push(
+      scope.follow(TaskProgressReaders, (progress) =>
+        progress.attach(() => {
+          if (!active || disposed || !creditReady || pluginSignal.aborted) return;
+          const origin = completionOrigin(
+            serverHost.context.workspaceId,
+            currentSessionId,
+            scope.resolve(PO_POSITIONS_CONTRACT),
+          );
+          if (!('positionId' in origin)) return;
+          return { ...origin, project: () => project(store.snapshot) };
+        }),
+      ),
       scope.follow(TaskCredits, (credits) => {
         const registration = credits.attach(() => {
           if (!active || disposed || !creditReady || pluginSignal.aborted) return;
@@ -736,6 +758,10 @@ const root = defineRoot(
       }),
     );
     const service = createTaskService(store, maxTasks, () => active && !disposed, planner);
+    scope.answer(
+      stallEvidenceQuery('po-task'),
+      (now) => async () => (active && !disposed ? overdueReviews(store.snapshot.tasks, now) : []),
+    );
     scope.answer(operationalQuery('po-task'), taskSource(service));
     return {
       store,
@@ -746,11 +772,12 @@ const root = defineRoot(
       profileKey,
       reminder,
       service,
+      obligations: createTaskObligationService(store, () => active && !disposed && !manager.isChildSession, maxTasks),
     };
   }),
   {
     id: SESSION_ROOT_ID,
-    services: [defineService(PO_TASK_CONTRACT, readService)],
+    services: [defineService(PO_TASK_CONTRACT, readService), defineService(PO_TASK_OBLIGATION_CONTRACT, obligations)],
     // The session registry accepts only one live owner of the active task context contribution.
     exclusive: true,
     inject: [PoHeadlessHost, PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT, WorkspaceEngine, TaskRepository],

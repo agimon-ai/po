@@ -1,9 +1,9 @@
 import type { ScopedPoDbNamespace } from '@agimon-ai/po-db';
 
-import type { FeedbackBlocker, QuestionParams } from '../../schemas/questionnaire';
+import type { FeedbackBlocker, FeedbackEscalation, QuestionParams } from '../../schemas/questionnaire';
 import type { QuestionAnswer } from '../../types/questionnaire';
 
-export type BlockerState = 'open' | 'answered' | 'declined' | 'withdrawn' | 'closed';
+export type BlockerState = 'open' | 'answered' | 'declined' | 'withdrawn' | 'closed' | 'expired';
 
 /** A position together with who held it. Another tenure is another person asked. */
 export interface BlockerPosition {
@@ -37,6 +37,7 @@ export interface BlockerRecord {
   readonly sessionId: string;
   readonly requestId: string;
   readonly author?: BlockerPosition;
+  readonly escalation?: FeedbackEscalation;
   readonly blocker: FeedbackBlocker;
   readonly questions: QuestionParams['questions'];
   readonly objective?: BlockerObjective;
@@ -57,6 +58,7 @@ export interface BlockerInput {
   /** The same request always means the same blocker, across retries and restarts. */
   readonly requestId: string;
   readonly author?: BlockerPosition;
+  readonly escalation?: FeedbackEscalation;
   readonly blocker: FeedbackBlocker;
   readonly questions: QuestionParams['questions'];
   readonly objective?: BlockerObjective;

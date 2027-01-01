@@ -314,7 +314,7 @@ export interface CompletionNotifyHost {
   /** A host admitting each run separately returns one acknowledgement per detail, in order. */
   sendMessage(
     message: { customType: string; content: string; display: boolean; details?: CompletionNotifyDetails[] },
-    options?: { triggerTurn?: boolean; deliverAs?: 'steer' },
+    options?: { triggerTurn?: boolean; deliverAs?: 'followUp' },
   ): void | Promise<void | readonly boolean[]>;
 }
 
@@ -381,7 +381,7 @@ export class CompletionNotifier implements CompletionNotifierContract {
     try {
       const pending = this.host.sendMessage(
         { customType: SUBAGENT_NOTIFY_MESSAGE_TYPE, content, display: true, details: options.details },
-        { triggerTurn: options.triggerTurn, deliverAs: 'steer' },
+        { triggerTurn: options.triggerTurn, deliverAs: 'followUp' },
       );
       return pending === undefined
         ? true

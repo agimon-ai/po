@@ -1,3 +1,4 @@
+import { PO_POSITIONS_CONTRACT, type PoPositionsService } from '@agimon-ai/po-core/hubChannel';
 import type { PoMcpPluginContext } from '@agimon-ai/po-core/mcpFacet';
 import { defineMcpTool } from '@agimon-ai/po-core/mcpFacet';
 import { PO_PERSON_TIME_ZONE_SERVICE, type PoPersonTimeZone } from '@agimon-ai/po-core/personTimeZone';
@@ -13,12 +14,19 @@ import { getMaxTasks } from '../../../../../services/config';
 import { resolveSessionKey } from '../../../../../services/paths';
 import type { ProcessLivenessHost } from '../../../../../services/processLiveness';
 import { TaskStore } from '../../../../../services/taskStore';
+import { completionOrigin } from '../../../../../services/taskStore/completions';
 import { createHeadlessTaskTool } from '../../../../../services/taskTool';
 
 export default defineMcpTool(({ execution, services, path }: PoMcpPluginContext) => {
   if (!path) throw new Error('Task MCP requires host paths');
   // Same filesystem capability and store root as the session plugin, so both surfaces see one task list.
   const store = new TaskStore({
+    completionOrigin: (sessionId) =>
+      completionOrigin(
+        services.get<PoServerHostService>(PO_SERVER_HOST_SERVICE)?.context.workspaceId,
+        sessionId,
+        services.get<PoPositionsService>(PO_POSITIONS_CONTRACT.name),
+      ),
     path,
     cwd: execution.cwd,
     env: execution.environment,

@@ -81,6 +81,7 @@ describe('child report gate', () => {
     expect(gate.holding).toBe(true);
     for (let steer = 1; steer <= CHILD_REPORT_MAX_STEERS; steer += 1) {
       await vi.waitFor(() => expect(admitMessage).toHaveBeenCalledTimes(steer));
+      expect(admitMessage.mock.calls[steer - 1]?.[4]).toEqual({ peerQueued: true });
       expect(admitMessage.mock.calls[steer - 1]).toContain(`child-report-steer:child:1:${steer}`);
       await gate.settled({});
     }

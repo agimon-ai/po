@@ -42,6 +42,7 @@ import type { Task } from '../src/exports/storeTypes';
 import { DEFAULT_PROMPT_GUIDELINES } from '../src/exports/toolPromptGuidelines';
 import { TaskParamsSchema } from '../src/schemas/task';
 import { makeDeliveryCoordination } from '../src/services/delegation';
+import { createTaskObligationService } from '../src/services/taskObligation';
 import { MSG_ALL_COMPLETE_CLEAR } from '../src/services/taskResult';
 import { createTaskService } from '../src/services/taskService';
 import { TaskPersistence } from '../src/services/taskStore/sync';
@@ -616,7 +617,7 @@ describe('delegation lifecycle', () => {
     expect(DelegationManager.elapsedMs(delayed, 3500)).toBeGreaterThanOrEqual(2000);
   });
 
-  it('completes the task and notifies the model on success', async () => {
+  it('holds the task for verification and notifies the model on success', async () => {
     const task = await seed('Add reducer tests');
     await manager.assign(task.id, { agent: 'reviewer' });
     const { requestId } = bus.lastRequest();
@@ -631,7 +632,7 @@ describe('delegation lifecycle', () => {
     await waitForSettled();
 
     const stored = await taskById(task.id);
-    expect(stored?.status).toBe('completed');
+    expect(stored?.status).toBe('in_progress');
     expect(stored?.delegation).toMatchObject({ state: 'completed' });
     expect(stored?.delegation?.result?.output).toBe('all tests pass');
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ customType: 'po-task-notify' }), {
@@ -640,8 +641,8 @@ describe('delegation lifecycle', () => {
       transcriptQueued: true,
       requestId: expect.stringMatching(/^task-notice:/),
     });
-    expect(notify.mock.calls[0][0].content).toContain('completed task');
-    expect(notify.mock.calls[0][0].content).toContain('then clear the task list');
+    expect(notify.mock.calls[0][0].content).toContain('Verify the outcome');
+    expect(notify.mock.calls[0][0].content).not.toContain('then clear the task list');
   });
 
   it('tags the wake as the canonical result and the transcript copy as its journal, with launch provenance', async () => {
@@ -722,7 +723,7 @@ describe('delegation lifecycle', () => {
       announced: true,
     });
     await waitForSettled();
-    expect((await taskById(task.id))?.status).toBe('completed');
+    expect((await taskById(task.id))?.status).toBe('in_progress');
     expect(notify.mock.calls[0][1]).toEqual({
       triggerTurn: true,
       deliverAs: 'steer',
@@ -866,7 +867,7 @@ describe('delegation lifecycle', () => {
       output: 'finished independently',
     });
     await waitForSettled();
-    expect((await taskById(task.id))?.status).toBe('completed');
+    expect((await taskById(task.id))?.status).toBe('in_progress');
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ customType: 'po-task-notify' }), {
       triggerTurn: true,
       deliverAs: 'steer',
@@ -910,7 +911,7 @@ describe('delegation lifecycle', () => {
     manager.reset();
 
     bus.emit(SUBAGENT_DELEGATION_RESPONSE_EVENT, { version: 1, requestId, status: 'completed', output: 'late' });
-    await vi.waitFor(async () => expect((await taskById(task.id))?.status).toBe('completed'));
+    await vi.waitFor(async () => expect((await taskById(task.id))?.status).toBe('in_progress'));
 
     expect((await taskById(task.id))?.delegation?.state).toBe('completed');
     expect(notify).not.toHaveBeenCalled();
@@ -1193,7 +1194,7 @@ describe('run watchdog', () => {
     bus.emit(SUBAGENT_DELEGATION_RESPONSE_EVENT, { version: 1, requestId, status: 'completed' });
     await flush(250);
 
-    expect((await taskById(task.id))?.status).toBe('completed');
+    expect((await taskById(task.id))?.status).toBe('in_progress');
     expect(notify).toHaveBeenCalledTimes(1);
   });
 });
@@ -1207,7 +1208,7 @@ describe('settling exactly once', () => {
     bus.emit(SUBAGENT_DELEGATION_RESPONSE_EVENT, { version: 1, requestId, status: 'completed' });
     bus.emit(SUBAGENT_DELEGATION_RESPONSE_EVENT, { version: 1, requestId, status: 'failed', error: 'late' });
     await waitForSettled();
-    expect((await taskById(task.id))?.status).toBe('completed');
+    expect((await taskById(task.id))?.status).toBe('in_progress');
     await flush();
     expect(notify).toHaveBeenCalledTimes(1);
   });
@@ -1317,7 +1318,7 @@ describe('recovery across a session restart', () => {
       if (phase === 'launching') bus.emit(PO_DELEGATION_STARTED_EVENT, { requestId, runId });
       bus.emit(PO_DELEGATION_FINISHED_EVENT, { requestId, runId, status: 'completed', output: 'done' });
       await vi.waitFor(() => expect(notify).toHaveBeenCalledOnce());
-      expect((await taskById(task.id))?.status).toBe('completed');
+      expect((await taskById(task.id))?.status).toBe('in_progress');
     },
   );
 
@@ -1589,7 +1590,7 @@ it.each(['stored', 'finished'])('recovers only the matching %s native leg', asyn
   expect(notify.mock.calls[0][0].content).toContain('answer');
 });
 
-it('includes the final reminder only once for simultaneous handoffs', async () => {
+it('omits the final reminder for simultaneous unverified handoffs', async () => {
   const first = await seed('First');
   const second = await seed('Second');
   await manager.assign(first.id, { agent: 'worker' });
@@ -1608,7 +1609,7 @@ it('includes the final reminder only once for simultaneous handoffs', async () =
   const messages = notify.mock.calls.map(([message]) => message.content);
   expect(messages.join(' ')).toContain(a);
   expect(messages.join(' ')).toContain(b);
-  expect(messages.filter((message) => message.includes('then clear the task list'))).toHaveLength(1);
+  expect(messages.filter((message) => message.includes('then clear the task list'))).toHaveLength(0);
 });
 
 it('keeps an interrupted stop out of pending after restart', async () => {
@@ -1829,4 +1830,143 @@ it.each(['stored', 'finished'])('uses known results but defers orphaning on a fa
   expect(notify).toHaveBeenCalledOnce();
   expect((await taskById(first.id))?.delegation?.result?.output).toBe('answer');
   expect((await taskById(other.id))?.delegation?.state).toBe('requested');
+});
+
+describe('outcome ownership', () => {
+  it('persists before dispatch and keeps dependents blocked through duplicate returns, restart and rejected verification', async () => {
+    const task = await seed('Review');
+    const dependent = await seed('Publish', [task.id]);
+    const request = bus.service.request;
+    let intent: Task['outcomeObligations'];
+    bus.service.request = async (input) => {
+      intent = store.snapshot.tasks[0].outcomeObligations;
+      return request(input);
+    };
+    await manager.assign(task.id, { agent: 'worker' });
+    const { requestId } = bus.lastRequest();
+    expect(intent).toMatchObject([{ dispatchKey: requestId, state: 'pending_dispatch', deliveryState: 'pending' }]);
+    const result = { requestId, status: 'completed', output: 'original' };
+    bus.emit(PO_DELEGATION_FINISHED_EVENT, result);
+    await waitForSettled();
+    bus.emit(PO_DELEGATION_FINISHED_EVENT, { ...result, output: 'duplicate' });
+    manager.dispose();
+    manager = makeManager();
+    await manager.reconcile();
+    expect(await taskById(task.id)).toMatchObject({
+      status: 'in_progress',
+      delegation: { state: 'completed', result: { output: 'original' } },
+      outcomeObligations: [{ dispatchKey: requestId, state: 'review_ready', deliveryState: 'admitted' }],
+    });
+    const service = createTaskObligationService(store, () => true);
+    const key = { taskId: task.id, dispatchKey: requestId };
+    await service.verify({ ...key, passed: false, evidenceRef: 'failed-check' });
+    expect((await manager.assign(dependent.id, { agent: 'worker' })).ok).toBe(false);
+    expect((await taskById(task.id))?.completedAt).toBeUndefined();
+    expect(store.snapshot.completionEvents ?? []).toHaveLength(0);
+    await service.markReturnReceived(key);
+    await service.verify({ ...key, passed: true, evidenceRef: 'check-2' });
+    await service.verify({ ...key, passed: true, evidenceRef: 'check-2' });
+    expect(await taskById(task.id)).toMatchObject({ status: 'completed', completedAt: expect.any(String) });
+    expect(store.snapshot.completionEvents).toHaveLength(1);
+    expect((await manager.assign(dependent.id, { agent: 'worker' })).ok).toBe(true);
+  });
+  it('reconciles pre-admission crashes against the exact stored child key without dispatching again', async () => {
+    const task = await seed('Inspect');
+    const children = { stored: async () => [], finished: async () => [] } as unknown as PoChildSessionService;
+    manager.dispose();
+    manager = makeManager({}, { childSessions: () => children });
+    await manager.assign(task.id, { agent: 'worker' });
+    const { requestId } = bus.lastRequest();
+    manager.dispose();
+    const runs = [{ request: { runId: 'different', meta: { teamTask: { requestId: 'unrelated' } } }, settled: false }];
+    manager = makeManager(
+      {},
+      { childSessions: () => ({ ...children, stored: async () => runs }) as unknown as PoChildSessionService },
+    );
+    await manager.reconcile();
+    expect((await taskById(task.id))?.outcomeObligations).toMatchObject([
+      { dispatchKey: requestId, deliveryState: 'uncertain' },
+    ]);
+    runs.push({ request: { runId: 'match', meta: { teamTask: { requestId } } }, settled: false });
+    await manager.reconcile();
+    expect((await taskById(task.id))?.outcomeObligations).toMatchObject([
+      { dispatchKey: requestId, state: 'awaiting_return', deliveryState: 'admitted' },
+    ]);
+    expect((await manager.assign(task.id, { agent: 'worker' })).ok).toBe(false);
+    expect(bus.emitted).toHaveLength(1);
+  });
+
+  it('does not dispatch again after an uncertain request across restart', async () => {
+    const task = await seed('Inspect');
+    await manager.assign(task.id, { agent: 'worker' });
+    const { requestId } = bus.lastRequest();
+    manager.reset();
+    bus.service.lookup = () => {
+      throw new Error('offline');
+    };
+    await manager.reconcile();
+    expect((await taskById(task.id))?.outcomeObligations).toMatchObject([
+      { dispatchKey: requestId, deliveryState: 'uncertain' },
+    ]);
+    expect((await manager.assign(task.id, { agent: 'worker' })).ok).toBe(false);
+    expect(bus.emitted).toHaveLength(1);
+  });
+  it('deduplicates exact keys only, reconciles uncertain admissions and verifies all outcomes independently', async () => {
+    const { id: taskId } = await seed('Audit');
+    const service = createTaskObligationService(store, () => true);
+    const a = {
+      taskId,
+      dispatchKey: 'owner:1',
+      kind: 'network_ask' as const,
+      expectedOutcome: 'findings',
+      targetSessionId: 'peer',
+      followUpAt: new Date().toISOString(),
+    };
+    const b = { ...a, dispatchKey: 'owner:2' };
+    const claims = await Promise.all([service.recordIntent(a), service.recordIntent(b), service.recordIntent(a)]);
+    expect(claims.filter((c) => c.created)).toHaveLength(2);
+    await expect(service.recordIntent({ ...a, expectedOutcome: 'other' })).rejects.toThrow('already bound');
+    await service.reconcilePending(async (key) => {
+      if (key === a.dispatchKey) throw new Error('offline');
+      return { dispatchKey: a.dispatchKey, state: 'returned' };
+    });
+    expect((await taskById(taskId))?.outcomeObligations?.map((o) => o.deliveryState)).toEqual([
+      'uncertain',
+      'uncertain',
+    ]);
+    await service.reconcilePending(async (dispatchKey) => ({
+      dispatchKey,
+      state: dispatchKey === a.dispatchKey ? 'returned' : 'admitted',
+    }));
+    await service.recordReview({ ...a, reviewBucket: 'first' });
+    await service.verify({ ...a, passed: true, evidenceRef: 'ref:1' });
+    expect((await taskById(taskId))?.status).not.toBe('completed');
+    await expect(service.verify({ ...b, passed: true, evidenceRef: 'ref:2' })).rejects.toThrow('Returned result');
+    await service.markReturnReceived(b);
+    await service.verify({ ...b, passed: true, evidenceRef: 'ref:2' });
+    expect((await taskById(taskId))?.status).toBe('completed');
+  });
+
+  it('keeps terminal decisions and admitted delivery monotonic under delayed signals', async () => {
+    const { id: taskId } = await seed('Send');
+    const service = createTaskObligationService(store, () => true);
+    const input = {
+      taskId,
+      dispatchKey: 'owner:send',
+      kind: 'network_send' as const,
+      expectedOutcome: 'read',
+      followUpAt: new Date().toISOString(),
+    };
+    await service.recordIntent(input);
+    await service.markUncertain(input);
+    await service.confirmAdmitted(input);
+    expect(await service.markUncertain(input)).toMatchObject({ deliveryState: 'admitted', state: 'awaiting_return' });
+    await service.reassign(input);
+    expect((await service.markReturnReceived(input)).state).toBe('reassigned');
+    const other = { ...input, dispatchKey: 'owner:other' };
+    await service.recordIntent(other);
+    await service.cancel(other);
+    expect((await service.confirmAdmitted(other)).state).toBe('cancelled');
+    expect(store.snapshot.completionEvents ?? []).toHaveLength(0);
+  });
 });

@@ -61,6 +61,30 @@ export const QuestionParamsSchema = Type.Object(
   { additionalProperties: false },
 );
 
+const DecisionText = Type.String({ minLength: 1, maxLength: 300, pattern: '[^ ]' });
+/** A request for guidance only. No approval request id, grant or execution token is accepted. */
+export const FeedbackEscalationSchema = Type.Object(
+  {
+    taskId: Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
+    dispatchKey: DecisionText,
+    dormantSeatWorkspaceId: DecisionText,
+    action: DecisionText,
+    impact: DecisionText,
+    evidenceRefs: Type.Array(DecisionText, { minItems: 1, maxItems: 5 }),
+    expiresAt: Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
+  },
+  { additionalProperties: false },
+);
+export type FeedbackEscalation = Static<typeof FeedbackEscalationSchema>;
+export const FeedbackParamsSchema = Type.Object(
+  {
+    ...QuestionParamsSchema.properties,
+    escalation: Type.Optional(FeedbackEscalationSchema),
+  },
+  { additionalProperties: false },
+);
+export type FeedbackParams = Static<typeof FeedbackParamsSchema>;
+
 export type OptionData = Static<typeof OptionSchema>;
 export type QuestionData = Static<typeof QuestionSchema>;
 export type QuestionParams = Static<typeof QuestionParamsSchema>;

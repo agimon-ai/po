@@ -10,8 +10,15 @@ import type {
 import { type AnyRecord, boundedJsonCopy } from './headlessSessionHostSupport';
 
 /** Metadata travels beside a message, never inside it, so the model never sees it. Validated before any write. */
-export function entryWriteOptions(metadata: unknown): { metadata?: EntryMetadata } | undefined {
-  return metadata === undefined ? undefined : { metadata: normalizeEntryMetadata(metadata) };
+export function entryWriteOptions(
+  metadata: unknown,
+  peerQueued?: boolean,
+): { metadata?: EntryMetadata; peerQueued?: boolean } | undefined {
+  if (metadata === undefined && !peerQueued) return undefined;
+  return {
+    ...(metadata === undefined ? {} : { metadata: normalizeEntryMetadata(metadata) }),
+    ...(peerQueued ? { peerQueued: true } : {}),
+  };
 }
 
 /** Checkpoint options with a detached retained tail and validated metadata from the options or the message. */

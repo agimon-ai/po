@@ -8,6 +8,7 @@ import { PO_HELP_WHEN } from '@agimon-ai/po-core/help';
 import { PO_SESSION_ATTENTION_EVENT, type PoSessionAttention } from '@agimon-ai/po-core/hubChannel';
 import { formatMessage, PO_LANG_CONTRACT, PO_PERSON_LOCALE_CONTRACT } from '@agimon-ai/po-core/locale';
 import { PO_MODEL_TIERS_CONTRACT } from '@agimon-ai/po-core/modelTiers';
+import { stallEvidenceQuery } from '@agimon-ai/po-core/notification';
 import { BACKGROUND_CONTEXT } from '@agimon-ai/po-core/platform';
 import { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import { PO_FS_CONTRACT, PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
@@ -94,6 +95,18 @@ export const buildNotificationRoot = Effect.gen(function* () {
     invocation,
     execution,
     enabled: settings.idleCheck.enabled,
+    stalls: async () => {
+      const now = Date.now();
+      const sources = ['po-task', 'po-blocker'] as const;
+      const results = await Promise.allSettled(
+        sources.map(async (source) => scope.ask(stallEvidenceQuery(source), now)?.()),
+      );
+      return results.flatMap((result) => {
+        if (result.status === 'fulfilled') return result.value ?? [];
+        context.onNotice('Idle check work evidence unavailable.');
+        return [];
+      });
+    },
     model: () => configured?.()?.idleCheckModel,
     thinking: () => configured?.()?.idleCheckThinking,
     modelTiers: () => scope.resolve(PO_MODEL_TIERS_CONTRACT),

@@ -66,8 +66,7 @@ function fixture(
     maxEvaluationRetries?: number;
     owner?: WakeOwner;
     opportunities?: WakeOpportunityStore;
-    isActiveOrWaiting?: () => Promise<boolean>;
-    isBusy?: () => Promise<boolean>;
+    readExecutionState?: () => Promise<import('@agimon-ai/po-core/hubChannel').PoHubSessionExecutionState | undefined>;
     now?: () => number;
   } = {},
 ) {
@@ -121,8 +120,9 @@ function fixture(
       ...(options.maxEvaluationRetries !== undefined ? { maxEvaluationRetries: options.maxEvaluationRetries } : {}),
       ...(options.owner ? { owner: options.owner } : {}),
       ...(options.opportunities ? { opportunities: options.opportunities } : {}),
-      ...(options.isActiveOrWaiting ? { isActiveOrWaiting: options.isActiveOrWaiting } : {}),
-      ...(options.isBusy ? { isBusy: options.isBusy } : {}),
+      readExecutionState:
+        options.readExecutionState ??
+        (async () => ({ isIdle: true, hasPendingMessages: false, awaitingInput: false, pendingApprovalCount: 0 })),
       session: () => session as never,
       profile: () =>
         ({
@@ -1376,7 +1376,6 @@ it('registers, reserves, submits, deduplicates, and acknowledges opportunities w
       records: [routine('Morning review', 'due')],
       owner,
       opportunities: store,
-      isActiveOrWaiting: async () => false,
       evaluate: async () => ({
         status: 'act',
         decision: {
@@ -1427,7 +1426,12 @@ it('fails closed when active/waiting/unknown and enforces atomic cooldown and da
       owner,
       opportunities: store,
       now: () => currentTime,
-      isActiveOrWaiting: async () => activeOrWaiting,
+      readExecutionState: async () => ({
+        isIdle: !activeOrWaiting,
+        hasPendingMessages: false,
+        awaitingInput: false,
+        pendingApprovalCount: 0,
+      }),
       evaluate: async () => ({
         status: 'act',
         decision: {
@@ -1486,16 +1490,80 @@ it('fails closed when active/waiting/unknown and enforces atomic cooldown and da
   }
 });
 
+it('never falls back to followUp on stale, unknown or unsupported waits even without an opportunity store', async () => {
+  const wait = { isIdle: true, hasPendingMessages: false, awaitingInput: true, pendingApprovalCount: 0 };
+  const scope = {
+    supported: true,
+    isolatedFromPendingApprovals: true,
+    blockedTaskIds: ['1'],
+    eligibleUnblockedTaskIds: ['2'],
+    frozenPendingApprovalIds: [],
+    frozenPendingFeedbackIds: ['f'],
+    attestationRevision: '1',
+    attestedAt: NOW,
+    maxStaleMs: 5000,
+  };
+  for (const state of [
+    undefined,
+    wait,
+    { ...wait, scopedWaitAdmission: scope },
+    { ...wait, scopedWaitAdmission: { ...scope, attestedAt: NOW - 5000 } },
+    { ...wait, scopedWaitAdmission: { ...scope, eligibleUnblockedTaskIds: ['1'] } },
+    { ...wait, pendingApprovalCount: 1, scopedWaitAdmission: scope },
+  ]) {
+    const submit = vi.fn(async () => false as const);
+    const f = fixture({
+      records: [routine('Morning review', 'due')],
+      readExecutionState: async () => state,
+      ...(state &&
+      'scopedWaitAdmission' in state &&
+      state.scopedWaitAdmission === scope &&
+      state.pendingApprovalCount === 0
+        ? {}
+        : {
+            admission: { authorize: async () => true, submit, submitScoped: submit },
+          }),
+      evaluate: async () => ({
+        status: 'act',
+        decision: { shouldAct: true, action: 'Review.' },
+        syncedCursor: 0 as ParentContextCursor,
+        opportunity: makeOpportunity({ due: true }),
+      }),
+    });
+    expect(await f.wake.due(rowFor('routine', 'wait'), async () => true)).toEqual({ retry: true });
+    expect(f.admit).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+  }
+});
+
 it('keeps due work moving while a question waits for the person, and nothing else', async () => {
   const { db, store } = await openOpportunityStore();
   try {
     const run = async (due: boolean, busy: boolean) => {
+      const submitScoped = vi.fn(async () => ({ settled: Promise.resolve() }));
+      const submit = vi.fn(async () => false as const);
       const f = fixture({
         records: [routine('Morning review', 'due')],
         owner: { workspaceId: 'ws-1', sessionId: 'sess-' + String(due) + String(busy) },
         opportunities: store,
-        isActiveOrWaiting: async () => true,
-        isBusy: async () => busy,
+        admission: { authorize: async () => true, submitScoped, submit },
+        readExecutionState: async () => ({
+          isIdle: !busy,
+          hasPendingMessages: false,
+          awaitingInput: true,
+          pendingApprovalCount: 0,
+          scopedWaitAdmission: {
+            supported: true,
+            isolatedFromPendingApprovals: true,
+            blockedTaskIds: ['1'],
+            eligibleUnblockedTaskIds: ['2'],
+            frozenPendingApprovalIds: [],
+            frozenPendingFeedbackIds: ['f'],
+            attestationRevision: 'a',
+            attestedAt: NOW,
+            maxStaleMs: 5000,
+          },
+        }),
         evaluate: async () => ({
           status: 'act',
           decision: { shouldAct: true, action: 'Start the review.' },
@@ -1504,7 +1572,9 @@ it('keeps due work moving while a question waits for the person, and nothing els
         }),
       });
       await f.wake.due(rowFor('routine', 'r-' + String(due) + String(busy)), async () => true);
-      return f.admit.mock.calls.length;
+      expect(f.admit).not.toHaveBeenCalled();
+      expect(submit).not.toHaveBeenCalled();
+      return submitScoped.mock.calls.length;
     };
     expect(await run(true, false)).toBe(1);
     expect(await run(true, true)).toBe(0);
@@ -1536,7 +1606,6 @@ it('releases opportunity reservations when admission refuses submission', async 
       owner,
       opportunities: store,
       admission,
-      isActiveOrWaiting: async () => false,
       evaluate: async () => ({
         status: 'act',
         decision: {
@@ -1564,7 +1633,6 @@ it('persists transient retries with bounded backoff, stops on exhaustion and rev
       records: [routine('Morning review', 'due')],
       owner,
       opportunities: store,
-      isActiveOrWaiting: async () => false,
       evaluate: async (req) => {
         if (req.row.requestId === 's-revoked') return { status: 'superseded', reason: 'revoked' };
         return { status: 'unavailable', reason: 'provider_error' };

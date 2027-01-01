@@ -8,6 +8,7 @@ import { createModelPromptService } from '@agimon-ai/po-config/modelPrompts';
 import { inlineProfile } from '@agimon-ai/po-config/profiles';
 import { createHeadlessHub } from '@agimon-ai/po-core/headlessHub';
 import { createHeadlessSessionManager } from '@agimon-ai/po-core/headlessSessionManager';
+import { PO_APPROVAL_WAIT_CONTRACT, PO_FEEDBACK_WAIT_CONTRACT } from '@agimon-ai/po-core/hubChannel';
 import { PO_MODEL_PROMPTS_CONTRACT } from '@agimon-ai/po-core/modelPrompts';
 import type { PoSessionStarter } from '@agimon-ai/po-core/packageApi';
 import { serveSessionApis } from '@agimon-ai/po-core/packageApiServer';
@@ -315,6 +316,11 @@ it('creates an assistant, nudges it once, runs its delayed self-event, then reop
         wake,
         ...(withCalendar ? [calendar] : []),
       ]);
+      const hostScope = await hub.sessionParentScope(undefined);
+      // This fixture mounts neither Approval nor Feedback, so explicitly attest both empty queues.
+      const clear = { read: () => ({ revision: 'fixture', pendingIds: [] }) };
+      await hostScope.bind(PO_APPROVAL_WAIT_CONTRACT, clear);
+      await hostScope.bind(PO_FEEDBACK_WAIT_CONTRACT, clear);
       await hub.serveScope({ scope: 'workspace', cwd: home, workspaceId, workspaceRoot: home, onNotice });
       catalogReady = true;
       for (const listener of readyListeners) listener();

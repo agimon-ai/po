@@ -1,5 +1,8 @@
 import { Type } from 'typebox';
 
+export const STEER_WARNING =
+  "Steering interrupts the recipient's active turn and may disrupt its in-progress task. Use default queued delivery unless the work cannot safely wait.";
+
 export const TEAM_ACTIONS = ['members', 'send', 'ask', 'reply', 'pending'] as const;
 
 /**
@@ -21,6 +24,7 @@ export const TeamToolParamsSchema = Type.Object(
     }),
     to: Type.Optional(Type.String({ minLength: 1, description: 'Member id to address. Actions: send, ask.' })),
     message: Type.Optional(Type.String({ minLength: 1, description: 'Text to deliver. Actions: send, ask, reply.' })),
+    urgent: Type.Optional(Type.Boolean({ description: `Actions: send, ask, reply. Default false. ${STEER_WARNING}` })),
     requestId: Type.Optional(
       Type.String({ minLength: 1, description: 'The requestId of the question being answered. Actions: reply.' }),
     ),

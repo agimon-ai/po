@@ -8,8 +8,8 @@ import {
   FEEDBACK_RETENTION_MS,
 } from '../../constants/feedback';
 import { FeedbackInputError } from '../../dataTypes/feedbackErrors';
-import type { QuestionParams } from '../../schemas/questionnaire';
-import { assertQuestions, completeAnswers } from './input';
+import type { FeedbackParams } from '../../schemas/questionnaire';
+import { assertQuestions, completeAnswers, decodeQuestions, encodeQuestions } from './input';
 import { queries } from './queries';
 import type { FeedbackRecord, FeedbackStore, FeedbackStoreOptions } from './type';
 
@@ -34,7 +34,7 @@ function read(row: Row): FeedbackRecord {
     id: row.id,
     sessionId: row.session_id,
     toolCallId: row.tool_call_id,
-    questions: JSON.parse(row.questions_json),
+    ...decodeQuestions(row.questions_json),
     state: row.state,
     revision: row.revision,
     createdAt: row.created_at,
@@ -72,21 +72,23 @@ export async function createFeedbackStore(options: FeedbackStoreOptions): Promis
     return result.value;
   };
   await db.transaction(async (tx) => expire(tx, now()));
-  const add = async (tx: Transaction, clock: number, sessionId: string, toolCallId: string, params: QuestionParams) => {
+  const add = async (tx: Transaction, clock: number, sessionId: string, toolCallId: string, params: FeedbackParams) => {
     const minutes = Math.max(
       MIN_EXPIRES_MINUTES,
       Math.min(MAX_EXPIRES_MINUTES, params.expiresInMinutes ?? DEFAULT_EXPIRES_MINUTES),
     );
+    if (params.escalation && params.escalation.expiresAt <= clock)
+      throw new FeedbackInputError({ message: 'Feedback escalation has expired.' });
     const recordId = id();
     await queries(tx).insertRecords({
       id: recordId,
       session_id: sessionId,
       tool_call_id: toolCallId,
-      questions_json: JSON.stringify(params.questions),
+      questions_json: encodeQuestions(params),
       state: 'pending',
       revision: 1,
       created_at: clock,
-      expires_at: clock + minutes * 60_000,
+      expires_at: params.escalation?.expiresAt ?? clock + minutes * 60_000,
     });
     return read(
       (await queries(tx)

@@ -270,15 +270,29 @@ export function installHubSessionService(hub: HeadlessHubState): void {
     close: closeSession,
     isLive: (sessionId) => !hub.closed && sessions.has(sessionId),
     homeWorkspaceId: () => [...workspaces.values()].find((workspace) => workspace.kind === 'session')?.id,
+    submitScoped: async (id, message, requestId, scope, verify) => {
+      const target = promptTarget(id, undefined);
+      if (!target.host.submitScoped) return false;
+      const current = () =>
+        !hub.closed &&
+        sessions.get(id) === target &&
+        (!target.awaitingInput || !!scope?.frozenPendingFeedbackIds.length) &&
+        (hub.pendingApprovalCounts.get(id) ?? 0) <= (scope?.frozenPendingApprovalIds.length ?? 0);
+      return target.host.submitScoped(current, id, message, requestId, scope, verify);
+    },
     readExecutionState: async (sessionId, readOptions) => {
       const target = promptTarget(sessionId, readOptions?.parentSessionId);
       if (!target.host.readExecutionState) throw new Error('The session cannot report execution state.');
       const {
+        scopedWaitAdmission,
         awaitingInput: stateAwaiting,
         pendingApprovalCount: stateRawPending,
         ...rest
       } = await target.host.readExecutionState();
-      const live = sessions.get(sessionId) ?? target;
+      if (sessions.get(sessionId) !== target) throw new Error('Session changed while reading execution state.');
+      // A host that owns placement must itself confirm both wait sources. Hub projections may only add holds.
+      if (target.host.submitScoped && (stateAwaiting === undefined || stateRawPending === undefined)) return rest;
+      const live = target;
       const statePending =
         typeof stateRawPending === 'number' && Number.isSafeInteger(stateRawPending) && stateRawPending >= 0
           ? stateRawPending
@@ -294,6 +308,11 @@ export function installHubSessionService(hub: HeadlessHubState): void {
           : undefined;
       return {
         ...rest,
+        ...(scopedWaitAdmission &&
+        scopedWaitAdmission.frozenPendingApprovalIds.length === pendingApprovalCount &&
+        scopedWaitAdmission.frozenPendingFeedbackIds.length > 0 === awaitingInput
+          ? { scopedWaitAdmission }
+          : {}),
         ...(awaitingInput === undefined ? {} : { awaitingInput }),
         ...(pendingApprovalCount === undefined ? {} : { pendingApprovalCount }),
       };

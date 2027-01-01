@@ -240,6 +240,7 @@ database	yes	packages/foundations/po-network/src/services/networkDatabase/index.
 registry	yes	packages/foundations/po-network/src/services/intelligenceContribution/index.ts	return parts.scope.follow(PO_INTELLIGENCE_CONTRACT, (intelligence) => {
 registry	yes	packages/foundations/po-network/src/services/sessionSurface/index.ts	const stopCodemode = scope.follow(PO_CODEMODE_CONTRACT, (codemode) =>
 observer	no	packages/foundations/po-network/src/services/sessionSurface/index.ts	const stopPositions = scope.follow(PO_POSITIONS_CONTRACT, (service) => {
+mutator	yes	packages/foundations/po-network/src/services/sessionSurface/index.ts	const stopRecovery = scope.follow(PO_TASK_OBLIGATION_CONTRACT, (tasks) => {
 observer	yes	packages/foundations/po-network/src/services/sessionSurface/index.ts	const stopReporting = scope.follow(PO_CHILD_REPORT_CONTRACT, (resolved) =>
 observer	no	packages/foundations/po-notification/src/extensions/workspaces/sessions/(backend)/_lib/notificationRoot.ts	const stopConfig = scope.follow(PO_CONFIG_CONTRACT, (service) => {
 registry	yes	packages/foundations/po-notification/src/extensions/workspaces/sessions/(backend)/_lib/notificationRoot.ts	const stopHelp = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
@@ -347,6 +348,7 @@ registry	yes	packages/foundations/po-intelligence/src/extensions/workspaces/sess
 database	yes	layers/agent/po-task/src/extensions/(backend)/root.server.ts	const stop = usePoDb(scope, {
 registry	yes	layers/agent/po-task/src/extensions/(backend)/root.server.ts	const unfollow = scope.follow(PO_MEASUREMENT_SOURCE_CONTRACT, (registry) => {
 registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(TaskCredits, (credits) => {
+registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/root.server.ts	scope.follow(TaskProgressReaders, (progress) =>
 registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopWake = scope.follow(PO_WAKE_RECORDS_CONTRACT, (wake) => {
 registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_OPERATIONAL_BLOCKERS_CONTRACT, (service) =>
 registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopSignals = scope.follow(PO_INTELLIGENCE_CONTRACT, (engine) => {

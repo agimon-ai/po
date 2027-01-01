@@ -8,6 +8,7 @@ import {
 import { COORDINATOR_SESSION_PROVENANCE } from '@agimon-ai/po-core/hubChannel';
 import type { PoAppliedProfileIdentity, PoPosition } from '@agimon-ai/po-core/hubChannel';
 
+import { readAssistantProgress } from './assistantProgress';
 import { json } from './headlessServerHttp';
 import { type HeadlessRequestScope, type HeadlessRequestState, NEXT_ROUTE } from './headlessServerState';
 import { resolveVisibleWorkspaceIds } from './workspaceAdmission';
@@ -33,11 +34,11 @@ export async function handleCoordinationRoutes(
     );
     const { reviews, declarationErrors, decisionBoundaries, delegationAuthority, nomineeWorkspaceIds } =
       await options.workspaceCoordination([...visibleIds], owner);
-    // A chart without numbers is still useful, so a failed read only leaves them out.
-    const results = new Map(
-      (owner ? ((await options.positionResults?.().catch(() => undefined)) ?? []) : []).map(
-        ({ positionId, ...result }) => [positionId, result],
-      ),
+    const { results, progress } = await readAssistantProgress(
+      state,
+      scope,
+      scope.relay ? [] : (options.positions?.() ?? []),
+      visibleIds,
     );
     if (!sessionAccess.current(actor)) return refuse(403, 'You are no longer on this team.');
     const visible = hub
@@ -91,6 +92,7 @@ export async function handleCoordinationRoutes(
               : { supervisorHidden: true }),
           ...(lineSuspended === true ? { lineSuspended } : {}),
           team: positions.filter((report) => report.reportsTo === id).length,
+          progress: progress.get(id),
           ...(results.has(id) ? { result: results.get(id)! } : {}),
         }));
     const home = visible.find(({ kind }) => kind === 'session');
@@ -236,6 +238,13 @@ export async function handleCoordinationRoutes(
       (candidate.sourceRoot ?? undefined) === (expectedIdentity.sourceRoot ?? undefined);
     const isVisibleSession = (sessionId: string): boolean =>
       reaches(sessionId) && !(hub.computerUse?.ownsSession?.(sessionId) && !computerUseAuthorized(sessionId, request));
+    const { progress } = await readAssistantProgress(
+      state,
+      scope,
+      scope.relay ? [] : (options.positions?.() ?? []),
+      scopedWorkspaceId === undefined ? visibleIds : new Set([scopedWorkspaceId]),
+    );
+    if (!sessionAccess.current(actor)) return refuse(403, 'You are no longer on this team.');
     const liveSnapshot = hub.snapshot();
     const liveById = new Map(liveSnapshot.map((s) => [s.id, s]));
     const dormantList = dormant().filter((record) => !liveById.has(record.sessionId));
@@ -455,6 +464,7 @@ export async function handleCoordinationRoutes(
           name: assistant.name,
           state: assistant.state,
           coordinator: assistant.coordinator,
+          progress: progress.get(positionOf(assistant.sessionId)?.id ?? ''),
           reporting: upstreamFor(workspace, assistant),
           coordinates: coordinatesFor(workspace, assistant),
         })),

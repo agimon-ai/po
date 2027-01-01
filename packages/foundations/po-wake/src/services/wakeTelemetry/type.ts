@@ -1,6 +1,6 @@
 import type { PoTelemetryOptions, PoTraceContext } from '@agimon-ai/po-core/telemetry';
 
-import type { WakeSlot } from '../../schemas/wakeRecords';
+import type { WakeSlot, WakeSourceCoverage } from '../../schemas/wakeRecords';
 
 export type WakeSpanName = 'po_wake.cycle' | 'po_wake.evaluator' | 'po_wake.admission' | 'po_wake.delivery';
 
@@ -10,6 +10,7 @@ export interface WakeTelemetryPayload {
   readonly reason: string;
   readonly dueCount: number;
   readonly coveredCount: number;
+  readonly sourceCoverage?: WakeSourceCoverage;
   readonly fallbackSuppressed: boolean;
   readonly evaluationId?: string;
   readonly traceContext?: PoTraceContext;

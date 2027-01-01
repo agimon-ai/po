@@ -6,6 +6,7 @@ export type {
   PoNotificationRef,
   PoNotificationRequest,
   PoNotificationService,
+  PoStallEvidence,
 } from '../schemas/notification';
 export {
   classifyNotificationAlert,
@@ -31,4 +32,5 @@ export {
   notificationDialogEventKey,
   notificationEntryEventKey,
   notificationFinishedEventKey,
+  stallEvidenceQuery,
 } from '../schemas/notification';

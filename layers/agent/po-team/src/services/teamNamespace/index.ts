@@ -1,6 +1,7 @@
 import type { PoCodemodeNamespace } from '@agimon-ai/po-core/codemode';
 
 import { TEAM_ERROR_CODES } from '../../dataTypes/teamErrors';
+import { STEER_WARNING } from '../../schemas/team/intercom';
 import type { AwaitedInlineResult } from '../awaitedInlineRun/type';
 import { readActiveTeamSnapshot } from '../teamSnapshot';
 import type { TeamNamespaceOptions, TeamRun } from './type';
@@ -100,14 +101,15 @@ declare const team: {
   }): Promise<TeamToolResult<TeamSpawn | { spawn: TeamSpawn; started: number; failed: number }>>;
   /** Await detailed status for the fleet or one run. Optionally include up to 500 transcript lines for one run. */
   status(input?: { id?: string; transcriptLines?: number }): Promise<TeamToolResult<TeamStatusDetails>>;
-  /** Send a run its next step. A finished or timed-out run resumes on its own conversation. */
+  /** Send a run its next step. A finished or timed-out run resumes on its own conversation. ${STEER_WARNING} */
   steer(input: { id: string; message: string }): Promise<TeamToolResult<{ runId?: string; steer: { requestId: string; index: number; state: 'delivered' | 'failed' | 'pending' | 'resumed'; message: string } }>>;
   stop(input: { id: string; reason?: string }): Promise<TeamToolResult<{ runId?: string; control: { requestId: string } }>>;
-  /** Push a result, blocker or decision to a team member. Message sessions through network instead. */
-  send(input: { to: string; message: string }): Promise<TeamToolResult<TeamDelivery | { deliveryId: string; lane: 'queue' | 'urgent'; to: string; toName: string; sender: string }>>;
-  /** Ask a team member. The reply arrives later as a message. */
-  ask(input: { to: string; message: string }): Promise<TeamToolResult<TeamDelivery & { requestId: string }>>;
-  reply(input: { requestId: string; message: string }): Promise<TeamToolResult<{ requestId: string; to: string; sender: string }>>;
+  /** Queue a result, blocker or decision. urgent: true steers. ${STEER_WARNING} */
+  send(input: { to: string; message: string; urgent?: boolean }): Promise<TeamToolResult<TeamDelivery | { deliveryId: string; lane: 'queue' | 'urgent'; to: string; toName: string; sender: string }>>;
+  /** Queue a question. urgent: true steers. ${STEER_WARNING} */
+  ask(input: { to: string; message: string; urgent?: boolean }): Promise<TeamToolResult<TeamDelivery & { requestId: string }>>;
+  /** Queue a reply. urgent: true steers. ${STEER_WARNING} */
+  reply(input: { requestId: string; message: string; urgent?: boolean }): Promise<TeamToolResult<{ requestId: string; to: string; sender: string }>>;
   /** Questions waiting for your reply. */
   pending(): Promise<TeamToolResult<{ pending: { id: string; from: string }[] }>>;
 };`;

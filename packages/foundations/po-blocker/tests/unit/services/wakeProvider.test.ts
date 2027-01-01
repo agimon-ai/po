@@ -2,7 +2,7 @@ import type { PoOperationalBlocker } from '@agimon-ai/po-core/hubChannel';
 import type { IntelligenceAuthorityContext } from '@agimon-ai/po-core/intelligence';
 import { expect, it } from 'vitest';
 
-import { blockerRecords, blockerSignals } from '../../../src/services/wakeProvider/session';
+import { blockerRecords, blockerSignals, escalatedBlockers } from '../../../src/services/wakeProvider/session';
 const origin = { workspaceId: 'w', sessionId: 's', authorityPartition: 'p' };
 const row: PoOperationalBlocker = {
   id: 'one',
@@ -68,4 +68,21 @@ it('bounds read-only signals and omits private text and foreign sessions', async
   const result = await collect('s');
   expect(result.items).toHaveLength(8);
   expect(JSON.stringify(result)).not.toContain('private action');
+});
+
+it('requires manual action without a pilot, never quoting private prose or promising recovery', async () => {
+  const access = fixture([
+    row,
+    { ...row, id: 'ask', category: 'decision' },
+    { ...row, id: 'stop', state: 'escalated' },
+  ]);
+  const records = await blockerRecords(access).records(400, 100);
+  for (const record of records) {
+    expect(record.line).toContain('automatic recovery is unavailable');
+    expect(record.line).toContain('Continue unrelated work');
+    expect(record.line).not.toContain('private action');
+  }
+  expect(records[0]?.line).toContain('manual action');
+  expect(records[1]?.line).toContain('owning approval');
+  expect(await escalatedBlockers(access)).toEqual([{ kind: 'escalated', entityId: 'stop', revision: '1' }]);
 });

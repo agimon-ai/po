@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { emptyDocument, standingReviewToken, type TaskDocument, type TaskItemMutation } from '../src/models/task';
 import { applyTaskMutation } from '../src/services/reducer';
-import { createTimeboxWakeProvider } from '../src/services/timeboxWake';
+import { newObligation } from '../src/services/taskObligation';
+import { createTimeboxWakeProvider, overdueReviews } from '../src/services/timeboxWake';
 
 const NOW = '2026-11-24T01:00:00.000Z';
 const upsert = (document: TaskDocument, tasks: TaskItemMutation[]) =>
@@ -122,6 +123,41 @@ describe('timebox wake provider', () => {
     expect(await provider.records(dueAt, 0)).toEqual([
       expect.objectContaining({ due: true, progress: `1:${NOW}`, prompt: expect.stringContaining('stale task #1') }),
     ]);
+  });
+
+  it('arms exact-key owner review before blockedBy and never emits a second stale or delegate wake', async () => {
+    const { tasks } = upsert(emptyDocument(), [
+      { subject: 'Gate' },
+      { subject: 'Inspect', blockedBy: [1] },
+      { subject: 'Publish', blockedBy: [2] },
+    ]);
+    const task = tasks[1]!;
+    const at = Date.parse(NOW);
+    const row = newObligation(
+      { kind: 'subagent', taskId: 2, dispatchKey: 'request', expectedOutcome: 'Inspect', followUpAt: NOW },
+      NOW,
+    );
+    task.delegation = { requestId: 'request', agent: 'worker', state: 'running', startedAt: NOW };
+    task.outcomeObligations = [row];
+    const read = (time: number) => createTimeboxWakeProvider({ tasks: () => tasks }).records(time, 0);
+    expect((await read(at - 1)).find((r) => r.taskId === 2)).toMatchObject({ dueAt: at, due: false });
+    expect(overdueReviews(tasks, at - 1)).toEqual([]);
+    expect(overdueReviews(tasks, at)).toEqual([{ kind: 'overdue', entityId: 'request', revision: NOW }]);
+    const key = JSON.stringify(['request', NOW]);
+    for (const now of [at, at + 86400000]) {
+      const records = await read(now);
+      expect(records.filter((r) => r.due)).toMatchObject([
+        { taskId: 2, deliveryKey: key, prompt: expect.stringContaining('tasks.verify') },
+      ]);
+      expect(records.find((r) => r.taskId === 3)?.obstacle).toBe('untracked');
+    }
+    row.followUpAt = new Date(at + 60000).toISOString();
+    expect((await read(at + 60000)).find((r) => r.due)?.deliveryKey).not.toBe(key);
+    row.state = 'verified';
+    expect(overdueReviews(tasks, at + 86400000)).toEqual([]);
+    expect((await read(at + 86400000)).some((r) => r.due)).toBe(false);
+    delete task.outcomeObligations;
+    expect((await read(at + 86400000)).find((r) => r.due)?.taskId).toBe(2);
   });
 
   it('shows an active delegation as waiting only, even with a due timebox', async () => {

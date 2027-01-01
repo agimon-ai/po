@@ -2,7 +2,7 @@ import type { PoHubSessionService } from '@agimon-ai/po-core/hubChannel';
 import type { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
 
-import type { QuestionParams } from '../../schemas/questionnaire';
+import type { FeedbackParams } from '../../schemas/questionnaire';
 import type { FeedbackCardWire, FeedbackReceipt } from '../../types/feedbackActivity';
 import type { BlockerDesk } from '../blockerDesk/type';
 import type { BlockerState } from '../blockerStore/type';
@@ -31,10 +31,14 @@ export interface FeedbackOutcome {
   readonly state: FeedbackRecord['state'] | BlockerState;
 }
 export interface FeedbackRoot {
+  readWait?(
+    this: void,
+    sessionId: string,
+  ): { revision: string; pendingIds: string[]; blockedTaskIds?: string[] } | undefined;
   readonly blockers?: BlockerDesk;
   trackVoice?(sessionId: string, active: () => boolean): () => void;
   voiceActive?(sessionId: string): boolean;
-  ask(sessionId: string, toolCallId: string, params: QuestionParams): Promise<FeedbackReceipt>;
+  ask(sessionId: string, toolCallId: string, params: FeedbackParams): Promise<FeedbackReceipt>;
   cards(sessionId?: string, page?: { offset: number; limit: number }): Promise<FeedbackCardWire[]>;
   answer(sessionId: string, id: string, revision: number, answers: unknown, owner?: boolean): Promise<void>;
   /** Only a verified host owner (owner) may decide a blocker here. */
@@ -47,7 +51,7 @@ export interface FeedbackRoot {
    * Save an automatic idle-check card unless the session already has a pending card. Offered by roots that own
    * the session's idle saves, not by a session-pinned feedback loan.
    */
-  saveIdle?(sessionId: string, requestId: string, params: QuestionParams): Promise<FeedbackReceipt | undefined>;
+  saveIdle?(sessionId: string, requestId: string, params: FeedbackParams): Promise<FeedbackReceipt | undefined>;
   attach(
     sessionId: string,
     deliver: (record: FeedbackOutcome, text: string, meta?: FeedbackDeliveryMeta) => Promise<void>,

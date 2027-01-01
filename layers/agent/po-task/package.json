@@ -324,6 +324,10 @@
         ],
         "session": [
           {
+            "name": "po/task/obligation",
+            "description": "Track outcome obligations and verify delegated results before task completion."
+          },
+          {
             "name": "po/task",
             "description": "Inspect session tasks, reconcile protected standing work and verify completion."
           }
@@ -334,8 +338,20 @@
             "description": "Recheck numeric task prerequisites before recovery revival or admission."
           },
           {
+            "name": "po/task-wait",
+            "description": "Resolve blocked dependencies and independent work at wake placement."
+          },
+          {
             "name": "po/task/credits",
             "description": "Project committed routine evidence for approved objective measurements."
+          },
+          {
+            "name": "po/task/progress/readers",
+            "description": "Attach live session task projections for owner progress reads."
+          },
+          {
+            "name": "po/task-progress",
+            "description": "Read verified task progress by current assistant tenure."
           }
         ]
       }
@@ -346,11 +362,15 @@
         "po/task/engine"
       ],
       "session": [
+        "po/task/obligation",
         "po/task"
       ],
       "host": [
         "po/task-recovery",
-        "po/task/credits"
+        "po/task-wait",
+        "po/task/credits",
+        "po/task/progress/readers",
+        "po/task-progress"
       ]
     },
     "injects": {

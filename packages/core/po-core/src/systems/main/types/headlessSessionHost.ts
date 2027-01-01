@@ -3,7 +3,12 @@ import type { Api, Model } from '@earendil-works/pi-ai';
 import type { Semaphore } from 'effect';
 
 import type { PoHeadlessRefreshAxis, PoHeadlessSelection } from '../../../exports/headless';
-import type { PoSessionContext, PoHubSessionExecutionState, PoSessionWorkflowStep } from '../../../exports/hubChannel';
+import type {
+  PoSessionContext,
+  PoHubSessionService,
+  PoHubSessionExecutionState,
+  PoSessionWorkflowStep,
+} from '../../../exports/hubChannel';
 import type { LoadedMcpPlugin } from '../../../exports/mcpFacet';
 import type { PoNativeComposition, PoSessionStarter, PoWebComposition } from '../../../exports/packageApi';
 import type { PoServerProviderOverride } from '../../../exports/serverPlugin';
@@ -192,6 +197,10 @@ export interface HeadlessSessionHost {
    * it instead of projecting `runtime`, which is then only a stand-in for the hub.
    */
   readonly agentSession?: AgentSessionForward;
+  submitScoped?(
+    current: () => boolean,
+    ...args: Parameters<NonNullable<PoHubSessionService['submitScoped']>>
+  ): Promise<false | { settled: Promise<void> }>;
   readExecutionState?(): Promise<PoHubSessionExecutionState>;
   /** The newest saved message entries, newest first. */
   readMessages?(limit: number): Promise<readonly Record<string, unknown>[]>;

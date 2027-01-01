@@ -265,3 +265,45 @@ it('keeps independent work moving while a position blocker stays open across a r
   expect(await supervisor2.session.waiting()).toEqual([]);
   expect(second.onError).not.toHaveBeenCalled();
 });
+
+it('reads synchronous scoped wait facts only from complete current snapshots across both queues', async () => {
+  const first = await open();
+  const read = first.root.readWait!;
+  expect(read('worker')).toMatchObject({ pendingIds: [], blockedTaskIds: [] });
+  const escalation = {
+    action: request.blocker.action,
+    impact: 'Public',
+    taskId: 12,
+    dispatchKey: 'worker:12',
+    dormantSeatWorkspaceId: 'lead',
+    evidenceRefs: ['report:1'],
+    expiresAt: Date.now() + DAY,
+  };
+  const ask = first.root.ask('worker', 'publish', { questions: request.questions, escalation });
+  expect(read('worker')).toBeUndefined();
+  const card = await ask;
+  const pending = read('worker');
+  expect(pending).toMatchObject({ pendingIds: [card.id], blockedTaskIds: ['12'] });
+  expect(read('other')?.pendingIds).toEqual([]);
+  const blocker = await first.blockers.raise('worker', 'request', {
+    ...request,
+    blocker: { ...request.blocker, impact: 'Public' },
+    escalation,
+  });
+  await vi.waitFor(() =>
+    expect(read('worker')).toMatchObject({ pendingIds: [card.id, blocker.id], blockedTaskIds: ['12'] }),
+  );
+  expect(read('worker')?.revision).not.toBe(pending?.revision);
+  await first.close();
+  expect(read('worker')).toBeUndefined();
+  const second = await open(first.db);
+  const current = second.root.readWait!;
+  expect(current('worker')).toMatchObject({ pendingIds: [card.id, blocker.id], blockedTaskIds: ['12'] });
+  const plain = await second.root.ask('worker', 'plain', { questions: request.questions });
+  expect(current('worker')?.pendingIds).toContain(plain.id);
+  expect(current('worker')?.blockedTaskIds).toBeUndefined();
+  await second.root.answer('worker', plain.id, 1, answers);
+  expect(current('worker')?.blockedTaskIds).toEqual(['12']);
+  vi.setSystemTime(escalation.expiresAt);
+  expect(current('worker')).toBeUndefined();
+});

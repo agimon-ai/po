@@ -1,6 +1,6 @@
 import type { ScopedPoDbNamespace } from '@agimon-ai/po-db';
 
-import type { QuestionParams } from '../../schemas/questionnaire';
+import type { FeedbackParams } from '../../schemas/questionnaire';
 import type { FeedbackState } from '../../types/feedbackActivity';
 import type { QuestionAnswer } from '../../types/questionnaire';
 
@@ -8,7 +8,8 @@ export interface FeedbackRecord {
   readonly id: string;
   readonly sessionId: string;
   readonly toolCallId: string;
-  readonly questions: QuestionParams['questions'];
+  readonly escalation?: FeedbackParams['escalation'];
+  readonly questions: FeedbackParams['questions'];
   readonly state: FeedbackState;
   readonly revision: number;
   readonly createdAt: number;
@@ -33,11 +34,11 @@ export interface FeedbackStore {
   insert(
     sessionId: string,
     toolCallId: string,
-    params: QuestionParams,
+    params: FeedbackParams,
     options?: FeedbackInsertOptions,
   ): Promise<FeedbackRecord>;
   /** Inserts only while the session has no pending card; resolves undefined otherwise. */
-  insertIfNoPending(sessionId: string, toolCallId: string, params: QuestionParams): Promise<FeedbackRecord | undefined>;
+  insertIfNoPending(sessionId: string, toolCallId: string, params: FeedbackParams): Promise<FeedbackRecord | undefined>;
   get(id: string): Promise<FeedbackRecord | undefined>;
   list(sessionId?: string): Promise<FeedbackRecord[]>;
   pending(sessionId?: string, page?: { offset: number; limit: number }): Promise<FeedbackRecord[]>;

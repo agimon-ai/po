@@ -18,12 +18,14 @@ import {
 import { buildSubagentEntryMetadata } from '@agimon-ai/po-session/historyQuery';
 import { Cache, Cause, Effect, Exit, Scope, Semaphore } from 'effect';
 
+import { DEFAULT_RUN_TIMEOUT_MS } from '../../constants/task';
 import { DelegationClaimError } from '../../dataTypes/delegationErrors';
 import { isBlocked, isTaskListComplete } from '../../models/taskGraph';
 import { MAX_BRIEF_FILES } from '../../types/delegation';
 import { TASK_EVENT, type TaskEventName, type TaskFailureReporter } from '../../types/telemetry';
 import { isTransitionValid } from '../invariants';
 import { ERR_CANCEL_UNACKNOWLEDGED, reconcileOrphanedDelegations } from '../reconcile';
+import { delegationOutcome, newObligation } from '../taskObligation';
 import { MSG_ALL_COMPLETE_CLEAR } from '../taskResult';
 import type { TaskStore } from '../taskStore';
 
@@ -35,7 +37,6 @@ export const NOTIFY_CUSTOM_TYPE = 'po-task-notify';
 export const BACKGROUND_WORK_PROVIDER = 'po-task';
 
 const DEFAULT_STARTED_TIMEOUT_MS = 5000;
-const DEFAULT_RUN_TIMEOUT_MS = 20 * 60 * 1000;
 const DEFAULT_CANCEL_TIMEOUT_MS = 10_000;
 const MAX_RUN_TIMEOUT_GRACE_MS = 60_000;
 const MAX_STORED_OUTPUT = 4000;
@@ -509,6 +510,7 @@ export class DelegationManager {
     const stored = await Promise.resolve()
       .then(() => children?.stored?.())
       .catch(unavailable);
+    let obligationChanged = false;
     const restored: Task[] = [];
     const recovered: Task[] = [];
     const { value, document: committed } = await this.options.store.mutate((document) => {
@@ -518,7 +520,13 @@ export class DelegationManager {
         if (!owns(task) || !delegation || !isDelegationActive(task) || this.settlingRequests.has(delegation.requestId))
           return task;
         const { requestId } = delegation;
-        let known = this.service?.lookup?.(requestId);
+        let known: ReturnType<NonNullable<PoDelegationService['lookup']>>;
+        try {
+          known = this.service?.lookup?.(requestId);
+        } catch {
+          unavailable();
+        }
+        if (known?.requestId !== requestId) known = undefined;
         const child = finished?.find((run) => matchesLeg(run.request, delegation));
         if (!known && child?.state)
           known = {
@@ -529,7 +537,13 @@ export class DelegationManager {
           };
         if (!known || known.requestId !== requestId) {
           const live = stored?.find((run) => matchesLeg(run.request, delegation));
-          if (this.pendingTasks.has(requestId)) return task;
+          if (this.pendingTasks.has(requestId)) {
+            if (!live) return task;
+            // A registry write may have won the race with the admission callback.
+            const admitted = delegationOutcome(task, requestId, 'admitted', this.now());
+            obligationChanged ||= admitted !== task;
+            return admitted;
+          }
           // Team can accept before a child is stored. A replacement in this same
           // session must watch that claim, not free it for a second dispatch.
           const handoff =
@@ -539,10 +553,19 @@ export class DelegationManager {
             delegation.sessionId === sessionId &&
             delegation.pid === this.options.platform.processId &&
             (delegation.state === 'requested' || !canOrphan);
+          if (
+            !live &&
+            task.outcomeObligations?.some((o) => o.dispatchKey === requestId && o.state === 'pending_dispatch')
+          ) {
+            const uncertain = delegationOutcome(task, requestId, 'uncertain', this.now());
+            if (handoff) restored.push(uncertain);
+            obligationChanged ||= uncertain !== task;
+            return uncertain;
+          }
           if (!live && !handoff) return task;
           const tracking = live
             ? {
-                ...task,
+                ...delegationOutcome(task, requestId, 'admitted', this.now()),
                 delegation: { ...delegation, runId: live.request.runId, pid: this.options.platform.processId },
               }
             : task;
@@ -565,7 +588,8 @@ export class DelegationManager {
             sessionId,
           })
         : { document: next, orphaned: [] };
-      if (!restored.length && !recovered.length && !result.orphaned.length) return { value: [] as Task[] };
+      if (!obligationChanged && !restored.length && !recovered.length && !result.orphaned.length)
+        return { value: [] as Task[] };
       return { document: result.document, value: result.orphaned };
     });
     if (!isCurrent()) return [];
@@ -644,6 +668,8 @@ export class DelegationManager {
         return { value: { ok: false, message: `#${taskId} is blocked by ${blockers}` } };
       }
 
+      if (current.tasks.some((t) => t.outcomeObligations?.some((o) => o.dispatchKey === requestId)))
+        return { value: { ok: false, message: 'Dispatch key already bound.' } };
       const delegation: TaskDelegation = {
         requestId,
         agent,
@@ -656,7 +682,29 @@ export class DelegationManager {
       };
 
       const tasks = [...current.tasks];
-      tasks[index] = { ...task, owner: agent, updatedAt: startedAt, delegation };
+      tasks[index] = {
+        ...task,
+        owner: agent,
+        updatedAt: startedAt,
+        delegation,
+        ...(!isStanding(task)
+          ? {
+              outcomeObligations: [
+                ...(task.outcomeObligations ?? []),
+                newObligation(
+                  {
+                    taskId,
+                    dispatchKey: requestId,
+                    kind: 'subagent',
+                    expectedOutcome: options.instructions?.trim() || task.subject,
+                    followUpAt: new Date(Date.parse(startedAt) + this.runTimeoutMs).toISOString(),
+                  },
+                  startedAt,
+                ),
+              ],
+            }
+          : {}),
+      };
       return {
         document: { ...current, tasks },
         value: { ok: true, message: '', task: tasks[index] },
@@ -859,6 +907,15 @@ export class DelegationManager {
   private handleAccepted(event: DelegationAcceptedPayload): void {
     if (!this.pendingTasks.has(event.requestId)) return;
     this.armRunTimeout(event.requestId);
+    void this.options.store
+      .mutate((document) =>
+        this.patchDelegation(document, event.requestId, (task) =>
+          delegationOutcome(task, event.requestId, 'admitted', this.now()),
+        ),
+      )
+      .catch((error: unknown) =>
+        this.report(TASK_EVENT.delegationStartFailed, error, { [REQUEST_ID_ATTRIBUTE]: event.requestId }),
+      );
   }
 
   private handleStarted(event: DelegationStartedPayload): void {
@@ -878,7 +935,7 @@ export class DelegationManager {
     void this.options.store
       .mutate((document) =>
         this.patchDelegation(document, event.requestId, (task, delegation) => ({
-          ...task,
+          ...delegationOutcome(task, event.requestId, 'admitted', this.now()),
           status: task.status === COMPLETED_STATE ? task.status : 'in_progress',
           delegation: {
             ...delegation,
@@ -982,10 +1039,15 @@ export class DelegationManager {
   ): Task {
     const standingRun = state === COMPLETED_STATE && isStanding(current);
     const target: Task['status'] =
-      state === COMPLETED_STATE && !standingRun ? COMPLETED_STATE : state === FAILED_STATE ? FAILED_STATE : 'pending';
+      state === COMPLETED_STATE && !standingRun ? 'in_progress' : state === FAILED_STATE ? FAILED_STATE : 'pending';
     const status = isTransitionValid(current.status, target) ? target : current.status;
     const settled: Task = {
-      ...current,
+      ...delegationOutcome(
+        current,
+        delegation.requestId,
+        state === COMPLETED_STATE ? 'returned' : state === CANCELLED_STATE ? 'cancelled' : 'blocked',
+        endedAt,
+      ),
       status,
       updatedAt: endedAt,
       delegation: { ...delegation, state, endedAt, delivery: 'pending', ...(result ? { result } : {}) },
@@ -1170,6 +1232,7 @@ export class DelegationManager {
           taskId: current.id,
           subject: current.subject,
           routine,
+          reviewRequired: !routine && current.status !== COMPLETED_STATE,
           protectedRun: !!current.binding,
           listComplete,
           requestId,
@@ -1243,6 +1306,7 @@ export class DelegationManager {
     result: TaskDelegation['result'];
     listComplete: boolean;
     routine: boolean;
+    reviewRequired?: boolean;
     protectedRun?: boolean;
     commitError?: string;
     runId?: string;
@@ -1261,7 +1325,12 @@ export class DelegationManager {
             ] as const)
           : routine
             ? NOTICE_ROUTINE
-            : NOTICE_COMPLETED
+            : settlement.reviewRequired
+              ? ([
+                  'task.notify.outcomeReview',
+                  'Subagent {agent} returned a result for task #{id}: {subject}. Verify the outcome before completing the task.',
+                ] as const)
+              : NOTICE_COMPLETED
         : state === CANCELLED_STATE
           ? NOTICE_CANCELLED
           : result?.status === TIMED_OUT_STATUS

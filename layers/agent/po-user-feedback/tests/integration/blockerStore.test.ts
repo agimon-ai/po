@@ -8,6 +8,7 @@ import { FEEDBACK_DB_OWNER } from '../../src/constants/feedback';
 const [feedback] = bundles;
 import { createBlockerStore } from '../../src/services/blockerStore';
 import type { BlockerInput } from '../../src/services/blockerStore/type';
+import { createFeedbackStore } from '../../src/services/feedbackStore';
 
 const START = 1_797_926_400_000;
 const DAY = 86_400_000;
@@ -46,6 +47,44 @@ describe.each(['sqlite', 'postgres'] as const)('blocker store on %s', { timeout:
     const open = () => createBlockerStore({ database: connection, now: () => clock.now });
     return { store: open(), reopen: open, clock, connection };
   };
+
+  it('persists escalation packets, revises evidence and expires both channels without consent', async () => {
+    const { store, reopen, clock, connection } = await setup();
+    const escalation = {
+      action: 'Publish the page',
+      impact: 'Public',
+      taskId: 12,
+      dispatchKey: 'writer:12',
+      dormantSeatWorkspaceId: 'lead',
+      evidenceRefs: ['report:1'],
+      expiresAt: START + 1000,
+    };
+    const packet = input({ blocker: { ...input().blocker, impact: 'Public' }, escalation });
+    const first = await store.raise(packet);
+    const feedback = () => createFeedbackStore({ database: connection, now: () => clock.now });
+    const cards = await feedback();
+    const card = await cards.insert('writer', 'publish', { questions: packet.questions, escalation });
+    await cards.close();
+    escalation.evidenceRefs[0] = 'report:2';
+    const restarted = reopen();
+    const resumed = await feedback();
+    expect(await resumed.get(card.id)).toEqual(card);
+    expect(await restarted.get(first.id)).toEqual(first);
+    expect(first.escalation?.evidenceRefs).toEqual(['report:1']);
+    expect(await restarted.raise(packet)).toMatchObject({ revision: 2, escalation });
+    expect(await restarted.decide(first.id, 1, 'owner', yes)).toEqual({ ok: false, reason: 'changed' });
+    expect(await resumed.transition('writer', card.id, 'answered', 2, answers)).toBeUndefined();
+    clock.now = escalation.expiresAt;
+    expect(await restarted.decide(first.id, 2, 'owner', yes)).toEqual({ ok: false, reason: 'finished' });
+    expect(await resumed.transition('writer', card.id, 'answered', 1, answers)).toBeUndefined();
+    expect(await reopen().undelivered()).toMatchObject([{ state: 'expired', revision: 3, escalation }]);
+    expect(await (await feedback()).owed('writer')).toMatchObject([
+      { state: 'expired', revision: 2, escalation: card.escalation },
+    ]);
+    expect(await restarted.open()).toEqual([]);
+    expect(await resumed.pending()).toEqual([]);
+    await resumed.close();
+  });
 
   it('stays open through 24 hours of silence and a restart, as one blocker', async () => {
     const { store, reopen, clock } = await setup();

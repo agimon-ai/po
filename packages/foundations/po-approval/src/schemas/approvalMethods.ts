@@ -44,7 +44,13 @@ const PinnedArtifactRefSchema = Type.Object({
 export const approvalSnapshotMethod = definePoPluginMethod({
   ...HostAddress,
   method: 'snapshot',
-  input: Type.Object({ offset: Type.Integer({ minimum: 0 }) }, { additionalProperties: false }),
+  input: Type.Union([
+    Type.Object({ offset: Type.Integer({ minimum: 0 }) }, { additionalProperties: false }),
+    Type.Object(
+      { sessionId: Id, id: Id, expectedRevision: Type.Integer({ minimum: 1 }) },
+      { additionalProperties: false },
+    ),
+  ]),
   output: Type.Object({
     cards: Type.Array(
       Type.Intersect([

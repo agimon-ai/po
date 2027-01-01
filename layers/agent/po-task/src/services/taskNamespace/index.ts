@@ -3,6 +3,7 @@ import type { PoCodemodeNamespace } from '@agimon-ai/po-core/codemode';
 import { TASK_ERROR_CODES, TaskError, type TaskErrorCode } from '../../dataTypes/taskErrors';
 import type { TaskDocument } from '../../models/task';
 import { ActivePages } from '../contextContribution';
+import { createTaskObligationService } from '../taskObligation';
 import { cardParams } from '../taskResult';
 import { MSG_MAIN_AGENT_ONLY, reducerAction, runTaskAction } from '../taskTool';
 import type { TaskNamespaceOptions } from './type';
@@ -73,7 +74,25 @@ interface TaskRoutineCoverage {
   verifiedAt: string;
 }
 
+interface TaskOutcomeObligation {
+  obligationId: string;
+  dispatchKey: string;
+  kind: 'subagent' | 'network_ask' | 'network_send';
+  state: 'pending_dispatch' | 'awaiting_return' | 'review_ready' | 'verified' | 'blocked' | 'reassigned' | 'cancelled';
+  deliveryState: 'pending' | 'uncertain' | 'admitted';
+  expectedOutcome: string;
+  followUpAt: string;
+  dueAt?: string;
+  targetSessionId?: string;
+  lastCheckedAt?: string;
+  reviewBucket?: string;
+  evidenceRef?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+interface OutcomeKey { taskId: number; dispatchKey: string }
 interface Task {
+  outcomeObligations?: TaskOutcomeObligation[];
   id: number;
   subject: string;
   description?: string;
@@ -273,6 +292,14 @@ declare const tasks: {
   assign(assignments: TaskAssignment | TaskAssignment[]): Promise<TaskWrite>;
   /** Cancel a task's running delegation. */
   cancel(id: number | string): Promise<TaskWrite>;
+  /** Record a check and schedule the next owner review without dispatching. */
+  recordReview(input: OutcomeKey & { reviewBucket: string; followUpAt: string }): Promise<TaskOutcomeObligation>;
+  /** Verify a returned result against evidence. Only final verification completes the task. */
+  verify(input: OutcomeKey & { passed: boolean; evidenceRef: string }): Promise<TaskOutcomeObligation>;
+  /** Retire a superseded obligation without dispatching a replacement. */
+  reassign(input: OutcomeKey): Promise<TaskOutcomeObligation>;
+  /** Withdraw an obligation without stopping a running delegate. */
+  cancelObligation(input: OutcomeKey): Promise<TaskOutcomeObligation>;
 };`;
 
 const TASK_READ = { effect: 'read', forkReadonly: true } as const;
@@ -295,6 +322,10 @@ export const TASK_ACCESS: NonNullable<PoCodemodeNamespace['access']> = {
     clear: TASK_WRITE,
     assign: TASK_WRITE,
     cancel: TASK_WRITE,
+    recordReview: TASK_WRITE,
+    verify: TASK_WRITE,
+    reassign: TASK_WRITE,
+    cancelObligation: TASK_WRITE,
   },
 };
 
@@ -338,7 +369,7 @@ export function createTaskNamespace(options: TaskNamespaceOptions): PoCodemodeNa
       },
     },
     summary:
-      'The session task graph: tasks.list() pages open work in frontier order, tasks.active() across dates, tasks.search() by local day, tasks.get(id) for details, tasks.reviewStanding() for routine reconciliation, tasks.snapshot() reads it, tasks.upsert/delete/clear change it, tasks.assign/cancel hand tasks to background subagents. Use it to track multi-step work.',
+      'The session task graph: tasks.list() pages open work in frontier order, tasks.active() across dates, tasks.search() by local day, tasks.get(id) for details, tasks.reviewStanding() for routine reconciliation, tasks.snapshot() reads it, tasks.upsert/delete/clear change it, tasks.assign/cancel hand tasks to background subagents. Owners use tasks.recordReview/verify/reassign/cancelObligation to follow up on outcomes.',
     declarations: DECLARATIONS,
     bind(run) {
       const signal = options.signal ? AbortSignal.any([run.signal, options.signal]) : run.signal;
@@ -392,10 +423,14 @@ export function createTaskNamespace(options: TaskNamespaceOptions): PoCodemodeNa
       members.get = async (id: unknown) => (await read('get', { id: taskId(id) })).tasks[0];
       members.list = (filter: unknown = {}) => read('list', filter);
       if (isForkReadonly) return members;
-      const write = async (params: Record<string, unknown>) => {
+      const assertOwner = () => {
         assertAvailable();
         // Fail closed: a subagent, or a run that cannot say who it is, never changes the parent's tasks.
-        if (run.caller !== 'main') throw new TaskError({ code: 'write_forbidden', message: MSG_MAIN_AGENT_ONLY });
+        if (run.caller !== 'main' || options.manager?.isChildSession)
+          throw new TaskError({ code: 'write_forbidden', message: MSG_MAIN_AGENT_ONLY });
+      };
+      const write = async (params: Record<string, unknown>) => {
+        assertOwner();
         const started = Date.now();
         const result = await runTaskAction(
           options.store,
@@ -490,6 +525,14 @@ export function createTaskNamespace(options: TaskNamespaceOptions): PoCodemodeNa
         write({ action: 'clear', ...(options?.force === true ? { force: true } : {}) });
       members.assign = (assignments: unknown) => write({ action: 'assign', assignments: entriesWithIds(assignments) });
       members.cancel = (id: unknown) => write({ action: 'cancel', id: taskId(id) });
+      const outcomes = createTaskObligationService(options.store, () => {
+        assertOwner();
+        return true;
+      });
+      members.recordReview = outcomes.recordReview.bind(outcomes);
+      members.verify = outcomes.verify.bind(outcomes);
+      members.reassign = outcomes.reassign.bind(outcomes);
+      members.cancelObligation = outcomes.cancel.bind(outcomes);
       return members;
     },
   };
