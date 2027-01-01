@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { PO_FEEDBACK_WAIT_CONTRACT } from '@agimon-ai/po-core/hubChannel';
 import { PO_DB_FILE } from '@agimon-ai/po-db';
 import { expect, it, vi } from 'vitest';
 
@@ -109,6 +110,9 @@ async function fixture(answer: (lastMessage: string) => string, packages: readon
           throw new Error('Server stopped before listening');
         }),
       ]);
+      // The bare preset has no Feedback layer. Explicitly attest its empty queue on each restart.
+      const scope = await host.headlessHub.sessionParentScope(undefined);
+      await scope.bind(PO_FEEDBACK_WAIT_CONTRACT, { read: () => ({ revision: 'fixture', pendingIds: [] }) });
       return await check(host);
     } finally {
       stop.abort();
