@@ -1072,6 +1072,8 @@ describe('context detail lifetime', () => {
     expect(readPrompt).toHaveBeenCalledOnce();
     await publish();
     expect(appendCustomEntry).toHaveBeenLastCalledWith('po-context', expect.objectContaining({ revision: 2 }));
+    await publish();
+    expect(appendCustomEntry).toHaveBeenCalledTimes(2);
     readPrompt.mockReturnValue({ text: 'six', stage: 'base' });
     await publish();
     expect(appendCustomEntry).toHaveBeenLastCalledWith('po-context', expect.objectContaining({ revision: 3 }));

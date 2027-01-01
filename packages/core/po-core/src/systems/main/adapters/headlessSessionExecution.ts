@@ -38,7 +38,11 @@ import { childExecutionBinding } from './headlessSessionTools';
 export { createSessionCodexBackend } from './headlessSessionAdmission';
 
 /** The execution context packages see for a selection. */
-export function createExecutionContext(shared: HeadlessSessionState, services: SessionServices) {
+export function createExecutionContext(
+  shared: HeadlessSessionState,
+  services: SessionServices,
+  lifecycle: NonNullable<PoHeadlessExecutionContext['session']['lifecycle']>,
+) {
   const { options, runtime, sessionContext, modelRuntime } = shared;
   const modeSwitch = createModeSwitchView(shared.platform.asyncContext);
   const { readAppliedContext, settleHost, completeAuxiliaryModel, entriesNewestFirst, informationalMessage } = services;
@@ -47,6 +51,112 @@ export function createExecutionContext(shared: HeadlessSessionState, services: S
   };
   // All selection snapshots share one session outbox and recovery listener.
   const admission = sessionAdmission(shared, services, assertReady);
+  // Selection and model snapshots change, but session operations and live getters belong to this runtime.
+  const session = Object.freeze<PoHeadlessExecutionContext['session']>({
+    lifecycle,
+    get settingsSwitch() {
+      return modeSwitch(runtime.settingsSwitch);
+    },
+    bindSwitchCompaction: () => shared.switchBinding.bind(),
+    get admissionReady() {
+      return shared.admissionOpen && shared.canAdmit();
+    },
+    admissionSignal: shared.admissionLifecycle.signal,
+    get started() {
+      return shared.sessionStarted && !shared.disposed;
+    },
+    get closeReason() {
+      return shared.closeReason;
+    },
+    ...sessionModelControls(shared, assertReady),
+    async forkSource() {
+      for await (const entry of entriesNewestFirst({ limit: 1 }))
+        return { kind: 'fork' as const, entryId: String(entry.id) };
+      return { kind: 'fork' as const };
+    },
+    entriesNewestFirst: services.headlessEntriesNewestFirst,
+    customSnapshot: (customType, validator) => runtime.customSnapshot(customType, validator),
+    tokenSnapshot: (customTypes) => runtime.tokenSnapshot(customTypes),
+    entries: async (query) => {
+      const entries: AnyRecord[] = [];
+      for await (const entry of entriesNewestFirst(query)) entries.push(entry);
+      return query?.limit === undefined ? entries.reverse() : entries;
+    },
+    appendMessage: async (message) => appendInformational(runtime, informationalMessage(message), message?.metadata),
+    async appendMessageOnce(message, requestId) {
+      // Session packages can mount before the model and the tool surface are ready.
+      if (shared.disposed) throw new Error('The session is closed.');
+      if (typeof requestId !== 'string' || !requestId.trim())
+        throw new TypeError('Custom message requestId must be a non-empty string.');
+      return appendInformational(runtime, informationalMessage(message), message?.metadata, requestId);
+    },
+    registerInputAuthority(owner, check) {
+      if (!runtime.registerInputAuthority) throw new Error('Input authorization is unavailable.');
+      return runtime.registerInputAuthority(owner, check);
+    },
+    ...admission,
+    registerCheckpointBoundary(callback) {
+      if (!runtime.registerCheckpointBoundary) throw new Error('Native checkpoint boundaries are unavailable.');
+      const registration = runtime.registerCheckpointBoundary(async (boundary) => {
+        if (shared.disposed || !shared.headlessReady || !shared.headlessHost?.status.ready) return;
+        await callback({
+          signal: boundary.signal,
+          appendMessage: (message, options) =>
+            boundary.appendMessage(informationalMessage(message), checkpointMessageOptions(options, message)),
+        });
+      });
+      return {
+        appendMessage: (message, options) =>
+          shared.disposed || !shared.headlessReady || !shared.headlessHost?.status.ready
+            ? Promise.resolve(undefined)
+            : registration.appendMessage(informationalMessage(message), checkpointMessageOptions(options, message)),
+        dispose: () => registration.dispose(),
+      };
+    },
+    async contextMessages() {
+      assertReady();
+      // ponytail: raw history includes images; marker-based reads can replace this 256 MiB ceiling later.
+      const messages = boundedJsonCopy(
+        await runtime.getContextMessages(),
+        MAX_CANONICAL_MESSAGE_CHARACTERS,
+      ) as AnyRecord[];
+      assertReady();
+      return messages;
+    },
+    async contextUsage() {
+      const usage = await runtime.getContextUsage();
+      return usage && { ...usage, contextWindowSource: usage.contextWindowSource ?? 'registered' };
+    },
+    setLabel: (entryId, label) => runtime.setLabel(entryId, label),
+    get conversationId() {
+      return runtime.conversationId;
+    },
+    ...customEntryWrites(runtime, () => shared.disposed),
+    ...historyReads(runtime),
+    async prompt(text, delivery) {
+      const mode = delivery === 'steer' || delivery === 'followUp' ? delivery : undefined;
+      await (
+        await runtime.submitPrompt(text, undefined, mode)
+      ).settled;
+    },
+    abort: (expectedOperationId) => runtime.abort(expectedOperationId),
+    compact: (instructions) => runtime.compact(instructions),
+    compactActiveTool: (request) =>
+      runtime.compactActiveTool
+        ? runtime.compactActiveTool(request)
+        : Promise.reject(new Error('Active-tool compaction is unavailable.')),
+    async activity() {
+      const state = await runtime.readState();
+      // Settlement fences external operations but is not an active model run.
+      const isIdle = (!state.isStreaming || state.isSettling === true) && !state.isCompacting;
+      return {
+        hasPendingMessages: Number(state.pendingMessageCount) > 0,
+        isIdle,
+        ...(isIdle || typeof state.operationId !== 'string' ? {} : { operationId: state.operationId }),
+      };
+    },
+    setName: (name) => runtime.setName(name),
+  });
   const executionContext = (selection: PoHeadlessSelection): PoHeadlessExecutionContext => ({
     cwd: options.cwd,
     ...childExecutionBinding(shared),
@@ -367,129 +477,7 @@ export function createExecutionContext(shared: HeadlessSessionState, services: S
         };
       },
     },
-    session: {
-      get settingsSwitch() {
-        return modeSwitch(runtime.settingsSwitch);
-      },
-      bindSwitchCompaction: () => shared.switchBinding.bind(),
-      get admissionReady() {
-        return shared.admissionOpen && shared.canAdmit();
-      },
-      admissionSignal: shared.admissionLifecycle.signal,
-      onAdmissionReady(listener: () => void) {
-        if (shared.disposed) return () => {};
-        let queued = false;
-        const notify = () => {
-          if (queued) return;
-          queued = true;
-          void Promise.resolve()
-            .then(() => {
-              queued = false;
-              if (shared.admissionListeners.has(notify) && shared.admissionOpen && shared.canAdmit()) return listener();
-            })
-            .catch((error: unknown) => shared.reportFailure('Admission listener failed', error));
-        };
-        shared.admissionListeners.add(notify);
-        if (shared.admissionOpen && shared.canAdmit()) notify();
-        return () => {
-          shared.admissionListeners.delete(notify);
-        };
-      },
-      get started() {
-        return shared.sessionStarted && !shared.disposed;
-      },
-      get closeReason() {
-        return shared.closeReason;
-      },
-      ...sessionModelControls(shared, assertReady),
-      async forkSource() {
-        for await (const entry of entriesNewestFirst({ limit: 1 }))
-          return { kind: 'fork' as const, entryId: String(entry.id) };
-        return { kind: 'fork' as const };
-      },
-      entriesNewestFirst: services.headlessEntriesNewestFirst,
-      customSnapshot: (customType, validator) => runtime.customSnapshot(customType, validator),
-      tokenSnapshot: (customTypes) => runtime.tokenSnapshot(customTypes),
-      entries: async (query) => {
-        const entries: AnyRecord[] = [];
-        for await (const entry of entriesNewestFirst(query)) entries.push(entry);
-        return query?.limit === undefined ? entries.reverse() : entries;
-      },
-      appendMessage: async (message) => appendInformational(runtime, informationalMessage(message), message?.metadata),
-      async appendMessageOnce(message, requestId) {
-        // Session packages can mount before the model and the tool surface are ready.
-        if (shared.disposed) throw new Error('The session is closed.');
-        if (typeof requestId !== 'string' || !requestId.trim())
-          throw new TypeError('Custom message requestId must be a non-empty string.');
-        return appendInformational(runtime, informationalMessage(message), message?.metadata, requestId);
-      },
-      registerInputAuthority(owner, check) {
-        if (!runtime.registerInputAuthority) throw new Error('Input authorization is unavailable.');
-        return runtime.registerInputAuthority(owner, check);
-      },
-      ...admission,
-      registerCheckpointBoundary(callback) {
-        if (!runtime.registerCheckpointBoundary) throw new Error('Native checkpoint boundaries are unavailable.');
-        const registration = runtime.registerCheckpointBoundary(async (boundary) => {
-          if (shared.disposed || !shared.headlessReady || !shared.headlessHost?.status.ready) return;
-          await callback({
-            signal: boundary.signal,
-            appendMessage: (message, options) =>
-              boundary.appendMessage(informationalMessage(message), checkpointMessageOptions(options, message)),
-          });
-        });
-        return {
-          appendMessage: (message, options) =>
-            shared.disposed || !shared.headlessReady || !shared.headlessHost?.status.ready
-              ? Promise.resolve(undefined)
-              : registration.appendMessage(informationalMessage(message), checkpointMessageOptions(options, message)),
-          dispose: () => registration.dispose(),
-        };
-      },
-      async contextMessages() {
-        assertReady();
-        // ponytail: raw history includes images; marker-based reads can replace this 256 MiB ceiling later.
-        const messages = boundedJsonCopy(
-          await runtime.getContextMessages(),
-          MAX_CANONICAL_MESSAGE_CHARACTERS,
-        ) as AnyRecord[];
-        assertReady();
-        return messages;
-      },
-      async contextUsage() {
-        const usage = await runtime.getContextUsage();
-        return usage && { ...usage, contextWindowSource: usage.contextWindowSource ?? 'registered' };
-      },
-      setLabel: (entryId, label) => runtime.setLabel(entryId, label),
-      get conversationId() {
-        return runtime.conversationId;
-      },
-      ...customEntryWrites(runtime, () => shared.disposed),
-      ...historyReads(runtime),
-      async prompt(text, delivery) {
-        const mode = delivery === 'steer' || delivery === 'followUp' ? delivery : undefined;
-        await (
-          await runtime.submitPrompt(text, undefined, mode)
-        ).settled;
-      },
-      abort: (expectedOperationId) => runtime.abort(expectedOperationId),
-      compact: (instructions) => runtime.compact(instructions),
-      compactActiveTool: (request) =>
-        runtime.compactActiveTool
-          ? runtime.compactActiveTool(request)
-          : Promise.reject(new Error('Active-tool compaction is unavailable.')),
-      async activity() {
-        const state = await runtime.readState();
-        // Settlement fences external operations but is not an active model run.
-        const isIdle = (!state.isStreaming || state.isSettling === true) && !state.isCompacting;
-        return {
-          hasPendingMessages: Number(state.pendingMessageCount) > 0,
-          isIdle,
-          ...(isIdle || typeof state.operationId !== 'string' ? {} : { operationId: state.operationId }),
-        };
-      },
-      setName: (name) => runtime.setName(name),
-    },
+    session,
     shutdown: () => (options.requestShutdown ? options.requestShutdown() : shared.stop()),
   });
 

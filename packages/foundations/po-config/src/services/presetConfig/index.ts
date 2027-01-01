@@ -32,6 +32,7 @@ export interface ReadPresetsConfigOptions {
    * from their package.json over `fs`.
    */
   readonly resolvePackageName?: PackageNameResolver;
+  readonly workspaceSource?: Parameters<typeof readPoConfigSourcesAsync>[7];
 }
 
 /** `@scope/name/sub` to `@scope/name`, `name/sub` to `name`. */
@@ -117,6 +118,7 @@ async function readPresetSources(
     homeDirectory,
     environment,
     path,
+    options.workspaceSource,
   );
   const resolvePackageName =
     options.resolvePackageName ?? (await precomputedPackageNames(path, fs, sources, environment, context));

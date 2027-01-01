@@ -52,6 +52,7 @@ export async function loadDomainsAsync(
   /** Host-approved origin; null excludes remote entries, omission retains startup file loading. */
   hostMarketplaceOrigin: string | null | undefined,
   path: ConfigPath,
+  workspaceSource?: Parameters<typeof readPoConfigSourcesAsync>[7],
 ): Promise<DomainManifest> {
   const sources = await readPoConfigSourcesAsync<unknown>(
     fs,
@@ -61,6 +62,7 @@ export async function loadDomainsAsync(
     homeDirectory,
     environment,
     path,
+    workspaceSource,
   );
   const summary = summarizeDomainSources(sources);
   const plugins = await loadPluginCatalogAsync(

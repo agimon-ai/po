@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-audit-trail",
-  "version": "0.0.1-alpha.85",
+  "version": "0.0.1-alpha.86",
   "description": "Reference-only audit trail and authorized agent inquiry hints for Po",
   "keywords": [
     "ai",

@@ -16,6 +16,49 @@ function call(content: string, signal = new AbortController().signal): Definitio
 }
 const options = { page: 1, pageSize: 10 };
 describe('workspace workflow definitions', () => {
+  it('reports a failed optional library without hiding local workflows', async () => {
+    const engine = createDefinitionEngine();
+    const local = call('name: local');
+    const warnings: string[] = [];
+    const input = {
+      ...local,
+      async listDir(directory: string) {
+        if (directory === '/private') throw new Error('denied');
+        return local.listDir(directory);
+      },
+    };
+    const query = { ...options, library: [{ source: 'org', directory: '/private' }] };
+    const result = await engine.listWorkflows(
+      {
+        ...input,
+        async warnLibraryFailure(source, reason) {
+          warnings.push(source + ':' + reason);
+        },
+      },
+      '.',
+      query,
+    );
+    expect(warnings).toEqual(['org:Error']);
+    expect(result.workflows.map((item) => item.name)).toEqual(['local']);
+    await expect(engine.listWorkflows(input, '.', query)).rejects.toThrow('denied');
+  });
+  it('isolates summary fields and rechecks file access and contents on every listing', async () => {
+    const engine = createDefinitionEngine();
+    const text = 'name: demo\ntags: [Build]';
+    const first = await engine.listWorkflows(call(text), '.', options);
+    first.workflows[0]!.tags.push('local');
+    const next = await engine.listWorkflows(call(text), '.', options);
+    expect(next.workflows[0]!.tags).toEqual(['build']);
+    const denied = {
+      ...call(text),
+      readText: async () => {
+        throw new Error('revoked');
+      },
+    };
+    await expect(engine.listWorkflows(denied, '.', options)).rejects.toThrow('revoked');
+    const edited = await engine.listWorkflows(call('name: edited'), '.', options);
+    expect(edited.workflows[0]!.name).toBe('edited');
+  });
   it('isolates nested tool schema descriptors across session registrations', () => {
     const engine = createDefinitionEngine();
     for (const key of ['list', 'launch', 'run', 'tools', 'delete', 'requirements'] as const) {

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-grep",
-  "version": "0.0.0-alpha.365",
+  "version": "0.0.0-alpha.366",
   "description": "Snapshot-bound hashline grep for Pi and Po.",
   "keywords": [
     "ai",

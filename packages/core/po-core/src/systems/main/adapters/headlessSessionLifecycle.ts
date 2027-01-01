@@ -18,8 +18,8 @@ type BeforeDispose = () => void | Promise<void>;
 const beforeDispose = new WeakMap<object, Set<BeforeDispose>>();
 
 /** Host-wide compaction budget shared by every session of this process when no host budget is injected. */
-let processBudget: CompactionBudgetShape | undefined;
-const defaultBudget = (): CompactionBudgetShape => (processBudget ??= Effect.runSync(makeCompactionBudget(4)));
+let processBudget: Promise<CompactionBudgetShape> | undefined;
+const defaultBudget = () => (processBudget ??= runPoBoundaryPromise(makeCompactionBudget(4)));
 
 export interface HeadlessLifecycleDeps {
   readLifecycle(): Promise<{
@@ -51,7 +51,6 @@ export function sessionLifecycle(shared: HeadlessSessionState): PoHeadlessLifecy
 export function createHeadlessLifecycle(owner: object, deps: HeadlessLifecycleDeps): PoHeadlessLifecycle {
   const handlers = beforeDispose.get(owner) ?? new Set<BeforeDispose>();
   beforeDispose.set(owner, handlers);
-  const budget = deps.budget ?? defaultBudget();
   const timers = new Set<ReturnType<typeof setTimeout>>();
   handlers.add(() => {
     for (const timer of timers) clearTimeout(timer);
@@ -81,7 +80,8 @@ export function createHeadlessLifecycle(owner: object, deps: HeadlessLifecycleDe
                   : 'Idle';
       return { stopped, paused, switchGate, state };
     },
-    withCompactionPermit(work) {
+    async withCompactionPermit(work) {
+      const budget = deps.budget ?? (await defaultBudget());
       const controller = new AbortController();
       return runPoBoundaryPromise(
         budget.withPermit(
@@ -135,17 +135,4 @@ export async function runBeforeDispose(owner: object): Promise<unknown[]> {
     }
   }
   return failures;
-}
-
-/** Give every execution context's session the one lifecycle surface this session owns, without touching its getters. */
-export function attachSessionLifecycle<A extends unknown[], C extends { session?: object }>(
-  context: (...args: A) => C,
-  lifecycle: PoHeadlessLifecycle,
-): (...args: A) => C {
-  return (...args) => {
-    const built = context(...args);
-    if (built.session !== undefined && !('lifecycle' in built.session))
-      Object.defineProperty(built.session, 'lifecycle', { value: lifecycle, enumerable: true });
-    return built;
-  };
 }

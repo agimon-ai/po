@@ -119,6 +119,7 @@ const buildResolver: Effect.Effect<
     invocation,
     engine.names,
     engine.content,
+    engine.domains,
   );
   let revision = 0;
   const publish = (discovery: DomainDiscovery, requested: number) =>

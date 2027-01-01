@@ -803,6 +803,9 @@ export async function executableGraphSha256(
   return hashExecutableClosure(entry, root, files, inventory, externals);
 }
 
+// Only cache syntax, never resolved paths, file reads, or authorization decisions.
+const executableImports = new Map<string, readonly string[]>();
+
 // Host contracts live outside the snapshot. Walk their canonical relative imports too,
 // with restart-only Effect and host contract singletons as the platform boundary.
 async function hashExecutableClosure(
@@ -814,6 +817,8 @@ async function hashExecutableClosure(
 ): Promise<string> {
   const { parseSync, Visitor } = await import('rolldown/utils');
   const graph = new Map<string, string>();
+  // Reuse the fixed host reference only within this verification. Each importer still resolves independently.
+  const hostReferences = new Map<string, string>();
   const visit = async (file: string): Promise<void> => {
     const relative = path.relative(root, file);
     if (
@@ -824,35 +829,45 @@ async function hashExecutableClosure(
       throw new Error('Unresolved or non-canonical executable: ' + relative);
     if (graph.has(relative)) return;
     const bytes = getOrThrow(await files.readBinaryFile(file, BACKGROUND_CONTEXT));
-    graph.set(relative, sha256Hex(bytes));
+    const digest = sha256Hex(bytes);
+    graph.set(relative, digest);
     if (file.endsWith('.json')) return;
     if (!/\.[cm]?js$/u.test(file)) throw new Error('Unsupported executable: ' + relative);
-    const parsed = parseSync(file, new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-    if (parsed.errors.length) throw new Error('Invalid executable: ' + relative);
-    const requests = new Set(parsed.module.staticImports.map((item) => item.moduleRequest.value));
-    for (const item of parsed.module.staticExports)
-      for (const binding of item.entries) if (binding.moduleRequest) requests.add(binding.moduleRequest.value);
-    new Visitor({
-      ImportExpression(node) {
-        if (node.source.type !== 'Literal' || typeof node.source.value !== 'string')
-          throw new Error('Unresolved dynamic import');
-        requests.add(node.source.value);
-      },
-      Identifier(node) {
-        // Even a literal require can be shadowed, passed as a value or rebound.
-        if (['require', 'createRequire', 'getBuiltinModule', 'eval', 'Function'].includes(node.name))
-          throw new Error('Unresolved executable loader: ' + node.name);
-      },
-      MemberExpression(node) {
-        if (
-          node.computed &&
-          node.property.type === 'Literal' &&
-          ['require', 'createRequire', 'getBuiltinModule'].includes(String(node.property.value))
-        )
-          throw new Error('Unresolved executable loader');
-      },
-    }).visit(parsed.program);
-    for (const request of requests) {
+    const key = path.extname(file) + digest;
+    let imports = executableImports.get(key);
+    if (!imports) {
+      const parsed = parseSync(file, new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+      if (parsed.errors.length) throw new Error('Invalid executable: ' + relative);
+      const requests = new Set(parsed.module.staticImports.map((item) => item.moduleRequest.value));
+      for (const item of parsed.module.staticExports)
+        for (const binding of item.entries) if (binding.moduleRequest) requests.add(binding.moduleRequest.value);
+      new Visitor({
+        ImportExpression(node) {
+          if (node.source.type !== 'Literal' || typeof node.source.value !== 'string')
+            throw new Error('Unresolved dynamic import');
+          requests.add(node.source.value);
+        },
+        Identifier(node) {
+          // Even a literal require can be shadowed, passed as a value or rebound.
+          if (['require', 'createRequire', 'getBuiltinModule', 'eval', 'Function'].includes(node.name))
+            throw new Error('Unresolved executable loader: ' + node.name);
+        },
+        MemberExpression(node) {
+          if (
+            node.computed &&
+            node.property.type === 'Literal' &&
+            ['require', 'createRequire', 'getBuiltinModule'].includes(String(node.property.value))
+          )
+            throw new Error('Unresolved executable loader');
+        },
+      }).visit(parsed.program);
+      imports = [...requests];
+      if (bytes.length <= 256 * 1024) {
+        if (executableImports.size >= 256) executableImports.delete(executableImports.keys().next().value!);
+        executableImports.set(key, imports);
+      }
+    }
+    for (const request of imports) {
       if (request === 'module' || request === 'node:module')
         throw new Error('Unresolved executable loader: ' + request);
       if (cliHost.moduleLoader.isBuiltin(request)) continue;
@@ -862,10 +877,12 @@ async function hashExecutableClosure(
           request === '@agimon-ai/po-contract/serverContract' ||
           request === '@agimon-ai/po-contract/db')
       ) {
-        if (
-          cliHost.moduleLoader.resolve(request, pathToFileURL(file)) !==
-          cliHost.moduleLoader.resolve(request, new URL(import.meta.url))
-        )
+        let reference = hostReferences.get(request);
+        if (reference === undefined) {
+          reference = cliHost.moduleLoader.resolve(request, new URL(import.meta.url));
+          hostReferences.set(request, reference);
+        }
+        if (cliHost.moduleLoader.resolve(request, pathToFileURL(file)) !== reference)
           throw new Error('Shadowed host executable: ' + request);
         continue;
       }

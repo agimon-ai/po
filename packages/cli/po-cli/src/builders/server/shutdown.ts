@@ -29,9 +29,13 @@ export async function withShutdownDeadline(operation: () => unknown, label: stri
   }
 }
 
-export function waitForSessionShutdown(id: string, cleanup: Promise<void>, origin?: 'sweep'): Promise<void> {
-  // Only a periodic sweep can wait for three sequential phases plus handoff.
-  return withShutdownDeadline(() => cleanup, `Session '${id}' shutdown`, origin === 'sweep' ? 8_000 : 2_000);
+export function waitForSessionShutdown(
+  id: string,
+  cleanup: Promise<void>,
+  origin?: 'sweep' | 'host_shutdown',
+): Promise<void> {
+  // Background drains can wait for all three sequential phases. Interactive closes stay short.
+  return withShutdownDeadline(() => cleanup, `Session '${id}' shutdown`, origin === undefined ? 2_000 : 8_000);
 }
 
 /** Keep later phases moving on a stall, but never mistake the phase deadline for disposal. */

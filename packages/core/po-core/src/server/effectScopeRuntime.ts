@@ -57,7 +57,7 @@ const rank = (level: PoApiScope): number => PO_SERVER_SCOPE_LEVELS.indexOf(level
 /** @internal */
 export function makeScopeRuntime(
   coordinator: DiTreeCoordinator = new DiTransactionCoordinator(() => false),
-  telemetry?: () => Context.Context<never>,
+  telemetry: () => Context.Context<never> = Context.empty,
 ): PoScopeRuntime {
   const host: ScopeNode = {
     key: 'host',
@@ -119,17 +119,21 @@ export function makeScopeRuntime(
 
   /** Delivers committed notices; a throwing listener never stops its siblings and is logged afterwards. */
   const deliver = (notices: readonly PoScopeChange[]): Effect.Effect<void> => {
+    if (!notices.length || !listeners.size) return Effect.void;
     const audience = [...listeners];
     const failures: { readonly tagId: string; readonly error: unknown }[] = [];
-    for (const notice of notices)
-      for (const { listener } of audience) {
-        try {
-          // Committed notices belong to subscribers, not the request that published the swap.
-          generationContext.run(undefined, () => listener(notice));
-        } catch (error) {
-          failures.push({ tagId: notice.tagId, error });
+    // All notices in this committed batch run outside the publishing request.
+    generationContext.run(undefined, () => {
+      for (const notice of notices)
+        for (const { listener } of audience) {
+          try {
+            listener(notice);
+          } catch (error) {
+            failures.push({ tagId: notice.tagId, error });
+          }
         }
-      }
+    });
+    if (!failures.length) return Effect.void;
     return Effect.forEach(
       failures,
       ({ tagId, error }) => Effect.logWarning(`Po scope listener for ${tagId} failed`, error),
@@ -266,7 +270,7 @@ export function makeScopeRuntime(
         }
         next.set(id, [...(next.get(id) ?? []), binding]);
         remember(changes, at, id);
-        Effect.runSync(Scope.addFinalizer(lifetime, finalizer(at, id, binding, pending)));
+        Effect.runSyncWith(telemetry())(Scope.addFinalizer(lifetime, finalizer(at, id, binding, pending)));
       },
       prepareCommit() {
         const batch = stage.prepareCommit();
@@ -278,8 +282,7 @@ export function makeScopeRuntime(
           notify() {
             delete pending.cancel;
             batch.notify();
-            if (telemetry) Effect.runSyncWith(telemetry())(announce(changes));
-            else Effect.runSync(announce(changes));
+            Effect.runSyncWith(telemetry())(announce(changes));
           },
         };
       },

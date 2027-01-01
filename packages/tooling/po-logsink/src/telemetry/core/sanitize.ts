@@ -14,7 +14,7 @@ export const TRANSPORT_SESSION_HEADERS = ['PO_SESSION_ID', 'AGENT_PARENT_SESSION
 const TRUE_VALUES = new Set(['1', 'true', 'yes']);
 export const SPAN_STATUS_ERROR = 2;
 export const TRACEPARENT_PATTERN = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/u;
-const SENSITIVE_ATTRIBUTE_PARTS = [
+const SENSITIVE_ATTRIBUTE_PARTS = new Set([
   'prompt',
   'message',
   'content',
@@ -34,7 +34,7 @@ const SENSITIVE_ATTRIBUTE_PARTS = [
   'env',
   'details',
   'args',
-] as const;
+]);
 const SAFE_RESULT_KEYS = new Set([
   'tool.result.error',
   'tool.result.count',
@@ -45,7 +45,7 @@ const SAFE_RESULT_KEYS = new Set([
   'tool.result.original_units',
   'tool.result.spill',
 ]);
-const SAFE_METADATA_KEY_PARTS = new Set([
+const SAFE_METADATA_KEY_PARTS = [
   'count',
   'length',
   'bytes',
@@ -70,7 +70,7 @@ const SAFE_METADATA_KEY_PARTS = new Set([
   'interval_seconds',
   'concurrency',
   'budget',
-]);
+] as const;
 const SAFE_INPUT_KEYS = new Set([
   'gen_ai.usage.input_tokens',
   'gen_ai.usage.output_tokens',
@@ -166,45 +166,43 @@ export function hashIdentifier(value: string): string {
   return `id_${(hash >>> 0).toString(16).padStart(8, '0')}`;
 }
 
-function isSafeMetadataKey(key: string): boolean {
-  const normalized = key.toLowerCase();
-  return [...SAFE_METADATA_KEY_PARTS].some(
-    (part) => normalized === part || normalized.endsWith(`.${part}`) || normalized.endsWith(`_${part}`),
-  );
+// Compare the boundary in place instead of building two suffix strings per rule per attribute.
+function matchesPart(key: string, parts: readonly string[]): boolean {
+  for (const part of parts) {
+    if (!key.endsWith(part)) continue;
+    const start = key.length - part.length;
+    if (start === 0 || key[start - 1] === '.' || key[start - 1] === '_') return true;
+  }
+  return false;
 }
 
-function isSensitiveKey(key: string): boolean {
-  const normalized = key.toLowerCase();
-  if (SAFE_RESULT_KEYS.has(normalized) || SAFE_INPUT_KEYS.has(normalized) || isSafeMetadataKey(normalized))
+function isSensitiveKey(normalized: string): boolean {
+  if (
+    SAFE_RESULT_KEYS.has(normalized) ||
+    SAFE_INPUT_KEYS.has(normalized) ||
+    matchesPart(normalized, SAFE_METADATA_KEY_PARTS)
+  )
     return false;
-  return SENSITIVE_ATTRIBUTE_PARTS.some((part) => normalized.split(/[._-]/u).includes(part));
-}
-
-function hasSafeStringMeaning(key: string): boolean {
-  const normalized = key.toLowerCase();
-  if (normalized === 'tool.result.spill') return true;
-  return SAFE_STRING_KEY_PARTS.some(
-    (part) => normalized === part || normalized.endsWith(`.${part}`) || normalized.endsWith(`_${part}`),
-  );
-}
-
-function hasSafeIdentifierMeaning(key: string): boolean {
-  const normalized = key.toLowerCase();
-  return SAFE_IDENTIFIER_KEY_PARTS.some(
-    (part) => normalized === part || normalized.endsWith(`.${part}`) || normalized.endsWith(`_${part}`),
-  );
+  for (const part of normalized.split(/[._-]/u)) {
+    if (SENSITIVE_ATTRIBUTE_PARTS.has(part)) return true;
+  }
+  return false;
 }
 
 function isScalar(value: unknown): value is string | number | boolean {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 
-function sanitizeValue(key: string, value: string | number | boolean): string | number | boolean | undefined {
+function sanitizeValue(
+  key: string,
+  normalized: string,
+  value: string | number | boolean,
+): string | number | boolean | undefined {
   if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
   if (typeof value === 'boolean') return value;
   if (value.length === 0 || value.length > MAX_ATTRIBUTE_STRING_LENGTH) return undefined;
-  if (hasSafeIdentifierMeaning(key)) return hashIdentifier(value);
-  if (!hasSafeStringMeaning(key)) return undefined;
+  if (matchesPart(normalized, SAFE_IDENTIFIER_KEY_PARTS)) return hashIdentifier(value);
+  if (normalized !== 'tool.result.spill' && !matchesPart(normalized, SAFE_STRING_KEY_PARTS)) return undefined;
   if (key === 'telemetry.package' || key.endsWith('.package')) {
     if (value.startsWith('/') || value.includes('\\')) return undefined;
     return value.replace(/[^a-zA-Z0-9@/._:-]/g, '_');
@@ -215,8 +213,10 @@ function sanitizeValue(key: string, value: string | number | boolean): string | 
 export function sanitizeTelemetryAttributes(attributes: Record<string, unknown> = {}): PoTelemetryAttributes {
   const sanitized: PoTelemetryAttributes = {};
   for (const [key, value] of Object.entries(attributes)) {
-    if (isSensitiveKey(key) || !isScalar(value)) continue;
-    const safeValue = sanitizeValue(key, value);
+    if (!isScalar(value)) continue;
+    const normalized = key.toLowerCase();
+    if (isSensitiveKey(normalized)) continue;
+    const safeValue = sanitizeValue(key, normalized, value);
     if (safeValue !== undefined) sanitized[key] = safeValue;
   }
   return sanitized;

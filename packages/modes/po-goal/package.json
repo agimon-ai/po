@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-goal",
-  "version": "0.0.0-alpha.365",
+  "version": "0.0.0-alpha.366",
   "description": "Pi mode for persistent agent goals, token budgets, and goal history.",
   "keywords": [
     "agent-goals",

@@ -2244,10 +2244,19 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
     closeSession: closeManagedSession,
     async close() {
       const ids = sessionManager.sessions().map((session) => session.runtime.sessionId);
-      const outcomes = await Promise.allSettled(ids.map((id) => waitForSessionShutdown(id, closeManagedSession(id))));
-      const failures = outcomes
-        .filter((outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected')
-        .map((outcome) => outcome.reason);
+      // Start each session's deadline only when it gets a teardown slot.
+      const failures: unknown[] = [];
+      const pending = ids.values();
+      const drain = async () => {
+        for (const id of pending) {
+          try {
+            await waitForSessionShutdown(id, closeManagedSession(id), 'host_shutdown');
+          } catch (error) {
+            failures.push(error);
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(8, ids.length) }, drain));
       if (failures.length > 0) throw new AggregateError(failures, 'Headless session shutdown failed');
     },
   };

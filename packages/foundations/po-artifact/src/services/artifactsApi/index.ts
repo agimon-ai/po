@@ -522,108 +522,114 @@ export function createArtifactApi(
     start(context: PoApiContext) {
       const { sessionId, workspaceId } = context;
       if (!sessionId) throw new Error('Artifacts requires a session identity.');
-      const root = artifactRoot(path, sessionId, context.environment ?? {}, context.homeDirectory);
-      const caller = poSpaceCallerOf(context.startedBy);
-      const links = storage?.linked;
-      const app = createArtifactsApi(path, root, {
-        reader: storage?.reader,
-        previewCache,
-        temporaryRoot: context.environment?.PO_SESSION_TEMP_DIR,
-        invocation,
-        workflowVisible: storage?.workflowVisible,
-        workflowPolicyRevision: storage?.workflowPolicyRevision,
-        fs: storage?.fs ?? fallbackFiles,
-        readOptions: { followFileSymlinks: true },
-        spaces: (signal) => space()?.spaces(caller, signal),
-        // The parent is this mount's own session, never a value from the request.
-        ...(links ? { linked: () => links(sessionId, workspaceId) } : {}),
-      });
-      app.get(routes.actions.path, (request) => {
-        const headers = request.req.raw.headers;
-        const reveal = Boolean(storage) && isLocalCaller(headers) && revealFile?.() !== undefined;
-        const share = Boolean(storage) && isShareOwnerCaller(headers) && context.shareRegisteredFile !== undefined;
-        request.header('cache-control', 'no-store');
-        return request.json({ reveal, share });
-      });
-      app.post(routes.reveal.path, async (request) => {
-        if (!storage) throw new ArtifactAccessError({ message: 'Artifacts are unavailable here.', status: 404 });
-        if (!isLocalCaller(request.req.raw.headers))
-          throw new ArtifactAccessError({ message: 'Artifacts can only be revealed on this computer.', status: 403 });
-        const reveal = revealFile?.();
-        if (!reveal)
-          throw new ArtifactAccessError({ message: 'Desktop reveal is unavailable on this host.', status: 503 });
-        const body: unknown = await request.req.json().catch(() => undefined);
-        const requested = typeof body === 'object' && body !== null ? (body as { path?: unknown }).path : undefined;
-        if (typeof requested !== 'string' || !requested)
-          throw new ArtifactAccessError({ message: INVALID_ARTIFACT_PATH, status: 400 });
-        const targetPath = await resolveArtifactRevealPath(path, root, requested, storage.fs);
-        try {
-          await reveal(targetPath, request.req.raw.signal as AbortSignal);
-        } catch (error) {
-          if (isArtifactAccessError(error)) throw error;
-          throw new ArtifactAccessError({ message: 'The artifact could not be revealed.', status: 503 });
-        }
-        return request.json({ ok: true as const });
-      });
-      app.post(routes.share.path, async (request) => {
-        if (!storage) throw new ArtifactAccessError({ message: 'Artifacts are unavailable here.', status: 404 });
-        if (!isShareOwnerCaller(request.req.raw.headers))
-          throw new ArtifactAccessError({ message: 'Only the host owner can share temporary links.', status: 403 });
-        if (typeof context.shareRegisteredFile !== 'function')
-          throw new ArtifactAccessError({ message: 'Temporary links are unavailable on this host.', status: 503 });
-        const body: unknown = await request.req.json().catch(() => undefined);
-        const requested = typeof body === 'object' && body !== null ? (body as { path?: unknown }).path : undefined;
-        if (typeof requested !== 'string' || !requested)
-          throw new ArtifactAccessError({ message: INVALID_ARTIFACT_PATH, status: 400 });
-        const open = () =>
-          openArtifactDownload(path, root, requested, storage.fs, storage.workflowVisible, MAX_CONTENT_BYTES);
-        // Validate path, symlink policy, workflow visibility, and size before minting.
-        const probe = await open();
-        await probe.close();
-        let shared;
-        try {
-          shared = await context.shareRegisteredFile({
-            fileName: path.basename(requested),
-            open,
-          });
-        } catch (error) {
-          throw mapShareError(error);
-        }
-        request.header('cache-control', 'no-store');
-        return request.json({
-          url: shared.url,
-          expiresAt: shared.expiresAt,
-          maxDownloads: shared.maxDownloads,
+      // Idle sessions need neither a router nor a projection of the admitted environment.
+      const buildApp = () => {
+        const environment = context.environment;
+        const root = artifactRoot(path, sessionId, environment ?? {}, context.homeDirectory);
+        const caller = poSpaceCallerOf(context.startedBy);
+        const links = storage?.linked;
+        const app = createArtifactsApi(path, root, {
+          reader: storage?.reader,
+          previewCache,
+          temporaryRoot: environment?.PO_SESSION_TEMP_DIR,
+          invocation,
+          workflowVisible: storage?.workflowVisible,
+          workflowPolicyRevision: storage?.workflowPolicyRevision,
+          fs: storage?.fs ?? fallbackFiles,
+          readOptions: { followFileSymlinks: true },
+          spaces: (signal) => space()?.spaces(caller, signal),
+          // The parent is this mount's own session, never a value from the request.
+          ...(links ? { linked: () => links(sessionId, workspaceId) } : {}),
         });
-      });
-      app.post(routes.move.path, async (request) => {
-        if (!storage) throw new ArtifactAccessError({ message: 'Artifacts are unavailable here.', status: 404 });
-        const body: unknown = await request.req.json().catch(() => undefined);
-        const { path: requested, space: id } = (typeof body === 'object' && body !== null ? body : {}) as {
-          path?: unknown;
-          space?: unknown;
-        };
-        if (id !== undefined && typeof id !== 'string')
-          throw new ArtifactAccessError({ message: 'Invalid space.', status: 400 });
-        return request.json(
-          await moveArtifactToSpace(
-            root,
-            storage,
-            space(),
-            requested,
-            request.req.raw.signal as AbortSignal,
-            id ?? PO_PERSONAL_SPACE,
-            caller,
-            {
-              trail: auditTrail,
-              invocation,
-              sessionId,
-              caller: poApiCallerFrom(request.req.raw.headers) ?? null,
-            },
-          ),
-        );
-      });
-      return { fetch: (request) => app.fetch(request), close: () => undefined };
+        app.get(routes.actions.path, (request) => {
+          const headers = request.req.raw.headers;
+          const reveal = Boolean(storage) && isLocalCaller(headers) && revealFile?.() !== undefined;
+          const share = Boolean(storage) && isShareOwnerCaller(headers) && context.shareRegisteredFile !== undefined;
+          request.header('cache-control', 'no-store');
+          return request.json({ reveal, share });
+        });
+        app.post(routes.reveal.path, async (request) => {
+          if (!storage) throw new ArtifactAccessError({ message: 'Artifacts are unavailable here.', status: 404 });
+          if (!isLocalCaller(request.req.raw.headers))
+            throw new ArtifactAccessError({ message: 'Artifacts can only be revealed on this computer.', status: 403 });
+          const reveal = revealFile?.();
+          if (!reveal)
+            throw new ArtifactAccessError({ message: 'Desktop reveal is unavailable on this host.', status: 503 });
+          const body: unknown = await request.req.json().catch(() => undefined);
+          const requested = typeof body === 'object' && body !== null ? (body as { path?: unknown }).path : undefined;
+          if (typeof requested !== 'string' || !requested)
+            throw new ArtifactAccessError({ message: INVALID_ARTIFACT_PATH, status: 400 });
+          const targetPath = await resolveArtifactRevealPath(path, root, requested, storage.fs);
+          try {
+            await reveal(targetPath, request.req.raw.signal as AbortSignal);
+          } catch (error) {
+            if (isArtifactAccessError(error)) throw error;
+            throw new ArtifactAccessError({ message: 'The artifact could not be revealed.', status: 503 });
+          }
+          return request.json({ ok: true as const });
+        });
+        app.post(routes.share.path, async (request) => {
+          if (!storage) throw new ArtifactAccessError({ message: 'Artifacts are unavailable here.', status: 404 });
+          if (!isShareOwnerCaller(request.req.raw.headers))
+            throw new ArtifactAccessError({ message: 'Only the host owner can share temporary links.', status: 403 });
+          if (typeof context.shareRegisteredFile !== 'function')
+            throw new ArtifactAccessError({ message: 'Temporary links are unavailable on this host.', status: 503 });
+          const body: unknown = await request.req.json().catch(() => undefined);
+          const requested = typeof body === 'object' && body !== null ? (body as { path?: unknown }).path : undefined;
+          if (typeof requested !== 'string' || !requested)
+            throw new ArtifactAccessError({ message: INVALID_ARTIFACT_PATH, status: 400 });
+          const open = () =>
+            openArtifactDownload(path, root, requested, storage.fs, storage.workflowVisible, MAX_CONTENT_BYTES);
+          // Validate path, symlink policy, workflow visibility, and size before minting.
+          const probe = await open();
+          await probe.close();
+          let shared;
+          try {
+            shared = await context.shareRegisteredFile({
+              fileName: path.basename(requested),
+              open,
+            });
+          } catch (error) {
+            throw mapShareError(error);
+          }
+          request.header('cache-control', 'no-store');
+          return request.json({
+            url: shared.url,
+            expiresAt: shared.expiresAt,
+            maxDownloads: shared.maxDownloads,
+          });
+        });
+        app.post(routes.move.path, async (request) => {
+          if (!storage) throw new ArtifactAccessError({ message: 'Artifacts are unavailable here.', status: 404 });
+          const body: unknown = await request.req.json().catch(() => undefined);
+          const { path: requested, space: id } = (typeof body === 'object' && body !== null ? body : {}) as {
+            path?: unknown;
+            space?: unknown;
+          };
+          if (id !== undefined && typeof id !== 'string')
+            throw new ArtifactAccessError({ message: 'Invalid space.', status: 400 });
+          return request.json(
+            await moveArtifactToSpace(
+              root,
+              storage,
+              space(),
+              requested,
+              request.req.raw.signal as AbortSignal,
+              id ?? PO_PERSONAL_SPACE,
+              caller,
+              {
+                trail: auditTrail,
+                invocation,
+                sessionId,
+                caller: poApiCallerFrom(request.req.raw.headers) ?? null,
+              },
+            ),
+          );
+        });
+        return app;
+      };
+      let app: ReturnType<typeof buildApp> | undefined;
+      return { fetch: (request) => (app ??= buildApp()).fetch(request), close: () => undefined };
     },
   };
 }

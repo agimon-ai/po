@@ -18,7 +18,10 @@ export function sessionAdmission(
   shared: HeadlessSessionState,
   services: SessionServices,
   assertReady: () => void,
-): Pick<PoHeadlessSession, 'bindCompletion' | 'admitMessage' | 'admitVoicePrompt' | 'admitPrompt'> {
+): Pick<
+  PoHeadlessSession,
+  'onAdmissionReady' | 'bindCompletion' | 'admitMessage' | 'admitVoicePrompt' | 'admitPrompt'
+> {
   const { runtime } = shared;
   const { settleHost, informationalMessage } = services;
   const submitInternal = (...args: Parameters<typeof runtime.submitInternalMessage>) => {
@@ -39,6 +42,25 @@ export function sessionAdmission(
     await admitted;
   };
   return {
+    onAdmissionReady(listener: () => void) {
+      if (shared.disposed) return () => {};
+      let queued = false;
+      const notify = () => {
+        if (queued) return;
+        queued = true;
+        void Promise.resolve()
+          .then(() => {
+            queued = false;
+            if (shared.admissionListeners.has(notify) && shared.admissionOpen && shared.canAdmit()) return listener();
+          })
+          .catch((error: unknown) => shared.reportFailure('Admission listener failed', error));
+      };
+      shared.admissionListeners.add(notify);
+      if (shared.admissionOpen && shared.canAdmit()) notify();
+      return () => {
+        shared.admissionListeners.delete(notify);
+      };
+    },
     bindCompletion: completionSender(shared, services, assertReady, async (message, id) => {
       await confirmAdmission(await submitInternal(message, 'steer', id));
     }),

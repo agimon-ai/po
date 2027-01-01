@@ -5,6 +5,7 @@ This example plugin provides portable implementation guidance for Codex, Claude 
 ## What it includes
 
 - [`po-development`](skills/po-development/SKILL.md) scopes a requested code change, implements the smallest coherent solution, and verifies it with the target repository's own checks.
+- [`po-performance`](skills/po-performance/SKILL.md) guides Po runtime profiling, service ownership and on-demand execution across many sessions.
 - [`style-system`](skills/style-system/SKILL.md) renders a Po web component in a real browser and checks it against the design tokens, for changes where appearance is the question.
 - Agents, on hosts that support Markdown agents (Po loads them; the native manifests expose skills only):
   - [`po-scout`](agents/po-scout.md) maps where a behavior lives, read-only.

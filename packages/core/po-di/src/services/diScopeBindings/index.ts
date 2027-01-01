@@ -53,7 +53,7 @@ interface DrainState {
   readonly done: Deferred.Deferred<void>;
 }
 interface Snapshot {
-  bindings: Map<string, DiBinding>;
+  bindings: Map<string, ReadonlyMap<string, DiBinding>>;
   followers: Set<Follower>;
   versions: Map<string, Map<string, number>>;
 }
@@ -94,7 +94,7 @@ export class DiScopeBindings implements DiBindingView {
     if (!Number.isFinite(this.#timeout) || this.#timeout < 0) throw new RangeError('Invalid drain timeout');
   }
   local(scope: string, name: string) {
-    return this.#cell.read().bindings.get(key(scope, name));
+    return this.#cell.read().bindings.get(scope)?.get(name);
   }
   resolve(scope: string, name: string) {
     return resolveInView(this, scope, name);
@@ -260,8 +260,7 @@ export class DiScopeBindings implements DiBindingView {
    * The snapshot fence covers missing bindings as well as every provider read. */
   begin(tx: DiTreeTransaction) {
     const tree = this.tree,
-      staged = new Map<string, DiBinding | null>(),
-      stagedScopes = new Set<string>(),
+      staged = new Map<string, Map<string, DiBinding | null>>(),
       stagedNames = new Set<string>(),
       candidates = new Set<Follower>(),
       scopes = new Set<string>();
@@ -275,8 +274,8 @@ export class DiScopeBindings implements DiBindingView {
     const view: DiBindingView = {
       tree,
       local: (scope, name) => {
-        const id = key(scope, name);
-        return staged.has(id) ? (staged.get(id) ?? undefined) : this.local(scope, name);
+        const entry = staged.get(scope)?.get(name);
+        return entry === undefined ? this.local(scope, name) : (entry ?? undefined);
       },
     };
     const refresh = () => {
@@ -286,9 +285,10 @@ export class DiScopeBindings implements DiBindingView {
       check();
       tree.ancestry(scope);
       scopes.add(scope);
-      stagedScopes.add(scope);
+      let changes = staged.get(scope);
+      if (!changes) staged.set(scope, (changes = new Map()));
+      changes.set(name, value);
       stagedNames.add(name);
-      staged.set(key(scope, name), value);
       refresh();
     };
     const register = (mode: Mode) => (owner: DiBindingOwner, name: string, attach: Attach) => {
@@ -338,10 +338,17 @@ export class DiScopeBindings implements DiBindingView {
         check();
         state = 'prepared';
         tx.observe(this.#subscriptions);
+        // Copy only changed scopes. A session inherits providers by lookup, never by copying ancestor bindings.
         const bindings = staged.size ? new Map(base.bindings) : base.bindings;
-        for (const [id, entry] of staged)
-          if (entry) bindings.set(id, entry);
-          else bindings.delete(id);
+        for (const [scope, changes] of staged) {
+          const local = new Map(base.bindings.get(scope));
+          for (const [name, entry] of changes) {
+            if (entry) local.set(name, entry);
+            else local.delete(name);
+          }
+          if (local.size) bindings.set(scope, local);
+          else bindings.delete(scope);
+        }
         const retired = !retiring.length
           ? []
           : [...base.followers].filter((f) => retiring.some((owner) => sameOwner(f.owner, owner)));
@@ -358,15 +365,15 @@ export class DiScopeBindings implements DiBindingView {
           }
           return chain;
         };
-        const resolveIn = (map: Map<string, DiBinding>, scope: string, name: string) => {
+        const resolveIn = (map: Snapshot['bindings'], scope: string, name: string) => {
           for (const level of cachedAncestry(scope)) {
-            const binding = map.get(key(level, name));
+            const binding = map.get(level)?.get(name);
             if (binding) return binding;
           }
           return undefined;
         };
         const affected = (scope: string, name: string) =>
-          stagedNames.has(name) && cachedAncestry(scope).some((level) => stagedScopes.has(level));
+          stagedNames.has(name) && cachedAncestry(scope).some((level) => staged.get(level)?.has(name));
         // Isolate staged names even when first observed between prepare and commit.
         // Other names retain the same winners and can share their scope maps.
         for (const name of stagedNames) {
@@ -435,7 +442,7 @@ export class DiScopeBindings implements DiBindingView {
     const snapshot = this.#cell.read();
     for (const f of snapshot.followers) if (f.owner.scopeId === scope) f.stop();
     this.#refs.delete(scope);
-    for (const id of snapshot.bindings.keys()) if (JSON.parse(id)[0] === scope) snapshot.bindings.delete(id);
+    snapshot.bindings.delete(scope);
     for (const [name, scopes] of snapshot.versions) {
       scopes.delete(scope);
       if (!scopes.size) snapshot.versions.delete(name);

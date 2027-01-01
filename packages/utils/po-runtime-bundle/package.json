@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-runtime-bundle",
-  "version": "0.0.0-alpha.184",
+  "version": "0.0.0-alpha.185",
   "description": "Builds the self-contained Po server runtime staged by Po Desktop.",
   "bugs": {
     "url": "https://github.com/agimon-ai/po/issues"

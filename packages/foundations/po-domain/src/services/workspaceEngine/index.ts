@@ -1,4 +1,5 @@
 import { domainNamesOf, type DomainManifest } from '@agimon-ai/po-config/domains';
+import { createWorkspaceSourceReader } from '@agimon-ai/po-config/layeredConfig';
 import { defineServiceContract } from '@agimon-ai/po-core/serverPlugin';
 import { Effect } from 'effect';
 
@@ -29,6 +30,7 @@ function domainSelectionReply(answer: string): string[] | null {
 
 export interface DomainEngine {
   readonly content: PluginContent;
+  readonly domains: ReturnType<typeof createWorkspaceSourceReader>;
   readonly splitDomains: typeof splitDomains;
   readonly domainSelectionReply: typeof domainSelectionReply;
   readonly normalizeDomainNames: typeof normalizeDomainNames;
@@ -44,6 +46,7 @@ export const makeWorkspaceEngine = Effect.sync((): DomainEngine => {
   let last: { key: string; names: readonly string[] } | undefined;
   return {
     content: makePluginContent(),
+    domains: createWorkspaceSourceReader(),
     splitDomains,
     domainSelectionReply,
     normalizeDomainNames,

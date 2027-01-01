@@ -102,6 +102,37 @@ describe('upstream V7 disk compatibility', () => {
     expect(support.parsePersistedStatsShardV7(brokenEntry)?.models).toEqual({});
   });
 
+  it('shares concurrent footer reads only for matching workspace storage and invalidates after writes', async () => {
+    const { directory } = await fixture();
+    let reads = 0;
+    const counted = new Proxy(fs, {
+      get(target, key) {
+        if (key === 'readTextFile')
+          return (...args: Parameters<typeof fs.readTextFile>) => {
+            reads++;
+            return target.readTextFile(...args);
+          };
+        const value = Reflect.get(target, key);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const workspace = createOptimizerSupport(directory, {}, counted, path, tmpdir());
+    const session = (root = directory) =>
+      createOptimizerSupport(directory, {}, fs, path, tmpdir(), root, undefined, workspace.footerReader);
+    const a = session();
+    const b = session();
+    const item = shard(a.currentLocalDay());
+    const file = join(a.SHARD_FILES_DIR, item.instanceId + '.json');
+    await a.writeStatsShardV7(file, item);
+    await Promise.all([a.footerReader.read(), b.footerReader.read()]);
+    expect(reads).toBe(1);
+    await b.writeStatsShardV7(file, item);
+    await session('other').footerReader.read();
+    expect(reads).toBe(1);
+    await a.footerReader.read();
+    expect(reads).toBe(2);
+  });
+
   it('rereads only shards whose mtime changed and drops shards that were removed', async () => {
     const { directory } = await fixture();
     const reads: string[] = [];

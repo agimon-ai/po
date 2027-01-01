@@ -126,6 +126,13 @@ export class MigrationProvider {
         const prior = sources.get(name);
         if (!prior) sources.set(name, source);
         else {
+          // Sibling sessions usually repeat exactly the catalog already selected for this package.
+          if (
+            (prior.required || !source.required) &&
+            (prior.models || !source.models) &&
+            source.contributions.every((item) => prior.contributions.some((known) => known.prefix === item.prefix))
+          )
+            continue;
           const prefixes = new Set(prior.contributions.map((item) => item.prefix));
           const extra = source.contributions.filter((item) => !prefixes.has(item.prefix));
           sources.set(name, {

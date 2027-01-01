@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/vibe-lint-plugin-po-cli",
-  "version": "0.0.0-alpha.365",
+  "version": "0.0.0-alpha.366",
   "description": "Architecture rules for Po cli packages",
   "keywords": [
     "lint",

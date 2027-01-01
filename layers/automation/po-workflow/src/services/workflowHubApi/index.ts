@@ -890,15 +890,14 @@ export function createWorkflowApi(
   return {
     basePath: WORKFLOW_API_BASE_PATH,
     start(context: PoApiContext): PoApiHandler {
-      const steer = context.sessionService?.steer?.bind(context.sessionService);
-      const environment = context.environment ?? {};
-      const homeDirectory = context.homeDirectory ?? environment.HOME;
       const telemetry = createWorkflowTelemetry(runtime);
       const catalog = createWorkflowCatalogReader(defaultCatalogDeps(runtime));
       const apps = new Map<string, ReturnType<typeof createWorkflowHubApi>>();
       const appFor = (homeDir: string) => {
         let app = apps.get(homeDir);
         if (app !== undefined) return app;
+        const sessionService = context.sessionService;
+        const steer = sessionService?.steer?.bind(sessionService);
         app = createWorkflowHubApi({
           runtime,
           now,
@@ -968,11 +967,12 @@ export function createWorkflowApi(
             // Registry homes come from the workflow store. The caller's own home leads, so an unqualified
             // run key resolves there even before its first run is admitted: a session's artifact home, or
             // the host registry home a sessionless caller admits into.
+            const homeDirectory = context.homeDirectory ?? context.environment?.HOME;
             const own =
               context.sessionId === undefined || homeDirectory === undefined
                 ? new WorkflowRegistryService(runtime).authorityId
                 : ((await resolveHome?.(context.sessionId)) ??
-                  sessionWorkflowHome(environment, homeDirectory, context.sessionId));
+                  sessionWorkflowHome(context.environment ?? {}, homeDirectory, context.sessionId));
             const locations = await workflowRunLocations(runtime, [own]);
             const url = new URL(request.url);
             // Every owner's registry, because a step session does not know which owner ran it.

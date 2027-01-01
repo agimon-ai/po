@@ -8,6 +8,7 @@ import {
   retiredConfigSibling,
   sourceFromText,
   type PoConfigSource,
+  type PoConfigProvenance,
 } from './core';
 import {
   ORG_ACTIVATION_FILE,
@@ -17,6 +18,26 @@ import {
 } from './orgActivation';
 
 type IoContext = Parameters<FileSystem['readTextFile']>[1];
+
+/** Keep at most the global and repository parses for one workspace consumer.
+ * Every caller still reads through its own filesystem and gets its own document. */
+export function createWorkspaceSourceReader(): typeof sourceFromText {
+  const parsed = new Map<string, PoConfigSource<unknown>>();
+  return <T>(candidate: PoConfigProvenance, text: string | undefined) => {
+    const { filePath } = candidate;
+    const last = parsed.get(filePath);
+    if (last && last.text === text) {
+      return { ...candidate, text, document: structuredClone(last.document) as T };
+    }
+    parsed.delete(filePath);
+    const source = sourceFromText<T>(candidate, text);
+    if (source && source.text.length <= 128 * 1024) {
+      if (parsed.size === 2) parsed.clear();
+      parsed.set(filePath, structuredClone(source));
+    }
+    return source;
+  };
+}
 
 /**
  * Reads one named `.po` document from the global and repository config
@@ -37,6 +58,7 @@ export async function readPoConfigSourcesAsync<TDocument>(
   homeDirectory: string,
   environment: Parameters<typeof poConfigCandidates>[3] = {},
   path: ConfigPath,
+  workspaceSource?: typeof sourceFromText,
 ): Promise<Array<PoConfigSource<TDocument>>> {
   const sources: Array<PoConfigSource<TDocument>> = [];
   for (const candidate of poConfigCandidates(fileName, repoRoot, homeDirectory, environment, path)) {
@@ -44,7 +66,8 @@ export async function readPoConfigSourcesAsync<TDocument>(
     if (retired !== undefined && (await readTextIfExists(fs, retired, context)) !== undefined) {
       throw retiredConfigError(retired);
     }
-    const source = sourceFromText<TDocument>(candidate, await readTextIfExists(fs, candidate.filePath, context));
+    const parse = workspaceSource ?? sourceFromText;
+    const source = parse<TDocument>(candidate, await readTextIfExists(fs, candidate.filePath, context));
     if (source) sources.push(source);
   }
   if (fileName !== 'domains.yaml' && fileName !== 'presets.yaml') return sources;

@@ -69,6 +69,30 @@ const FEDERATED_HEADERS: Record<string, string> = {
   }),
 };
 
+it('only reads the admitted environment when a session first uses its artifact routes', async () => {
+  const { environment, storage } = setupHost();
+  const read = vi.fn(() => environment);
+  const api = createArtifactApi(testPath, storage);
+  const start = (sessionId: string) =>
+    api.start({
+      scope: 'session',
+      sessionId,
+      onNotice: vi.fn(),
+      get environment() {
+        return read();
+      },
+    });
+  const idle = start('session_2');
+  const active = start('session_1');
+  idle.close();
+  expect(read).not.toHaveBeenCalled();
+  for (let i = 0; i < 2; i++) {
+    const response = await active.fetch(new Request('http://po.test/actions') as never);
+    expect(response.status).toBe(200);
+  }
+  active.close();
+  expect(read).toHaveBeenCalledOnce();
+});
 describe('artifact actions API (/actions, /reveal, /share)', () => {
   it('reports /actions availability by caller locality, owner status, and host capabilities with no-store', async () => {
     const { environment, storage } = setupHost();

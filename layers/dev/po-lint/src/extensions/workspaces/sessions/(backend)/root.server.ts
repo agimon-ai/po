@@ -68,11 +68,13 @@ const lintSessionRoot = defineRoot(
     const invocation = yield* PoInvocation;
     const limiter = yield* LINT_LIMITER_CONTRACT;
     const workspace = yield* LINT_STATE_CONTRACT;
-    const sessionId = agent.context.sessionId;
+    const execution = agent.context;
+    const { sessionId } = execution;
+    const hostContext = host.context;
     let live: SessionReviewRuntime | undefined;
-    const homeDirectory = host.context.homeDirectory ?? agent.context.environment.HOME;
+    const homeDirectory = hostContext.homeDirectory ?? execution.environment.HOME;
     if (!homeDirectory) return yield* Effect.die(new Error('po-lint requires an admitted home directory.'));
-    const directEvents = host.context.directEvents;
+    const directEvents = hostContext.directEvents;
     const lifetime = new AbortController();
     const signal = lifetime.signal;
     let reviewAgent: ReviewAgentBinding | undefined;
@@ -97,7 +99,7 @@ const lintSessionRoot = defineRoot(
           t: (key, fallback, vars) =>
             scope.resolve(PO_LANG_CONTRACT)?.t(scope.resolve(PO_PERSON_LOCALE_CONTRACT)?.read(), key, fallback, vars) ??
             formatMessage(fallback, vars),
-          execution: agent.context,
+          execution,
           subscribeSelection: agent.subscribeSelection?.bind(agent),
           ...(agent.inspectSessionExtension
             ? { inspectSessionExtension: (layer: string) => agent.inspectSessionExtension!(layer) }

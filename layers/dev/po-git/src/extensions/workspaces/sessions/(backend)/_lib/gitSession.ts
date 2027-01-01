@@ -25,7 +25,7 @@ import { GIT_WORKFLOWS_CONTRACT } from '../../../../../schemas/worktreeWorkflows
 import { remoteBranchHead, revision, createWorktreeGit } from '../../../../../services/gitCli';
 import { createGitOperationDependencies } from '../../../../../services/gitDependencies';
 import { runGitProgram } from '../../../../../services/gitEffect';
-import { resolveGitHostFromScope, type GitHostPath } from '../../../../../services/gitHostCapabilities';
+import type { GitHostPath } from '../../../../../services/gitHostCapabilities';
 import { scopedGitTelemetry } from '../../../../../services/gitTelemetry';
 import { mountGitIntelligence } from '../../../../../services/intelligenceContribution';
 import {
@@ -92,11 +92,11 @@ export const gitSession = Effect.fn('git.session')(function* ({
   packageResource = scope.resolve(PO_PACKAGE_RESOURCE_CONTRACT) ?? EMPTY_PACKAGE_RESOURCE,
   path,
 }: GitSessionInput) {
-  if (serverHost.context.directEvents === undefined)
-    throw new Error('Git server plugin requires the session direct event bus.');
-  if (serverHost.context.sessionId === undefined) throw new Error('Git server plugin requires a session identity.');
-  const sessionId = serverHost.context.sessionId;
-  const directEvents = serverHost.context.directEvents;
+  // Each host.context read builds a fresh permission fence. Keep one per session generation.
+  const context = serverHost.context;
+  const { directEvents, sessionId } = context;
+  if (directEvents === undefined) throw new Error('Git server plugin requires the session direct event bus.');
+  if (sessionId === undefined) throw new Error('Git server plugin requires a session identity.');
   const messageInbox = yield* Effect.acquireRelease(
     Effect.sync(() => createWorktreeMessageInbox(directEvents, sessionId)),
     (inbox) => Effect.sync(() => inbox.close()),
@@ -121,35 +121,46 @@ export const gitSession = Effect.fn('git.session')(function* ({
       );
     }),
   );
-  const gitHost = path ? resolveGitHostFromScope(scope, path) : undefined;
+  const deps = createGitOperationDependencies({
+    scope,
+    host: { scope: serverHost.scope, context },
+    signal,
+    invocation,
+    path,
+  });
+  const git = createWorktreeGit(deps.environment, invocation, signal, deps.host);
   const operations = createWorktreeOperations({
     telemetry,
-    git: createWorktreeGit(serverHost.context.environment, invocation, signal, gitHost),
-    ...createGitOperationDependencies({ scope, host: serverHost, signal, invocation, path }),
-    sessionService: serverHost.context.sessionService,
+    git,
+    ...deps,
+    sessionService: context.sessionService,
     messageInbox,
     sessionDelivery: () => scope.resolve(PO_SESSION_DELIVERY_CONTRACT),
   });
   const announce = (records: readonly WorktreeRecord[]): void => announceWorktreeChanges(directEvents, records);
-  const homeDirectory = serverHost.context.homeDirectory ?? serverHost.context.environment?.HOME;
+  const homeDirectory = deps.homeDir ?? deps.environment?.HOME;
   let workflows: WorktreeWorkflows | undefined;
   const workflowSignal = AbortSignal.any([signal, yield* Effect.abortSignal]);
-  const workflowContext = serverHost.context;
-  if (homeDirectory && serverHost.context.cwd) {
+  const notifyWorkflow = (message: string): void => {
+    // Host access is revoked before the generation drains, and the signal aborts only after that drain.
+    try {
+      context.onNotice(message);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Host activation ended.') return;
+      throw error;
+    }
+  };
+  if (homeDirectory && context.cwd) {
     const service = createWorktreeWorkflows({
       invocation,
       sessionId,
-      cwd: serverHost.context.cwd,
+      cwd: context.cwd,
       homeDirectory,
-      environment: serverHost.context.environment ?? {},
+      environment: deps.environment ?? {},
       signal: workflowSignal,
       operations,
-      git: {
-        ...createWorktreeGit(serverHost.context.environment, invocation, signal, gitHost),
-        revision,
-        remoteBranchHead,
-      },
-      ...(gitHost ? { host: gitHost } : {}),
+      git: { ...git, revision, remoteBranchHead },
+      ...(deps.host ? { host: deps.host } : {}),
       admissions: () => scope.resolve(PO_WORKFLOW_ADMISSIONS_CONTRACT),
       runs: () => scope.resolve(PO_WORKFLOW_RUNS_CONTRACT),
       onError: (error, phase) => {
@@ -160,9 +171,7 @@ export const gitSession = Effect.fn('git.session')(function* ({
           {},
           phase === 'reconcile' ? 'po.git.reconcile.failed' : 'po.git.settle.failed',
         );
-        workflowContext.onNotice(
-          `Workflow checkout retained (${error instanceof Error ? error.name : 'unknown error'}).`,
-        );
+        notifyWorkflow(`Workflow checkout retained (${error instanceof Error ? error.name : 'unknown error'}).`);
       },
     });
     workflows = telemetry
@@ -189,9 +198,7 @@ export const gitSession = Effect.fn('git.session')(function* ({
     void workflows?.reconcile().catch((error: unknown) => {
       if (workflowSignal.aborted) return;
       telemetry?.failed('workflow', error, {}, 'po.git.reconcile.failed');
-      workflowContext.onNotice(
-        `Workflow reconciliation deferred (${error instanceof Error ? error.name : 'unknown error'}).`,
-      );
+      notifyWorkflow(`Workflow reconciliation deferred (${error instanceof Error ? error.name : 'unknown error'}).`);
     });
   };
   yield* follow(() =>

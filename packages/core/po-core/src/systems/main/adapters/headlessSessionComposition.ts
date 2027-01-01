@@ -7,6 +7,7 @@ import { buildContextDetail } from '../../../services/contextDetail';
 import { writeContextDetail } from '../../../services/contextDetailStore';
 import { PO_CONTEXT_ENTRY_TYPE, projectContext } from '../../../services/contextProjection';
 import { requirePath } from '../../../services/platformFiles/path';
+import { sha256 } from '../../../services/runtimeIdentity';
 import type { ContextPromptStage } from '../../../types/contextApi';
 import type { DirectHarnessRuntime } from '../../../types/server/directHarnessRuntime';
 import type { HeadlessModelDependencies } from '../types/headlessSessionHost';
@@ -87,7 +88,8 @@ export function createHeadlessCompositionPublisher(
           }),
     });
     // Equal costs do not imply identical schema, skill or prompt text.
-    const contextKey = JSON.stringify({ ...context, revision: 0, details });
+    // Detail already lives in the session store. Keep only its change detector in the publisher.
+    const contextKey = sha256(JSON.stringify({ ...context, revision: 0, details }));
     if (contextKey === publishedContext) return;
     await runtime.appendCustomEntry(PO_CONTEXT_ENTRY_TYPE, {
       ...context,

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-federation",
-  "version": "0.0.0-alpha.365",
+  "version": "0.0.0-alpha.366",
   "description": "Federation grant, replay, feed and home-access stores shared by the Po remote gateway and Cloud.",
   "keywords": [
     "ai",

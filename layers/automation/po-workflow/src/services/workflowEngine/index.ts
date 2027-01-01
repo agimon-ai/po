@@ -104,17 +104,28 @@ export function createEmbeddedWorkflowFeature(options: EmbeddedWorkflowFeatureOp
       },
       runOptions.logger,
     );
-  const runService = options.runService ?? createRunService();
-  const recoverService = createRunService();
+  // Discovery and observation need the registry, not either execution stack.
+  let runService = options.runService;
+  let recovery: RunWorkflowService | undefined;
+  let runTool: RunWorkflowTool | undefined;
+  const runner = () => (runService ??= createRunService());
+  const recoveryRunner = () => (recovery ??= createRunService());
 
   return {
     registry,
     parser,
-    runService,
-    recoverService,
-    runTool: new RunWorkflowTool(runService),
+    get runService() {
+      return runner();
+    },
+    get recoverService() {
+      return recoveryRunner();
+    },
+    get runTool() {
+      return (runTool ??= new RunWorkflowTool(runner()));
+    },
     listWorkflowsTool: new ListWorkflowsTool(options.runtime),
     createRecoverTool(toolOptions) {
+      const recoverService = recoveryRunner();
       toolOptions?.onRunner?.(recoverService);
       return new RecoverWorkflowTool(
         new RecoverWorkflowService(options.runtime, registry, recoverService, parser, undefined, toolOptions),

@@ -1,3 +1,4 @@
+import { createWorkspaceSourceReader } from '@agimon-ai/po-config/layeredConfig';
 import { Schema } from 'effect';
 
 import { vibeLintConfigSchema } from '../../schemas/vibeLint';
@@ -21,6 +22,7 @@ export function createWorkspaceEngine(): WorkspaceEngine {
   const plans = new Map<string, BoundaryPlan>();
   return Object.freeze({
     merger: Object.freeze(new ConfigMerger()),
+    presets: createWorkspaceSourceReader(),
     prepareDocument(text: string) {
       const cached = documents.get(text);
       if (cached) return structuredClone(cached);

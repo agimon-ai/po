@@ -6,6 +6,7 @@ import { defineRoot, defineService, PoInvocation } from '@agimon-ai/po-core/plug
 import { PO_FS_CONTRACT, PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
 import { Cause, Effect, Exit, Layer, Path } from 'effect';
 
+import workspaceRoot from '../../(backend)/root.server';
 import { CacheObserveFailure } from '../../../../dataTypes/cacheErrors';
 import { PromptCacheTelemetry } from '../../../../models/promptCacheTelemetry';
 import { createCacheRuntime } from '../../../../services/cacheRuntime';
@@ -23,16 +24,17 @@ const buildRuntime = Effect.gen(function* () {
   const fs = yield* PO_FS_CONTRACT;
   const invocation = yield* PoInvocation;
   const telemetry = new PromptCacheTelemetry();
+  const context = agent.context;
+  const { configHomeDirectory, environment } = context;
   const runtime = createCacheRuntime(
     { telemetry, now: Date.now },
-    agent.context.environment,
+    environment,
     // Read at use time: the session config rebinds after a transition.
     () => scope.resolve(PO_CONFIG_CONTRACT)?.getSnapshot().harness,
-    cacheEnvironment(agent.context.environment),
+    cacheEnvironment(environment),
   );
   const host = yield* PO_SERVER_HOST_CONTRACT;
   const path = yield* Path.Path;
-  const { configHomeDirectory, environment } = agent.context;
   const home = configHomeDirectory ?? host.context.homeDirectory ?? environment.HOME ?? environment.USERPROFILE;
   if (!home) return yield* Effect.die(new Error('Cache storage requires an admitted home directory.'));
   const directory = environment.PI_CODING_AGENT_DIR?.trim()
@@ -41,7 +43,7 @@ const buildRuntime = Effect.gen(function* () {
   yield* Effect.addFinalizer(() => Effect.sync(() => runtime.dispose()));
   const optimizer = yield* createNativeOptimizer(
     invocation,
-    agent.context,
+    context,
     fs,
     directory,
     path,
@@ -49,6 +51,7 @@ const buildRuntime = Effect.gen(function* () {
     (key, fallback, vars) =>
       scope.resolve(PO_LANG_CONTRACT)?.t(scope.resolve(PO_PERSON_LOCALE_CONTRACT)?.read(), key, fallback, vars) ??
       formatMessage(fallback, vars),
+    (yield* workspaceRoot.tag).reader,
   );
   const stopModes = runtime.followModes(scope);
   yield* Effect.addFinalizer(() => Effect.sync(stopModes));

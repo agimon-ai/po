@@ -86,7 +86,11 @@ function assembleRuntime(
         runtime,
         lifecycle,
         features,
-        async () => refs.artifactStorage?.rootForSession(host.context.sessionId, host.context.environment),
+        async () => {
+          if (!refs.artifactStorage) return undefined;
+          const { sessionId, environment } = host.context;
+          return refs.artifactStorage.rootForSession(sessionId, environment);
+        },
         mounted,
       ),
     async attach(scope) {

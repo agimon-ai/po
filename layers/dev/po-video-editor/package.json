@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-video-editor",
-  "version": "0.0.1-alpha.144",
+  "version": "0.0.1-alpha.145",
   "description": "HyperFrames Studio video preview, timeline inspection, lint, stills and MP4 render for Po sessions.",
   "keywords": [
     "coding-agent",

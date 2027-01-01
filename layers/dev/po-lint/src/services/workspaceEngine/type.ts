@@ -1,3 +1,5 @@
+import type { createWorkspaceSourceReader } from '@agimon-ai/po-config/layeredConfig';
+
 import type { IConfigMerger, VibeLintConfig } from '../../types/vibeLint';
 
 export interface BoundaryPlan {
@@ -8,6 +10,7 @@ export interface BoundaryPlan {
 
 export interface WorkspaceEngine {
   readonly merger: IConfigMerger;
+  readonly presets: ReturnType<typeof createWorkspaceSourceReader>;
   readonly prepareDocument: (text: string) => VibeLintConfig;
   boundary(pattern: string): BoundaryPlan;
 }

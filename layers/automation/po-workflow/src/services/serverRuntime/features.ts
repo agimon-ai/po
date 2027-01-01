@@ -269,13 +269,17 @@ export function createServerFeatures(
     }
   };
 
-  const directEvents = serverHost.context.directEvents!;
-  const environment = host.context.environment;
+  // Context getters build snapshots. Read once for setup, leaving live operations on the host.
+  const server = serverHost.context;
+  const directEvents = server.directEvents!;
+  const { sessionService, workspaceId, sessionCommunication: communication } = server;
+  const execution = host.context;
+  const { environment, sessionId, repoRoot } = execution;
   const homeDirectory = runtime.homeDirectory!;
   if (homeDirectory === undefined)
     throw new WorkflowConfigurationError({ message: 'Workflow storage requires the admitted host home directory.' });
   /** Reconstructed until onStart replaces it with the effective artifact root's workflow folder. */
-  let ownHome = sessionWorkflowHome(environment, homeDirectory, host.context.sessionId);
+  let ownHome = sessionWorkflowHome(environment, homeDirectory, sessionId);
 
   /** The host's approval queue, resolved per call: parked steps and their runs read it. */
   const approvals = () => state.getServerScope()?.resolve(APPROVAL_ROOT_SERVICE);
@@ -412,11 +416,10 @@ export function createServerFeatures(
   const catalogReader = createWorkflowCatalogReader(catalogDeps);
   const telemetry = createWorkflowTelemetry(runtime, true);
   /** True when this session was created to own one workflow run for the session that launched it. */
-  const workflowSession = isWorkflowSession(host.context);
-  const communication = serverHost.context.sessionCommunication;
+  const workflowSession = isWorkflowSession(execution);
   const sessionLifecycle = workflowSession
     ? createWorkflowSessionLifecycle({
-        parentSessionId: host.context.sessionContext?.parentSessionId,
+        parentSessionId: execution.sessionContext?.parentSessionId,
         translate,
         publishActivity: (activity) => serverHost.context.publishActivity?.(activity, WORKFLOW_ACTIVITY_SOURCE),
         postNotice: async (notice) => {
@@ -428,8 +431,8 @@ export function createServerFeatures(
           const activity = await host.context.session.activity();
           return activity.isIdle && !activity.hasPendingMessages;
         },
-        sessionId: host.context.sessionId,
-        workspaceId: serverHost.context.workspaceId,
+        sessionId,
+        workspaceId,
         childReports,
         steer: async (text, requestId) => {
           if (host.context.session.admitMessage === undefined)
@@ -451,7 +454,7 @@ export function createServerFeatures(
             }),
       })
     : undefined;
-  const { report: reportLifecycleFailure, track } = createLifecycleWarnings(telemetry, host.context.sessionId);
+  const { report: reportLifecycleFailure, track } = createLifecycleWarnings(telemetry, sessionId);
   let runsReadRevision = 0;
   /** This session's runs, published to its panel and counted as its background work. */
   const publishRuns = async (executionContext: typeof host.context): Promise<boolean> => {
@@ -814,12 +817,11 @@ export function createServerFeatures(
     schedule('catalog', CATALOG_PUBLISH_THROTTLE_MS, () => publishCatalog(executionContext));
   };
   // Steps run in this process: customRun as child sessions of this one, commands in their own panes.
-  const sessionService = serverHost.context.sessionService;
   const codeModeActive = () => state.isCodeModeActive();
   const featureOptions = {
     codeModeActive: () => codeModeActive(),
     invocation,
-    identityWorkspaceId: serverHost.context.workspaceId,
+    identityWorkspaceId: workspaceId,
     ...(resolveSecrets === undefined ? {} : { resolveSecrets }),
     ...(resolveIdentity === undefined ? {} : { resolveIdentity }),
     ...(sessionService === undefined
@@ -896,7 +898,7 @@ export function createServerFeatures(
     launchers.set(home, value);
     return value;
   };
-  let launcher = launcherFor(ownHome);
+  const currentLauncher = () => launcherFor(ownHome);
   /**
    * Why this session cannot run a launch, or undefined when it can.
    *
@@ -972,7 +974,7 @@ export function createServerFeatures(
         (!input.dryRun && hostOptions.authorizeRegistration) ||
         input.env?.[PUBLIC_LAUNCH_ENV] === PUBLIC_LAUNCH_ENABLED
       ) {
-        const registration = await launcher.launchRegistered(resolved, hostOptions);
+        const registration = await currentLauncher().launchRegistered(resolved, hostOptions);
         if (lifecycle.isDisposed()) throw new WorkflowLifecycleError({ message: RUNTIME_DISPOSED_MESSAGE });
         return {
           ...textResult('Workflow registered.'),
@@ -984,7 +986,7 @@ export function createServerFeatures(
           },
         };
       }
-      return launchResultOf(await launcher.launch(resolved, hostOptions));
+      return launchResultOf(await currentLauncher().launch(resolved, hostOptions));
     } catch (error) {
       return textResult(`Error: ${errorMessage(error)}`, true);
     }
@@ -1138,7 +1140,7 @@ export function createServerFeatures(
     if (hostOptions?.authorizeRegistration)
       return textResult('A pinned profile workflow cannot transfer launch authority to another session.', true);
     // Checked before admission: a launch the launcher refuses afterwards would leave its admission pending.
-    const active = launcher.activeRunCount();
+    const active = currentLauncher().activeRunCount();
     const ceiling = resolveMaxConcurrent(host.context.environment);
     if (active >= ceiling) {
       return textResult(
@@ -1317,7 +1319,14 @@ export function createServerFeatures(
       const waiting = await Promise.all(
         [...controlsByHome.keys()].map(async (home) => {
           const registry = featureFor(home).registry;
-          const owned = await wakeParkedRuns(registry, host.context.sessionId, launcherFor(home), root);
+          const owned = await wakeParkedRuns(
+            registry,
+            sessionId,
+            {
+              recover: (...args) => launcherFor(home).recover(...args),
+            },
+            root,
+          );
           return [...owned, ...(await reopenParkedOwners(registry, root))];
         }),
       );
@@ -1475,11 +1484,11 @@ export function createServerFeatures(
   const storedDefinitions = !dispatcher && (runtime.library?.length ?? 0) > 0;
   const operations = createWorkflowOperations({
     runtime,
-    sessionId: host.context.sessionId,
+    sessionId,
     isHelpActive,
     dispatcher,
-    repoRoot: host.context.repoRoot,
-    workspaceId: serverHost.context.workspaceId,
+    repoRoot,
+    workspaceId,
     resolveIdentity,
     ...(resolveIdentity?.discover === undefined
       ? {}
@@ -1551,7 +1560,7 @@ export function createServerFeatures(
   // Reported on change only: an owed settlement is retried on every sweep until its coordinator takes it.
   const settlementDeliveries = new Map<string, string>();
   settlement = createWorkflowSettlement({
-    sessionId: host.context.sessionId,
+    sessionId,
     signal: startupSignal,
     mountedRegistries: () => [...features.values()].map(({ registry }) => registry),
     registries: async () => {
@@ -1780,7 +1789,7 @@ export function createServerFeatures(
   const admissions = createWorkflowAdmissions({
     invocation: runtime.invocation,
     sha256Hex: runtime.sha256Hex,
-    sessionId: host.context.sessionId,
+    sessionId,
     get journal() {
       return featureFor(ownHome).registry;
     },
@@ -1880,10 +1889,9 @@ export function createServerFeatures(
       ownHome = home;
       trackHome(home);
       feature = featureFor(home);
-      launcher = launcherFor(home);
     },
     currentFeature: () => feature,
-    currentLauncher: () => launcher,
+    currentLauncher,
     featureFor: (home: string) => {
       trackHome(home);
       return featureFor(home);

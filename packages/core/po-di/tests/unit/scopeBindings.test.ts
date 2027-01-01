@@ -60,6 +60,36 @@ function setup(options: DiRebindOptions = {}) {
   }
   return { tree, bindings, begin, publish, attach, log };
 }
+
+it('publishes only local overrides and follows the nearest surviving provider across scopes', () => {
+  const { tree, bindings, begin, publish, attach, log } = setup();
+  tree.add('sibling', 'w');
+  publish(1);
+  bindings.follow(owner('s'), 'x', attach('s'));
+  bindings.follow(owner('sibling'), 'x', attach('other'));
+  const { stage, tx, prepare } = begin();
+  stage.bind('w', 'x', 2, 'workspace');
+  stage.bind('s', 'x', 3, 'session');
+  expect(stage.resolve('sibling', 'x')?.value).toBe('workspace');
+  const batch = prepare();
+  expect(bindings.local('s', 'x')).toBeUndefined();
+  expect(tx.commit()).toBe(true);
+  batch.notify();
+  expect(bindings.resolve('s', 'x')?.value).toBe('session');
+  expect(bindings.resolve('sibling', 'x')).toBe(bindings.local('w', 'x'));
+  log.length = 0;
+  publish(4, 'w');
+  expect(log).toEqual(['other-2', 'other+4']);
+  const next = begin();
+  next.stage.withdraw('s', 'x');
+  expect(next.stage.resolve('s', 'x')).toBe(bindings.local('w', 'x'));
+  const removal = next.prepare();
+  expect(next.tx.commit()).toBe(true);
+  removal.notify();
+  expect(log).toEqual(['other-2', 'other+4', 's-3', 's+4']);
+  bindings.closeScope('s');
+  expect(bindings.resolve('sibling', 'x')).toBe(bindings.local('w', 'x'));
+});
 it('uses winner tokens rather than value identity and retains independent injection counts', () => {
   const { publish, bindings: b, log, attach } = setup();
   expect(b.version('s', 'x')).toBe(0);
