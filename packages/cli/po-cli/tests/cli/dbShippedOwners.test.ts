@@ -27,7 +27,7 @@ afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
 it.each(['sqlite', 'postgres'])(
   'admits the models and history of every shipped owner on %s only',
   async (adapter) => {
-    expect(owners).toHaveLength(19);
+    expect(owners).toHaveLength(20);
     fs.writeFileSync(path.join(home, 'config.yaml'), `database:\n  adapter: ${adapter}\n`);
     vi.mocked(rootCompositions).mockResolvedValue([
       {
