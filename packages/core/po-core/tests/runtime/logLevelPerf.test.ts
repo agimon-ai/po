@@ -95,16 +95,21 @@ describe('log level drop performance', () => {
     // Warm up JIT.
     runLoop('Info');
     runLoop('Debug');
-    sanitizeCalls = 0;
-    innerCalls = 0;
+    // The fastest sample measures the code; slower ones measure a busy shared runner.
+    let infoMs = Number.POSITIVE_INFINITY;
+    let debugMs = Number.POSITIVE_INFINITY;
+    for (let sample = 0; sample < 5; sample += 1) {
+      sanitizeCalls = 0;
+      innerCalls = 0;
 
-    const infoMs = runLoop('Info');
-    expect(sanitizeCalls).toBe(0);
-    expect(innerCalls).toBe(0);
+      infoMs = Math.min(infoMs, runLoop('Info'));
+      expect(sanitizeCalls).toBe(0);
+      expect(innerCalls).toBe(0);
 
-    const debugMs = runLoop('Debug');
-    expect(sanitizeCalls).toBe(effectIterations);
-    expect(innerCalls).toBe(effectIterations);
+      debugMs = Math.min(debugMs, runLoop('Debug'));
+      expect(sanitizeCalls).toBe(effectIterations);
+      expect(innerCalls).toBe(effectIterations);
+    }
     expect(debugMs / Math.max(infoMs, 0.001)).toBeGreaterThanOrEqual(5);
   });
 });
