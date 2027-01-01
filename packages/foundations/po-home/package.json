@@ -10,8 +10,16 @@
     "typescript"
   ],
   "homepage": "https://agimon.ai",
+  "bugs": {
+    "url": "https://github.com/agimon-ai/po/issues"
+  },
   "license": "FSL-1.1-MIT",
   "author": "Vuong Ngo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agimon-ai/po.git",
+    "directory": "packages/foundations/po-home"
+  },
   "files": [
     "dist",
     "src/prompts",
