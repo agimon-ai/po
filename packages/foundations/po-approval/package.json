@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-approval",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "Asks the person before a tool or code-mode method that declares approval runs in a Po session.",
   "keywords": [
     "agent-safety",

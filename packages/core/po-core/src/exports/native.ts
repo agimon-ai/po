@@ -8,6 +8,14 @@ export * from '../schemas/identity';
 export * from '../schemas/home';
 export * from '../schemas/homeTabs';
 export { HOST_SLOTS, HOST_SLOT_METADATA } from '../web/hostSlots';
+export {
+  HOME_GRID_SLOT,
+  HOME_TAB_SLOT,
+  parseDashboardTileData,
+  parseHomeGridContribution,
+  parseHomeTabContribution,
+} from '../web/homeContributions';
+export type { HomeGridContribution, HomeTabContribution } from '../web/homeContributions';
 export type { PoClientMetadata } from '../schemas/clientMetadata';
 export { isPoClientToken, poClientMetadataFrom } from '../services/clientMetadata/_lib/codec';
 export { clientMetadata, updateClientDeviceName } from '@agimon-ai/po-web-security/browser';

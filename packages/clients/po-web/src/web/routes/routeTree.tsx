@@ -219,7 +219,12 @@ function DashboardRoot() {
 }
 
 const rootRoute = createRootRoute({ component: DashboardRoot });
-const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/' });
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  validateSearch: (search: Record<string, unknown>): { tab?: string } =>
+    typeof search.tab === 'string' && search.tab !== '' ? { tab: search.tab } : {},
+});
 const sessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '/session/$sessionId' });
 const sessionTabRoute = createRoute({ getParentRoute: () => rootRoute, path: '/session/$sessionId/$tabId' });
 const settingsRoute = createRoute({

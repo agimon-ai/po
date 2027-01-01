@@ -58,6 +58,7 @@ describe('bridge home', () => {
       '--agent',
       'pi-bridge',
       '--process-per-session',
+      '--include-default-customizations=false',
     ]);
   });
 

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-skill",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Session skill catalogue, deferred skill discovery, and the skill browser for Po.",
   "keywords": [
     "agent-skills",

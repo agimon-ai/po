@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-preset",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Named preset selection and layer composition switching for Po sessions.",
   "keywords": [
     "ai",

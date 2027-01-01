@@ -362,6 +362,7 @@ export async function startWorkflowSessionLifecycle(
     if (Array.isArray(restored))
       for (const identity of restored) if (typeof identity === 'string') features.deliveredCompletions.add(identity);
     lifecycle.setHistoryRead(true);
+    features.deliverSettlements();
     await untilAborted(features.startControl(host.context), live, runtime.invocation);
     signal.throwIfAborted();
     if (lifecycle.isDisposed()) throw new WorkflowLifecycleError({ message: RUNTIME_DISPOSED_MESSAGE });

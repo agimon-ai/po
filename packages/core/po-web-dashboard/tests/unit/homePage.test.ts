@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DashboardTileGrid, type DashboardTileView } from '../../src/web/components/DashboardTileGrid';
 import { HomeActivity } from '../../src/web/components/HomeActivity';
 import { HomeView, openHomeTarget, useHomeAttentionCount } from '../../src/web/components/HomePage';
-import { HomePage } from '../../src/web/features/session/HomePage';
 import {
   activateWebPluginSession,
   HOST_SLOTS,
@@ -17,6 +16,7 @@ import {
 } from '../../src/web/lib/pluginRegistry';
 import { settingsSectionGroups, settingsSection } from '../../src/web/lib/settingsSections';
 import type { SetupStatus } from '../../src/web/lib/setupChecklist';
+import { HomePage } from '../../src/web/routes/HomePage';
 import { railSummaries } from '../../src/web/stores/railSummaryStore';
 import { applySessionInteractions, applySessionsSnapshot, resetSessions } from '../../src/web/stores/sessionsStore';
 import { resetTransientTabs, transientTabsOf, transientTabsStore } from '../../src/web/stores/transientTabsStore';
@@ -25,9 +25,17 @@ import { useOpenSettings } from '../../src/web/stores/usePluginSlotProps';
 import { setWorkspaceHostLabel } from '../../src/web/stores/workspacesStore';
 
 const PENDING: SetupStatus = { model: null, person: null };
-const setup = vi.hoisted(() => ({ status: null as SetupStatus | null, navigate: vi.fn() }));
+const setup = vi.hoisted(() => ({
+  status: null as SetupStatus | null,
+  navigate: vi.fn(),
+  search: {} as { tab?: string },
+}));
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => setup.navigate, useRouter: () => null }));
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => setup.navigate,
+  useRouter: () => null,
+  useSearch: ({ select }: { select: (search: { tab?: string }) => unknown }) => select(setup.search),
+}));
 vi.mock('../../src/web/stores/firstRunStore', () => ({
   useSetupStatus: () => setup.status ?? PENDING,
 }));
@@ -36,6 +44,9 @@ const card =
   (label: string) =>
   ({ openPage }: WebPluginSlotProps) =>
     createElement('p', { 'data-open': openPage === undefined ? 'no' : 'yes' }, label);
+
+/** Only po-home may declare its slots; other plugins fill them. */
+const poHome = { id: 'po-home', host: { slots: [{ slot: 'po-home.tab' }, { slot: 'po-home.grid' }] } };
 
 /** Each cell's metadata precedes its content and ends at the next cell, even for full-card markup. */
 function cells(markup: string) {
@@ -46,6 +57,7 @@ afterEach(() => {
   resetWebPlugins();
   resetSessions();
   setup.status = null;
+  setup.search = {};
 });
 
 it('forwards the provider anchor without losing the settings workspace', () => {
@@ -168,7 +180,7 @@ describe('Home setup checklist', () => {
           createElement('header', null, createElement('h1', null, title), navigation, actions),
       }),
     );
-    expect(html).toMatch(/<header><h1>Home<\/h1><p[^>]*>.*?home-org-chart.*?<\/header>/s);
+    expect(html).toMatch(/<header><h1>Home<\/h1><p[^>]*>.*?<\/header>/s);
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
   });
 
@@ -206,6 +218,75 @@ describe('Home setup checklist', () => {
 });
 
 describe('HomePage', () => {
+  const selectedTab = () =>
+    /<button[^>]*aria-selected="true"[^>]*>([^<]*)/.exec(renderToStaticMarkup(createElement(HomePage)))?.[1];
+
+  it('opens the tab its address names, and rests on Today for a tab that is gone', () => {
+    expect(selectedTab()).toBe('Today');
+    setup.search = { tab: 'local.removed' };
+    expect(selectedTab()).toBe('Today');
+  });
+
+  it('puts a grid tile in the tab it names, and on Today when it names none or one that is missing', () => {
+    const tile = (id: string, tab?: string) => ({
+      slot: 'po-home.grid',
+      id,
+      data: { version: 1, title: id, ...(tab === undefined ? {} : { tab }) },
+      component: card(`${id} body`),
+    });
+    installHostWebPlugins([
+      poHome,
+      {
+        id: 'people',
+        host: {
+          fills: [
+            { slot: 'po-home.tab', id: 'team', data: { version: 1, title: 'Team' } },
+            { slot: 'po-home.tab', id: 'unused', data: { version: 1, title: 'Unused' } },
+            tile('Placed', 'people.team'),
+            tile('Loose'),
+            tile('Stray', 'people.missing'),
+          ],
+        },
+      },
+    ]);
+    const today = renderToStaticMarkup(createElement(HomePage));
+    expect(today).toContain('Loose body');
+    expect(today).toContain('Stray body');
+    expect(today).not.toContain('Placed body');
+    expect(today).not.toContain('Unused');
+
+    setup.search = { tab: 'plugin:people.team' };
+    expect(selectedTab()).toBe('Team');
+    const team = renderToStaticMarkup(createElement(HomePage));
+    expect(team).toContain('Placed body');
+    expect(team).not.toContain('Loose body');
+  });
+
+  it('lends grid tiles the organization chart, and nothing else', () => {
+    const lent = (name: string) => (props: object) =>
+      createElement('p', null, `${name}:${'renderOrganizationChart' in props}`);
+    installHostWebPlugins([
+      poHome,
+      {
+        id: 'people',
+        host: {
+          fills: [
+            { slot: 'po-home.grid', id: 'chart', data: { version: 1, title: 'Chart' }, component: lent('grid') },
+            {
+              slot: HOST_SLOTS.dashboardTiles,
+              id: 'other',
+              data: { version: 1, title: 'Other' },
+              component: lent('tile'),
+            },
+          ],
+        },
+      },
+    ]);
+    const markup = renderToStaticMarkup(createElement(HomePage));
+    expect(markup).toContain('grid:true');
+    expect(markup).toContain('tile:false');
+  });
+
   it('maps legacy column hints to sizes in slot order and gives every card openPage', () => {
     installHostWebPlugins([
       {

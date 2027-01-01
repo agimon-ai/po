@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-infinite-canvas",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Infinite canvas boards that connect artifacts, stories, and frames with labeled edges",
   "keywords": [
     "ai",

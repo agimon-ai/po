@@ -19,6 +19,6 @@
     "allowImportingTsExtensions": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/extensions/**/(frontend)/**/*", "generated/web.ts"],
+  "include": ["src/extensions/**/(frontend)/**/*", "generated/web.ts", "tests/**/*.web.test.ts"],
   "exclude": ["src/**/*.native.*"]
 }

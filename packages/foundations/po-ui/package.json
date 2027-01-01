@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-ui",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Leader-key contracts, themes, and the /tools inventory command for Po.",
   "keywords": [
     "ai",

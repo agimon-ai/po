@@ -133,7 +133,8 @@ export const gitSession = Effect.fn('git.session')(function* ({
   const announce = (records: readonly WorktreeRecord[]): void => announceWorktreeChanges(directEvents, records);
   const homeDirectory = serverHost.context.homeDirectory ?? serverHost.context.environment?.HOME;
   let workflows: WorktreeWorkflows | undefined;
-  const workflowLifetime = yield* Effect.abortSignal;
+  const workflowSignal = AbortSignal.any([signal, yield* Effect.abortSignal]);
+  const workflowContext = serverHost.context;
   if (homeDirectory && serverHost.context.cwd) {
     const service = createWorktreeWorkflows({
       invocation,
@@ -141,7 +142,7 @@ export const gitSession = Effect.fn('git.session')(function* ({
       cwd: serverHost.context.cwd,
       homeDirectory,
       environment: serverHost.context.environment ?? {},
-      signal: AbortSignal.any([signal, workflowLifetime]),
+      signal: workflowSignal,
       operations,
       git: {
         ...createWorktreeGit(serverHost.context.environment, invocation, signal, gitHost),
@@ -152,13 +153,14 @@ export const gitSession = Effect.fn('git.session')(function* ({
       admissions: () => scope.resolve(PO_WORKFLOW_ADMISSIONS_CONTRACT),
       runs: () => scope.resolve(PO_WORKFLOW_RUNS_CONTRACT),
       onError: (error, phase) => {
+        if (workflowSignal.aborted) return;
         telemetry?.failed(
           'workflow',
           error,
           {},
           phase === 'reconcile' ? 'po.git.reconcile.failed' : 'po.git.settle.failed',
         );
-        serverHost.context.onNotice(
+        workflowContext.onNotice(
           `Workflow checkout retained (${error instanceof Error ? error.name : 'unknown error'}).`,
         );
       },
@@ -185,8 +187,9 @@ export const gitSession = Effect.fn('git.session')(function* ({
     )
       return;
     void workflows?.reconcile().catch((error: unknown) => {
+      if (workflowSignal.aborted) return;
       telemetry?.failed('workflow', error, {}, 'po.git.reconcile.failed');
-      serverHost.context.onNotice(
+      workflowContext.onNotice(
         `Workflow reconciliation deferred (${error instanceof Error ? error.name : 'unknown error'}).`,
       );
     });

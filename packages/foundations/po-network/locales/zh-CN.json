@@ -14,6 +14,8 @@
   "session.approval.session": "会话",
   "session.approval.sessionId": "会话 ID",
   "session.approval.source": "会话",
+  "session.home.organization": "组织架构图",
+  "session.home.organizationUnavailable": "此处无法查看组织架构图",
   "session.ui.cancel": "取消",
   "session.ui.clearFilter": "清除筛选",
   "session.ui.filterSessions": "筛选会话",

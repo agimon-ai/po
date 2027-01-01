@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-transport",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Po's wire transport: the Effect-bound 'po/protocol' implementation over any ordered link, portable to every runtime.",
   "keywords": [
     "ai",

@@ -1485,3 +1485,65 @@ describe('owner script management', () => {
     }
   });
 });
+
+describe('shared playbooks a repository profile names', () => {
+  const headers = { 'x-po-api-caller-locality': 'local', 'x-po-api-caller-step-up': 'not-required' };
+  const setup = async () => {
+    const where = layout();
+    repository(where);
+    write(
+      path.join(where.repo, 'agents', 'writer', 'AGENTS.md'),
+      '@playbook:roles/social\n# Mine\n@playbook:roles/gone\n@playbook:linked',
+    );
+    const file = path.join(where.repo, 'playbooks', 'roles', 'social.md');
+    write(file, '---\ndomains: [social]\n---\nRead the rules.');
+    write(path.join(where.repo, 'playbooks', 'roles', 'other.md'), 'Not named.');
+    write(path.join(where.repo, 'private.md'), SECRET);
+    fs.symlinkSync(path.join(where.repo, 'private.md'), path.join(where.repo, 'playbooks', 'linked.md'));
+    const handler = await start(where, 'workspace');
+    const call = (reference: string, body?: unknown, stamps: Record<string, string> = headers, name = 'writer') =>
+      handler.fetch(
+        new Request(`http://localhost/management/playbook?name=${name}&reference=${encodeURIComponent(reference)}`, {
+          method: body === undefined ? 'GET' : 'PUT',
+          headers: stamps,
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        }),
+      );
+    return { call, file };
+  };
+
+  it('reads and saves the whole file, and refuses a stale revision', async () => {
+    const { call, file } = await setup();
+    const read = await call('roles/social');
+    expect(read.status).toBe(200);
+    const body = (await read.json()) as { text: string; revision: string };
+    expect(body.text).toBe('---\ndomains: [social]\n---\nRead the rules.');
+    expect(check('profile.workspaceManagementPlaybook', body)).toBe(true);
+
+    const saved = await call('roles/social', { text: 'New rules.', revision: body.revision });
+    expect(saved.status).toBe(200);
+    expect(fs.readFileSync(file, 'utf8')).toBe('New rules.');
+    expect((await call('roles/social', { text: 'Lost update.', revision: body.revision })).status).toBe(409);
+    expect(fs.readFileSync(file, 'utf8')).toBe('New rules.');
+  });
+
+  it('reaches only a plain playbook file the profile names', async () => {
+    const { call } = await setup();
+    expect((await call('roles/other')).status).toBe(404);
+    expect((await call('roles/gone')).status).toBe(404);
+    expect((await call('../private')).status).toBe(400);
+    expect((await call('roles/social', undefined, headers, 'ada')).status).toBe(404);
+    const linked = await call('linked');
+    expect(linked.status).toBe(403);
+    expect(await linked.text()).not.toContain(SECRET);
+  });
+
+  it('refuses a caller without the owner stamp and a remote write without step-up', async () => {
+    const { call, file } = await setup();
+    const before = fs.readFileSync(file, 'utf8');
+    expect((await call('roles/social', undefined, {})).status).toBe(403);
+    const remote = { 'x-po-api-caller-locality': 'remote', 'x-po-api-caller-step-up': 'required' };
+    expect((await call('roles/social', { text: 'x', revision: '0'.repeat(64) }, remote)).status).toBe(403);
+    expect(fs.readFileSync(file, 'utf8')).toBe(before);
+  });
+});

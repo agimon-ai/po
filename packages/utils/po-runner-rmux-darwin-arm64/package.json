@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-runner-rmux-darwin-arm64",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Prebuilt RMUX runtime for Po Runner on macOS arm64.",
   "keywords": [
     "ai",

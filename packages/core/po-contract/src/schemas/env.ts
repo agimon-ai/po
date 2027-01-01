@@ -301,6 +301,8 @@ export interface FileSystem {
    */
   access?(path: string, mode: number | undefined, context: Context): Promise<Result<void, FileError>>;
   listDir(path: string, context: Context): Promise<Result<FileInfo[], FileError>>;
+  /** Same immediate entries as listDir, without per-entry metadata or following symlinks. */
+  listDirKinds?(path: string, context: Context): Promise<Result<Pick<FileInfo, 'name' | 'kind'>[], FileError>>;
   /**
    * Optional: set POSIX permission bits on a path (owner-only database folders use `0o700`). Hosts without POSIX modes
    * (Durable Objects, Windows) succeed without change.

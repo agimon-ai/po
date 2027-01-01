@@ -1,4 +1,9 @@
-import { type AgentProfile, parseProfileVaultSecrets, readPersonaFilesAsync } from '@agimon-ai/po-config/profiles';
+import {
+  type AgentProfile,
+  expandPlaybooksAsync,
+  parseProfileVaultSecrets,
+  readPersonaFilesAsync,
+} from '@agimon-ai/po-config/profiles';
 import { PO_CODEMODE_CONTRACT } from '@agimon-ai/po-core/codemode';
 import {
   PoHeadlessHost,
@@ -294,15 +299,11 @@ export const buildProfileSessionRoot = Effect.gen(function* () {
   };
   const computePlaybookHash = async (profile: AgentProfile): Promise<string> => {
     if (profile.personaPrompt !== undefined) return sha256Hex(profile.personaPrompt);
-    const personaFiles = await readPersonaFilesAsync(
-      fs,
-      profile.personaRoot,
-      profile.persona,
-      withAbortSignal(signal, BACKGROUND_CONTEXT),
-      path,
-    );
+    const io = withAbortSignal(signal, BACKGROUND_CONTEXT);
+    const personaFiles = await readPersonaFilesAsync(fs, profile.personaRoot, profile.persona, io, path);
     const agents = personaFiles.find((entry) => entry.file === 'AGENTS.md')?.text ?? '';
-    return sha256Hex(agents);
+    // The playbooks are part of the prompt, so an edit to one changes the hash too.
+    return sha256Hex(await expandPlaybooksAsync(fs, profile.personaRoot, agents, io, path));
   };
   const verifySessionTenancy = createProfileSessionTenancyVerifier({
     readTenancy: () => serverScope.resolve(PROFILE_TENANCY_CONTRACT),

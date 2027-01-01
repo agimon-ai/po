@@ -92,7 +92,8 @@ const root = defineRoot(
     return routine;
   }),
   {
-    exclusive: false,
+    // Task completion and coverage hooks have a single owner per session.
+    exclusive: true,
     id: SESSION_ROOT_ID,
     services: [
       defineService(PO_ROUTINE_CONTRACT, readInspectionService),

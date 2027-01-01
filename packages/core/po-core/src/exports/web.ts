@@ -343,6 +343,14 @@ export {
   type BundleAssetPolicy,
 } from '@agimon-ai/po-web-security/bundleAssetPolicy';
 
+export {
+  HOME_GRID_SLOT,
+  HOME_TAB_SLOT,
+  parseDashboardTileData,
+  parseHomeGridContribution,
+  parseHomeTabContribution,
+} from '../web/homeContributions';
+export type { HomeGridContribution, HomeTabContribution } from '../web/homeContributions';
 export { defineOnboarding } from '../extensions/webPlugin';
 export { parseOnboarding } from '../web/schemas/onboarding';
 export type { OnboardingFile } from '../web/types/extensionFile';

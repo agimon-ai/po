@@ -45,6 +45,11 @@ export const MANAGEMENT_PROFILE_PATH = '/management/profile';
 export const MANAGEMENT_MEMORY_PATH = '/management/memory';
 export const MANAGEMENT_STATUS_PATH = '/management/status';
 export const MANAGEMENT_SCRIPTS_PATH = '/management/scripts';
+/** Workspace only: a shared playbook a repository profile names with `@playbook:<reference>`. */
+export const MANAGEMENT_PLAYBOOK_PATH = '/management/playbook';
+export const PLAYBOOK_REFERENCE_PATTERN = /^[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*$/u;
+export const PLAYBOOK_REFERENCE_MAX_CHARS = 200;
+export const SHARED_PLAYBOOK_MAX_CHARS = 128 * 1024;
 export const MANAGEMENT_NAME_PARAMETER = 'name';
 /** Hosted only: which tenant folder a management call reads or writes. */
 export const MANAGEMENT_SCOPE_PARAMETER = 'scope';

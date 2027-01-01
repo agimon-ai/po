@@ -23,8 +23,8 @@ import {
 } from '../../src/web/components/OrganizationChartLink';
 import { WorkspaceCoordinationSummary } from '../../src/web/components/WorkspaceCoordinationSummary';
 import { OrgChartView } from '../../src/web/features/orgChart/OrgChartView';
-import { HomePage } from '../../src/web/features/session/HomePage';
 import { setDefaultHostId } from '../../src/web/lib/hostIdentity';
+import { HomePage } from '../../src/web/routes/HomePage';
 import { CoordinationHostInventory } from '../../src/web/stores/coordinationStore';
 import { OrganizationBindings } from '../../src/web/stores/organizationBindingsStore';
 import { applyWorkspacesSnapshot } from '../../src/web/stores/workspacesStore';

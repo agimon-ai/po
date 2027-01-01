@@ -3,7 +3,7 @@ import { Button, NavTabBadge, TabsList, TabsTrigger } from '@agimon-ai/po-web-co
 
 import { HOME_TODAY_TAB, type HomeTabEntry } from '../lib/homeTabs';
 
-/** Today first, then the tabs assistants filled. Needs a Tabs root above. There is no edit mode: the person asks. */
+/** Today first, then the tabs plugins add, then those assistants filled. Needs a Tabs root above. There is no edit mode: the person asks. */
 export function HomeTabStrip({
   tabs,
   waiting,
@@ -11,7 +11,8 @@ export function HomeTabStrip({
 }: {
   tabs: readonly Pick<HomeTabEntry, 'key' | 'label'>[];
   waiting: number;
-  onAsk: () => void;
+  /** Absent when no computer can save tabs yet. */
+  onAsk?: () => void;
 }) {
   const t = useT();
   return (
@@ -27,9 +28,11 @@ export function HomeTabStrip({
           </TabsTrigger>
         ))}
       </TabsList>
-      <Button variant="ghost" size="sm" onClick={onAsk}>
-        {t('webDashboard.home.tabs.ask', 'Ask Po to change Home')}
-      </Button>
+      {onAsk ? (
+        <Button variant="ghost" size="sm" onClick={onAsk}>
+          {t('webDashboard.home.tabs.ask', 'Ask Po to change Home')}
+        </Button>
+      ) : null}
     </div>
   );
 }

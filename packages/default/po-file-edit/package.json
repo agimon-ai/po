@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-file-edit",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Native Po session-scoped file-change timelines, review APIs, and cross-agent edit presence.",
   "keywords": [
     "ai",

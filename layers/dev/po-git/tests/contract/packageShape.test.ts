@@ -215,7 +215,12 @@ describe('po-git package contract', () => {
 });
 
 it('reconciles once per visible workflow pair, including replacement and rollback', async () => {
-  const reconcile = vi.fn(async () => undefined);
+  const reconcile = vi.fn(async (): Promise<void> => {});
+  let rejectPending: (error: Error) => void = () => undefined;
+  const pending = new Promise<void>((_resolve, reject) => {
+    rejectPending = reject;
+  });
+  const onNotice = vi.fn();
   const current = new Map<unknown, object>();
   const followers = new Map<unknown, (value: object) => () => void>();
   const session = await createGitSession({
@@ -234,6 +239,7 @@ it('reconciles once per visible workflow pair, including replacement and rollbac
     host: {
       context: {
         sessionId: 'workflow-pair',
+        onNotice,
         cwd: '/repo',
         homeDirectory: '/home',
         directEvents: { subscribe: () => () => undefined },
@@ -257,11 +263,15 @@ it('reconciles once per visible workflow pair, including replacement and rollbac
     expect(reconcile).toHaveBeenCalledTimes(2);
     releaseRuns(); // late old finalizer must not detach the new provider
     detach();
+    reconcile.mockReturnValueOnce(pending);
     attach(admissions); // same service object in a fresh binding
     expect(reconcile).toHaveBeenCalledTimes(3);
   } finally {
     await session.dispose();
   }
+  rejectPending(new Error('late reconciliation failure'));
+  await Promise.resolve();
+  expect(onNotice).not.toHaveBeenCalled();
   expect(followers.size).toBe(0);
 });
 it('releases subscriptions after failed session acquisition', async () => {

@@ -55,6 +55,8 @@ interface OrgChartViewProps {
   sessionIds: readonly string[];
   search: ChartSearch;
   onSearchChange: (search: ChartSearch) => void;
+  /** Show positions only. Without any, offer this step instead of the workspace canvas. */
+  onSetUp?: () => void;
 }
 const target = 'min-h-11 min-w-11 motion-reduce:transition-none';
 const link = 'inline-flex min-h-11 items-center break-all text-po-blue focus-visible:ring-2';
@@ -529,7 +531,8 @@ function CanvasMode({
   search,
   sessionIds,
   onSearchChange,
-}: Pick<OrgChartViewProps, 'sessionIds' | 'search' | 'onSearchChange'> & {
+  onSetUp,
+}: Pick<OrgChartViewProps, 'sessionIds' | 'search' | 'onSearchChange' | 'onSetUp'> & {
   hosts: readonly ChartHost[];
   scope: string;
 }) {
@@ -789,6 +792,18 @@ function CanvasMode({
             )}
           />
         )
+      ) : onSetUp && !tree ? (
+        // A host that cannot be read says so above. Only a live one can be said to have no positions.
+        notices.length > 0 ? null : (
+          <EmptyState
+            title={t('webDashboard.orgChart.reporting.emptyTitle', 'No positions yet')}
+            description={t(
+              'webDashboard.orgChart.reporting.emptyDescription',
+              'Ask Po to create positions and choose who reports to whom. They will appear here.',
+            )}
+            action={{ label: t('webDashboard.orgChart.reporting.setUp', 'Set up with Po'), onAction: onSetUp }}
+          />
+        )
       ) : (
         <OrgChartWorkbench
           canvas={
@@ -834,7 +849,14 @@ function CanvasMode({
   );
 }
 
-export function OrgChartView({ hosts: inventory, hostId, sessionIds, search, onSearchChange }: OrgChartViewProps) {
+export function OrgChartView({
+  hosts: inventory,
+  hostId,
+  sessionIds,
+  search,
+  onSearchChange,
+  onSetUp,
+}: OrgChartViewProps) {
   const t = useT();
   const scope = hostId ?? defaultHostId() ?? LOCAL_CHART_HOST;
   const hosts = useCoordinationHosts(inventory, scope);
@@ -859,6 +881,7 @@ export function OrgChartView({ hosts: inventory, hostId, sessionIds, search, onS
           search={scoped}
           sessionIds={sessionIds}
           onSearchChange={onSearchChange}
+          {...(onSetUp === undefined ? {} : { onSetUp })}
         />
       )}
     </section>

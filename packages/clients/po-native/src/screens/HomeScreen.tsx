@@ -93,6 +93,8 @@ export interface HomeScreenProps {
   hostMenu?: ReactNode;
   /** The tabs after Today. Absent while no computer serves any: Home is then Today alone. */
   tabs?: readonly HomeTabEntry[];
+  /** Tabs that plugins add, between Today and the saved ones. They show even where no computer saves tabs. */
+  pluginTabs?: readonly { key: string; label: string; content: ReactNode }[];
   /** Opens where the person can ask an assistant to add or change a tab. */
   onAskPo?: () => void;
   /** Opens the organization chart; the quiet entry is left out when absent or while signed out. */
@@ -168,6 +170,7 @@ export function HomeScreen({
   hostMenu,
   onOpenOrgChart,
   tabs,
+  pluginTabs = [],
   onAskPo,
 }: HomeScreenProps) {
   const { rt } = useUnistyles();
@@ -259,7 +262,7 @@ export function HomeScreen({
       />
     </>
   );
-  if (connected && tabs !== undefined) {
+  if (connected && (tabs !== undefined || pluginTabs.length > 0)) {
     const ask = (label: string) =>
       onAskPo ? (
         <Button variant="ghost" style={styles.ask} onPress={onAskPo}>
@@ -286,11 +289,12 @@ export function HomeScreen({
             content: (
               <View style={styles.tabPage(operations)}>
                 {today}
-                {ask(t('native.home.tabs.add', 'Ask Po to add a tab'))}
+                {tabs === undefined ? null : ask(t('native.home.tabs.add', 'Ask Po to add a tab'))}
               </View>
             ),
           },
-          ...tabs.map(({ key, label, tab }) => ({
+          ...pluginTabs,
+          ...(tabs ?? []).map(({ key, label, tab }) => ({
             key,
             label,
             content: (

@@ -128,7 +128,56 @@ export async function readPersonaFilesAsync(
   return files;
 }
 
-/** Builds the persona system-prompt block, or undefined when nothing is readable. */
+const PLAYBOOKS_DIRECTORY = 'playbooks';
+/** A whole line naming a shared playbook by its path under `playbooks/`, such as `@playbook:roles/social`. */
+const PLAYBOOK_LINE = /^@playbook:([a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*)[ \t]*$/gmu;
+const PLAYBOOK_FRONT_MATTER = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/u;
+
+/**
+ * Replaces each `@playbook:<name>` line with `<personaRoot>/playbooks/<name>.md`, one level deep and without its front
+ * matter. Only a file that really lies in that folder is read. A playbook that cannot be read leaves a visible note, so
+ * instructions are never dropped silently. Callers that show or edit a profile keep the reference instead.
+ */
+export async function expandPlaybooksAsync(
+  fs: FileSystem,
+  personaRoot: string,
+  text: string,
+  context: IoContext,
+  path: ConfigPath,
+): Promise<string> {
+  const names = new Set([...text.matchAll(PLAYBOOK_LINE)].map(([, name]) => name!));
+  if (names.size === 0) return text;
+  const playbooks = new Map<string, string>();
+  for (const name of names) {
+    try {
+      const directory = await realPath(fs, path.join(personaRoot, PLAYBOOKS_DIRECTORY), context);
+      const filePath = await realPath(fs, path.join(directory, `${name}.md`), context);
+      if (!isPathInside(path, directory, filePath)) continue;
+      const raw = getOrThrow(await fs.readTextFile(filePath, context));
+      playbooks.set(name, raw.replace(PLAYBOOK_FRONT_MATTER, '').trim());
+    } catch {
+      context.abortSignal?.throwIfAborted();
+    }
+  }
+  return text.replace(
+    PLAYBOOK_LINE,
+    (_line, name: string) =>
+      playbooks.get(name) ?? `> Playbook "${name}" could not be read from this workspace's playbooks folder.`,
+  );
+}
+
+/** Whether the persona directory holds any prompt text. Discovery needs no playbook for that. */
+async function hasPersonaText(
+  fs: FileSystem,
+  personaRoot: string,
+  personaDirectory: string,
+  context: IoContext,
+  path: ConfigPath,
+): Promise<boolean> {
+  return (await readPersonaFilesAsync(fs, personaRoot, personaDirectory, context, path)).some(({ text }) => text);
+}
+
+/** Builds the persona system-prompt block with its playbooks read in, or undefined when nothing is readable. */
 export async function buildPersonaPromptAsync(
   fs: FileSystem,
   personaRoot: string,
@@ -137,10 +186,10 @@ export async function buildPersonaPromptAsync(
   path: ConfigPath,
 ): Promise<string | undefined> {
   const files = await readPersonaFilesAsync(fs, personaRoot, personaDirectory, context, path);
-  return personaPromptFromSections(
-    personaDirectory,
-    files.flatMap(({ text }) => (text ? [text] : [])),
-  );
+  const sections: string[] = [];
+  for (const { text } of files)
+    if (text) sections.push(await expandPlaybooksAsync(fs, personaRoot, text, context, path));
+  return personaPromptFromSections(personaDirectory, sections);
 }
 
 async function parseProfile(
@@ -163,7 +212,7 @@ async function parseProfile(
     }
   }
   if (!allowed) throw outsideAllowedRoot(name);
-  if (!(await buildPersonaPromptAsync(fs, personaRoot, draft.persona, context, path))) {
+  if (!(await hasPersonaText(fs, personaRoot, draft.persona, context, path))) {
     const declaresIdentity =
       (await readPersonaFrontMatter(path, fs, personaRoot, draft.persona, context)) !== undefined;
     throw emptyPersona(name, draft.persona, declaresIdentity);
@@ -224,7 +273,7 @@ async function discoverProfile(
     const realDirectory = await realPath(fs, directory, context);
     if (!isPathInside(path, realConfiguredRoot, realDirectory)) return undefined;
     const persona = path.relative(personaRoot, directory) || '.';
-    if (!(await buildPersonaPromptAsync(fs, personaRoot, persona, context, path))) return undefined;
+    if (!(await hasPersonaText(fs, personaRoot, persona, context, path))) return undefined;
     let sidecar: ProfileSidecar;
     try {
       sidecar = await readSidecar(path, fs, name, realDirectory, context);

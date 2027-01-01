@@ -185,6 +185,24 @@ function formatGetLines(task: Task, document: TaskDocument): string {
   return lines.join('\n');
 }
 
+const CLEANUP_INTERVAL = 20;
+
+function cleanupCheckpoint(items: UpsertItemOutcome[], document: TaskDocument): string | undefined {
+  // Compare the batch boundaries, including tasks reopened or deleted in the same call.
+  let delta = 0;
+  for (const item of items) {
+    if (item.kind === 'created' && item.status === 'completed') delta++;
+    if (item.kind === 'updated') {
+      if (item.fromStatus === 'completed') delta--;
+      if (item.toStatus === 'completed') delta++;
+    }
+  }
+  if (delta <= 0) return;
+  const completed = document.tasks.filter((task) => task.status === 'completed').length;
+  if (Math.floor(completed / CLEANUP_INTERVAL) <= Math.floor((completed - delta) / CLEANUP_INTERVAL)) return;
+  return `Task cleanup checkpoint: ${completed} completed tasks. Preserve important outcomes and unfinished work. Review and remove only completed tasks you no longer need.`;
+}
+
 /** One entry's outcome. Batch lines prefix this with `- [n] `. */
 function formatUpsertItem(item: UpsertItemOutcome): string {
   switch (item.kind) {
@@ -242,7 +260,12 @@ export function formatContent(op: Op, document: TaskDocument): string {
       // emitting it per entry would repeat it for every completion in a batch,
       // and a standing run would repeat it on every run once one-off work is done.
       const landed = op.items.some((item) => item.kind === 'created' || (item.kind === 'updated' && !item.timeboxRun));
-      if (landed && isTaskListComplete(document.tasks)) lines.push(MSG_ALL_COMPLETE_CLEAR);
+      if (landed) {
+        const reminder = isTaskListComplete(document.tasks)
+          ? MSG_ALL_COMPLETE_CLEAR
+          : cleanupCheckpoint(op.items, document);
+        if (reminder) lines.push(reminder);
+      }
       return lines.join('\n');
     }
     case 'delete':

@@ -1,12 +1,13 @@
 import type { ApiResponseOf, ApiRoutes } from '@agimon-ai/po-core/web';
 
-import { MANAGEMENT_SCRIPTS_PATH } from '../constants/profileManagement';
+import { MANAGEMENT_PLAYBOOK_PATH, MANAGEMENT_SCRIPTS_PATH } from '../constants/profileManagement';
 import type { CloudCredentialsSnapshot } from './cloudCredentials';
 import type { PersonProfile } from './personProfile';
 import type {
   ManagementCatalog,
   ManagementMemoryEntry,
   ManagementMemoryPage,
+  ManagementPlaybook,
   ManagementProfileDetail,
   ManagementProfileStatus,
   ManagementScriptList,
@@ -107,6 +108,18 @@ export const routes = {
     path: '/management/memory',
     query: ['name', 'id', 'revision'],
     response: undefined as unknown as ApiResponseOf<undefined>,
+  },
+  playbook: {
+    method: 'GET',
+    path: MANAGEMENT_PLAYBOOK_PATH,
+    query: ['name', 'reference'],
+    response: undefined as unknown as ApiResponseOf<ManagementPlaybook>,
+  },
+  writePlaybook: {
+    method: 'PUT',
+    path: MANAGEMENT_PLAYBOOK_PATH,
+    query: ['name', 'reference'],
+    response: undefined as unknown as ApiResponseOf<{ revision: string }>,
   },
   scripts: {
     method: 'GET',

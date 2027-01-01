@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-git",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Git worktree sessions for Po: spawn an isolated worktree with its own session and manage it from the parent",
   "keywords": [
     "ai",

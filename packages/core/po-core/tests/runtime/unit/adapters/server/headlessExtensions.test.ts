@@ -144,6 +144,9 @@ describe('approved extension layers', () => {
     expect(host.sessionExtensions()).toEqual([
       { layer: 'review', packages: [{ packageName: '@acme/review', contentRevision: 'r1' }] },
     ]);
+    const [offer] = host.sessionExtensions();
+    expect(host.sessionExtensions()[0]).toBe(offer);
+    expect(Object.isFrozen(offer!.packages[0])).toBe(true);
     expect(host.isSourceActive('@acme/review')).toBe(false);
   });
 

@@ -23,5 +23,8 @@ export function definitionCall(runtime: WorkflowRuntimeContext, onGithubSha: () 
 }
 export function discoveryCall(runtime: WorkflowRuntimeContext): DiscoveryCall {
   const { fs, ioContext } = runtime;
-  return { ...reads(runtime), listDir: async (path) => getOrThrow(await fs.listDir(path, ioContext)) };
+  return {
+    ...reads(runtime),
+    listDir: async (path) => getOrThrow(await (fs.listDirKinds?.(path, ioContext) ?? fs.listDir(path, ioContext))),
+  };
 }

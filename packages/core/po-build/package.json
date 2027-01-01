@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-build",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Folder-convention scanner and build presets for Po extensions.",
   "keywords": [
     "ai",

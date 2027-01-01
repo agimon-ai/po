@@ -327,7 +327,7 @@ describe('package content revisions', () => {
       fs.symlinkSync(path.dirname(path.dirname(file)), link, 'dir');
     }
     const files = createNodePlatform().env(root);
-    const listDir = vi.spyOn(files, 'listDir');
+    const listDir = vi.spyOn(files, 'listDirKinds');
     const urls = createPackageUrls({ ...instant, files, immutableRoot: root });
     expect(await urls.contentRevisionFor(await urls.urlFor(entry))).toMatch(/^[a-f0-9]{64}$/);
     expect(listDir.mock.calls.filter(([directory]) => directory === path.dirname(shared))).toHaveLength(1);
@@ -1194,8 +1194,10 @@ describe('snapshotFiles', () => {
       JSON.stringify({ ...manifest, files: ['dist', 'dist/chunks'] }),
     );
     const files = createNodePlatform().env(root);
-    const reads = vi.spyOn(files, 'listDir');
+    const reads = vi.spyOn(files, 'listDirKinds');
+    const metadata = vi.spyOn(files, 'listDir');
     const selected = await snapshotFiles(directory, entry, files);
+    expect(metadata).not.toHaveBeenCalled();
     expect(reads.mock.calls.map(([name]) => name)).toEqual([dist, nested]);
     expect(selected).toEqual(
       [

@@ -82,7 +82,7 @@ it.each([true, false])('composes session review with global install %s', async (
     await writeFile(path.join(directory, 'src/example.ts'), 'export const example = 1;');
     await writeFile(
       path.join(directory, 'po-lint.config.yaml'),
-      'root: true\nplugins: [core]\nrules:\n  no-any-type: error\npatterns:\n  examples:\n    includes: ["src/*.ts"]\n    description: Example guidance\n',
+      'root: true\nplugins: [core]\nrules:\n  prefer-strict-types: error\npatterns:\n  examples:\n    includes: ["src/*.ts"]\n    description: Example guidance\n',
     );
     const globalHost = host('host');
     const registry = createHostServicesRegistry({

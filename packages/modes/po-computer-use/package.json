@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-computer-use",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Session scoped semantic computer control through the Po Desktop capability.",
   "keywords": [
     "ai",

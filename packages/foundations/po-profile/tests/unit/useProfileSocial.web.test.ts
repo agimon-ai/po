@@ -596,3 +596,62 @@ it('keeps assistant actions usable after a host chart failure and targets the di
   decision?.click();
   expect(select).toHaveBeenCalledWith({ profileItem: 'writer', workspace: 'home', session: 'notes' });
 });
+
+it('opens a playbook reference as Markdown and saves an edit at the revision it read', async () => {
+  let text = '---\ndomains: [social]\n---\n# House rules';
+  const writes: unknown[] = [];
+  const transport: ApiTransport = async (path, init) => {
+    const url = pathOf(path);
+    if (url.pathname.endsWith('/management/playbook')) {
+      if (init?.method === 'PUT') {
+        const body = JSON.parse(init.body as string) as { text: string; revision: string };
+        writes.push({ reference: url.searchParams.get('reference'), ...body });
+        text = body.text;
+        return Response.json({ revision: 'b'.repeat(64) });
+      }
+      return Response.json({ reference: 'roles/social', text, revision: 'a'.repeat(64) });
+    }
+    if (url.pathname.endsWith('/management/profile'))
+      return Response.json({
+        ...detail,
+        persona: [{ file: 'AGENTS.md', text: '@playbook:roles/social', truncated: false }],
+      });
+    if (url.pathname.endsWith('/management/status')) return Response.json({ sessions: [] });
+    if (url.pathname.endsWith('/management/memory')) return Response.json({ entries: [] });
+    return Response.json(catalog);
+  };
+  const { createRoot } = await vi.importActual<typeof import('react-dom/client')>('react-dom/client');
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  roots.push(root);
+  await act(async () =>
+    root.render(
+      createElement(ProfilePage, {
+        dashboardApi: { request: transport, key: 'ws', workspaceId: 'ws-1' },
+      } as unknown as Parameters<typeof ProfilePage>[0]),
+    ),
+  );
+  const press = async (label: string) => {
+    const button = Array.from(document.querySelectorAll('button')).find(
+      (item) => item.getAttribute('aria-label') === label || item.textContent === label,
+    );
+    expect(button, label).toBeDefined();
+    await act(async () => button!.click());
+  };
+
+  await press('Open playbook roles/social');
+  expect(document.querySelector('[role="dialog"] h1')?.textContent).toBe('House rules');
+  expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain('domains:');
+
+  await press('Edit');
+  const field = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!;
+  expect(field.value).toBe(text);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, '# New rules');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await press('Save changes');
+  expect(writes).toEqual([{ reference: 'roles/social', text: '# New rules', revision: 'a'.repeat(64) }]);
+  expect(document.querySelector('[role="dialog"] h1')?.textContent).toBe('New rules');
+});

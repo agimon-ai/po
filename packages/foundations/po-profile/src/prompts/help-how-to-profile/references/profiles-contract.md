@@ -131,6 +131,11 @@ Persona content is assembled from non-empty files in this order:
 2. `SOUL.md`
 3. `AGENTS.md`
 
+A line that is exactly `@playbook:<name>`, such as `@playbook:roles/social`, is replaced in the system prompt with
+`playbooks/<name>.md` from the root that holds the profile. Front matter is left out and references inside a playbook
+are not followed. A playbook that is missing or links outside that folder leaves a note in the prompt. Profile pages
+keep the reference, and a workspace's profile page opens it for reading and editing.
+
 ## Nonsecret integration bindings
 
 An explicit profile may bind one integration provider. The binding contains identifiers only,

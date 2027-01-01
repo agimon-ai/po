@@ -1,0 +1,6 @@
+# Local to this checkout. Declares the ios layer without selecting it, so a session
+# can ask for it with extensions.enable and the person approves it for that session only.
+layers:
+  ios:
+    packages:
+      - "@agimon-ai/po-ios"

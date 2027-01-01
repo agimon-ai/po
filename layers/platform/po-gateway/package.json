@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-gateway",
-  "version": "0.0.1-alpha.243",
+  "version": "0.0.1-alpha.244",
   "description": "Share configured models with your own Po hosts",
   "keywords": [
     "ai",

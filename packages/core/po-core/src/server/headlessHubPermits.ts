@@ -7,6 +7,8 @@ import type { HeadlessHub } from './headlessHubTypes';
 
 const creationSlots = 4;
 const waitingSlots = 32;
+// Queue a workspace-wide wake burst without increasing concurrent initialization.
+const wakeWaitingSlots = 128;
 const automaticCreationSlots = 2;
 const interactiveQueueReserve = 8;
 
@@ -201,8 +203,8 @@ export function createHubPermits(lifecycle?: HeadlessHub['lifecycle']) {
     if (admitted.get(attempt.sessionId)?.attemptId === attempt.id) return run();
     const current = lifecycle?.snapshot(attempt.sessionId);
     const tier = classifyTier(current?.attemptId === attempt.id ? current.trigger : undefined);
-    const maxOutstanding =
-      tier === 'automatic' ? creationSlots + waitingSlots - interactiveQueueReserve : creationSlots + waitingSlots;
+    const slots = tier === 'wake' ? wakeWaitingSlots : waitingSlots;
+    const maxOutstanding = creationSlots + slots - (tier === 'automatic' ? interactiveQueueReserve : 0);
     if (outstanding >= maxOutstanding) throw new Error('Session creation queue is full. Retry later.');
     outstanding++;
     try {

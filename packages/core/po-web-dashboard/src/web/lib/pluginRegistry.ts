@@ -26,7 +26,9 @@ import type {
 } from '@agimon-ai/po-core/web';
 import {
   activityGroupSlot,
+  HOME_GRID_SLOT,
   HOST_SLOTS,
+  parseDashboardTileData,
   parseHomeContribution,
   parseOnboarding,
   registerLocaleCatalog,
@@ -119,34 +121,7 @@ export interface InstalledDashboardTile extends ResolvedFill {
   data: DashboardTileData;
 }
 
-/** Reject malformed tile presentation without executing its body. */
-export function parseDashboardTileData(input: unknown): DashboardTileData | null {
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) return null;
-  const data = input as Record<string, unknown>;
-  if (data.version !== 1 || typeof data.title !== 'string' || data.title.trim() === '') return null;
-  if (data.size !== undefined && !['small', 'wide', 'tall', 'large'].includes(data.size as string)) return null;
-  if (data.column !== undefined && data.column !== 'main' && data.column !== 'side') return null;
-  if (
-    data.icon !== undefined &&
-    typeof data.icon !== 'function' &&
-    (typeof data.icon !== 'object' || data.icon === null)
-  )
-    return null;
-  if (data.combinesComputers !== undefined && typeof data.combinesComputers !== 'boolean') return null;
-  if (data.dataScope !== undefined && data.dataScope !== 'host' && data.dataScope !== 'global') return null;
-  if (
-    data.surfaces !== undefined &&
-    (!Array.isArray(data.surfaces) || data.surfaces.some((surface) => surface !== 'home' && surface !== 'workspace'))
-  )
-    return null;
-  if (data.open !== undefined) {
-    if (typeof data.open !== 'object' || data.open === null || Array.isArray(data.open)) return null;
-    const open = data.open as Record<string, unknown>;
-    if ((open.kind !== 'page' && open.kind !== 'settings') || typeof open.id !== 'string' || open.id.trim() === '')
-      return null;
-  }
-  return input as DashboardTileData;
-}
+export { parseDashboardTileData };
 
 export interface InstalledContextAction extends ContextActionContribution {
   pluginId: string;
@@ -845,7 +820,7 @@ export function createWebPluginRegistry(hostId?: string) {
       }
       for (const { pluginId, fill } of pendingFills) {
         if (
-          fill.slot === HOST_SLOTS.dashboardTiles &&
+          (fill.slot === HOST_SLOTS.dashboardTiles || fill.slot === HOME_GRID_SLOT) &&
           (parseDashboardTileData(fill.data) === null || fill.component === undefined)
         ) {
           installingState.diagnostics.push({
@@ -1224,7 +1199,9 @@ export function createWebPluginRegistry(hostId?: string) {
 
   /** A dual-publishing plugin uses its new Home tiles, never both card versions. */
   function legacyHomeAppFills(): readonly ResolvedFill[] {
-    const tiled = new Set(dashboardTileFills({ scope: 'host' }).map((fill) => fill.pluginId));
+    const tiled = new Set(
+      [...dashboardTileFills({ scope: 'host' }), ...hostSlotFills(HOME_GRID_SLOT)].map((fill) => fill.pluginId),
+    );
     return hostSlotFills(HOST_SLOTS.homeApps).filter((fill) => !tiled.has(fill.pluginId));
   }
 

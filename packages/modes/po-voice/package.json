@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-voice",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Client audio capture, host transcription, and autonomous narration for Pi agents.",
   "keywords": [
     "ai",

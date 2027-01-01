@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-network",
-  "version": "0.0.2-alpha.311",
+  "version": "0.0.2-alpha.312",
   "description": "Agent communication extension for Po.",
   "keywords": [
     "ai",
@@ -264,6 +264,18 @@
       "slots": [],
       "fills": [
         {
+          "id": "organization",
+          "slot": "po-home.grid",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
+          "id": "organization",
+          "slot": "po-home.tab",
+          "scope": "host",
+          "placement": "verified"
+        },
+        {
           "id": "send-to-session",
           "slot": "composer-menu",
           "scope": "session",
@@ -281,6 +293,7 @@
     "channels": [],
     "client": "./dist/extensions/web.mjs",
     "scopes": [
+      "host",
       "session"
     ]
   }

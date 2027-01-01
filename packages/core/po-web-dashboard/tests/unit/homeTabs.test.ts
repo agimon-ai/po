@@ -23,7 +23,8 @@ vi.mock('../../src/web/lib/protocolHubSocket', () => ({
 }));
 
 import { HomeTabWidgets } from '../../src/web/components/HomeTabWidgets';
-import { homeTabEntries } from '../../src/web/lib/homeTabs';
+import { HOME_TODAY_TAB, homeGridTab, homePluginTabs, homeTabEntries } from '../../src/web/lib/homeTabs';
+import { qualifyHostId } from '../../src/web/lib/hostIdentity';
 import { useHomeTabs } from '../../src/web/stores/useHomeTabs';
 
 const widget = {
@@ -75,6 +76,26 @@ describe('homeTabEntries', () => {
     const both = homeTabEntries(hosts, { local: snapshot(), studio: snapshot() })!;
     expect(both.map(({ label }) => label)).toEqual(['Launch · This Mac', 'Launch · Studio']);
     expect(new Set(both.map(({ key }) => key)).size).toBe(2);
+  });
+});
+
+describe('plugin tabs', () => {
+  const data = { version: 1, title: 'Team' };
+  it('shares one tab between computers and sorts by order', () => {
+    const tabs = homePluginTabs([
+      { pluginId: 'people', id: 'team', order: 20, data },
+      { pluginId: qualifyHostId('22222222-2222-4222-8222-222222222222', 'people'), id: 'team', order: 20, data },
+      { pluginId: 'work', id: 'plan', order: 10, data: { version: 1, title: 'Plan' } },
+      { pluginId: 'broken', id: 'bad', data: { version: 1, title: ' ' } },
+    ]);
+    expect(tabs.map(({ key }) => key)).toEqual(['plugin:work.plan', 'plugin:people.team']);
+  });
+  it('rests a tile on Today unless its tab is installed', () => {
+    const tabs = homePluginTabs([{ pluginId: 'people', id: 'team', data }]);
+    const at = (tab?: string) => homeGridTab({ version: 1, title: 'Tile', ...(tab ? { tab } : {}) }, tabs);
+    expect(at('people.team')).toBe('plugin:people.team');
+    expect(at('people.gone')).toBe(HOME_TODAY_TAB);
+    expect(at()).toBe(HOME_TODAY_TAB);
   });
 });
 

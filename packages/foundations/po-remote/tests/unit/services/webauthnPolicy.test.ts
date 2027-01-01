@@ -237,3 +237,9 @@ it('asks for a device check before a card that needs one is approved and rejects
   now += STEP_UP_CHALLENGE_TTL_MS;
   expect(await passkeys.finishStepUp(ceremony!.ceremonyId, 'caller', action, {})).toBe(false);
 });
+
+it('requires passkey settings step-up to save a shared playbook', () => {
+  const route = '/api/workspaces/w/plugins/profile/management/playbook';
+  expect(stepUpActionFor('PUT', route)).toBe('settings.write');
+  expect(stepUpActionFor('GET', route)).toBeUndefined();
+});

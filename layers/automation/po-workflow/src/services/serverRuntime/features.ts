@@ -362,7 +362,8 @@ export function createServerFeatures(
   /** Assigned once the registries resolve; delivery requests before then are picked up by the first sweep. */
   let settlement: WorkflowSettlement | undefined;
   const deliverSettlements = (): void => {
-    if (lifecycle.isDisposed()) return;
+    // Bind callbacks can fire before invocation is live. Startup sweeps after restoring history.
+    if (lifecycle.isDisposed() || !lifecycle.isHistoryRead()) return;
     if (settlement) void track('settlement_sweep', settlement.deliver());
   };
   const startupSignal = lifecycle.startupSignal;
