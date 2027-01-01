@@ -6051,7 +6051,9 @@
       "./extensions/migrations.sqlite": "td",
       "./extensions/models.postgres": "td",
       "./extensions/models.sqlite": "td",
+      "./extensions/native": "i",
       "./extensions/server": "tir",
+      "./extensions/web": "i",
       "./package.json": "esm"
     },
     "exportTargets": {
@@ -6081,10 +6083,16 @@
         "types": "./dist/extensions/models.sqlite.d.mts",
         "default": "./dist/extensions/models.sqlite.mjs"
       },
+      "./extensions/native": {
+        "import": "./dist/extensions/native.mjs"
+      },
       "./extensions/server": {
         "types": "./dist/extensions/server.d.mts",
         "import": "./dist/extensions/server.mjs",
         "require": "./dist/extensions/server.cjs"
+      },
+      "./extensions/web": {
+        "import": "./dist/extensions/web.mjs"
       },
       "./package.json": "./package.json"
     },

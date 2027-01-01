@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-native-dashboard",
-  "version": "0.0.0-alpha.236",
+  "version": "0.0.0-alpha.237",
   "description": "Shared React Native session views for Po native templates: transcript, composer and session sheets.",
   "keywords": [
     "ai",

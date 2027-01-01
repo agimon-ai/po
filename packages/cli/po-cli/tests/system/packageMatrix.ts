@@ -588,6 +588,7 @@ const NATIVE_CONTRIBUTIONS: Readonly<Record<string, PackageMatrixEntry['contribu
   ],
   '@agimon-ai/po-home': [
     { field: 'poServer', subpath: './extensions/server', scopes: ['host', 'workspace', 'session'] },
+    { field: 'poWeb', subpath: './extensions/web', scopes: ['host'] },
   ],
   '@agimon-ai/po-blocker': [
     { field: 'poServer', subpath: './extensions/server', scopes: ['host', 'workspace', 'session'] },
@@ -771,7 +772,7 @@ const NATIVE_CONTRIBUTIONS: Readonly<Record<string, PackageMatrixEntry['contribu
     {
       field: 'poWeb',
       subpath: './extensions/web',
-      scopes: ['session'],
+      scopes: ['host', 'session'],
     },
   ],
   '@agimon-ai/po-session-mcp': [

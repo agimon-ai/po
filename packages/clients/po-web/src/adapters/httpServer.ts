@@ -738,6 +738,8 @@ export async function serveWeb(
   )
     throw new RangeError('Invalid HTTP limits');
   const readBody = createBodyReader(maxBodyBytesTotal, maxBodyRequests);
+  // Local wake requests wait for the recovery queue. Keep tiny bodies off the upload budget.
+  const readWake = options.httpLimits ? readBody : createBodyReader(128 * 1024, 128);
   let presentationOrigin: string | undefined;
   const server = webHost.http.createServer((request, response) => {
     if (closing) {
@@ -1128,7 +1130,19 @@ export async function serveWeb(
       url.pathname === '/bundle-manifest.json' ||
       url.pathname.startsWith('/bundle-assets/')
     ) {
-      void proxyHttp(request, response, headlessUrl, options.headlessToken, notice, readBody, headerTimeoutMs, webHost);
+      const wake =
+        request.method === 'POST' && /^\/api\/workspaces\/[^/]+\/sessions\/[^/]+\/revive$/u.test(url.pathname);
+      const small = Number(request.headers['content-length']) <= 1024 && !request.headers['transfer-encoding'];
+      void proxyHttp(
+        request,
+        response,
+        headlessUrl,
+        options.headlessToken,
+        notice,
+        wake && small ? readWake : readBody,
+        wake ? (options.httpLimits?.headerTimeoutMs ?? 120_000) : headerTimeoutMs,
+        webHost,
+      );
       return;
     }
     // Browser device keys and the account broker must share the registered origin.

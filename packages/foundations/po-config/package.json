@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-config",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Typed configuration loading, validation, and host services for composing Po sessions.",
   "keywords": [
     "agent-configuration",

@@ -1373,6 +1373,25 @@ export class NodeExecutionEnv implements ExecutionEnv {
     }
   }
 
+  async listDirKinds(path: string, context: Context): Promise<Result<Pick<FileInfo, 'name' | 'kind'>[], FileError>> {
+    const resolved = resolvePath(this.cwd, path);
+    type Entry = Pick<FileInfo, 'name' | 'kind'>;
+    const aborted = abortResult<Entry[]>(context.abortSignal, resolved);
+    if (aborted) return aborted;
+    try {
+      const entries = await readdir(resolved, { withFileTypes: true });
+      const afterRead = abortResult<Entry[]>(context.abortSignal, resolved);
+      if (afterRead) return afterRead;
+      const kinds: Entry[] = [];
+      for (const entry of entries) {
+        const kind = fileKindFromStats(entry);
+        if (kind) kinds.push({ name: entry.name, kind });
+      }
+      return ok(kinds);
+    } catch (error) {
+      return err(toFileError(error, resolved));
+    }
+  }
   async listDir(path: string, context: Context): Promise<Result<FileInfo[], FileError>> {
     const resolved = resolvePath(this.cwd, path);
     const signal = context.abortSignal;

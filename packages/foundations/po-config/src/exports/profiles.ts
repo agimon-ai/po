@@ -30,6 +30,7 @@ export {
   buildPersonaPromptAsync,
   commitGlobalProfileRootAsync,
   discoverProfilesAsync,
+  expandPlaybooksAsync,
   generateProfileId,
   inlineProfile,
   isProfileId,

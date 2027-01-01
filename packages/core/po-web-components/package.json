@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-web-components",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Shared web components and theme tokens for the Po cockpit and its web plugins: shadcn-style primitives on Radix, tuned to the Po palette, with runtime theme configs.",
   "keywords": [
     "ai",

@@ -212,10 +212,13 @@ export function ReportingLines({
       aria-label={t('webDashboard.orgChart.reporting.title', 'Reporting lines')}
       className="@container min-w-0 overflow-hidden"
     >
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pt-4">
+      <header className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 px-4 pt-4">
         <h2 className="text-base font-semibold text-po-hi">
           {t('webDashboard.orgChart.reporting.title', 'Reporting lines')}
         </h2>
+        <span aria-hidden className="text-sm text-po-dim">
+          ·
+        </span>
         <p className="text-sm text-po-dim">
           {[
             tree.positions === 1

@@ -34,6 +34,8 @@ import {
 } from './headlessHostSupport';
 import { HeadlessSelectionWork, type SelectionPass } from './headlessSelectionWork';
 
+// Share only immutable build metadata. Reload replaces the candidate array; admission stays per session.
+const extensionOffers = new WeakMap<readonly unknown[], Map<string, PoSessionExtension>>();
 /** Selection, restriction, and readiness handling for the headless host. */
 export abstract class HeadlessHostSelection extends HeadlessSelectionWork {
   isSourceActive(source: string): boolean {
@@ -79,12 +81,27 @@ export abstract class HeadlessHostSelection extends HeadlessSelectionWork {
   }
 
   sessionExtensions(): readonly PoSessionExtension[] {
-    return [...new Set(this.options.extensionLayers?.() ?? [])].flatMap((layer) => {
-      if (layer === 'default') return [];
-      const packages = this.options.candidates
+    const layers = new Set(this.options.extensionLayers?.() ?? []);
+    layers.delete('default');
+    if (!layers.size) return [];
+    const { candidates } = this.options;
+    let offers = extensionOffers.get(candidates);
+    if (!offers) {
+      offers = new Map();
+      extensionOffers.set(candidates, offers);
+    }
+    return [...layers].flatMap((layer) => {
+      const cached = offers.get(layer);
+      if (cached) return [cached];
+      const packages = candidates
         .filter((entry) => entry.scopes.includes('session') && entry.owners.some((owner) => owner.layer === layer))
-        .map(({ packageName, contentRevision }) => ({ packageName, contentRevision: contentRevision ?? null }));
-      return packages.length === 0 ? [] : [{ layer, packages }];
+        .map(({ packageName, contentRevision }) =>
+          Object.freeze({ packageName, contentRevision: contentRevision ?? null }),
+        );
+      if (!packages.length) return [];
+      const offer = Object.freeze({ layer, packages: Object.freeze(packages) });
+      offers.set(layer, offer);
+      return [offer];
     });
   }
 

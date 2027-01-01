@@ -17,6 +17,7 @@ import { PO_ROUTINE_CONTRACT } from '../../../src/schemas/routineService';
 import { mountRoutine } from '../../../src/services/routine';
 
 it('requires the session task service even though the task package is an optional peer', async () => {
+  expect(root.exclusive).toBe(true);
   expect(root.inject).toContainEqual(expect.objectContaining({ key: PO_TASK_CONTRACT.key, po: PO_TASK_CONTRACT.po }));
   type Scope = Context.Service.Shape<typeof PO_SERVER_SCOPE_CONTRACT>;
   const scope: Pick<Scope, 'resolve' | 'follow' | 'answer'> = {

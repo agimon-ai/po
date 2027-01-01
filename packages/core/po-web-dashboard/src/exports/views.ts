@@ -5,7 +5,7 @@ export {
   type HomeHost,
   type HomeViewProps,
 } from '../web/components/HomePage';
-export { HomePage } from '../web/features/session/HomePage';
+export { HomePage } from '../web/routes/HomePage';
 export * from '../web/components/WorkspacePage';
 export * from '../web/components/DashboardTileGrid';
 export * from '../web/components/FolderBrowser';

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-notification",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Desktop notifications and an animated shell-tab title for Po sessions.",
   "keywords": [
     "ai",

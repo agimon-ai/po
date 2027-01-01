@@ -1,4 +1,11 @@
-import { t, type OpenSettingsOptions } from '@agimon-ai/po-core/native';
+import {
+  HOME_GRID_SLOT,
+  HOME_TAB_SLOT,
+  parseHomeGridContribution,
+  t,
+  type DashboardTileData,
+  type OpenSettingsOptions,
+} from '@agimon-ai/po-core/native';
 import type { IconProps } from '@agimon-ai/po-native-components';
 import { nativeSlotProps } from '@agimon-ai/po-native-dashboard';
 import {
@@ -19,6 +26,9 @@ import {
   homeActivity,
   homeRequestFocus,
   homeTabEntries,
+  homeGridTab,
+  homePluginTabs,
+  HOME_TODAY_TAB,
   isConnectedModel,
   useHomeTabs,
 } from '@agimon-ai/po-web-dashboard/core';
@@ -136,7 +146,18 @@ export function HomeRoute({
     if (connect === undefined && firstHomeAt === null) markFirstHomeAt(Date.now());
   }, [connect, firstHomeAt]);
   // ponytail: clocks such as "Running · 8m" age when Home re-renders on a store change, not every minute.
-  useSyncExternalStore(subscribeWebPluginRegistry, webPluginRegistryRevision);
+  const pluginRevision = useSyncExternalStore(subscribeWebPluginRegistry, webPluginRegistryRevision);
+  const pluginTabs = useMemo(
+    () =>
+      filledPluginTabs(hostStates).map((tab) => ({
+        key: tab.key,
+        label: t(`plugin.${tab.pluginId}.homeTabs.${tab.id}.label`, tab.title),
+        content: <HomeTiles hostStates={hostStates} tab={tab.key} />,
+      })),
+    // The registry is read by its revision, which the linter cannot see.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hostStates, pluginRevision],
+  );
   const sections: Record<'decisions' | 'blockers' | 'health', ReactNode[]> = {
     decisions: [],
     blockers: [],
@@ -321,6 +342,7 @@ export function HomeRoute({
       onShowEarlier={onShowEarlier}
       onOpenOrgChart={onOpenOrgChart}
       {...(tabs === undefined ? {} : { tabs })}
+      pluginTabs={pluginTabs}
       onAskPo={onAskPo}
       connect={connection}
       restore={restore}
@@ -333,13 +355,39 @@ function operationalSection(data: unknown) {
   return section === 'decisions' || section === 'blockers' || section === 'health' ? section : undefined;
 }
 
-const HomeTiles = memo(function HomeTiles({ hostStates }: { hostStates: readonly HostRuntimeState[] }) {
+function installedPluginTabs(hostStates: readonly HostRuntimeState[]) {
+  return homePluginTabs(
+    hostStates.flatMap(({ host }) => webPluginRegistryForHost(host.id).hostSlotFills(HOME_TAB_SLOT)),
+  );
+}
+
+/** A plugin tab shows only while a tile fills it. */
+function filledPluginTabs(hostStates: readonly HostRuntimeState[]) {
+  const tabs = installedPluginTabs(hostStates);
+  const filled = new Set(
+    hostStates.flatMap(({ host }) =>
+      webPluginRegistryForHost(host.id)
+        .hostSlotFills(HOME_GRID_SLOT)
+        .filter((fill) => fill.component !== undefined)
+        .map((fill) => homeGridTab(fill.data, tabs)),
+    ),
+  );
+  return tabs.filter(({ key }) => filled.has(key));
+}
+
+const HomeTiles = memo(function HomeTiles({
+  hostStates,
+  tab = HOME_TODAY_TAB,
+}: {
+  hostStates: readonly HostRuntimeState[];
+  tab?: string;
+}) {
   const navigation = useNavigation<NativeStackNavigationProp<Routes>>();
   const openPage = useCallback(
     (pageId: string, title: string) => navigation.navigate('Page', { pageId, title }),
     [navigation],
   );
-  const tiles = useHomeApps(hostStates, openPage);
+  const tiles = useHomeApps(hostStates, openPage, tab);
   return <HomeAppsSection tiles={tiles} />;
 });
 
@@ -400,6 +448,7 @@ const HomeAttentionFills = memo(function HomeAttentionFills({
 function useHomeApps(
   hostStates: readonly HostRuntimeState[],
   openPage: (pageId: string, title: string) => void,
+  tab: string,
 ): NativeDashboardTile[] {
   const navigation = useNavigation<NativeStackNavigationProp<Routes>>();
   useSyncExternalStore(subscribeWebPluginRegistry, webPluginRegistryRevision);
@@ -425,22 +474,34 @@ function useHomeApps(
       ),
     [hostStates],
   );
+  const tabs = installedPluginTabs(hostStates);
   return homeAppEntries(
     hostStates.map(({ host, status }) => ({ ...host, connected: status === 'connected' })),
     (hostId) => {
       const registry = webPluginRegistryForHost(hostId);
-      return [...registry.dashboardTileFills({ scope: 'host' }), ...registry.legacyHomeAppFills()].sort(
-        (left, right) =>
-          (left.order ?? 1000) - (right.order ?? 1000) ||
-          left.pluginId.localeCompare(right.pluginId) ||
-          left.id.localeCompare(right.id),
-      );
+      return [
+        ...registry.dashboardTileFills({ scope: 'host' }),
+        ...registry.hostSlotFills(HOME_GRID_SLOT),
+        ...registry.legacyHomeAppFills(),
+      ]
+        .filter((fill) => (fill.slot === HOME_GRID_SLOT ? homeGridTab(fill.data, tabs) : HOME_TODAY_TAB) === tab)
+        .sort(
+          (left, right) =>
+            (left.order ?? 1000) - (right.order ?? 1000) ||
+            left.pluginId.localeCompare(right.pluginId) ||
+            left.id.localeCompare(right.id),
+        );
     },
   ).flatMap<NativeDashboardTile>(({ hostId, fill, key, global }) => {
     const Card = fill.component;
     if (!Card || operationalSection(fill.data)) return [];
     const registry = webPluginRegistryForHost(hostId);
-    const data = fill.slot === HOST_SLOTS.dashboardTiles ? parseDashboardTileData(fill.data) : undefined;
+    const grid = fill.slot === HOME_GRID_SLOT;
+    const data: DashboardTileData | null | undefined = grid
+      ? parseHomeGridContribution(fill.data)
+      : fill.slot === HOST_SLOTS.dashboardTiles
+        ? parseDashboardTileData(fill.data)
+        : undefined;
     const openSettings = (section: string, options?: OpenSettingsOptions) => {
       if (section === 'providers') navigation.navigate('SettingsProviders', providerSettingsParams(hostId, options));
       else if (section === 'mcp') navigation.navigate('SettingsMcp', { hostId });
@@ -505,7 +566,7 @@ function useHomeApps(
       {
         key,
         title: t(
-          `plugin.${splitHostId(fill.pluginId)?.localId ?? fill.pluginId}.dashboardTiles.${fill.id}.label`,
+          `plugin.${splitHostId(fill.pluginId)?.localId ?? fill.pluginId}.${grid ? 'homeGrid' : 'dashboardTiles'}.${fill.id}.label`,
           data.title,
         ),
         ...(hostLabel === undefined ? {} : { hostLabel }),

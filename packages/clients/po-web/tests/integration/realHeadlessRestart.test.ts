@@ -103,12 +103,14 @@ export default ${exportName};
 `;
 }
 
-/** The host agent's own Po variables must not reach the server under test. */
+/** The host agent's own Po variables must not reach the server under test or point cleanup at the live registry. */
 function cleanEnvironment(): NodeJS.ProcessEnv {
   // Keep the fixture's installed packages stable across server restarts.
   return {
     ...Object.fromEntries(
-      Object.entries(process.env).filter(([name]) => !name.startsWith('PO_') && !name.startsWith('LOG_SINK_')),
+      Object.entries(process.env).filter(
+        ([name]) => !name.startsWith('PO_') && !name.startsWith('LOG_SINK_') && name !== 'PI_CODING_AGENT_DIR',
+      ),
     ),
     PO_AUTO_SYNC: '0',
   };
@@ -191,20 +193,23 @@ describe.skipIf(!fs.existsSync(realEntry))('startHeadless with the real po-serve
   let collectorEnvironment: NodeJS.ProcessEnv | undefined;
   const testCwd = process.cwd();
 
+  // Collector shutdown needs the live server's registry, so call this before closing the server.
+  function stopCollector(): void {
+    if (!headless || !collectorHome) return;
+    const cli = createRequire(realEntry).resolve('@agimon-ai/po-logsink/cli');
+    execFileSync(process.execPath, [cli, 'stop', '--global'], {
+      cwd: collectorHome,
+      env: { ...collectorEnvironment, HOME: collectorHome, USERPROFILE: collectorHome },
+      timeout: 15_000,
+    });
+  }
+
   // Removing both disposable package trees took 72s during concurrent packed tests.
   // Keep the independent 5s server stop and 15s collector deadlines.
   afterEach(async () => {
     try {
       try {
-        // Collector shutdown needs the live server's registry.
-        if (headless && collectorHome) {
-          const cli = createRequire(realEntry).resolve('@agimon-ai/po-logsink/cli');
-          execFileSync(process.execPath, [cli, 'stop', '--global'], {
-            cwd: collectorHome,
-            env: { ...collectorEnvironment, HOME: collectorHome, USERPROFILE: collectorHome },
-            timeout: 15_000,
-          });
-        }
+        stopCollector();
       } finally {
         trace('close.begin');
         await headless?.close();
@@ -551,6 +556,7 @@ describe.skipIf(!fs.existsSync(realEntry))('startHeadless with the real po-serve
     const wakes = await Promise.all([wake(), wake()]);
     expect(wakes.map((response) => response.status)).toEqual([200, 200]);
     expect((await server.sessions()).find((session) => session.id === sessionId)?.dormant).not.toBe(true);
+    stopCollector();
     await headless!.close();
     headless = undefined;
     expect(recycleFiles(server.home)).toBe('');

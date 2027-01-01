@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-blocker",
-  "version": "0.0.1-alpha.175",
+  "version": "0.0.1-alpha.176",
   "description": "Durable operational blockers and bounded recovery for Po",
   "keywords": [
     "ai",

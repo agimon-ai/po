@@ -14,6 +14,8 @@
   "session.approval.session": "Phiên",
   "session.approval.sessionId": "ID phiên",
   "session.approval.source": "Phiên",
+  "session.home.organization": "Sơ đồ tổ chức",
+  "session.home.organizationUnavailable": "Không xem được sơ đồ tổ chức tại đây",
   "session.ui.cancel": "Hủy",
   "session.ui.clearFilter": "Xóa bộ lọc",
   "session.ui.filterSessions": "Lọc phiên",

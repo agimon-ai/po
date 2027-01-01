@@ -1,3 +1,5 @@
+import { HOME_GRID_SLOT } from '@agimon-ai/po-core/web';
+
 import { qualifyHostId, splitHostId } from './hostIdentity';
 
 interface HomeHost {
@@ -8,6 +10,11 @@ interface HomeHost {
 
 type FillScope = { combinesComputers?: unknown; dataScope?: unknown } | undefined;
 
+/** A plugin may use one id in both `dashboard-tiles` and `po-home.grid`; each is its own tile. */
+export function homeFillId(fill: { id: string; slot?: string }): string {
+  return fill.slot === HOME_GRID_SLOT ? `grid:${fill.id}` : fill.id;
+}
+
 /**
  * One card per computer, except for a plugin whose page joins every computer (its fill sets
  * `data.combinesComputers`, as the calendar does): that one shows once per person. Unlinked
@@ -15,7 +22,7 @@ type FillScope = { combinesComputers?: unknown; dataScope?: unknown } | undefine
  * A fill with `data.dataScope: 'global'` reads a shared backend, so it also shows once per person,
  * from that person's first connected computer, and is marked `global` so it reads only that one.
  */
-export function homeAppEntries<T extends { pluginId: string; id: string; data?: unknown }>(
+export function homeAppEntries<T extends { pluginId: string; id: string; slot?: string; data?: unknown }>(
   hosts: readonly HomeHost[],
   read: (hostId: string) => readonly T[],
 ) {
@@ -27,7 +34,7 @@ export function homeAppEntries<T extends { pluginId: string; id: string; data?: 
     const perPerson =
       scope?.dataScope === 'global' || (scope?.dataScope !== 'host' && scope?.combinesComputers === true);
     const owner = perPerson ? (host.person ? JSON.stringify(host.person) : unlinked) : host.id;
-    return JSON.stringify([owner, splitHostId(fill.pluginId)?.localId ?? fill.pluginId, fill.id]);
+    return JSON.stringify([owner, splitHostId(fill.pluginId)?.localId ?? fill.pluginId, homeFillId(fill)]);
   };
   // A global fill is served by the first connected computer that has it, else the first one.
   const globalHost = new Map<string, string>();

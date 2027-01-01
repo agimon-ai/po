@@ -44,7 +44,7 @@ beforeEach(() => {
     `root: true
 plugins: [core]
 rules:
-  no-any-type: error
+  prefer-strict-types: error
 patterns:
   local:
     description: Keep side effects explicit.
@@ -228,7 +228,7 @@ describe('native session review', () => {
             source: 'evaluated',
             budgets: [
               {
-                ruleId: 'no-any-type',
+                ruleId: 'prefer-strict-types',
                 attemptsUsed,
                 attemptsRemaining: 3 - attemptsUsed,
                 escalationDue: attemptsUsed === 3,
@@ -248,7 +248,7 @@ describe('native session review', () => {
     const { runtime, complete, options } = await fixture({ reviewFreshness: () => service });
     complete.mockResolvedValue(
       JSON.stringify({
-        violations: [{ file: 'a.ts', ruleId: 'no-any-type', severity: 'error', message: 'Use a type' }],
+        violations: [{ file: 'a.ts', ruleId: 'prefer-strict-types', severity: 'error', message: 'Use a type' }],
       }),
     );
     const check = () => runtime.check({ files: ['a.ts'] }, options.signal);
@@ -268,7 +268,7 @@ describe('native session review', () => {
       reuse: 'review',
     });
     for (const [input] of prepare.mock.calls) {
-      expect(input.rules).toContainEqual(expect.objectContaining({ id: 'no-any-type', escalateAfter: 3 }));
+      expect(input.rules).toContainEqual(expect.objectContaining({ id: 'prefer-strict-types', escalateAfter: 3 }));
       expect(input.request.freshness.targetKey).toBe('a.ts');
       expect(input.policyRevision).toBe(prepare.mock.calls[0][0].policyRevision);
     }
@@ -326,7 +326,7 @@ describe('native session review', () => {
       },
     });
     const answer = JSON.stringify({
-      violations: [{ file: 'a.ts', ruleId: 'no-any-type', severity: 'error', message: 'Use a type' }],
+      violations: [{ file: 'a.ts', ruleId: 'prefer-strict-types', severity: 'error', message: 'Use a type' }],
     });
     built.complete
       .mockImplementationOnce(async () => {
@@ -393,7 +393,7 @@ describe('native session review', () => {
       modelTiers: () => ({ resolve, report, health: () => ({ now: 0, entries: [] }) }) as never,
     });
     const answer = JSON.stringify({
-      violations: [{ file: 'a.ts', ruleId: 'no-any-type', severity: 'error', message: 'Use a type' }],
+      violations: [{ file: 'a.ts', ruleId: 'prefer-strict-types', severity: 'error', message: 'Use a type' }],
     });
     built.complete.mockRejectedValueOnce(new Error('429 rate limit')).mockResolvedValueOnce(answer);
     const { runtime, options, request } = built;
@@ -464,7 +464,7 @@ describe('native session review', () => {
 
   it.each(['read', 'write', 'edit'])('handles files.%s without replacing its result', async (name) => {
     const config = path.join(root, 'po-lint.config.yaml');
-    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace('no-any-type', 'file-naming-convention'));
+    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace('prefer-strict-types', 'file-naming-convention'));
     fs.writeFileSync(path.join(root, 'bad-name.ts'), 'export const a = 1;');
     const { hook, runtime } = await fixture();
     const result = await hook('operation_after', {
@@ -715,12 +715,12 @@ describe('native session review', () => {
     const configFile = path.join(root, 'po-lint.config.yaml');
     fs.writeFileSync(
       configFile,
-      fs.readFileSync(configFile, 'utf8').replace('no-any-type: error', 'no-any-type: warn'),
+      fs.readFileSync(configFile, 'utf8').replace('prefer-strict-types: error', 'prefer-strict-types: warn'),
     );
     const warnings = Array.from({ length: 12 }, (_, index) => ({
       file: 'a.ts',
       line: index + 1,
-      ruleId: 'no-any-type',
+      ruleId: 'prefer-strict-types',
       severity: 'warn',
       message: `Loose type number ${index + 1}.`,
     }));
@@ -839,7 +839,7 @@ describe('native session review', () => {
                   file: 'a.ts',
                   line: number,
                   anchor: number + '#' + hashLine(line),
-                  ruleId: 'no-any-type',
+                  ruleId: 'prefer-strict-types',
                   severity: 'error',
                   message: 'Loose type.',
                 },
@@ -857,7 +857,7 @@ describe('native session review', () => {
       expect(admitMessage).toHaveBeenCalledTimes(number - 1);
     }
     expect(admitMessage.mock.calls[0][0]).toMatchObject({
-      text: expect.stringContaining('a.ts:2 [no-any-type] Loose type.'),
+      text: expect.stringContaining('a.ts:2 [prefer-strict-types] Loose type.'),
     });
   });
 
@@ -870,7 +870,7 @@ describe('native session review', () => {
             file: 'a.ts',
             line: 1,
             anchor: `1#${hashLine('export const a = 1;')}`,
-            ruleId: 'no-any-type',
+            ruleId: 'prefer-strict-types',
             severity: 'error',
             message: 'Loose type.',
           },
@@ -883,7 +883,7 @@ describe('native session review', () => {
       expect.objectContaining({
         type: 'po-lint/review',
         display: true,
-        text: expect.stringContaining('[no-any-type] Loose type.'),
+        text: expect.stringContaining('[prefer-strict-types] Loose type.'),
         details: { notice: 'Code review · A · 1 error sent to Po' },
       }),
       'followUp',
@@ -902,7 +902,7 @@ describe('native session review', () => {
     const configFile = path.join(root, 'po-lint.config.yaml');
     fs.writeFileSync(
       configFile,
-      fs.readFileSync(configFile, 'utf8').replace('no-any-type: error', 'no-any-type: warn'),
+      fs.readFileSync(configFile, 'utf8').replace('prefer-strict-types: error', 'prefer-strict-types: warn'),
     );
     const { runtime, hook, afterTool, complete, admitMessage, views } = await fixture();
     complete.mockResolvedValue(
@@ -912,11 +912,11 @@ describe('native session review', () => {
             file: 'a.ts',
             line: 1,
             anchor: `1#${hashLine('export const a = 1;')}`,
-            ruleId: 'no-any-type',
+            ruleId: 'prefer-strict-types',
             severity: 'warn',
             message: 'One.',
           },
-          { file: 'a.ts', ruleId: 'no-any-type', severity: 'warn', message: 'Two.' },
+          { file: 'a.ts', ruleId: 'prefer-strict-types', severity: 'warn', message: 'Two.' },
         ],
       }),
     );
@@ -936,7 +936,7 @@ describe('native session review', () => {
     expect(admitMessage).toHaveBeenLastCalledWith(
       expect.objectContaining({
         type: 'po-lint/request',
-        text: expect.stringContaining('a.ts:1 [no-any-type] One.'),
+        text: expect.stringContaining('a.ts:1 [prefer-strict-types] One.'),
         details: { notice: 'You asked Po to fix 1 finding' },
       }),
       'followUp',
@@ -948,7 +948,7 @@ describe('native session review', () => {
     await runtime.request({ kind: 'rules', keys: [anchored.key], comment: '  Casts at the SDK edge are fine.  ' });
     expect(admitMessage.mock.calls.at(-1)?.[0]).toMatchObject({
       text: expect.stringMatching(/The person's note:\nCasts at the SDK edge are fine\.$/),
-      details: { notice: 'You asked Po to update 1 rule (no-any-type)' },
+      details: { notice: 'You asked Po to update 1 rule (prefer-strict-types)' },
     });
     await expect(runtime.request({ kind: 'fix', keys: [anchored.key], comment: 'x'.repeat(2001) })).rejects.toThrow();
     await expect(runtime.request({ kind: 'fix', keys: ['gone'] })).rejects.toThrow('current');
@@ -969,7 +969,9 @@ describe('native session review', () => {
       prompt.includes('also.ts')
         ? 'malformed'
         : JSON.stringify({
-            violations: [{ file: 'a.ts', line: 1, ruleId: 'no-any-type', severity: 'error', message: 'Unsafe cast.' }],
+            violations: [
+              { file: 'a.ts', line: 1, ruleId: 'prefer-strict-types', severity: 'error', message: 'Unsafe cast.' },
+            ],
           }),
     );
     await runtime.observeChanges(names);
@@ -998,7 +1000,7 @@ describe('native session review', () => {
         violations: ['a.ts', 'also.ts'].map((file) => ({
           file,
           line: 1,
-          ruleId: 'no-any-type',
+          ruleId: 'prefer-strict-types',
           severity: 'error',
           message: 'Unsafe cast.',
         })),
@@ -1285,7 +1287,7 @@ describe('native session review', () => {
           {
             file: 'a.ts',
             anchor: `2#${hashLine(line)}`,
-            ruleId: 'no-any-type',
+            ruleId: 'prefer-strict-types',
             severity: 'error',
             message: 'Loose type.',
           },
@@ -1329,7 +1331,7 @@ describe('native session review', () => {
     const configFile = path.join(root, 'po-lint.config.yaml');
     fs.writeFileSync(
       configFile,
-      fs.readFileSync(configFile, 'utf8').replace('no-any-type: error', 'no-any-type: warn'),
+      fs.readFileSync(configFile, 'utf8').replace('prefer-strict-types: error', 'prefer-strict-types: warn'),
     );
     await afterTool('edit', { path: 'po-lint.config.yaml' });
     const refreshed = runtime.status().files.find((file) => file.path.endsWith('a.ts'))!;
@@ -1471,7 +1473,7 @@ describe('native session review', () => {
 });
 
 const looseError = JSON.stringify({
-  violations: [{ file: 'a.ts', line: 1, ruleId: 'no-any-type', severity: 'error', message: 'Loose type.' }],
+  violations: [{ file: 'a.ts', line: 1, ruleId: 'prefer-strict-types', severity: 'error', message: 'Loose type.' }],
 });
 const checkpointPath = () => path.join(home, '.po', 'agent', 'po-lint', 'sessions', 'session.json');
 const saved = () =>
@@ -1514,7 +1516,7 @@ describe('agent feedback and review activity rounds', () => {
     await changeAndSettle(built, 2);
     const sent = (built.admitMessage.mock.calls.at(-1)![0] as { text: string }).text;
     expect(sent).toMatch(/^Po's architectural review found these errors in files you changed\./);
-    expect(sent).toContain('\na.ts:1 [no-any-type] Loose type.');
+    expect(sent).toContain('\na.ts:1 [prefer-strict-types] Loose type.');
     expect(sent).not.toContain(root);
     expect(sent).not.toContain('could not finish');
 
@@ -1566,7 +1568,7 @@ describe('agent feedback and review activity rounds', () => {
     const built = await fixture({ reviewActivity: () => activity.service });
     const errorFor = (message: string) =>
       JSON.stringify({
-        violations: [{ file: 'a.ts', line: 1, ruleId: 'no-any-type', severity: 'error', message }],
+        violations: [{ file: 'a.ts', line: 1, ruleId: 'prefer-strict-types', severity: 'error', message }],
       });
     built.complete.mockResolvedValueOnce(errorFor('First problem.'));
     await changeAndSettle(built, 2);
@@ -1587,7 +1589,7 @@ describe('agent feedback and review activity rounds', () => {
     const configFile = path.join(root, 'po-lint.config.yaml');
     fs.writeFileSync(
       configFile,
-      fs.readFileSync(configFile, 'utf8').replace('no-any-type: error', 'no-any-type: warn'),
+      fs.readFileSync(configFile, 'utf8').replace('prefer-strict-types: error', 'prefer-strict-types: warn'),
     );
     const activity = createTestReviewActivity();
     const built = await fixture({ reviewActivity: () => activity.service });
@@ -1621,7 +1623,7 @@ describe('agent feedback and review activity rounds', () => {
     const configFile = path.join(root, 'po-lint.config.yaml');
     fs.writeFileSync(
       configFile,
-      fs.readFileSync(configFile, 'utf8').replace('no-any-type: error', 'no-any-type: warn'),
+      fs.readFileSync(configFile, 'utf8').replace('prefer-strict-types: error', 'prefer-strict-types: warn'),
     );
     const built = await fixture();
     built.complete.mockResolvedValue(looseError.replace('"error"', '"warn"'));
@@ -1634,7 +1636,11 @@ describe('agent feedback and review activity rounds', () => {
     expect(built.admitMessage).toHaveBeenCalledTimes(1);
     expect((built.admitMessage.mock.calls[0]![0] as { text: string }).text).toContain('fix these lint findings');
 
-    await built.runtime.reviewer!.act!({ kind: 'change-rule', fingerprints: [fingerprint], ruleId: 'no-any-type' });
+    await built.runtime.reviewer!.act!({
+      kind: 'change-rule',
+      fingerprints: [fingerprint],
+      ruleId: 'prefer-strict-types',
+    });
     expect(built.admitMessage).toHaveBeenCalledTimes(2);
     expect((built.admitMessage.mock.calls[1]![0] as { text: string }).text).toContain('adjust the vibe-lint rules');
   });

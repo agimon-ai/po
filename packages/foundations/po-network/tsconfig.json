@@ -29,6 +29,7 @@
     "dist",
     "coverage",
     "src/extensions/**/(frontend)/**/*",
+    "tests/**/*.web.test.ts",
     "src/**/*.native.*",
     "generated/web.ts",
     "generated/client.ts",

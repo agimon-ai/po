@@ -52,12 +52,12 @@ describe('Po web plugin rules', () => {
       writeManifest({ name: '@agimon-ai/po-demo', poWeb: { pluginId: 'demo' } });
       const raw = write(
         `${FRONTEND}/api/_lib/raw.ts`,
-        'export const send = (runtime: any) => runtime.sendHubFrame({ type: "demo" });',
+        'export const send = (runtime: { sendHubFrame(input: unknown): unknown }) => runtime.sendHubFrame({ type: "demo" });',
       );
       expect(webPluginTypedCalls.check?.(raw, root)).toContain('runtime.invokeServerMethod');
       const typed = write(
         `${FRONTEND}/api/_lib/typed.ts`,
-        'export const send = (runtime: any) => runtime.invokeServerMethod({ mount: { scope: "host" }, service: "demo", method: "send", input: {} });',
+        'export const send = (runtime: { invokeServerMethod(input: unknown): unknown }) => runtime.invokeServerMethod({ mount: { scope: "host" }, service: "demo", method: "send", input: {} });',
       );
       expect(webPluginTypedCalls.check?.(typed, root)).toBeNull();
     });
@@ -66,7 +66,7 @@ describe('Po web plugin rules', () => {
       writeManifest({ name: '@agimon-ai/po-git', poWeb: { pluginId: 'git' } });
       const raw = write(
         `${FRONTEND}/api/_lib/raw.ts`,
-        'export const send = (runtime: any) => runtime.sendHubFrame({ type: "git" });',
+        'export const send = (runtime: { sendHubFrame(input: unknown): unknown }) => runtime.sendHubFrame({ type: "git" });',
       );
       expect(webPluginTypedCalls.check?.(raw, root)).toBeNull();
     });
@@ -85,7 +85,7 @@ describe('Po web plugin rules', () => {
       expect(webPluginProtocolLayout.check?.(schema, root)).toBeNull();
       const caller = write(
         `${FRONTEND}/api/_lib/demo.ts`,
-        'export const call = (runtime: any) => runtime.invokeServerMethod({});',
+        'export const call = (runtime: { invokeServerMethod(input: unknown): unknown }) => runtime.invokeServerMethod({});',
       );
       expect(webPluginProtocolLayout.check?.(caller, root)).toBeNull();
     });

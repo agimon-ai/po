@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-claude-bridge",
-  "version": "0.1.1-alpha.344",
+  "version": "0.1.1-alpha.345",
   "description": "Standalone Pi extension bridging Claude Code through the Claude Agent SDK.",
   "homepage": "https://agimon.ai",
   "bugs": {

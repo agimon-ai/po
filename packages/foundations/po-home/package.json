@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-home",
-  "version": "0.0.1-alpha.1",
+  "version": "0.0.1-alpha.3",
   "description": "Home tabs and widgets that your assistant fills for Po",
   "keywords": [
     "ai",
@@ -63,10 +63,16 @@
       "types": "./dist/extensions/models.sqlite.d.mts",
       "default": "./dist/extensions/models.sqlite.mjs"
     },
+    "./extensions/native": {
+      "import": "./dist/extensions/native.mjs"
+    },
     "./extensions/server": {
       "types": "./dist/extensions/server.d.mts",
       "import": "./dist/extensions/server.mjs",
       "require": "./dist/extensions/server.cjs"
+    },
+    "./extensions/web": {
+      "import": "./dist/extensions/web.mjs"
     },
     "./package.json": "./package.json"
   },
@@ -76,7 +82,7 @@
   "scripts": {
     "build": "tsdown",
     "test": "vitest --run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.native.json",
     "lint": "oxlint . && oxfmt . --check",
     "fixcode": "oxlint . --fix && oxfmt ."
   },
@@ -113,6 +119,41 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "poNative": {
+    "pluginId": "po-home",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "po-home.grid",
+          "scope": "host",
+          "description": "Add a tile to the grid of one Home tab, or to Today when it names no tab.",
+          "kind": "data"
+        },
+        {
+          "name": "po-home.tab",
+          "scope": "host",
+          "description": "Add a tab to Home. Data only: version 1 and a title. The tab shows once a po-home.grid fill names it.",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "Home",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/native.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
   },
   "poServer": {
     "entry": "./generated/server.ts",
@@ -187,5 +228,40 @@
         "po/headless-host"
       ]
     }
+  },
+  "poWeb": {
+    "pluginId": "po-home",
+    "brain": {
+      "version": 1,
+      "slots": [
+        {
+          "name": "po-home.grid",
+          "scope": "host",
+          "description": "Add a tile to the grid of one Home tab, or to Today when it names no tab.",
+          "kind": "data"
+        },
+        {
+          "name": "po-home.tab",
+          "scope": "host",
+          "description": "Add a tab to Home. Data only: version 1 and a title. The tab shows once a po-home.grid fill names it.",
+          "kind": "data"
+        }
+      ],
+      "fills": [
+        {
+          "id": "Home",
+          "slot": "help.guides",
+          "scope": "session",
+          "placement": "verified"
+        }
+      ],
+      "diagnostics": []
+    },
+    "channels": [],
+    "client": "./dist/extensions/web.mjs",
+    "scopes": [
+      "host",
+      "session"
+    ]
   }
 }

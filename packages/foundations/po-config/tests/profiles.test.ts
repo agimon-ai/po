@@ -444,6 +444,31 @@ integration:
     expect(await buildPersonaPromptAsync(testFs, root, 'agents/acme/empty', ioContext, path)).toBeUndefined();
   });
 
+  it('reads each referenced playbook into the prompt and notes one it cannot read', async () => {
+    const write = (file: string, text: string) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), text);
+    };
+    write('playbooks/roles/chief-of-staff.md', '---\ndomains: [chief-of-staff]\n---\nOwn the board for $& today.\n');
+    write('playbooks/nested.md', '@playbook:roles/chief-of-staff');
+    write('private.md', 'outside text');
+    fs.symlinkSync(path.join(root, 'private.md'), path.join(root, 'playbooks', 'linked.md'));
+    write(
+      'agents/acme/ada/AGENTS.md',
+      '@playbook:roles/chief-of-staff\n# Mine\n@playbook:nested\n@playbook:gone\n@playbook:linked\nSee @playbook:gone inline.',
+    );
+
+    const prompt = await buildPersonaPromptAsync(testFs, root, 'agents/acme/ada', ioContext, path);
+    expect(prompt).toContain('Own the board for $& today.\n# Mine\n@playbook:roles/chief-of-staff\n> Playbook "gone"');
+    expect(prompt).not.toContain('domains:');
+    expect(prompt).toContain('> Playbook "linked" could not be read');
+    expect(prompt).not.toContain('outside text');
+    expect(prompt).toContain('See @playbook:gone inline.');
+
+    write('playbooks/roles/chief-of-staff.md', 'Edited.');
+    expect(await buildPersonaPromptAsync(testFs, root, 'agents/acme/ada', ioContext, path)).toContain('Edited.');
+  });
+
   it('applies defaults and replaces only prior profile contributions', () => {
     const initial = { EXISTING: 'caller' };
     expect(applyProfileEnvironment(initial, { EXISTING: 'profile', ADDED: 'profile' })).toEqual({ ADDED: 'profile' });

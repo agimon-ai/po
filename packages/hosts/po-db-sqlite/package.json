@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-db-sqlite",
-  "version": "0.0.0-alpha.363",
+  "version": "0.0.0-alpha.364",
   "description": "SQLite query runtime for Po: runs models on Node, Durable Object and WASM SQLite.",
   "keywords": [
     "ai",

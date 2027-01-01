@@ -24,6 +24,7 @@ import { useManagementCatalog } from '../_lib/useManagementCatalog';
 import { useProfileSocial } from '../_lib/useProfileSocial';
 import { CloudProfiles } from './CloudProfiles';
 import { ProfileOrganization } from './ProfileOrganization';
+import { ProfilePlaybook } from './ProfilePlaybook';
 import { ProfileScripts } from './ProfileScripts';
 import {
   AboutPanel,
@@ -152,9 +153,11 @@ function SocialPage({
     readOrganization: readProfileOrganization,
   });
   const [modal, setModal] = useState<SocialModal>(null);
+  const [playbook, setPlaybook] = useState<string>();
   const { selected, profiles } = state;
 
   useEffect(() => {
+    setPlaybook(undefined);
     setModal((current) => (current && current.kind !== 'new' && current.name !== state.name ? null : current));
   }, [state.name]);
 
@@ -246,6 +249,7 @@ function SocialPage({
               <AboutPanel
                 key={selected.name}
                 profile={selected}
+                onOpenPlaybook={state.playbooks ? setPlaybook : undefined}
                 onEdit={state.editable && state.name ? () => setModal({ kind: 'edit', name: state.name! }) : undefined}
               />
             </TabsContent>
@@ -302,6 +306,16 @@ function SocialPage({
         ) : (
           <LoadingState size="panel" label={t('profile.ui.loadingProfile', 'Loading profile…')} />
         )}
+
+        {playbook && state.playbooks ? (
+          <ProfilePlaybook
+            key={`${state.name}:${playbook}`}
+            reference={playbook}
+            onRead={state.playbooks.read}
+            onSave={state.playbooks.save}
+            onClose={() => setPlaybook(undefined)}
+          />
+        ) : null}
 
         {selected ? (
           <Dialog

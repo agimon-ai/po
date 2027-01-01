@@ -16,7 +16,7 @@ import {
 } from './exportStandards';
 import { createFileNamingConvention } from './fileNaming';
 import { recommended } from './recommended';
-import { noAnyType, preferStrictTypes } from './typeStandards';
+import { createNoAnyType, preferStrictTypes } from './typeStandards';
 
 /** Builtin rules retain upstream text, but filesystem checks use the admitted host. */
 export function createCorePlugin(fs: FileSystem, path: Path.Path): VibeLintPlugin {
@@ -28,7 +28,7 @@ export function createCorePlugin(fs: FileSystem, path: Path.Path): VibeLintPlugi
       'boundary-import-allowlist': createBoundaryImportAllowlist(fs, path),
       'direct-export-only': directExportOnly,
       'no-namespace-reexport': noNamespaceReexport,
-      'no-any-type': noAnyType,
+      'no-any-type': createNoAnyType(fs),
       'prefer-strict-types': preferStrictTypes,
       'throw-error-pattern': throwErrorPattern,
       'no-swallowed-errors': noSwallowedErrors,

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-lint",
-  "version": "0.0.1-alpha.333",
+  "version": "0.0.1-alpha.334",
   "description": "In-process architectural review for Po",
   "keywords": [
     "ai",

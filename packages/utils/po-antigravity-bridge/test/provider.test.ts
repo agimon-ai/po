@@ -273,6 +273,16 @@ describe('antigravity-bridge provider', () => {
     const b = await run(bridge, { messages: [ask], tools }, { sessionId: 'b', reasoning: 'low' });
     expect(b.message.stopReason).toBe('toolUse');
     expect(processes.size).toBe(1);
+    const sessions = readFileSync(log, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+      .filter((entry) => entry.method === 'session/new');
+    expect(sessions).toHaveLength(2);
+    for (const { params } of sessions) {
+      expect(params.cwd).toBe(join(cwd, '.pi', 'agent', 'antigravity-bridge', 'worker'));
+      expect(params.mcpServers).toMatchObject([{ type: 'http' }]);
+    }
     controller.abort();
     await bridge.dispose('a');
     expect((await run(bridge, { messages: [user('new generation')] }, { sessionId: 'c' })).text).toContain(

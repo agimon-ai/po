@@ -24,6 +24,8 @@ import {
   MANAGEMENT_NAME_PARAMETER,
   PERSONA_TEXT_LABELS,
   PERSONA_TEXT_MAX_CHARS,
+  PLAYBOOK_REFERENCE_MAX_CHARS,
+  PLAYBOOK_REFERENCE_PATTERN,
   PLUGIN_PERSONA_LABEL,
   PROFILE_NAME_QUERY_MAX_CHARS,
   PROFILE_SIDECAR_FILE_NAME,
@@ -36,6 +38,7 @@ import {
   type EditDefaultSchema,
   type EditProfileSchema,
   MemoryWriteSchema,
+  PlaybookWriteSchema,
   ScriptPromoteSchema,
   ScriptRevisionSchema,
 } from '../../schemas/apiContracts';
@@ -489,6 +492,66 @@ export async function managementMemoryResponse(
 }
 
 const SCRIPT_REFUSALS = { invalid: 400, missing: 404, conflict: 409 } as const;
+
+/** The playbook names `text` refers to, such as `@playbook:roles/social`, wherever the page draws them as links. */
+function playbookReferences(text: string): string[] {
+  return [...text.matchAll(/(?:^|\s)@playbook:([a-z0-9/_-]+)/gu)].map(([, reference]) => reference!);
+}
+
+/**
+ * Reads or saves `playbooks/<reference>.md` of the workspace at `workspaceRoot`. Only a playbook the named file
+ * profile refers to is reachable, and only as a plain file: a linked folder or file is refused. PUT runs inside the
+ * host write queue.
+ */
+export async function managementPlaybookResponse(
+  input: ManagementInput,
+  workspaceRoot: string,
+  method: string,
+  body: unknown,
+  query: URLSearchParams,
+): Promise<Response> {
+  const names = query.getAll(MANAGEMENT_NAME_PARAMETER);
+  const references = query.getAll('reference');
+  const [name] = names;
+  const [reference] = references;
+  if (names.length !== 1 || !name || name.length > PROFILE_NAME_QUERY_MAX_CHARS)
+    return refuse(400, 'Invalid profile name');
+  if (
+    references.length !== 1 ||
+    !reference ||
+    reference.length > PLAYBOOK_REFERENCE_MAX_CHARS ||
+    !PLAYBOOK_REFERENCE_PATTERN.test(reference)
+  )
+    return refuse(400, 'Invalid playbook reference');
+  const { fs, context, path } = input;
+  try {
+    const profile = input.managed.profiles.find((managed) => managed.profile.name === name)?.profile;
+    if (!profile) return refuse(404, 'Unknown profile');
+    const files = await readPersonaFilesAsync(fs, profile.personaRoot, profile.persona, context, path);
+    const instructions = files.find(({ file }) => file === 'AGENTS.md')?.raw ?? '';
+    if (!playbookReferences(instructions).includes(reference)) return refuse(404, 'Playbook not found');
+    const root = getOrThrow(await fs.canonicalPath(workspaceRoot, context));
+    const filePath = path.join(root, 'playbooks', `${reference}.md`);
+    const directory = await fs.canonicalPath(path.dirname(filePath), context);
+    if (!directory.ok && directory.error.code === 'not_found') return refuse(404, 'Playbook not found');
+    if (getOrThrow(directory) !== path.dirname(filePath)) return refuse(403, 'Playbook is not a workspace file');
+    const text = await targetText(input, filePath);
+    if (text === undefined) return refuse(404, 'Playbook not found');
+    const revision = await revisionOf(text);
+    if (method === 'GET')
+      return Response.json({ reference, text, revision }, { headers: { 'Cache-Control': 'no-store' } });
+    if (!Check(PlaybookWriteSchema, body)) return refuse(400, 'Invalid playbook');
+    if (body.revision !== revision) return refuse(409, 'Playbook changed since it was read. Nothing was saved.');
+    input.signal.throwIfAborted();
+    if (body.text !== text) await writeFileAtomic(fs, filePath, body.text, context, path);
+    return Response.json({ revision: await revisionOf(body.text) });
+  } catch (error) {
+    input.signal.throwIfAborted();
+    return error instanceof EditRefused && error.status === 403
+      ? refuse(403, 'Playbook is not a workspace file')
+      : refuse(503, 'Profile storage unavailable');
+  }
+}
 
 /**
  * Code-mode scripts of one catalog profile, repository ones included, for its owner. GET lists permanent and pending

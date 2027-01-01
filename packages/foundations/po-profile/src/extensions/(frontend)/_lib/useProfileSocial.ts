@@ -6,7 +6,13 @@ import type {
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { MEMORY_EXCERPT_MAX } from '../../../constants/profileMemory';
-import type { ManagementCatalog, ManagementMemoryHit, ManagementScript } from '../../../types/profileManagement';
+import type {
+  ManagementCatalog,
+  ManagementMemoryHit,
+  ManagementPlaybook,
+  ManagementScript,
+} from '../../../types/profileManagement';
+import type { PlaybookSaveResult } from '../_components/profilePlaybookTypes';
 import type { ProfileScriptReview, ProfileScriptsProps } from '../_components/profileScriptsTypes';
 import {
   CHECK_IN_OPTIONS,
@@ -466,6 +472,20 @@ export function useProfileSocial({
       memory.refresh();
       return undefined;
     },
+    /** Shared playbooks live in a workspace, so only its page opens them. */
+    playbooks:
+      readOnly && api && name
+        ? {
+            read: async (reference: string, signal: AbortSignal): Promise<ManagementPlaybook | undefined> => {
+              const result = await api.playbook({ query: { name, reference }, signal });
+              return result.ok ? result.data : undefined;
+            },
+            save: async (reference: string, text: string, revision: string): Promise<PlaybookSaveResult> => {
+              const result = await api.writePlaybook({ query: { name, reference }, body: { text, revision } });
+              return result.ok ? 'saved' : result.status === 409 ? 'conflict' : 'failed';
+            },
+          }
+        : undefined,
     saveCheckIns: ({ enabled, interval, prompt }: CheckInValues) => {
       const period = CHECK_IN_OPTIONS.find(({ id }) => id === interval)?.period;
       return saveSection(

@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.368",
   "description": "Po, ready to run: the CLI, the server and the web console in one install.",
   "keywords": [
     "agent-harness",

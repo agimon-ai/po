@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-builtin-tools",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Builtin find, ls, and write agent tools with web, native, and MCP renderers for Po.",
   "keywords": [
     "ai",

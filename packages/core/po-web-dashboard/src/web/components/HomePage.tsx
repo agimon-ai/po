@@ -1,5 +1,13 @@
 import { assistantCardLabel } from '@agimon-ai/po-core/hubChannel';
-import { useT, type HomeAttentionCountSource, type OpenSettingsOptions } from '@agimon-ai/po-core/web';
+import {
+  HOME_GRID_SLOT,
+  HOME_TAB_SLOT,
+  parseHomeGridContribution,
+  useT,
+  type DashboardTileData,
+  type HomeAttentionCountSource,
+  type OpenSettingsOptions,
+} from '@agimon-ai/po-core/web';
 import {
   Badge,
   Button,
@@ -18,17 +26,16 @@ import {
   SidebarIcon,
   Tabs,
   TabsContent,
-  UsersIcon,
 } from '@agimon-ai/po-web-components';
 import { fetchWithStepUpForHost } from '@agimon-ai/po-web-security/browser';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useStore } from '@tanstack/react-store';
 import { createElement, Fragment, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { homeActivity, type HomeHostRead, type HomeTarget } from '../lib/homeActivity';
-import { homeAppEntries, homePageRoute } from '../lib/homeApps';
+import { homeAppEntries, homeFillId, homePageRoute } from '../lib/homeApps';
 import { homeRequestFocus, localHomeRequest, type HomeRequestIntent } from '../lib/homeAttention';
-import { HOME_TODAY_TAB, homeTabEntries } from '../lib/homeTabs';
+import { HOME_TODAY_TAB, homeGridTab, homePluginTabs, homeTabEntries } from '../lib/homeTabs';
 import { qualifyHostId, splitHostId } from '../lib/hostIdentity';
 import { pendingCoordinationReviews } from '../lib/orgChartModel';
 import {
@@ -293,7 +300,11 @@ export function HomeView({
   );
 }
 
-type HostTile = DashboardTileView & { hostId?: string };
+type HostTile = DashboardTileView & {
+  /** The plugin tab that holds it. Absent on Today. */
+  tab?: string;
+  hostId?: string;
+};
 
 const unique = (entries: readonly InstalledHomeContribution[]) => [
   ...new Map(entries.map((entry) => [JSON.stringify([entry.pluginId, entry.id, entry.mount]), entry])).values(),
@@ -409,6 +420,7 @@ export function openHomeTarget(
 /** Home joins host fills and session facts independently of the focused session or workspace. */
 export function HomePageContent({
   SessionInventory,
+  OrganizationChart,
   renderPageHeader,
   onShowSessions,
   navigationToggle = 'mobile',
@@ -422,6 +434,12 @@ export function HomePageContent({
   SessionInventory: import('react').ComponentType<{
     inventory?: import('./accountRelay').ReviewWorkspace[];
     selection?: readonly import('./accountRelay').SelectedWorkspace[];
+  }>;
+  /** One computer's chart, lent to grid tiles: a plugin declares where it goes, and only Home can draw it. */
+  OrganizationChart: import('react').ComponentType<{
+    host: { id: string; name: string };
+    sessionIds: readonly string[];
+    onSetUp: () => void;
   }>;
   requestIntent?: HomeRequestIntent;
   onRequestConsumed?: () => void;
@@ -437,7 +455,8 @@ export function HomePageContent({
   const labels = useStore(workspaceHostLabelsStore, (state) => state);
   const [hostFilter, setHostFilter] = useDashboardState('home/reporting-host-filter', 'all');
   const [showEarlier, setShowEarlier] = useState(false);
-  const [selectedTab, setSelectedTab] = useState(HOME_TODAY_TAB);
+  // The open tab lives in the address, so a refresh, a bookmark and Back all keep it.
+  const selectedTab: string | undefined = useSearch({ strict: false, select: (search) => search.tab });
   const order = useStore(sessionsStore, (state) => state.order);
   const byId = useRailEntries();
   const workspaceOrder = useStore(workspacesStore, (state) => state.order);
@@ -507,21 +526,30 @@ export function HomePageContent({
     );
   const localFills =
     hosts.length === 0 || localHost !== undefined
-      ? [...dashboardTileFills({ scope: 'host' }), ...legacyHomeAppFills()].map((fill) => ({
+      ? [
+          ...dashboardTileFills({ scope: 'host' }),
+          ...webPluginRegistryForHost().hostSlotFills(HOME_GRID_SLOT),
+          ...legacyHomeAppFills(),
+        ].map((fill) => ({
           fill,
           hostId: localHost?.id,
-          key: JSON.stringify([fill.pluginId, fill.id]),
+          key: JSON.stringify([fill.pluginId, homeFillId(fill)]),
         }))
       : [];
   const fills = [
     ...localFills,
     ...dashboardTileFillsAcrossHosts(remoteHosts, admitted),
+    ...hostSlotFillsAcrossHosts(remoteHosts, HOME_GRID_SLOT, admitted),
     ...homeAppEntries(remoteHosts, (id) =>
       webPluginRegistryForHost(id)
         .legacyHomeAppFills()
         .filter((fill) => admitted(id, fill.pluginId)),
     ),
   ].sort((left, right) => left.fill.order - right.fill.order || left.key.localeCompare(right.key));
+  const pluginTabs = homePluginTabs([
+    ...(hosts.length === 0 || localHost !== undefined ? webPluginRegistryForHost().hostSlotFills(HOME_TAB_SLOT) : []),
+    ...hostSlotFillsAcrossHosts(remoteHosts, HOME_TAB_SLOT, admitted).map(({ fill }) => fill),
+  ]);
   // What waits on the person leads the main column; each fill draws its own frame and hides when idle.
   const ownerEpochs = useStore(sessionsStore, (state) => state.hostAuthOwnerEpochs);
   const [selectedRequest, setSelectedRequest] = useState<HomeRequestIntent>();
@@ -605,9 +633,23 @@ export function HomePageContent({
   for (const { fill, hostId, key } of fills) {
     const component = fill.component;
     if (component === undefined) continue;
-    const data = parseDashboardTileData(fill.data);
+    const grid = fill.slot === HOME_GRID_SLOT;
+    const data: DashboardTileData | null = grid
+      ? parseHomeGridContribution(fill.data)
+      : parseDashboardTileData(fill.data);
+    const tab = grid ? homeGridTab(fill.data, pluginTabs) : HOME_TODAY_TAB;
     const destination = data?.open;
-    const hostProps = forHost(hostId);
+    const chartHost = tabHosts.find(({ id }) => id === (hostId ?? 'local'));
+    const hostProps = {
+      ...forHost(hostId),
+      ...(grid && chartHost
+        ? {
+            renderOrganizationChart: ({ sessionIds }: { sessionIds: readonly string[] }) => (
+              <OrganizationChart host={chartHost} sessionIds={sessionIds} onSetUp={() => openGeneralSession()} />
+            ),
+          }
+        : {}),
+    };
     if (data?.homeSection === 'blockers' || data?.homeSection === 'health') {
       if (!visible(hostId)) continue;
       const read = hostReads.find((host) => (host.hostId ?? 'local') === (hostId ?? 'local'));
@@ -640,6 +682,7 @@ export function HomePageContent({
       data === null ? (fill.data as { column?: unknown } | undefined)?.column === 'side' : data.column === 'side';
     tiles.push({
       id: key,
+      ...(tab === HOME_TODAY_TAB ? {} : { tab }),
       ...(hostId === undefined ? {} : { hostId }),
       size: data === null ? (side ? 'small' : 'wide') : (data.size ?? 'small'),
       column: side ? 'side' : 'main',
@@ -647,7 +690,7 @@ export function HomePageContent({
         ? { legacy: true }
         : {
             title: t(
-              `plugin.${splitHostId(fill.pluginId)?.localId ?? fill.pluginId}.dashboardTiles.${fill.id}.label`,
+              `plugin.${splitHostId(fill.pluginId)?.localId ?? fill.pluginId}.${grid ? 'homeGrid' : 'dashboardTiles'}.${fill.id}.label`,
               data.title,
             ),
             icon: data.icon,
@@ -666,6 +709,7 @@ export function HomePageContent({
       ...registry.dashboardTileFills({ scope: 'host' }),
       ...registry.legacyHomeAppFills(),
       ...registry.hostSlotFills(HOST_SLOTS.homeAttention),
+      ...registry.hostSlotFills(HOME_GRID_SLOT),
     ].some((fill) => !admitted(host.id, fill.pluginId));
     if (!rejected && host.openOnHostUrl === undefined) continue;
     const url = host.openOnHostUrl;
@@ -729,10 +773,23 @@ export function HomePageContent({
   // A gentle ask: the person's choice to make whenever they like, never a blocker.
   const signIn = account.bridge && account.checked && !account.status.signedIn ? account.openAccount : undefined;
   const shown = tiles.filter((tile) => visible(tile.hostId));
-  const mainTiles = shown.filter((tile) => tile.column !== 'side');
+  const todayTiles = shown.filter((tile) => tile.tab === undefined);
+  const mainTiles = todayTiles.filter((tile) => tile.column !== 'side');
   const highlights = mainTiles.filter((tile) => !tile.legacy && tile.size === 'wide');
   const remaining = mainTiles.filter((tile) => tile.legacy || tile.size !== 'wide');
-  const sideTiles = shown.filter((tile) => tile.column === 'side');
+  const sideTiles = todayTiles.filter((tile) => tile.column === 'side');
+  // A plugin tab shows only while a tile on the chosen computers fills it.
+  const filledTabs = pluginTabs.flatMap((tab) => {
+    const tabTiles = shown.filter((tile) => tile.tab === tab.key);
+    if (tabTiles.length === 0) return [];
+    const label = t(`plugin.${tab.pluginId}.homeTabs.${tab.id}.label`, tab.title);
+    // A lone tile named like its tab draws its own surface, so the tab label is not repeated on a card around it.
+    const tiles =
+      tabTiles.length === 1 && tabTiles[0]!.title === label && tabTiles[0]!.onOpen === undefined
+        ? [{ ...tabTiles[0]!, legacy: true }]
+        : tabTiles;
+    return [{ key: tab.key, label, tiles }];
+  });
   if (relay && inventoryAccount === relay.account)
     return (
       <div className="min-h-0 overflow-auto">
@@ -746,23 +803,37 @@ export function HomePageContent({
     tabHosts.filter(({ id }) => visible(id)),
     tabSnapshots,
   );
-  // The assistant can remove the open tab; Home then rests on Today.
-  const currentTab = tabs?.some(({ key }) => key === selectedTab) ? selectedTab : HOME_TODAY_TAB;
+  // A tab that is still loading or was removed rests on Today; the address keeps it, so it opens once it arrives.
+  const currentTab = [...filledTabs, ...(tabs ?? [])].some(({ key }) => key === selectedTab)
+    ? selectedTab
+    : HOME_TODAY_TAB;
+  const openTab = (tab: string) => void navigate({ to: '/', search: tab === HOME_TODAY_TAB ? {} : { tab } });
   const page = (
     <HomeActivity
-      {...(tabs === undefined
-        ? {}
-        : {
-            tabs: {
-              today: HOME_TODAY_TAB,
-              strip: <HomeTabStrip tabs={tabs} waiting={model.waiting.length} onAsk={() => openGeneralSession()} />,
-              panels: tabs.map(({ key, tab }) => (
-                <TabsContent key={key} value={key}>
-                  <HomeTabWidgets tab={tab} />
-                </TabsContent>
-              )),
-            },
-          })}
+      tabs={{
+        today: HOME_TODAY_TAB,
+        strip: (
+          <HomeTabStrip
+            tabs={[...filledTabs, ...(tabs ?? [])]}
+            waiting={model.waiting.length}
+            {...(tabs === undefined ? {} : { onAsk: () => openGeneralSession() })}
+          />
+        ),
+        panels: (
+          <>
+            {filledTabs.map(({ key, tiles: tabTiles }) => (
+              <TabsContent key={key} value={key}>
+                <DashboardTileGrid tiles={tabTiles} />
+              </TabsContent>
+            ))}
+            {tabs?.map(({ key, tab }) => (
+              <TabsContent key={key} value={key}>
+                <HomeTabWidgets tab={tab} />
+              </TabsContent>
+            ))}
+          </>
+        ),
+      }}
       renderPageHeader={renderPageHeader}
       operations={model.operations === true}
       blockers={sections.blockers}
@@ -786,21 +857,7 @@ export function HomePageContent({
       toolbar={
         onShowSessions ? <SessionsToggle onShowSessions={onShowSessions} navigationToggle={navigationToggle} /> : null
       }
-      controls={
-        <div className="flex flex-wrap items-center gap-3">
-          <HostFilter inventory={inventory} hosts={hosts} value={hostFilter} onChange={setHostFilter} />
-          <Button asChild variant="outline" className="min-h-11 sm:min-h-9">
-            <OrganizationChartLink
-              restoreFocus
-              data-testid="home-org-chart"
-              search={{ ...(hostFilter === 'all' ? {} : { host: hostFilter }), view: 'canvas' }}
-            >
-              <UsersIcon aria-hidden="true" className="size-4" />
-              {t('webDashboard.home.organizationChart', 'Organization chart')}
-            </OrganizationChartLink>
-          </Button>
-        </div>
-      }
+      controls={<HostFilter inventory={inventory} hosts={hosts} value={hostFilter} onChange={setHostFilter} />}
       notice={<HostStatusNotice inventory={inventory} value={hostFilter} />}
       lead={
         <>
@@ -932,10 +989,8 @@ export function HomePageContent({
       }
     />
   );
-  return tabs === undefined ? (
-    page
-  ) : (
-    <Tabs value={currentTab} onValueChange={setSelectedTab} className="flex min-h-0 min-w-0 flex-1 flex-col">
+  return (
+    <Tabs value={currentTab} onValueChange={openTab} className="flex min-h-0 min-w-0 flex-1 flex-col">
       {page}
     </Tabs>
   );

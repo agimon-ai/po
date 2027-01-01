@@ -45,6 +45,7 @@ import {
   Panel,
   PanelHeader,
   PlusIcon,
+  ReferenceChip,
   SearchIcon,
   SendIcon,
   SparklesIcon,
@@ -57,6 +58,7 @@ import {
   Textarea,
   TrashIcon,
   UserIcon,
+  type ReferenceRenderer,
 } from '@agimon-ai/po-web-components';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
@@ -353,12 +355,14 @@ export function AvatarStrip({
 
 function ExpandableMarkdown({
   text,
+  renderReference,
   className,
   collapsedClass = 'max-h-24',
   threshold = 200,
   maxLines = 3,
 }: {
   text: string;
+  renderReference?: ReferenceRenderer;
   className: string;
   collapsedClass?: 'max-h-24' | 'max-h-32';
   threshold?: number;
@@ -375,7 +379,7 @@ function ExpandableMarkdown({
   if (!long) {
     return (
       <div className={`w-full min-w-0 ${className}`}>
-        <Markdown text={text} />
+        <Markdown text={text} renderReference={renderReference} />
       </div>
     );
   }
@@ -389,7 +393,7 @@ function ExpandableMarkdown({
             : `relative w-full min-w-0 overflow-hidden ${collapsedClass} ${className}`
         }
       >
-        <Markdown text={text} />
+        <Markdown text={text} renderReference={renderReference} />
         {expanded ? null : (
           <div
             aria-hidden
@@ -492,11 +496,12 @@ export function ProfileHero({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
             {onMessage ? (
               <Button
                 variant="primary"
                 size="sm"
+                className="flex-1 sm:flex-none"
                 loading={messagePending}
                 loadingLabel={t('profile.ui.startingAChat', 'Starting a chat')}
                 onClick={onMessage}
@@ -553,7 +558,7 @@ export function ProfileHero({
         ) : null}
 
         <div className="border-t border-po-border-soft">
-          <TabsList className="flex-wrap justify-start gap-x-4 gap-y-0 px-4 sm:gap-x-6 sm:px-5">
+          <TabsList className="flex-wrap justify-start gap-0 px-2 sm:gap-x-6 sm:px-5">
             <TabsTrigger value="about" className={TAB_TRIGGER}>
               {t('profile.ui.about', 'About')}
             </TabsTrigger>
@@ -648,6 +653,29 @@ function ObjectiveList({ objectives }: { objectives: NonNullable<SocialProfileIt
   );
 }
 
+function KpiTargets({ kpis }: { kpis: NonNullable<NonNullable<SocialProfileItem['routines']>[number]['kpis']> }) {
+  const t = useT();
+  // One shared zone reads once under the list; mixed zones stay beside the target each one applies to.
+  const sharedZone = kpis.every((kpi) => kpi.timezone === kpis[0]?.timezone) ? kpis[0]?.timezone : undefined;
+  return (
+    <div className="min-w-0 @lg:border-l @lg:border-po-border-soft @lg:pl-4">
+      <h5 className="font-medium text-po-dim">{t('profile.ui.kpiTargets', 'KPI targets')}</h5>
+      <dl className="divide-y divide-po-border-soft">
+        {kpis.map((kpi) => (
+          <div key={kpi.id} className="flex items-baseline justify-between gap-x-4 py-1">
+            <dt className="min-w-0 break-words">{kpi.action}</dt>
+            <dd className="shrink-0 text-right tabular-nums">
+              {t('profile.routine.dailyTarget', '{target} daily', { target: kpi.target })}
+              {sharedZone ? null : <span className="block text-po-dim">{kpi.timezone}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {sharedZone ? <p className="border-t border-po-border-soft pt-1 text-po-dim">{sharedZone}</p> : null}
+    </div>
+  );
+}
+
 function RoutineList({ routines }: { routines: NonNullable<SocialProfileItem['routines']> }) {
   const t = useT();
   return (
@@ -655,7 +683,7 @@ function RoutineList({ routines }: { routines: NonNullable<SocialProfileItem['ro
       {routines.map((routine) => (
         <li key={routine.id} className="flex flex-col gap-2 py-3 first:pt-0">
           <h4 className="break-words text-base font-semibold text-po-hi">{routine.objective}</h4>
-          <div className="grid grid-cols-1 gap-x-8 gap-y-3 text-sm text-po-hi @lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm text-po-hi @lg:grid-cols-2">
             <div className="min-w-0">
               <h5 className="font-medium text-po-dim">{t('profile.ui.checklist', 'Checklist')}</h5>
               <ul className="mt-1 list-disc space-y-1 break-words pl-5">
@@ -664,22 +692,7 @@ function RoutineList({ routines }: { routines: NonNullable<SocialProfileItem['ro
                 ))}
               </ul>
             </div>
-            {routine.kpis?.length ? (
-              <div className="min-w-0">
-                <h5 className="font-medium text-po-dim">{t('profile.ui.kpiTargets', 'KPI targets')}</h5>
-                <dl className="divide-y divide-po-border-soft">
-                  {routine.kpis.map((kpi) => (
-                    <div key={kpi.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1">
-                      <dt className="min-w-0 break-words">{kpi.action}</dt>
-                      <dd>
-                        {t('profile.routine.dailyTarget', '{target} daily', { target: kpi.target })}{' '}
-                        <span className="text-po-dim">({kpi.timezone})</span>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            ) : null}
+            {routine.kpis?.length ? <KpiTargets kpis={routine.kpis} /> : null}
           </div>
         </li>
       ))}
@@ -687,8 +700,33 @@ function RoutineList({ routines }: { routines: NonNullable<SocialProfileItem['ro
   );
 }
 
-export function AboutPanel({ profile }: { profile: SocialProfileItem; onEdit?: () => void }) {
+const PLAYBOOK_SCHEME = 'playbook:';
+
+export function AboutPanel({
+  profile,
+  onOpenPlaybook,
+}: {
+  profile: SocialProfileItem;
+  onEdit?: () => void;
+  /** Opens the shared playbook an `@playbook:<reference>` names. Absent, the reference stays plain text. */
+  onOpenPlaybook?: (reference: string) => void;
+}) {
   const t = useT();
+  const renderPlaybook: ReferenceRenderer | undefined =
+    onOpenPlaybook &&
+    ((value) => {
+      if (!value.startsWith(PLAYBOOK_SCHEME)) return undefined;
+      const reference = value.slice(PLAYBOOK_SCHEME.length);
+      return (
+        <ReferenceChip
+          icon={<FileIcon aria-hidden />}
+          label={reference}
+          reference={`@${value}`}
+          accessibleLabel={t('profile.playbook.open', 'Open playbook {name}', { name: reference })}
+          onOpen={() => onOpenPlaybook(reference)}
+        />
+      );
+    });
   const [advancedOpen, setAdvancedOpen] = useState(
     Boolean(profile.preset || profile.domains?.length || profile.voice || profile.timezone || profile.envKeys?.length),
   );
@@ -743,6 +781,7 @@ export function AboutPanel({ profile }: { profile: SocialProfileItem; onEdit?: (
         {profile.playbook ? (
           <ExpandableMarkdown
             text={profile.playbook}
+            renderReference={renderPlaybook}
             className="break-words text-base leading-relaxed text-po-hi"
             collapsedClass="max-h-32"
             threshold={280}

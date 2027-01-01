@@ -56,6 +56,11 @@ const PROFILE_SCRIPTS_ROUTE = /^\/api(?:\/workspaces\/[^/]+)?\/plugins\/profile\
 const GATED_ROUTES: readonly { method: string; pattern: RegExp; action: StepUpAction }[] = [
   { method: 'PUT', pattern: /^\/api(?:\/workspaces\/[^/]+)?\/plugins\/review-settings\/?$/u, action: 'settings.write' },
   { method: 'PUT', pattern: /^\/api\/plugins\/profile\/management\/(?:profile|default)$/u, action: 'settings.write' },
+  {
+    method: 'PUT',
+    pattern: /^\/api\/workspaces\/[^/]+\/plugins\/profile\/management\/playbook$/u,
+    action: 'settings.write',
+  },
   { method: 'POST', pattern: PROFILE_SCRIPTS_ROUTE, action: 'settings.write' },
   { method: 'DELETE', pattern: PROFILE_SCRIPTS_ROUTE, action: 'settings.write' },
   { method: 'POST', pattern: /^\/api\/plugins\/session-peer\/link\/(?:prepare|accept|unlink)$/u, action: 'peer.link' },

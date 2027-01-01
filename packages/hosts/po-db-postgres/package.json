@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-db-postgres",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Optional Postgres database adapter for Po: one shared pg pool behind the po/db-adapter contract.",
   "keywords": [
     "ai",

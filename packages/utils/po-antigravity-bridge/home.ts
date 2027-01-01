@@ -43,6 +43,7 @@ export function bridgeArgs(home: string, summary = false): string[] {
     '--agent',
     summary ? SUMMARY_AGENT : BRIDGE_AGENT,
     '--process-per-session',
+    '--include-default-customizations=false',
   ];
 }
 

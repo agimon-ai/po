@@ -104,6 +104,13 @@ export interface ManagementProfileDetail extends Omit<ManagementProfileSummary, 
   readonly revisions: ManagementRevisions;
 }
 
+/** A shared playbook file as stored, front matter included. */
+export interface ManagementPlaybook {
+  readonly reference: string;
+  readonly text: string;
+  readonly revision: string;
+}
+
 export type ManagementMemoryOrigin = 'manual' | 'extracted';
 
 /** A memory in a list or search: the body is cut to an excerpt. */

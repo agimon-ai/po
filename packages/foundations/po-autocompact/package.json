@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-autocompact",
-  "version": "0.0.0-alpha.364",
+  "version": "0.0.0-alpha.365",
   "description": "Iterative context compaction and checkpoint summaries for Po headless agent sessions.",
   "keywords": [
     "ai",

@@ -668,6 +668,10 @@ export class SessionState {
         }
         try {
           prepareHome(fs, directory, spec.env, context?.homeDirectory);
+          // Keep workspace .agents/mcp_config.json out of ACP discovery. Po supplies tools via HTTP.
+          const workerCwd = fs.join(directory, 'worker');
+          fs.mkdirSync(workerCwd, { recursive: true, mode: 0o700 });
+          spec = { ...spec, cwd: workerCwd };
         } catch (error) {
           throw new Error(`Antigravity bridge could not prepare ${directory}: ${String(error)}`);
         }
@@ -736,7 +740,8 @@ export class SessionState {
       mcp.setTools(tools);
       mcp.onCall = (call) => this.onCall(call, mcp);
     }
-    const request: acp.NewSessionRequest = { cwd: this.options.cwd, mcpServers: mcp ? [mcp.descriptor()] : [] };
+    const cwd = this.home ? this.options.fs!.join(this.home, 'worker') : this.options.cwd;
+    const request: acp.NewSessionRequest = { cwd, mcpServers: mcp ? [mcp.descriptor()] : [] };
     let timedOut = false;
     const opening = conn.agent.request('session/new', request).then(async (response) => {
       if (!lease.process.trackSession(response.sessionId)) {

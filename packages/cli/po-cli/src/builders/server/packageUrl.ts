@@ -233,12 +233,14 @@ export async function snapshotFiles(
   );
   const files = new Set<string>(['package.json']);
   const collected = new Set<string>();
+  const entries = async (directory: string) =>
+    getOrThrow(await (fs.listDirKinds?.(directory, BACKGROUND_CONTEXT) ?? fs.listDir(directory, BACKGROUND_CONTEXT)));
   const collect = async (directory: string): Promise<void> => {
     if (collected.has(directory)) return;
     if (getOrThrow(await fs.canonicalPath(directory, BACKGROUND_CONTEXT)) !== directory)
       throw new Error('Non-canonical package directory: ' + directory);
     collected.add(directory);
-    for (const dirent of getOrThrow(await fs.listDir(directory, BACKGROUND_CONTEXT))) {
+    for (const dirent of await entries(directory)) {
       const file = path.join(directory, dirent.name);
       if (dirent.kind === 'directory') {
         if (dirent.name !== 'node_modules') await collect(file);
@@ -266,7 +268,7 @@ export async function snapshotFiles(
         path: path.join(root, target),
       });
     if (!target.includes(path.sep) && /\.[cm]?js$/u.test(target)) {
-      for (const sibling of getOrThrow(await fs.listDir(root, BACKGROUND_CONTEXT))) {
+      for (const sibling of await entries(root)) {
         if (sibling.kind === 'file' && /\.[cm]?js$/u.test(sibling.name)) files.add(sibling.name);
       }
     }

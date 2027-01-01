@@ -38,7 +38,7 @@ describe.for([
         `root: true
 plugins: [core]
 rules:
-  no-any-type: error
+  prefer-strict-types: error
 boundaries:
   - name: A
     pattern: "a*.ts"

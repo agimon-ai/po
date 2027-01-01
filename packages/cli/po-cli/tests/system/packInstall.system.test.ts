@@ -2758,14 +2758,14 @@ describe('consumer ownership boundaries', () => {
 
   it('keeps the matrix explicit instead of silently dropping native entries', () => {
     const names = PACKAGE_MATRIX.map((entry) => entry.name);
-    expect(PACKAGE_MATRIX).toHaveLength(96);
+    expect(PACKAGE_MATRIX).toHaveLength(97);
     expect(names).toContain('@agimon-ai/po-blocker');
     expect(names).toContain('@agimon-ai/po-intelligence');
     expect(nativePackageSet).toContain('@agimon-ai/po-routine');
     expect(names).toContain('@agimon-ai/po-contract');
     expect(names).toContain('@agimon-ai/po-host-node');
-    expect(NATIVE_CONTRIBUTION_ENTRIES).toHaveLength(128);
-    expect(nativePackageSet.size).toBe(66);
+    expect(NATIVE_CONTRIBUTION_ENTRIES).toHaveLength(130);
+    expect(nativePackageSet.size).toBe(67);
     expect(nativePackageSet).toContain('@agimon-ai/po-blocker');
     expect(nativePackageSet).toContain('@agimon-ai/po-intelligence');
     expect(nativePackageSet).toContain('@agimon-ai/po-template-3d');
@@ -2858,7 +2858,7 @@ it(
     const consumer = createConsumerRoot('po-packed-migrations-');
     runtimeRoots.push(consumer.root);
     const owners = PACKAGE_MATRIX.filter(({ name }) => ownsMigrations(name)).map(({ name }) => name);
-    expect(owners).toHaveLength(20);
+    expect(owners).toHaveLength(21);
     expect(owners).toContain('@agimon-ai/po-cli');
     expect(owners).toContain('@agimon-ai/po-blocker');
     expect(owners).toContain('@agimon-ai/po-intelligence');

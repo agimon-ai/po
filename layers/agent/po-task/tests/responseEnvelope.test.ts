@@ -70,6 +70,18 @@ describe('formatContent upsert', () => {
     );
   });
 
+  it('nudges once per batch crossing a cleanup threshold while work remains', () => {
+    const done = { subject: 'Done', status: 'completed' } as const;
+    const seed = upsert(emptyDocument(), [{ subject: 'Open' }, ...Array(19).fill(done)]);
+    expect(formatContent(seed.op, seed.document)).not.toContain('Task cleanup');
+    const twenty = upsert(seed.document, [done]);
+    expect(formatContent(twenty.op, twenty.document)).toContain('Task cleanup checkpoint: 20 completed');
+    expect(render(twenty.document, [{ id: 1, subject: 'Still open' }])).not.toContain('Task cleanup');
+    expect(render(twenty.document, [done])).not.toContain('Task cleanup');
+    expect(render(twenty.document, Array(21).fill(done))).toContain('Task cleanup checkpoint: 41 completed');
+    expect(render(seed.document, [{ id: 1, status: 'completed' }])).not.toContain('Task cleanup');
+  });
+
   it('appends the clear nudge once when the last entry completes the list', () => {
     const seeded = upsert(emptyDocument(), [{ subject: 'a' }, { subject: 'b' }]);
 

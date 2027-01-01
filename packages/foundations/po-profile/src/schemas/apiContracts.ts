@@ -9,15 +9,19 @@ import { RecordFromPattern, StringKey, type Static, type TSchema, Type } from 't
 import { PERSONA_PRESETS } from '../constants/personaPresets';
 import {
   MANAGEMENT_NAME_PARAMETER,
+  MANAGEMENT_PLAYBOOK_PATH,
   MANAGEMENT_SCRIPTS_PATH,
   PERSONA_TEXT_LABELS,
   PERSONA_TEXT_MAX_CHARS,
   PROFILE_BIO_MAX_CHARS,
   PROFILE_KIND_LABELS,
+  PLAYBOOK_REFERENCE_MAX_CHARS,
+  PLAYBOOK_REFERENCE_PATTERN,
   PROFILE_NAME_QUERY_MAX_CHARS,
   PROFILE_ORIGIN_LABELS,
   PROFILE_READ_ONLY_REASONS,
   PROFILE_SECTIONS,
+  SHARED_PLAYBOOK_MAX_CHARS,
   PROFILE_TENANT_SCOPES,
 } from '../constants/profileManagement';
 import { MEMORY_BODY_MAX, MEMORY_TITLE_MAX } from '../constants/profileMemory';
@@ -354,6 +358,19 @@ const managementNameParameter = {
   schema: Type.String({ minLength: 1, maxLength: PROFILE_NAME_QUERY_MAX_CHARS }),
 };
 
+const playbookReferenceParameter = {
+  name: 'reference',
+  in: 'query' as const,
+  required: true,
+  schema: Type.String({ pattern: PLAYBOOK_REFERENCE_PATTERN.source, maxLength: PLAYBOOK_REFERENCE_MAX_CHARS }),
+};
+const playbookResponses = {
+  '400': { description: 'Invalid profile name, reference or playbook.' },
+  '403': { description: 'Verified owner required, or the playbook is not a plain file inside the workspace.' },
+  '404': { description: 'Unknown profile, or a playbook it does not name or the workspace does not have.' },
+  '503': { description: 'Profile storage unavailable.' },
+};
+
 const revision = Type.String({ pattern: '^(?:[a-f0-9]{64}|absent)$' });
 const nullable = <T extends TSchema>(schema: T) => Type.Union([schema, Type.Null()]);
 const sectionBody = <const S extends string, T extends TSchema>(section: S, values: T) =>
@@ -430,6 +447,12 @@ export const EditDefaultSchema = Type.Object(
     profile: nullable(Type.String({ minLength: 1, maxLength: 128 })),
     revision,
   },
+  { additionalProperties: false },
+);
+
+/** A shared playbook's whole file, front matter included, at the revision the person read. */
+export const PlaybookWriteSchema = Type.Object(
+  { text: Type.String({ maxLength: SHARED_PLAYBOOK_MAX_CHARS }), revision: Type.String({ pattern: '^[a-f0-9]{64}$' }) },
   { additionalProperties: false },
 );
 
@@ -888,6 +911,40 @@ export const apiContracts = defineApiContract({
       description: 'Forget one persona memory entry of a profile this workspace offers, by `id` at its `revision`.',
       parameters: [managementNameParameter],
       responses: { '204': { description: 'Forgotten.' }, ...memoryResponses },
+    },
+    {
+      id: 'profile.workspaceManagementPlaybook',
+      scope: 'workspace',
+      basePath: 'profile',
+      path: MANAGEMENT_PLAYBOOK_PATH,
+      method: 'GET',
+      authentication: 'owner',
+      description:
+        'Read one shared playbook (`playbooks/<reference>.md` in this workspace) that the profile names with `@playbook:<reference>`.',
+      parameters: [managementNameParameter, playbookReferenceParameter],
+      responses: {
+        ...jsonApiResponses(
+          Type.Object({ reference: Type.String(), text: Type.String(), revision }, { additionalProperties: false }),
+        ),
+        ...playbookResponses,
+      },
+    },
+    {
+      id: 'profile.workspaceEditManagementPlaybook',
+      scope: 'workspace',
+      basePath: 'profile',
+      path: MANAGEMENT_PLAYBOOK_PATH,
+      method: 'PUT',
+      authentication: 'owner',
+      description:
+        'Save an existing shared playbook the profile names, at the revision last read. Every profile that names it uses the new text.',
+      parameters: [managementNameParameter, playbookReferenceParameter],
+      body: { required: true, contentType: 'application/json', schema: PlaybookWriteSchema },
+      responses: {
+        ...jsonApiResponses(Type.Object({ revision }, { additionalProperties: false })),
+        ...playbookResponses,
+        '409': { description: 'Playbook changed since it was read.' },
+      },
     },
     ...scriptRoutes('workspace', [
       'profile.workspaceListManagementScripts',
