@@ -23,6 +23,7 @@ vi.mock('@agimon-ai/po-native-components', () => {
   const press = ({ children, disabled, onPress }: Press) =>
     createElement('button', { disabled, onClick: onPress }, children);
   return {
+    AgentAvatar: () => null,
     Badge: box,
     Button: press,
     Panel: box,
@@ -207,6 +208,40 @@ describe.each([
     expect(openPage).toHaveBeenCalledWith('objectives', item);
     const opened = device(screens.ObjectivesPage, { dashboardApi: { request }, openPage, pageItemId: item });
     await opened.shows('Follow-ups: 3 of 10');
+  });
+
+  it('says who is blocked and why, and opens the session that raised it', async () => {
+    const positions = [{ id: 'rep', title: 'Sales rep', workspaceId: 'sales', holder: { name: 'Mira', tenure: 1 } }];
+    const block = { alertId: 'a', positionId: 'rep', kind: 'blocked', since: Date.now(), action: 'No price list' };
+    const full = { ...block, impact: 'No quotes go out.', decision: 'Share the list.', sessionId: 'rep-session' };
+    const showing =
+      (alert: object): Transport =>
+      async (input) =>
+        input.endsWith('/overview')
+          ? Response.json({ alerts: [alert], reports: [], positions })
+          : lists([], [], positions)(input);
+    const openSession = vi.fn();
+    const shown = (Screen: unknown, alert: object) =>
+      device(Screen, { dashboardApi: { request: showing(alert) }, openPage: vi.fn(), openSession });
+
+    const page = shown(screens.ObjectivesPage, full);
+    await page.shows('No price list');
+    for (const said of ['Mira', 'Impact', 'No quotes go out.', 'Needed to continue', 'Share the list.'])
+      expect(page.text()).toContain(said);
+    await page.press('Open session');
+    expect(openSession).toHaveBeenCalledWith('rep-session');
+
+    // The tile stays short.
+    const tile = shown(screens.ObjectivesTile, full);
+    await tile.shows('No quotes go out.');
+    expect(tile.text()).not.toContain('Share the list.');
+    expect(tile.button('Open session')).toBeDefined();
+
+    // Nothing is made up for a block that says less.
+    const bare = shown(screens.ObjectivesPage, block);
+    await bare.shows('No price list');
+    expect(bare.text()).not.toContain('Impact');
+    expect(bare.button('Open session')).toBeUndefined();
   });
 
   it('still lists decisions from an older computer, and never takes unreadable alerts for none', async () => {

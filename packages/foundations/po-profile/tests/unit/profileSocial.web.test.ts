@@ -276,6 +276,16 @@ it.each([
   expect(markup).toContain('Paris');
 });
 
+it('shows the directory controls and renders only the initial batch', () => {
+  const profiles = Array.from({ length: 25 }, (_, i) => ({ ...editable, name: String(i), displayName: 'Person ' + i }));
+  const markup = renderToStaticMarkup(createElement(AvatarStrip, { profiles, onSelect: noop }));
+  expect(markup).toContain('Search by name');
+  expect(markup).toContain('Filter by workspace');
+  expect(markup).toContain('Person 19');
+  expect(markup).not.toContain('Person 20');
+  expect(markup).toContain('Load more profiles');
+});
+
 it('marks the selected profile, shows the Default badge, and only offers creation when available', () => {
   const props = {
     profiles: [editable, { ...readOnly, name: 'managed' }],
@@ -308,11 +318,34 @@ it('shows each routine with its own checks and optional daily targets', () => {
   });
   const html = renderToStaticMarkup(createElement(AboutPanel, { profile }));
   expect(html).toMatch(
-    /Keep reviews moving.*Evidence checks.*Link the review.*Review changes.*5 daily.*Australia.*Sydney.*Resolve blockers.*2 daily.*UTC.*Report progress.*Link the report/,
+    /Keep reviews moving.*Checklist.*Link the review.*Review changes.*5 daily.*Australia.*Sydney.*Resolve blockers.*2 daily.*UTC.*Report progress.*Link the report/,
   );
   expect(html.match(/KPI targets/g)).toHaveLength(1);
   expect(html).toContain('Ask Po in Help to set up or change routines.');
   expect(editsFor({ ...detail, routines: profile.routines }, profile, editProfileValues(profile))).toEqual([]);
+});
+
+it('shows each objective with its target, timing, done condition and evidence', () => {
+  const base = { unit: 'requests', doneCondition: 'Owner confirmed', requiredEvidence: 'Request link' };
+  const profile = socialProfile(english, summary, {
+    ...detail,
+    objectives: [
+      {
+        ...base,
+        id: 'sweep',
+        measure: 'Inbox sweeps',
+        target: 2,
+        window: { period: 'weekly', timeZone: 'Australia/Sydney' },
+      },
+      { ...base, id: 'overdue', measure: 'Overdue closed', target: 10, deadline: '2027-01-31T12:00:00Z' },
+    ],
+  });
+  const html = renderToStaticMarkup(createElement(AboutPanel, { profile }));
+  expect(html).toMatch(
+    /Inbox sweeps.*2 requests weekly.*Australia.*Sydney.*Done when.*Owner confirmed.*Evidence.*Request link.*Overdue closed.*10 requests.*Due [^<]*2027/,
+  );
+  expect(html).not.toContain('No objectives set');
+  expect(renderToStaticMarkup(createElement(AboutPanel, { profile: editable }))).toContain('No objectives set');
 });
 
 it('keeps playbook instructions separate and directs empty routines to Help', () => {

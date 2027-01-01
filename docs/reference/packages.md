@@ -2,7 +2,7 @@
 
 Generated deterministically from non-private workspace `package.json` manifests. Do not edit by hand; run `node scripts/generate-reference-docs.mjs`.
 
-Total non-private packages and layers: **124**
+Total non-private packages and layers: **125**
 
 | Package | Tier | Path | License |
 | --- | --- | --- | --- |
@@ -50,6 +50,7 @@ Total non-private packages and layers: **124**
 | `@agimon-ai/po-grep` | `packages/default` | `packages/default/po-grep` | `FSL-1.1-MIT` |
 | `@agimon-ai/po-hashline` | `packages/utils` | `packages/utils/po-hashline` | `FSL-1.1-MIT` |
 | `@agimon-ai/po-help` | `packages/modes` | `packages/modes/po-help` | `FSL-1.1-MIT` |
+| `@agimon-ai/po-home` | `packages/foundations` | `packages/foundations/po-home` | `FSL-1.1-MIT` |
 | `@agimon-ai/po-host-node` | `packages/hosts` | `packages/hosts/po-host-node` | `FSL-1.1-MIT` |
 | `@agimon-ai/po-identity` | `packages/clients` | `packages/clients/po-identity` | `FSL-1.1-MIT` |
 | `@agimon-ai/po-image-gen` | `layers/web` | `layers/web/po-image-gen` | `FSL-1.1-MIT` |

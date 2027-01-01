@@ -6,6 +6,7 @@ export * from '../schemas/identity';
  * definers import React for types only.
  */
 export * from '../schemas/home';
+export * from '../schemas/homeTabs';
 export { HOST_SLOTS, HOST_SLOT_METADATA } from '../web/hostSlots';
 export type { PoClientMetadata } from '../schemas/clientMetadata';
 export { isPoClientToken, poClientMetadataFrom } from '../services/clientMetadata/_lib/codec';

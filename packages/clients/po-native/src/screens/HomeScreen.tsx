@@ -20,19 +20,23 @@ import {
   setupChecklistVisible,
   TODAY_PAGE_SIZE,
   useRenderTrace,
+  HOME_TODAY_TAB,
   WAITING_PAGE_SIZE,
   type HomeActivityItem,
   type HomeActivityModel,
+  type HomeTabEntry,
   type HomeTarget,
   type HomeWaitingItem,
 } from '@agimon-ai/po-web-dashboard/core';
 import { Store, useStore } from '@tanstack/react-store';
 import { type ComponentType, type ReactNode, memo, useCallback, useLayoutEffect, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
+import { CollapsibleTabs } from '../components/CollapsibleTabs';
 import { ConnectCard, type ConnectCardProps } from '../components/ConnectCard';
 import { DashboardTiles, type NativeDashboardTile } from '../components/DashboardTiles';
+import { HomeTabWidgets } from '../components/HomeTabWidgets';
 import { RestoreCard, type RestoreCardProps } from '../components/RestoreCard';
 import { TAB_BAR_CLEARANCE } from '../components/TabBar';
 import { homeSummary, keepEqual, type messageAttention, type HomeAttentionRow } from './homeModel';
@@ -87,6 +91,10 @@ export interface HomeScreenProps {
   restore?: RestoreCardProps;
   /** The host menu button above the title; see HostDrawer. */
   hostMenu?: ReactNode;
+  /** The tabs after Today. Absent while no computer serves any: Home is then Today alone. */
+  tabs?: readonly HomeTabEntry[];
+  /** Opens where the person can ask an assistant to add or change a tab. */
+  onAskPo?: () => void;
   /** Opens the organization chart; the quiet entry is left out when absent or while signed out. */
   onOpenOrgChart?: () => void;
 }
@@ -159,7 +167,10 @@ export function HomeScreen({
   onSignInAgain,
   hostMenu,
   onOpenOrgChart,
+  tabs,
+  onAskPo,
 }: HomeScreenProps) {
+  const { rt } = useUnistyles();
   const [localView] = useState(() => new Store<HomeView>({ activity, loading, workspaces }));
   useLayoutEffect(() => {
     if (!suppliedView) localView.setState((previous) => keepEqual(previous, { activity, loading, workspaces }));
@@ -172,22 +183,19 @@ export function HomeScreen({
   );
   const operations = useStore(view, (state) => state.activity?.operations === true) && connected;
   const appTiles = appsSlot !== undefined ? appsSlot : <HomeAppsSection tiles={tiles} apps={apps} />;
+  const waiting = useStore(view, (state) => state.activity?.waiting.length ?? 0);
   useRenderTrace('HomeScreen');
-  return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.homeContent, operations && styles.operations]}
-      refreshControl={
-        connected && onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
-      }
-    >
-      <HomeHeader
-        view={view}
-        connect={connect}
-        restore={restore}
-        hostMenu={operations ? undefined : hostMenu}
-        {...(connected && !operations && onOpenOrgChart ? { onOpenOrgChart } : {})}
-      />
+  const header = (
+    <HomeHeader
+      view={view}
+      connect={connect}
+      restore={restore}
+      hostMenu={operations ? undefined : hostMenu}
+      {...(connected && !operations && onOpenOrgChart ? { onOpenOrgChart } : {})}
+    />
+  );
+  const today = (
+    <>
       {!operations && grantNotices}
       {restore ? (
         <View style={styles.section}>
@@ -249,6 +257,63 @@ export function HomeScreen({
         sentFromPhone={sentFromPhone}
         onConnectProvider={onConnectProvider}
       />
+    </>
+  );
+  if (connected && tabs !== undefined) {
+    const ask = (label: string) =>
+      onAskPo ? (
+        <Button variant="ghost" style={styles.ask} onPress={onAskPo}>
+          {label}
+        </Button>
+      ) : null;
+    return (
+      <CollapsibleTabs
+        topInset={rt.insets.top}
+        bottomInset={rt.insets.bottom}
+        {...(onRefresh
+          ? {
+              refreshControl: (offset: number) => (
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} progressViewOffset={offset} />
+              ),
+            }
+          : {})}
+        header={<View style={styles.tabsHeader}>{header}</View>}
+        tabs={[
+          {
+            key: HOME_TODAY_TAB,
+            label: t('native.home.today', 'Today'),
+            ...(waiting > 0 ? { waiting } : {}),
+            content: (
+              <View style={styles.tabPage(operations)}>
+                {today}
+                {ask(t('native.home.tabs.add', 'Ask Po to add a tab'))}
+              </View>
+            ),
+          },
+          ...tabs.map(({ key, label, tab }) => ({
+            key,
+            label,
+            content: (
+              <>
+                <HomeTabWidgets tab={tab} />
+                {ask(t('native.home.tabs.change', 'Ask Po to change this tab'))}
+              </>
+            ),
+          })),
+        ]}
+      />
+    );
+  }
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.homeContent, operations && styles.operations]}
+      refreshControl={
+        connected && onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
+      }
+    >
+      {header}
+      {today}
     </ScrollView>
   );
 }
@@ -836,6 +901,13 @@ const styles = StyleSheet.create((theme, rt) => {
     },
     header: { gap: theme.spacing(2), paddingHorizontal: theme.spacing(1) },
     orgChart: { alignSelf: 'flex-start' },
+    ask: { alignSelf: 'center' },
+    tabsHeader: {
+      paddingTop: theme.spacing(4),
+      paddingHorizontal: theme.spacing(4),
+      paddingBottom: theme.spacing(1),
+    },
+    tabPage: (compact: boolean) => ({ gap: theme.spacing(compact ? 3 : 6) }),
     hint: {
       fontFamily: sans,
       fontSize: theme.fontSize.sm,

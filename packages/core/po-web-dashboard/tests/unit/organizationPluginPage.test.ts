@@ -9,8 +9,15 @@ const host = 'abbccdef-1234-4000-8000-123456789abc';
 const navigate = vi.fn();
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => undefined }));
 vi.mock('../../src/web/stores/sessionsStore', () => ({ sessionsStore: {} }));
+vi.mock('../../src/web/stores/workspacesStore', () => ({ workspacesStore: 'workspaces' }));
 vi.mock('@tanstack/react-store', () => ({
-  useStore: () => ({ s1: {}, [qualifyHostId(host, 's1')]: {} }),
+  useStore: (store: unknown) =>
+    store === 'workspaces'
+      ? { ws: { name: 'Executive' } }
+      : {
+          s1: { summary: { workspaceId: 'ws', profile: { name: 'local' } } },
+          [qualifyHostId(host, 's1')]: { summary: { workspaceId: 'ws', profile: { name: 'director' } } },
+        },
 }));
 vi.mock('../../src/web/stores/useSessionAvatars', () => ({
   useSessionAvatars: (ids: string[]) => Object.fromEntries(ids.map((id) => [id, 'blob:' + id])),
@@ -21,9 +28,12 @@ vi.mock('../../src/web/components/PluginPage', () => ({
   }: {
     pageCapabilities?: {
       openOrgChart: (selection: { profileItem: string; session: string }) => void;
+      profileWorkspaces: unknown;
       organizationAvatarUrls: Record<string, string>;
     };
   }) => {
+    if (pageCapabilities)
+      expect(pageCapabilities.profileWorkspaces).toEqual([{ id: 'ws', name: 'Executive', profiles: ['director'] }]);
     pageCapabilities?.openOrgChart({ profileItem: 'exact-item', session: 's1' });
     return pageCapabilities?.organizationAvatarUrls.s1 ?? 'no chart';
   },

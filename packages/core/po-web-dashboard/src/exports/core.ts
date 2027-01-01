@@ -62,6 +62,8 @@ export * from '../web/lib/sessionSummary';
 export * from '../web/lib/homeActivity';
 export * from '../web/lib/homeAttention';
 export * from '../web/lib/homeReadState';
+export * from '../web/lib/homeTabs';
+export { useHomeTabs } from '../web/stores/useHomeTabs';
 export * from '../web/lib/transcriptCatchUp';
 export * from '../web/stores/sessionsStore';
 export * from '../web/stores/inAppNoticeStore';

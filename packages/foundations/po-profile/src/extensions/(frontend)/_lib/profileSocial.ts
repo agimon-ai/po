@@ -139,6 +139,7 @@ export function socialProfile(
   const nextCheckInAt = Math.min(...sessions.flatMap(({ nextCheckInAt }) => (nextCheckInAt ? [nextCheckInAt] : [])));
   return {
     ...(overview ?? profileRow(summary, t)),
+    objectives: detail?.objectives,
     routines: detail?.routines,
     // profile.md's body is the bio; the About tab shows the style files only.
     persona: overview?.persona?.filter(({ file }) => file !== 'profile.md'),

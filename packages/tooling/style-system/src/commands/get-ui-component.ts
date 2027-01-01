@@ -3,9 +3,10 @@
  */
 
 import { Command } from 'commander';
-import { createNodeStyleSystemHost } from '../bin/nodeHost';
+import { createNodeBundlerChildLauncher, createNodeStyleSystemHost } from '../bin/nodeHost';
 import { createContainer } from '../container';
 import { STYLE_SYSTEM_TYPES } from '../container/types';
+import { getBundlerService } from '../services/BundlerService';
 import { GetComponentVisualTool } from '../tools/GetComponentVisualTool';
 import { log } from '../utils/log';
 
@@ -50,6 +51,8 @@ export const getUiComponentCommand = new Command('get-ui-component')
       const container = createContainer({
         host,
         temporaryDirectory: sessionTemp ? host.path.join(sessionTemp, 'previews') : undefined,
+        bundlerFactory: (config) =>
+          getBundlerService(config.bundler ?? 'vite-react', undefined, createNodeBundlerChildLauncher()),
       });
       const tool = container.get<GetComponentVisualTool>(STYLE_SYSTEM_TYPES.GetComponentVisualTool);
       const darkMode =

@@ -101,7 +101,7 @@ import { personaInitials } from '../../lib/sessionSummary';
 import { groupSummary, groupTone, timelineUnits } from '../../lib/timelineGroups';
 import { catchUpIsFresh, transcriptCatchUp } from '../../lib/transcriptCatchUp';
 import { unitHasEntry } from '../../lib/transcriptNavigation';
-import { responseTurns, transcriptTurns, type TranscriptTurnRow } from '../../lib/transcriptTurns';
+import { responseTurns, stableEntryKey, transcriptTurns, type TranscriptTurnRow } from '../../lib/transcriptTurns';
 import { useRoom, useTeamSession } from '../../stores/collaborationStore';
 import { appendComposerQuote } from '../../stores/composerStore';
 import { ImageRefScope } from '../../stores/imageRefStore';
@@ -171,7 +171,7 @@ const MAX_ANCHOR_SETTLE_PASSES = 4;
 /** Keys that scroll a focused transcript up, read as the same intent as an upward wheel. */
 const UPWARD_KEYS = new Set(['ArrowUp', 'PageUp', 'Home']);
 /** The row identity a prepend restores against, the same one the turn list keys rows by. */
-const anchorKeyOf = (entry: { id: string; sourceEntryId?: string }): string => entry.sourceEntryId ?? entry.id;
+const anchorKeyOf = stableEntryKey;
 /**
  * Entries at the end that are never skipped.
  *

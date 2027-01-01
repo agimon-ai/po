@@ -132,6 +132,8 @@ export interface IntercomEntry {
   hostName?: string;
   /** Who the message was addressed to, when the journal named someone other than this session. */
   recipientName?: string;
+  /** Place among the messages one journal entry delivered together, absent for the first or only one. */
+  deliveryIndex?: number;
   text: string;
 }
 
@@ -1187,6 +1189,40 @@ function intercomSender(details: unknown): IntercomSender | undefined {
   return { name: first.charAt(0).toUpperCase() + first.slice(1), seed: member, role: agent, ...extra };
 }
 
+function intercomEntry(details: unknown, id: string): IntercomEntry | undefined {
+  const sender = intercomSender(details);
+  if (!sender || !isRecord(details)) return undefined;
+  const intent = asString(details.kind);
+  const text = asString(details.message).trim();
+  if (!INTERCOM_INTENTS.has(intent) || !text) return undefined;
+  const recipientName = asString(details.toName).trim();
+  return {
+    kind: 'intercom',
+    id,
+    intent: intent as IntercomEntry['intent'],
+    ...sender,
+    ...(recipientName ? { recipientName } : {}),
+    text,
+  };
+}
+
+/**
+ * The messages one intercom record holds. po-network's inbox gathers messages that waited for a run into one
+ * delivery; its `details.messages` lists them, and each shows as its sender's own. How they travelled is not shown.
+ */
+function intercomEntries(details: unknown, id: string): (IntercomEntry & { sourceEntryId?: string })[] {
+  const messages = isRecord(details) && Array.isArray(details.messages) ? details.messages : [];
+  const gathered = messages
+    .map((message: unknown) => intercomEntry(message, id))
+    .filter((entry) => entry !== undefined)
+    .map((entry, index) =>
+      index === 0 ? entry : { ...entry, id: `${id}#${index}`, sourceEntryId: id, deliveryIndex: index },
+    );
+  if (gathered.length > 0) return gathered;
+  const single = intercomEntry(details, id);
+  return single ? [single] : [];
+}
+
 /** The journal is data, not a contract this page trusts: a sender counts only in its exact recorded shape. */
 function inputSender(details: unknown): InputSender | undefined {
   const sender = isRecord(details) ? details.sender : undefined;
@@ -1237,21 +1273,10 @@ function applyJournalMessage(state: SessionState, message: Frame, entryId?: stri
 
   // Another agent speaking over the team intercom: shown as that agent's message, not as the person's turn.
   if (role === 'custom' && message.customType === INTERCOM_MESSAGE_TYPE) {
-    const sender = intercomSender(message.details);
-    const details = isRecord(message.details) ? message.details : {};
-    const intent = asString(details.kind);
-    const text = asString(details.message).trim();
-    if (!sender || !INTERCOM_INTENTS.has(intent) || !text) return state;
-    const recipientName = asString(details.toName).trim();
-    return withEntry(state, {
-      kind: 'intercom',
-      id: entryId ?? `i${state.nextId}`,
-      intent: intent as IntercomEntry['intent'],
-      ...sender,
-      ...(recipientName ? { recipientName } : {}),
-      text,
-      ...(timestamp === undefined ? {} : { timestamp }),
-    });
+    return intercomEntries(message.details, entryId ?? `i${state.nextId}`).reduce(
+      (next, entry) => withEntry(next, { ...entry, ...(timestamp === undefined ? {} : { timestamp }) }),
+      state,
+    );
   }
 
   // Detached exec returns just a job ID. Show its pictures at completion, even if the launch is on an older page.
@@ -1502,7 +1527,7 @@ function applyJournalEntry(state: SessionState, entry: Frame): SessionState {
       );
     const isResult = item.kind === 'tool' && message.role === 'toolResult' && message.toolCallId === item.toolCallId;
     if (isResult) return { ...item, sourceEntryIds: [...new Set([...(item.sourceEntryIds ?? []), id])] };
-    if (item.id !== id && item.id !== localUserId && !ownsTool) return item;
+    if (item.id !== id && item.sourceEntryId !== id && item.id !== localUserId && !ownsTool) return item;
     const updated = {
       ...item,
       ...(item.id === id ? {} : { sourceEntryId: item.sourceEntryId ?? id }),
@@ -2441,18 +2466,9 @@ export function foldDurableWindow(options: FoldDurableWindowOptions): SessionSta
           });
         }
       } else if (message.customType === INTERCOM_MESSAGE_TYPE) {
-        const sender = intercomSender(message.details);
-        const details = isRecord(message.details) ? message.details : {};
-        const intent = asString(details.kind);
-        const text = asString(details.message).trim();
-        if (sender && INTERCOM_INTENTS.has(intent) && text) {
+        for (const entry of intercomEntries(message.details, id)) {
           pushEntry({
-            kind: 'intercom',
-            id,
-            intent: intent as IntercomEntry['intent'],
-            ...sender,
-            ...(asString(details.toName).trim() ? { recipientName: asString(details.toName).trim() } : {}),
-            text,
+            ...entry,
             ...(timestamp === undefined ? {} : { timestamp }),
             ...(turnId ? { turnId } : {}),
           });

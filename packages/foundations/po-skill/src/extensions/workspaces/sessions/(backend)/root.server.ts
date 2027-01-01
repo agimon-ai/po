@@ -137,9 +137,13 @@ const buildMcpSkills: Effect.Effect<
     Fiber.await(initial).pipe(Effect.timeoutOption(INITIAL_DISCOVERY_WAIT_MS)),
     Deferred.await(joinedScan).pipe(Effect.as(Option.none<Exit.Exit<void, unknown>>())),
   );
+  let releaseInitial: (() => void) | undefined;
   if (Option.isSome(outcome)) yield* Effect.orDie(outcome.value);
-  else
+  else {
+    // A timed-out mount or a sibling joining a shared scan can activate before its own resources publish.
+    releaseInitial = agent.deferPromptResources?.();
     initial.addObserver((exit) => {
+      releaseInitial?.();
       if (
         Exit.isFailure(exit) &&
         !Cause.hasInterruptsOnly(exit.cause) &&
@@ -150,12 +154,15 @@ const buildMcpSkills: Effect.Effect<
         scope.resolve(PO_SERVER_HOST_CONTRACT)?.context.onNotice('Skill discovery failed. Refresh domains to retry.');
       }
     });
+  }
   cleanups.push(mountSkillNamespace(agent, inventory, fs)(scope));
   if (agent.subscribeSelection) {
     cleanups.push(
       agent.subscribeSelection(async (_, { refresh }) => {
         if (!refresh?.includes('domains')) return;
         const requested = ++revision;
+        // The selection queue now owns publication, superseding the initial scan.
+        releaseInitial?.();
         try {
           const snapshot = await read(refresh);
           const exit = await invocation.runExit(publish(requested, snapshot, true), { signal: lifetime.signal });

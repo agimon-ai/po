@@ -6,6 +6,7 @@ import {
   subscribeWebPluginRegistry,
   workspacesStore,
   splitHostId,
+  qualifyHostId,
   webPluginRegistryForHost,
   HOST_SLOTS,
   webPluginRegistryRevision,
@@ -23,7 +24,7 @@ import { WorkspaceReportingTile, WorkspaceScreen } from '../../screens/Workspace
 import { apiTransportForHost } from '../../services/apiTransport';
 import { useActivityLoad } from '../activityLoads';
 import type { HostRuntimeState } from '../hostRuntimes';
-import { providerSettingsParams, useCalendarHostProps, useOpenWorkspace } from './shared';
+import { providerSettingsParams, useCalendarHostProps, useOpenSession, useOpenWorkspace } from './shared';
 import type { Routes } from './types';
 
 /** Workspace compositions mount eagerly in liveRuntime, independently of session focus. */
@@ -49,6 +50,7 @@ export function WorkspaceRoute({
     [workspaceId],
   );
   const openWorkspace = useOpenWorkspace(owner?.hostId);
+  const openSession = useOpenSession();
   const { loading, error } = useActivityLoad(owner?.hostId, ['catalog', 'host', `workspace:${workspaceId}`]);
   const state = workspacePageState({ hostStatus: host?.status, workspace, loading, error });
   if (!owner || state !== 'ready')
@@ -79,6 +81,7 @@ export function WorkspaceRoute({
     dashboardApi,
     ...calendarHost,
     openWorkspace,
+    openSession: (id: string) => openSession(splitHostId(id) ? id : qualifyHostId(owner.hostId, id)),
     openPage: (pageId, itemId) =>
       navigation.navigate('Page', {
         ...homePageRoute(owner.hostId, pageId),

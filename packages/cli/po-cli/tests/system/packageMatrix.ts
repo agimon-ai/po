@@ -93,6 +93,7 @@ const OWNED_PACKAGE_DIRECTORIES: Readonly<Record<string, string>> = {
   '@agimon-ai/po-ios': 'layers/dev/po-ios',
   '@agimon-ai/po-calendar': 'layers/automation/po-calendar',
   '@agimon-ai/po-blocker': 'packages/foundations/po-blocker',
+  '@agimon-ai/po-home': 'packages/foundations/po-home',
   '@agimon-ai/po-intelligence': 'packages/foundations/po-intelligence',
   '@agimon-ai/po-wake': 'packages/foundations/po-wake',
   '@agimon-ai/po-preset': 'packages/foundations/po-preset',
@@ -241,6 +242,7 @@ const PACKAGE_RESOURCES: Readonly<Record<string, readonly string[]>> = {
     './src/prompts/help-how-to-notification/SKILL.md',
   ],
   '@agimon-ai/po-blocker': ['./llms.txt', './README.md', './src/prompts/codemode-how-to-blocker/SKILL.md'],
+  '@agimon-ai/po-home': ['./llms.txt', './README.md', './src/prompts/codemode-how-to-home-tabs/SKILL.md'],
   '@agimon-ai/po-intelligence': [
     './llms.txt',
     './README.md',
@@ -583,6 +585,9 @@ const NATIVE_CONTRIBUTIONS: Readonly<Record<string, PackageMatrixEntry['contribu
   '@agimon-ai/po-ios': [
     { field: 'poServer', subpath: './extensions/server', scopes: ['host', 'workspace', 'session'] },
     { field: 'poWeb', subpath: './extensions/web', scopes: ['host', 'session'] },
+  ],
+  '@agimon-ai/po-home': [
+    { field: 'poServer', subpath: './extensions/server', scopes: ['host', 'workspace', 'session'] },
   ],
   '@agimon-ai/po-blocker': [
     { field: 'poServer', subpath: './extensions/server', scopes: ['host', 'workspace', 'session'] },

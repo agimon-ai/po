@@ -350,3 +350,5 @@ registry	yes	layers/agent/po-task/src/extensions/workspaces/sessions/(backend)/r
 registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopWake = scope.follow(PO_WAKE_RECORDS_CONTRACT, (wake) => {
 registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_OPERATIONAL_BLOCKERS_CONTRACT, (service) =>
 registry	yes	packages/foundations/po-blocker/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stopSignals = scope.follow(PO_INTELLIGENCE_CONTRACT, (engine) => {
+registry	yes	packages/foundations/po-home/src/extensions/workspaces/sessions/(backend)/root.server.ts	const stop = scope.follow(PO_CODEMODE_CONTRACT, (codemode) => {
+database	yes	packages/foundations/po-home/src/services/homeTabsService/index.ts	return usePoDb(scope, {

@@ -135,6 +135,7 @@ const CORE_PACKAGE_ENTRIES = [
   '@agimon-ai/po-notification/extensions/server',
   '@agimon-ai/po-profile/extensions/server',
   '@agimon-ai/po-blocker/extensions/server',
+  '@agimon-ai/po-home/extensions/server',
   '@agimon-ai/po-intelligence/extensions/server',
   '@agimon-ai/po-wake/extensions/server',
   '@agimon-ai/po-preset/extensions/server',

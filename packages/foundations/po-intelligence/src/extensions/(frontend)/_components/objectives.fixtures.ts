@@ -155,7 +155,16 @@ export const overview: ObjectivesList = {
     } as PageDecision,
   ],
   alerts: [
-    { alertId: 'a1', positionId: 'support', kind: 'blocked', since: NOW, action: 'Waiting for the price list' },
+    {
+      alertId: 'a1',
+      positionId: 'support',
+      kind: 'blocked',
+      since: NOW,
+      action: 'Waiting for the price list',
+      impact: 'Three customers cannot get a quote.',
+      decision: 'Share the approved price list for this quarter.',
+      sessionId: 'support-session',
+    },
     {
       alertId: 'a2',
       positionId: 'south',

@@ -29,6 +29,7 @@ export type {
   FederationPartialResult,
 } from '@agimon-ai/po-mesh/federation';
 export * from '../schemas/home';
+export * from '../schemas/homeTabs';
 export {
   MODEL_CHOICE_THINKING_LEVELS,
   MODEL_CHOICE_TIERS,

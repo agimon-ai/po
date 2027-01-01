@@ -18,6 +18,7 @@ import {
   summariseArgs,
   textFromContent,
 } from '../../src/web/lib/sessionModel';
+import { stableEntryKey } from '../../src/web/lib/transcriptTurns';
 
 const fold = (frames: Array<Record<string, unknown>>, from: SessionState = initialSessionState): SessionState =>
   frames.reduce((carried, frame) => reduceSession(carried, frame), from);
@@ -614,6 +615,48 @@ describe('reduceSession', () => {
     });
     expect(fold([message({ kind: 'send', from: { name: 'x' }, message: '  ' })]).entries).toEqual([]);
     expect(fold([message({ kind: 'shout', from: { name: 'x' }, message: 'hi' })]).entries).toEqual([]);
+  });
+
+  it('shows each message an inbox delivery gathered as its own sender, live, reloaded and paged in', () => {
+    const entry = {
+      id: 'digest',
+      type: 'message',
+      turnId: 't1',
+      message: {
+        role: 'custom',
+        customType: 'intercom_message',
+        content: 'Inbox: 2 messages',
+        details: {
+          kind: 'send',
+          from: { name: 'Inbox', role: 'session', sessionId: 'me' },
+          message: 'Inbox: 2 messages',
+          messages: [
+            { kind: 'send', from: { name: 'Rhea', role: 'session', sessionId: 's-1' }, message: 'Shipped.' },
+            { kind: 'ask', from: { name: 'Ops', role: 'session', sessionId: 's-2' }, message: 'Which branch?' },
+          ],
+        },
+      },
+    };
+    const frame = { type: 'entry_appended', entry };
+    const expected = [
+      { kind: 'intercom', name: 'Rhea', sessionId: 's-1', intent: 'send', text: 'Shipped.', turnId: 't1' },
+      { kind: 'intercom', name: 'Ops', sessionId: 's-2', intent: 'ask', text: 'Which branch?', turnId: 't1' },
+    ];
+    const reloaded = foldDurableWindow({
+      baseState: initialSessionState,
+      previousEntries: [],
+      contextEntries: [],
+      projections: [],
+      records: [{ entry }],
+      liveFrames: [],
+      atLatest: true,
+    });
+    // The second copy of a frame is a re-attach and must add nothing.
+    for (const state of [fold([frame, frame]), reloaded, prependHistory(initialSessionState, [frame], 1)]) {
+      expect(state.entries).toMatchObject(expected);
+      expect(new Set(state.entries.map((item) => item.id)).size).toBe(2);
+      expect(new Set(state.entries.map(stableEntryKey))).toEqual(new Set(['digest', 'digest#1']));
+    }
   });
 
   it('ignores frames it does not model', () => {

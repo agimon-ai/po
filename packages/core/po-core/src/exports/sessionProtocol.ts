@@ -1,6 +1,7 @@
 export { refusedSetting } from '../schemas/switchMachine';
 export * from '../schemas/sessionProtocol';
 export * from '../schemas/home';
+export * from '../schemas/homeTabs';
 export * from '@agimon-ai/po-contract';
 export * from '../schemas/protocolSessionCollaborationContract';
 export * from '../schemas/protocolSessionConsultContract';

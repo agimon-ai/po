@@ -77,6 +77,7 @@ export function ProfilePage({
   openOrgChart,
   renderOrganizationChart,
   organizationAvatarUrls,
+  profileWorkspaces,
 }: WebPluginSlotProps) {
   const { api, hostApi } = useApis(dashboardApi?.request, dashboardApi?.workspaceId, dashboardApi?.key);
   const { catalog, unavailable, refresh } = useManagementCatalog(api);
@@ -110,6 +111,7 @@ export function ProfilePage({
       openOrgChart={openOrgChart}
       renderOrganizationChart={renderOrganizationChart}
       organizationAvatarUrls={organizationAvatarUrls}
+      profileWorkspaces={profileWorkspaces}
     />
   );
 }
@@ -124,6 +126,7 @@ function SocialPage({
   openOrgChart,
   renderOrganizationChart,
   organizationAvatarUrls,
+  profileWorkspaces,
   ...options
 }: Omit<
   Parameters<typeof useProfileSocial>[0],
@@ -133,7 +136,10 @@ function SocialPage({
   createAssistant?: (profile: string) => void;
   openSession?: (sessionId: string) => void;
   openWorkspace?: (workspaceId: string) => void;
-} & Pick<WebPluginSlotProps, 'openOrgChart' | 'renderOrganizationChart' | 'organizationAvatarUrls'>) {
+} & Pick<
+    WebPluginSlotProps,
+    'openOrgChart' | 'renderOrganizationChart' | 'organizationAvatarUrls' | 'profileWorkspaces'
+  >) {
   const locale = useLocale();
   const t = useT();
   const [tab, setTab] = useState<SocialTab>(initialTab);
@@ -190,6 +196,7 @@ function SocialPage({
           profiles && profiles.length > 0 ? (
             <AvatarStrip
               profiles={profiles}
+              workspaces={profileWorkspaces}
               selectedName={state.name}
               defaultName={state.defaultName}
               onSelect={state.select}
@@ -237,6 +244,7 @@ function SocialPage({
             {state.messageError ? <p className="px-1 text-sm text-po-red">{state.messageError}</p> : null}
             <TabsContent value="about">
               <AboutPanel
+                key={selected.name}
                 profile={selected}
                 onEdit={state.editable && state.name ? () => setModal({ kind: 'edit', name: state.name! }) : undefined}
               />

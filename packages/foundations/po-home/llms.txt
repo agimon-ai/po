@@ -1,0 +1,15 @@
+# @agimon-ai/po-home
+
+Package-owned guidance for Home tabs and widgets that your assistant fills for Po
+
+## How to use
+
+- [Use Home](./src/prompts/help-how-to-home/SKILL.md): Run the package command and follow its package-specific usage guidance.
+
+- [Fill Home tabs](./src/prompts/codemode-how-to-home-tabs/SKILL.md): Add Home tabs and keep their widgets up to date from code mode.
+
+## Resources
+
+- [Package README](./README.md): Installation, development commands, native server command, and extension-specific usage.
+
+- [Plugin lifecycle](./README.md#mount-ownership): Entry structure, registration ownership, startup, shutdown, and failure cleanup.

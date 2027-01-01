@@ -18,6 +18,8 @@ export interface PoPositionBlocker {
   readonly revision: number;
   /** The position it was raised for. Absent when its author holds none. */
   readonly positionId?: string;
+  /** The session that raised it, when known. Only the owner of this computer may see it. */
+  readonly sessionId?: string;
   readonly action: string;
   readonly impact?: string;
   readonly decision: string;

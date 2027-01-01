@@ -175,6 +175,15 @@ describe('Po web plugin rules', () => {
       }
     });
 
+    it('allows the shared theme package only in stories', () => {
+      const specifier = '@agimon-ai/po-theme';
+      const source = `import { builtinTheme } from '${specifier}';`;
+      const story = write(`${FRONTEND}/_components/ArtifactsView.stories.tsx`, source);
+      expect(webPluginImportAllowlist.check?.(story, root)).toBeNull();
+      const runtime = write(`${FRONTEND}/_components/ArtifactsView.tsx`, source);
+      expect(webPluginImportAllowlist.check?.(runtime, root)).toContain(specifier);
+    });
+
     it('accepts the allowed bare and relative imports', () => {
       write('src/types/webDemo.ts', 'export type Demo = { id: string };');
       write(`${FRONTEND}/tab/_lib/demoStore.ts`, 'export const x = 1;');

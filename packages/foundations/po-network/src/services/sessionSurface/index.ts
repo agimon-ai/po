@@ -47,6 +47,7 @@ import {
   STOP_LEVEL,
   STOP_REPORT_DELAY_MS,
 } from '../logbook';
+import type { InboxDigestMessage } from '../logbook/type';
 import { deliveryStorage } from '../networkDatabase/delivery';
 import { createNetworkNamespace, PO_NETWORK_VOICE_CATALOG } from '../networkNamespace';
 import type { PeerInboxRegistry } from '../peerInbox';
@@ -734,11 +735,18 @@ export const startDelivery = Effect.fnUntraced(function* (
       .trim();
     return work === '' ? '' : `\n\nBack to your work:\n${work}`;
   };
-  /** How the chat shows a digest this session receives, under the name of what gathered it. */
-  const digestMetadata = (name: string) => (prompt: string, deliveryId: string) => ({
-    customType: INTERCOM_MESSAGE_TYPE,
-    customDetails: JSON.stringify(intercomDetails('send', name, agent.context.sessionId, prompt, deliveryId)),
-  });
+  /**
+   * How the chat shows a digest this session receives: the messages it folded, each as its sender's own, or
+   * the digest text under the name of what gathered it when it folded none.
+   */
+  const digestMetadata =
+    (name: string) => (prompt: string, deliveryId: string, messages?: readonly InboxDigestMessage[]) => ({
+      customType: INTERCOM_MESSAGE_TYPE,
+      customDetails: JSON.stringify({
+        ...intercomDetails('send', name, agent.context.sessionId, prompt, deliveryId),
+        ...(messages ? { messages } : {}),
+      }),
+    });
   // Queued messages gather here and reach the session as one digest when its run ends.
   let digest: ReturnType<typeof createInboxDigest> | undefined;
   // As a coordinator: stop reports and blocked entries gather for a while, then wake this session once.

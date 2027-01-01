@@ -218,7 +218,7 @@ function SocialPage({
                   <TabsTrigger value="organization">{t('profile.org.tab', 'Organization')}</TabsTrigger>
                 </TabsList>
                 <TabsContent value="about">
-                  <AboutPanel profile={selected} onEdit={state.editable ? openEdit : undefined} />
+                  <AboutPanel key={selected.name} profile={selected} />
                 </TabsContent>
                 <TabsContent value="checkins">
                   <CheckInsPanel

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "ownerPackage": "@agimon-ai/po-home",
+  "prefix": "agimon_ai_po_home_73e157a5",
+  "revisions": {
+    "sqlite": [
+      {
+        "id": "852219c5-d259-d75f-b4de-5f776b6d4d96",
+        "checksum": "8fff8f86b42706ee6d0808b984aa9f324effa7ac078d76d9df92037d0cf2ba2b",
+        "extensions": []
+      }
+    ],
+    "postgres": [
+      {
+        "id": "5cd3217b-2759-2e71-02c3-b0e1f13b02e9",
+        "checksum": "774dfef456cc4d25b19785d4fbf12ed11dfc254ac3a309140782243501d2d25a",
+        "extensions": []
+      }
+    ]
+  }
+}

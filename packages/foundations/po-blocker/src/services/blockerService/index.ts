@@ -64,6 +64,7 @@ function project(b: PoOperationalBlocker) {
     id: b.id,
     revision: b.revision,
     positionId: b.origin.seat?.positionId,
+    sessionId: b.origin.sessionId,
     action: b.action,
     impact: b.impact,
     decision: b.decision ?? '',

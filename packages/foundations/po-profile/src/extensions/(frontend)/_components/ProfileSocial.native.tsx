@@ -1,4 +1,4 @@
-import { useT } from '@agimon-ai/po-core/native';
+import { useLocale, useT } from '@agimon-ai/po-core/native';
 import {
   Badge,
   Button,
@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   EmptyState,
+  FileIcon,
   fontOf,
   Input,
   KebabIcon,
@@ -33,10 +34,12 @@ import {
   SendIcon,
   SparklesIcon,
   Switch,
+  TargetIcon,
+  TaskIcon,
   Textarea,
   UserIcon,
 } from '@agimon-ai/po-native-components';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -54,6 +57,7 @@ import {
   deriveProfileHandle,
   type EditProfileValues,
   type NewProfileValues,
+  objectiveTarget,
   type SaveResult,
   socialHandle,
   type SocialMemoryItem,
@@ -245,87 +249,164 @@ export function ProfileHero({
   );
 }
 
-export function AboutPanel({ profile, onEdit }: { profile: SocialProfileItem; onEdit?: () => void }) {
+function AboutSection({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
+  return (
+    <Panel>
+      <PanelHeader style={styles.cardHeader}>
+        <Text style={styles.cardTitle}>{title}</Text>
+        {count ? <Text style={styles.dimText}>{count}</Text> : null}
+      </PanelHeader>
+      <View style={styles.cardBody}>{children}</View>
+    </Panel>
+  );
+}
+
+function AboutDisclosure({ title, summary, children }: { title: string; summary: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Panel>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((value) => !value)}
+        style={styles.disclosureRow}
+      >
+        <View style={styles.disclosureText}>
+          <Text style={styles.disclosureTitle}>{title}</Text>
+          <Text numberOfLines={1} style={styles.dimText}>
+            {summary}
+          </Text>
+        </View>
+        {open ? <ChevronDownIcon size={16} color="dim" /> : <ChevronRightIcon size={16} color="dim" />}
+      </Pressable>
+      {open ? children : null}
+    </Panel>
+  );
+}
+
+function LabelledText({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.workRow}>
+      <Text style={styles.workLabel}>{label}</Text>
+      <Text style={styles.bodyText}>{value}</Text>
+    </View>
+  );
+}
+
+export function AboutPanel({ profile }: { profile: SocialProfileItem; onEdit?: () => void }) {
   const t = useT();
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const locale = useLocale();
   const facts = profileFacts(profile, t).filter(([, value]) => value !== undefined);
   const styleText = profile.persona?.map((entry) => entry.text).join('\n\n');
+  const playbookTitle = t('profile.ui.playbook', 'Playbook');
+  const styleTitle = t('profile.ui.stylePersonality', 'Style & personality');
   return (
     <View style={styles.stack}>
-      <Panel>
-        <PanelHeader style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>
-            {t('profile.about.how', 'How {name} works', { name: profile.displayName })}
-          </Text>
-          {onEdit ? (
-            <Button variant="ghost" size="sm" onPress={onEdit}>
-              {t('profile.ui.edit', 'Edit')}
-            </Button>
-          ) : null}
-        </PanelHeader>
-        <View style={styles.cardBody}>
-          <View style={styles.workRow}>
-            <Text style={styles.workLabel}>{t('profile.ui.style', 'Style')}</Text>
-            <Text style={styles.bodyText}>
-              {styleText || t('profile.ui.usesYourStandardPoStyle', 'Uses your standard Po style.')}
-            </Text>
-          </View>
-          <View style={[styles.workRow, styles.dividerTop]}>
-            <Text style={styles.workLabel}>{t('profile.ui.routine', 'Routine')}</Text>
-            {profile.routines?.length ? (
-              profile.routines.map((routine) => (
-                <View key={routine.id} style={styles.workRow}>
-                  <Text style={styles.bodyText}>{routine.objective}</Text>
-                  <Text style={styles.strongText}>{t('profile.ui.evidenceChecks', 'Evidence checks')}</Text>
+      <AboutSection title={t('profile.ui.objectives', 'Objectives')} count={profile.objectives?.length}>
+        {profile.objectives?.length ? (
+          profile.objectives.map((objective, index) => {
+            const { amount, when } = objectiveTarget(objective, locale, t);
+            return (
+              <View key={objective.id} style={[styles.aboutEntry, index > 0 && styles.dividerTop]}>
+                <View>
+                  <Text style={styles.cardTitle}>{objective.measure}</Text>
+                  <Text style={styles.strongText}>{amount}</Text>
+                  <Text style={styles.dimText}>{when}</Text>
+                </View>
+                <LabelledText label={t('profile.ui.doneWhen', 'Done when')} value={objective.doneCondition} />
+                <LabelledText label={t('profile.ui.evidence', 'Evidence')} value={objective.requiredEvidence} />
+              </View>
+            );
+          })
+        ) : (
+          <EmptyState
+            size="compact"
+            surface="plain"
+            icon={<TargetIcon />}
+            title={t('profile.ui.noObjectives', 'No objectives set')}
+            description={t(
+              'profile.ui.noObjectivesHelp',
+              "Add objectives to this profile's file to show what it is measured on.",
+            )}
+          />
+        )}
+      </AboutSection>
+      <AboutSection title={t('profile.ui.routines', 'Routines')} count={profile.routines?.length}>
+        {profile.routines?.length ? (
+          <>
+            {profile.routines.map((routine, index) => (
+              <View key={routine.id} style={[styles.aboutEntry, index > 0 && styles.dividerTop]}>
+                <Text style={styles.cardTitle}>{routine.objective}</Text>
+                <View style={styles.workRow}>
+                  <Text style={styles.workLabel}>{t('profile.ui.checklist', 'Checklist')}</Text>
                   {routine.checks.map((check) => (
                     <Text key={check} style={styles.bodyText}>
                       • {check}
                     </Text>
                   ))}
-                  {routine.kpis?.length ? (
-                    <Text style={styles.strongText}>{t('profile.ui.kpiTargets', 'KPI targets')}</Text>
-                  ) : null}
-                  {routine.kpis?.map((kpi) => (
-                    <View key={kpi.id}>
-                      <Text style={styles.bodyText}>
-                        {kpi.action}: {kpi.target} {kpi.window}
-                      </Text>
-                      <Text style={styles.dimText}>{kpi.timezone}</Text>
-                    </View>
-                  ))}
                 </View>
-              ))
-            ) : (
-              <Text style={styles.bodyText}>{t('profile.ui.noRoutineAddedYet', 'No routine added yet.')}</Text>
-            )}
+                {routine.kpis?.length ? (
+                  <View style={styles.workRow}>
+                    <Text style={styles.workLabel}>{t('profile.ui.kpiTargets', 'KPI targets')}</Text>
+                    {routine.kpis.map((kpi) => (
+                      <View key={kpi.id}>
+                        <Text style={styles.bodyText}>
+                          {kpi.action}: {t('profile.routine.dailyTarget', '{target} daily', { target: kpi.target })}
+                        </Text>
+                        <Text style={styles.dimText}>{kpi.timezone}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ))}
             <Text style={styles.dimText}>
               {t('profile.ui.routineHelp', 'Ask Po in Help to set up or change routines.')}
             </Text>
+          </>
+        ) : (
+          <EmptyState
+            size="compact"
+            surface="plain"
+            icon={<TaskIcon />}
+            title={t('profile.ui.noRoutineAddedYet', 'No routine added yet.')}
+            description={t('profile.ui.routineHelp', 'Ask Po in Help to set up or change routines.')}
+          />
+        )}
+      </AboutSection>
+      {profile.playbook ? (
+        <AboutDisclosure title={playbookTitle} summary="AGENTS.md">
+          <View style={styles.cardBody}>
+            <Text style={styles.bodyText}>{profile.playbook}</Text>
           </View>
-          <View style={[styles.workRow, styles.dividerTop]}>
-            <Text style={styles.workLabel}>{t('profile.ui.playbook', 'Playbook')}</Text>
-            <Text style={styles.bodyText}>
-              {profile.playbook || t('profile.ui.noPlaybook', 'No playbook instructions yet.')}
-            </Text>
+        </AboutDisclosure>
+      ) : (
+        <AboutSection title={playbookTitle}>
+          <EmptyState
+            size="compact"
+            surface="plain"
+            icon={<FileIcon />}
+            title={t('profile.ui.noPlaybook', 'No playbook instructions yet.')}
+            description={t(
+              'profile.ui.noPlaybookHelp',
+              'Add an AGENTS.md file next to this profile to give it instructions.',
+            )}
+          />
+        </AboutSection>
+      )}
+      {styleText ? (
+        <AboutDisclosure title={styleTitle} summary={profile.persona?.map(({ file }) => file).join(', ') ?? ''}>
+          <View style={styles.cardBody}>
+            <Text style={styles.bodyText}>{styleText}</Text>
           </View>
-        </View>
-      </Panel>
-      <Panel>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: advancedOpen }}
-          onPress={() => setAdvancedOpen((open) => !open)}
-          style={styles.disclosureRow}
-        >
-          <View style={styles.disclosureText}>
-            <Text style={styles.disclosureTitle}>{t('profile.ui.advancedSetup', 'Advanced setup')}</Text>
-            <Text numberOfLines={1} style={styles.dimText}>
-              {advancedSummary(profile, t)}
-            </Text>
-          </View>
-          {advancedOpen ? <ChevronDownIcon size={16} color="dim" /> : <ChevronRightIcon size={16} color="dim" />}
-        </Pressable>
-        {advancedOpen ? (
+        </AboutDisclosure>
+      ) : (
+        <AboutSection title={styleTitle}>
+          <Text style={styles.bodyText}>{t('profile.ui.usesYourStandardPoStyle', 'Uses your standard Po style.')}</Text>
+        </AboutSection>
+      )}
+      {facts.length ? (
+        <AboutDisclosure title={t('profile.ui.advancedSetup', 'Advanced setup')} summary={advancedSummary(profile, t)}>
           <View style={styles.dividerTop}>
             {facts.map(([label, value]) => (
               <View key={label} style={styles.factRow}>
@@ -338,8 +419,8 @@ export function AboutPanel({ profile, onEdit }: { profile: SocialProfileItem; on
               </View>
             ))}
           </View>
-        ) : null}
-      </Panel>
+        </AboutDisclosure>
+      ) : null}
     </View>
   );
 }
@@ -1159,6 +1240,9 @@ const styles = StyleSheet.create((theme) => ({
   cardBody: {
     padding: theme.spacing(4),
     gap: theme.spacing(3.5),
+  },
+  aboutEntry: {
+    gap: theme.spacing(2.5),
   },
   workRow: {
     gap: theme.spacing(1),

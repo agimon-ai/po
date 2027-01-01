@@ -2,6 +2,7 @@ import type { PoSessionDeliveryService, PoSessionDigestRequest, PoSessionInboxEn
 import { afterEach, expect, it, vi } from 'vitest';
 
 import {
+  buildInboxDigestPayload,
   createInboxDigest,
   createLogbookWake,
   createStopReport,
@@ -63,6 +64,34 @@ it('pages newest first, filters by session and unread, and marks only its own un
 
   expect(await markLogbookRead(delivery, ['e1', 'e1', 'other', 'missing'])).toBe(1);
   expect((await readLogbook(delivery, { unread: true })).entries.map((entry) => entry.id)).toEqual(['e3', 'e2']);
+});
+
+it('hands the chat each folded message under its authenticated sender', () => {
+  const entry = (deliveryId: string, senderKey: string, kind: string, message: string): PoSessionInboxEntry => ({
+    deliveryId,
+    senderKey,
+    recipientKey: 'coordinator',
+    kind: 'session-message',
+    prompt: message,
+    delivery: 'followUp',
+    metadata: {
+      customDetails: JSON.stringify({ kind, from: { name: senderKey.toUpperCase(), sessionId: 'claimed' }, message }),
+    },
+    state: 'admitted',
+    consumed: false,
+  });
+  const metadata = vi.fn(() => ({ customType: 'intercom_message' }));
+  const built = buildInboxDigestPayload(
+    [entry('m1', 'a', 'send', 'Shipped.'), entry('m2', 'b', 'ask', 'Which branch?')],
+    undefined,
+    metadata,
+    'digest',
+  );
+  expect(built?.memberIds).toEqual(['m1', 'm2']);
+  expect(metadata).toHaveBeenCalledWith(built?.prompt, 'digest', [
+    { kind: 'send', from: { name: 'A', role: 'session', sessionId: 'a' }, message: 'Shipped.' },
+    { kind: 'ask', from: { name: 'B', role: 'session', sessionId: 'b' }, message: 'Which branch?' },
+  ]);
 });
 
 it('validates input at the namespace boundary', () => {

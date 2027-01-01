@@ -466,6 +466,33 @@ describe('first prompt while a contribution arrives late', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it('cancels a waiting reader without releasing pending resources for the next request', async () => {
+    const published = host.deferPromptResources!();
+    const controller = new AbortController();
+    const cancelled = session.host!.readResources(controller.signal);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    controller.abort();
+    await expect(cancelled).rejects.toThrow();
+    expect(reads).toBe(0);
+
+    const request = session.runtime.prompt('review');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(hookCalls).toBe(0);
+    expect(streamSimple).not.toHaveBeenCalled();
+    for (let i = 0; i < 39; i++)
+      host.registerResource({
+        name: 'shared-' + i,
+        path: path.join(root, 'shared-' + i, 'SKILL.md'),
+        kind: 'skill',
+        description: 'Shared skill',
+        read: () => 'Guide',
+      });
+    published();
+    await request;
+    expect(hookCalls).toBe(1);
+    expect(streamSimple).toHaveBeenCalledOnce();
+    expect(getCurrentSystemPrompt(streamSimple.mock.calls[0]![1].messages)).toContain('shared-38');
+  });
   it.each([
     ['settles during', true],
     ['is still pending at the end of', false],

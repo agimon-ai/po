@@ -37,7 +37,7 @@ export function PluginPage({
   renderPageHeader?: WebPluginSlotProps['renderPageHeader'];
   pageCapabilities?: Pick<
     ReturnType<typeof usePluginSlotProps>,
-    'openOrgChart' | 'renderOrganizationChart' | 'organizationAvatarUrls'
+    'openOrgChart' | 'renderOrganizationChart' | 'organizationAvatarUrls' | 'profileWorkspaces'
   >;
 }) {
   const t = useT();

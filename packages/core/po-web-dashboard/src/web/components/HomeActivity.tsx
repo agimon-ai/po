@@ -10,6 +10,7 @@ import {
   Panel,
   PanelHeader,
   Skeleton,
+  TabsContent,
 } from '@agimon-ai/po-web-components';
 import { type ReactNode, useState } from 'react';
 
@@ -30,6 +31,8 @@ export interface HomeWaitingRow extends Omit<HomeWaitingItem, 'target'> {
 }
 
 export interface HomeActivityProps {
+  /** The tab strip, and the panels after Today. Needs a Tabs root above; absent, Home is Today alone. */
+  tabs?: { strip: ReactNode; today: string; panels: ReactNode };
   operations?: boolean;
   blockers?: ReactNode;
   health?: ReactNode;
@@ -288,8 +291,20 @@ function TimelineLoading() {
   );
 }
 
+/** Today's column: a tab panel once Home has tabs, a plain column before that. */
+function Today({ value, className, children }: { value?: string; className: string; children: ReactNode }) {
+  return value === undefined ? (
+    <div className={className}>{children}</div>
+  ) : (
+    <TabsContent value={value} className={className}>
+      {children}
+    </TabsContent>
+  );
+}
+
 /** Home: what Po is doing, newest first, beside what waits on the person. */
 export function HomeActivity({
+  tabs,
   summary,
   activity,
   waiting,
@@ -315,6 +330,7 @@ export function HomeActivity({
   const title = suppliedTitle ?? t('webDashboard.home.title', 'Home');
   // No side column while nothing waits and no plugin fills it: Today then takes the full width.
   const side = waiting.length > 0 || (aside !== undefined && aside !== null);
+  const gap = renderPageHeader ? 'gap-4' : 'gap-6';
   return (
     <section
       aria-label={title}
@@ -349,40 +365,44 @@ export function HomeActivity({
             {controls}
           </div>
         )}
-        {setup}
-        {operations && (
-          <header className="flex flex-col gap-1">
-            <h2 className="font-semibold">{summary}</h2>
-            <p className="text-po-dim">{coverage}</p>
-          </header>
-        )}
-        {notice}
-        <div className="grid items-start gap-4 md:grid-cols-3">
-          <div className={`flex min-w-0 flex-col gap-4 ${side ? 'md:col-span-2' : 'md:col-span-3'}`}>
-            {lead}
-            {operations && blockers}
-            {operations && health}
-            {beforeToday}
-            {loading ? (
-              <TimelineLoading />
-            ) : (
-              <Timeline
-                rows={activity}
-                compact={operations === true}
-                {...(onShowEarlier === undefined ? {} : { onShowEarlier })}
-              />
-            )}
-            {main}
+        {tabs?.strip}
+        <Today {...(tabs ? { value: tabs.today } : {})} className={`flex min-w-0 flex-col ${gap}`}>
+          {setup}
+          {operations && (
+            <header className="flex flex-col gap-1">
+              <h2 className="font-semibold">{summary}</h2>
+              <p className="text-po-dim">{coverage}</p>
+            </header>
+          )}
+          {notice}
+          <div className="grid items-start gap-4 md:grid-cols-3">
+            <div className={`flex min-w-0 flex-col gap-4 ${side ? 'md:col-span-2' : 'md:col-span-3'}`}>
+              {lead}
+              {operations && blockers}
+              {operations && health}
+              {beforeToday}
+              {loading ? (
+                <TimelineLoading />
+              ) : (
+                <Timeline
+                  rows={activity}
+                  compact={operations === true}
+                  {...(onShowEarlier === undefined ? {} : { onShowEarlier })}
+                />
+              )}
+              {main}
+            </div>
+            {/* What waits on the person leads on a phone, where the columns stack. */}
+            {side ? (
+              <aside className="order-first flex min-w-0 flex-col gap-4 md:order-none">
+                {waiting.length > 0 ? <Waiting rows={waiting} /> : null}
+                {aside}
+              </aside>
+            ) : null}
           </div>
-          {/* What waits on the person leads on a phone, where the columns stack. */}
-          {side ? (
-            <aside className="order-first flex min-w-0 flex-col gap-4 md:order-none">
-              {waiting.length > 0 ? <Waiting rows={waiting} /> : null}
-              {aside}
-            </aside>
-          ) : null}
-        </div>
-        {!operations && <p className="text-sm text-po-dim">{coverage}</p>}
+          {!operations && <p className="text-sm text-po-dim">{coverage}</p>}
+        </Today>
+        {tabs?.panels}
       </div>
     </section>
   );

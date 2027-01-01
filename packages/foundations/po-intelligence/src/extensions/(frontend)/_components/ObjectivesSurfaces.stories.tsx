@@ -45,6 +45,7 @@ const slotProps = (scenario: Scenario, withOverview = false): WebPluginSlotProps
       key: 'story',
       request: withOverview ? overviewRequest(scenario) : objectivesRequest(scenario),
     },
+    openSession: () => undefined,
   }) as unknown as WebPluginSlotProps;
 
 function TileStory({ scenario }: { scenario: Scenario }) {

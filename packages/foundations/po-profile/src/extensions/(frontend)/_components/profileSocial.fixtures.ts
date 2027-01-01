@@ -188,6 +188,26 @@ export const socialManyProfiles: readonly SocialProfileItem[] = [
 
 export const routineProfile: SocialProfileItem = {
   ...socialRhea,
+  objectives: [
+    {
+      id: 'inbox-sweeps',
+      measure: 'Inbox sweeps',
+      unit: 'sweeps',
+      target: 2,
+      doneCondition: 'Every new request is classified',
+      requiredEvidence: 'Report link for each sweep',
+      window: { period: 'daily', timeZone: 'Australia/Sydney' },
+    },
+    {
+      id: 'overdue-requests',
+      measure: 'Overdue requests closed',
+      unit: 'requests',
+      target: 10,
+      doneCondition: 'Requester has confirmed the fix',
+      requiredEvidence: 'Link to the closed request',
+      deadline: '2027-01-31T17:00:00+11:00',
+    },
+  ],
   routines: [
     {
       id: 'review-queue',

@@ -228,6 +228,7 @@
     "@agimon-ai/po-domain": "workspace:*",
     "@agimon-ai/po-environment": "workspace:*",
     "@agimon-ai/po-federation": "workspace:*",
+    "@agimon-ai/po-home": "workspace:*",
     "@agimon-ai/po-host-node": "workspace:*",
     "@agimon-ai/po-infinite-canvas": "workspace:*",
     "@agimon-ai/po-intelligence": "workspace:*",

@@ -1,5 +1,6 @@
 import { useLocale, useT, type WebPluginSlotProps } from '@agimon-ai/po-core/native';
 import {
+  AgentAvatar,
   Badge,
   Button,
   EmptyState,
@@ -26,6 +27,7 @@ import {
   answerNote,
   type Answer,
   type AnswerState,
+  type BlockedLine,
   decisionDetail,
   decisionFacts,
   decisionTitle,
@@ -71,8 +73,75 @@ function Problem({ problem, size, onRetry }: { problem: LoadProblem; size: 'comp
   );
 }
 
-/** Decisions first, then the pages assistants made. Po says nothing about what a page holds. */
-export function ObjectivesRows({ list, onOpen }: { list: ObjectivesList; onOpen?: (item: string) => void }) {
+/** Who is blocked, on what, and the way to the session that raised it. The tile keeps it short. */
+function BlockedCard({
+  blocked,
+  badge,
+  detailed,
+  primary,
+  onOpenSession,
+}: {
+  blocked: BlockedLine;
+  badge: ReactNode;
+  detailed: boolean;
+  primary: boolean;
+  onOpenSession?: (sessionId: string) => void;
+}) {
+  const t = useT();
+  const { name, action, time, impact, facts, sessionId } = blocked;
+  const body = (
+    <View style={styles.blocked}>
+      <View style={styles.blockedHead}>
+        <AgentAvatar name={name} size={detailed ? 'lg' : 'md'} assistant />
+        <View style={styles.heading}>
+          <Text style={styles.name}>{name}</Text>
+          <Text style={styles.detail}>{keepMeridiemTogether(time)}</Text>
+        </View>
+        {badge}
+      </View>
+      <Text style={detailed ? styles.name : styles.value} {...(detailed ? {} : { numberOfLines: 2 })}>
+        {action}
+      </Text>
+      {detailed
+        ? facts.map(({ id, label, value }) => (
+            <View key={id} style={styles.blockedFact}>
+              <Text style={styles.name}>{label}</Text>
+              <Text style={styles.value}>{value}</Text>
+            </View>
+          ))
+        : null}
+      {!detailed && impact ? (
+        <Text style={styles.detail} numberOfLines={2}>
+          {impact}
+        </Text>
+      ) : null}
+      {sessionId !== undefined && onOpenSession ? (
+        <Button
+          variant={primary ? 'primary' : 'outline'}
+          accessibilityLabel={t('intelligence.objectives.blocked.openSessionFor', 'Open session for {name}', { name })}
+          onPress={() => onOpenSession(sessionId)}
+        >
+          {t('intelligence.objectives.blocked.openSession', 'Open session')}
+        </Button>
+      ) : null}
+    </View>
+  );
+  return detailed ? <Panel>{body}</Panel> : body;
+}
+
+/** Decisions first, then who is blocked, then the pages assistants made. Po says nothing about what a page holds. */
+export function ObjectivesRows({
+  list,
+  detailed = false,
+  onOpen,
+  onOpenSession,
+}: {
+  list: ObjectivesList;
+  /** The page has room for everything a blocked assistant said. */
+  detailed?: boolean;
+  onOpen?: (item: string) => void;
+  onOpenSession?: (sessionId: string) => void;
+}) {
   const t = useT();
   const locale = useLocale();
   const sections = listSections(t, list, locale);
@@ -91,17 +160,28 @@ export function ObjectivesRows({ list, onOpen }: { list: ObjectivesList; onOpen?
   return (
     <View style={styles.sections}>
       {sections.map(({ key, heading, lines }) => (
-        <View key={key}>
+        <View key={key} style={detailed && key === 'blocked' ? styles.blockedCards : undefined}>
           {sections.length > 1 ? <SectionLabel style={styles.section}>{heading}</SectionLabel> : null}
-          {lines.map(({ key: line, title, detail, badge, item }) => (
-            <ListRow
-              key={line}
-              title={title}
-              description={detail}
-              {...(badge ? { trailing: <Badge tone={badge.tone}>{badge.text}</Badge> } : {})}
-              {...(onOpen && item !== undefined ? { disclosure: true, onPress: () => onOpen(item) } : {})}
-            />
-          ))}
+          {lines.map(({ key: line, title, detail, badge, item, blocked }) =>
+            blocked ? (
+              <BlockedCard
+                key={line}
+                blocked={blocked}
+                badge={badge ? <Badge tone={badge.tone}>{badge.text}</Badge> : null}
+                detailed={detailed}
+                primary={detailed && lines.length === 1}
+                {...(onOpenSession ? { onOpenSession } : {})}
+              />
+            ) : (
+              <ListRow
+                key={line}
+                title={title}
+                description={detail}
+                {...(badge ? { trailing: <Badge tone={badge.tone}>{badge.text}</Badge> } : {})}
+                {...(onOpen && item !== undefined ? { disclosure: true, onPress: () => onOpen(item) } : {})}
+              />
+            ),
+          )}
         </View>
       ))}
     </View>
@@ -157,27 +237,37 @@ function List({
   workspaceId,
   size,
   onOpen,
+  onOpenSession,
 }: {
   client: ObjectivesClient | undefined;
   workspaceId: string | undefined;
   size: 'compact' | 'page';
   onOpen?: (item: string) => void;
+  onOpenSession?: ((sessionId: string) => void) | undefined;
 }) {
   const t = useT();
   const { loaded, retry } = useObjectivesList(client);
   if (loaded.state === 'loading')
     return <LoadingState size={size} label={t('intelligence.objectives.loading', 'Loading objectives')} />;
   if (loaded.state === 'problem') return <Problem size={size} problem={loaded.problem} onRetry={retry} />;
-  return <ObjectivesRows list={inWorkspace(loaded.data, workspaceId)} {...(onOpen ? { onOpen } : {})} />;
+  return (
+    <ObjectivesRows
+      list={inWorkspace(loaded.data, workspaceId)}
+      detailed={size === 'page'}
+      {...(onOpen ? { onOpen } : {})}
+      {...(onOpenSession ? { onOpenSession } : {})}
+    />
+  );
 }
 
-export function ObjectivesTile({ dashboardApi, openPage }: WebPluginSlotProps) {
+export function ObjectivesTile({ dashboardApi, openPage, openSession }: WebPluginSlotProps) {
   const client = useObjectivesClient(dashboardApi?.request);
   return (
     <List
       client={client}
       workspaceId={dashboardApi?.workspaceId}
       size="compact"
+      onOpenSession={openSession && ((sessionId) => openSession(sessionId))}
       {...(openPage ? { onOpen: (item: string) => openPage(PAGE, item) } : {})}
     />
   );
@@ -355,7 +445,13 @@ function Report({
   return <ReportScreen report={loaded.data.report} rows={loaded.data.rows} positions={loaded.data.positions} />;
 }
 
-export function ObjectivesPage({ dashboardApi, pageItemId, openPage, renderStoryPreview }: WebPluginSlotProps) {
+export function ObjectivesPage({
+  dashboardApi,
+  pageItemId,
+  openPage,
+  openSession,
+  renderStoryPreview,
+}: WebPluginSlotProps) {
   const client = useObjectivesClient(dashboardApi?.request);
   const item = parseItem(pageItemId);
   if (item?.kind === 'decision') return <Decision key={item.decisionId} client={client} decisionId={item.decisionId} />;
@@ -375,6 +471,7 @@ export function ObjectivesPage({ dashboardApi, pageItemId, openPage, renderStory
         client={client}
         workspaceId={dashboardApi?.workspaceId}
         size="page"
+        onOpenSession={openSession && ((sessionId) => openSession(sessionId))}
         {...(openPage ? { onOpen: (next: string) => openPage(PAGE, next) } : {})}
       />
     </ScrollView>
@@ -418,6 +515,10 @@ const styles = StyleSheet.create((theme) => ({
     lineHeight: theme.lineHeight.base,
     color: theme.colors.hi,
   },
+  blocked: { gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  blockedHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  blockedFact: { gap: 2, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.colors['border-soft'] },
+  blockedCards: { gap: 12 },
   sections: { gap: 16 },
   section: { paddingHorizontal: 16, paddingBottom: 2 },
   reportRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },

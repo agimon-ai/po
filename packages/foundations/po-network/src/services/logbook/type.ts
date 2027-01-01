@@ -57,6 +57,14 @@ export interface StopReportOptions {
   readonly onError: (error: unknown) => void;
 }
 
+/** One message a digest folded, in the details shape the chat reads, so it shows as its sender's own message. */
+export interface InboxDigestMessage {
+  readonly kind: string;
+  /** `sessionId` is the authenticated sender, never a value the message claims. */
+  readonly from: { readonly name: string; readonly role: 'session'; readonly sessionId: string };
+  readonly message: string;
+}
+
 export interface InboxDigestOptions {
   /** How long arriving messages gather before one digest. */
   readonly delayMs: number;
@@ -70,7 +78,11 @@ export interface InboxDigestOptions {
   readonly peerGroups?: (senderKey: string) => readonly string[];
   /** Optional observer for bounded digest lifecycle transitions (never per-tick polls). */
   readonly onEvent?: (event: 'digest_resumed' | 'digest_staged' | 'digest_revoked') => void;
-  /** How the chat shows the digest. */
-  readonly metadata: (prompt: string, deliveryId: string) => PoSessionDeliveryMetadata;
+  /** How the chat shows the digest: each folded message on its own. */
+  readonly metadata: (
+    prompt: string,
+    deliveryId: string,
+    messages: readonly InboxDigestMessage[],
+  ) => PoSessionDeliveryMetadata;
   readonly onError: (error: unknown) => void;
 }

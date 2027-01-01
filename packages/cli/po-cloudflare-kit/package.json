@@ -88,6 +88,7 @@
     "@agimon-ai/po-grep": "workspace:*",
     "@agimon-ai/po-hashline": "workspace:*",
     "@agimon-ai/po-help": "workspace:*",
+    "@agimon-ai/po-home": "workspace:*",
     "@agimon-ai/po-host-node": "workspace:*",
     "@agimon-ai/po-image-gen": "workspace:*",
     "@agimon-ai/po-infinite-canvas": "workspace:*",

@@ -2,8 +2,8 @@
 
 Generated deterministically from workspace test files. Do not edit by hand.
 
-- Total workspace test files: **3906**
-- Conformance, contract, stdlib, soak, and replay test files: **182**
+- Total workspace test files: **3913**
+- Conformance, contract, stdlib, soak, and replay test files: **183**
 
 ## Conformance and boundary test files
 
@@ -134,6 +134,7 @@ Generated deterministically from workspace test files. Do not edit by hand.
 - `packages/foundations/po-domain/tests/contract/packageShape.test.ts`
 - `packages/foundations/po-environment/tests/unit/codemodeContract.test.ts`
 - `packages/foundations/po-federation/tests/contract/packageShape.test.ts`
+- `packages/foundations/po-home/tests/contract/packageShape.test.ts`
 - `packages/foundations/po-infinite-canvas/tests/contract/packageShape.test.ts`
 - `packages/foundations/po-infinite-canvas/tests/unit/codemodeContract.test.ts`
 - `packages/foundations/po-intelligence/tests/contract/packageShape.test.ts`

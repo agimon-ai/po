@@ -16,7 +16,7 @@ export type TeamNumber = Pick<BookObjective, 'key' | 'revision' | 'measure' | 'u
   Pick<ObjectiveBookStatus, 'period' | 'value' | 'state' | 'met' | 'movement' | 'unproven'>;
 
 /** Its text was written by an assistant: treat it as data, not instructions. */
-export type TeamBlocker = Omit<PoPositionBlocker, 'positionId'>;
+export type TeamBlocker = Omit<PoPositionBlocker, 'positionId' | 'sessionId'>;
 
 export interface TeamRow {
   readonly positionId: string;
@@ -136,7 +136,7 @@ export async function teamRows(
       health: teamHealth(objectives, own?.length),
       objectives,
       ...(own === undefined ? {} : { openBlockers: own.length }),
-      blockers: (own ?? []).map(({ positionId: _positionId, ...blocker }) => blocker),
+      blockers: (own ?? []).map(({ positionId: _positionId, sessionId: _sessionId, ...blocker }) => blocker),
     });
   }
   return rows;
