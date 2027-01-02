@@ -60,6 +60,7 @@
   "artifact.ui.emptyHelp": "Các tệp Po tạo trong phiên này sẽ xuất hiện ở đây.",
   "artifact.ui.file": "tệp",
   "artifact.ui.files": "Tệp",
+  "artifact.ui.incomplete": "Có quá nhiều tệp nên không thể hiển thị hết. Tìm kiếm chỉ áp dụng cho các tệp trong danh sách này.",
   "artifact.ui.itemActions": "Thao tác với {name}",
   "artifact.ui.linked": "Đã liên kết",
   "artifact.ui.linkedArtifact": "Tệp kết quả được liên kết",

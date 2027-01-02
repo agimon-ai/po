@@ -356,6 +356,8 @@ const SOURCES = [
     panel: CompactionBody,
   },
 ];
+/** Mirrors the line ArtifactsFace renders when the scan stopped early. */
+const INCOMPLETE = 'Too many files to show them all. Search only covers the files listed here.';
 const claimed = (item: FileItem) =>
   SOURCES.some((source) => source.folders.some((folder) => item.path.startsWith(`${folder}/`)));
 
@@ -473,6 +475,7 @@ function Face({
   menu = false,
   linked = false,
   linkedFailed = false,
+  incomplete = false,
   loading = false,
   allViewed = false,
   items,
@@ -483,6 +486,7 @@ function Face({
   menu?: boolean;
   linked?: boolean;
   linkedFailed?: boolean;
+  incomplete?: boolean;
   loading?: boolean;
   allViewed?: boolean;
   items?: readonly FileItem[];
@@ -512,7 +516,9 @@ function Face({
         }
         onRetry={() => undefined}
         notice={
-          linkedFailed ? (
+          incomplete ? (
+            <output className="flex shrink-0 items-center gap-2 px-5 pt-2 text-sm text-po-dim">{INCOMPLETE}</output>
+          ) : linkedFailed ? (
             // Mirrors the linked-failure line ArtifactsFace renders above the list.
             <output className="flex shrink-0 items-center gap-2 px-5 pt-2 text-sm text-po-dim">
               <span className="min-w-0 flex-1">Files from linked sessions didn't load</span>
@@ -549,6 +555,9 @@ export const ZeroUnseen = { render: () => <Face allViewed /> };
 export const RecentSixItems = { render: () => <Face items={RECENT(6)} /> };
 export const RecentSevenItems = { render: () => <Face items={RECENT(7)} /> };
 export const LinkedFailed = { render: () => <Face initial="other" linkedFailed /> };
+export const Incomplete = { render: () => <Face incomplete /> };
+export const IncompleteFiles = { render: () => <Face initial="other" incomplete /> };
+export const DarkIncomplete = { render: () => <Face incomplete dark /> };
 export const SourceMenuOpen = { render: () => <Face initial="browse:browser" menu /> };
 export const LinkedOpen = { render: () => <Face initial="linked" linked /> };
 export const DarkLinkedOpen = { render: () => <Face initial="linked" linked dark /> };

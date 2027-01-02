@@ -8,6 +8,8 @@ export const ArtifactsPayloadSchema = Type.Object({
   items: Type.Array(ArtifactItemSchema),
   temporaryRoot: Type.Optional(S),
   error: Type.Optional(S),
+  /** The folder holds more entries than one scan visits, so `items` is partial. */
+  truncated: Type.Optional(Type.Literal(true)),
   /** Present only while po-space is bound: the spaces a file can move to. */
   spaces: Type.Optional(Type.Array(Type.Object({ id: S, label: S }))),
 });

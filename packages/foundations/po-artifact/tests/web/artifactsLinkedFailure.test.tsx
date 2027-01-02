@@ -53,6 +53,28 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+const INCOMPLETE = 'Too many files to show them all. Search only covers the files listed here.';
+
+describe('the incomplete-list notice', () => {
+  it.each([
+    { own: true, linked: false, shown: true },
+    { own: false, linked: true, shown: true },
+    { own: false, linked: false, shown: false },
+  ])('own $own, linked $linked: shown $shown', async ({ own, linked, shown }) => {
+    artifacts.update('s1', () => ({
+      items: [file('notes.md')],
+      loaded: true,
+      ...(own ? { truncated: true as const } : {}),
+    }));
+    api.fetchArtifacts.mockResolvedValue({ items: [], linked: [], ...(linked ? { truncated: true } : {}) });
+    const { props } = slotPropsFixture({ sessionId: 's1' });
+    await act(async () => root.render(<ArtifactsFace {...props} sessionId="s1" />));
+    await act(async () => {});
+
+    expect(document.body.textContent?.includes(INCOMPLETE)).toBe(shown);
+  });
+});
+
 describe('a failed linked list beside own files (R3A1)', () => {
   it('keeps own files, retries only the linked list, and shows Linked once it loads', async () => {
     artifacts.update('s1', () => ({ items: [file('notes.md')], loaded: true }));

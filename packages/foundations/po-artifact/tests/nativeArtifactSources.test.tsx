@@ -159,6 +159,30 @@ afterEach(async () => {
 });
 
 describe('native ArtifactsPanel source browser', () => {
+  it('says the list is incomplete only when the server cut it short', async () => {
+    const notice = 'Too many files to show them all. Search only covers the files listed here.';
+    const items = [{ path: 'a.md', name: 'a.md', size: 1, modifiedAt: 1 }];
+    for (const truncated of [false, true]) {
+      apiMocks.fetchArtifacts.mockImplementation(async (_sid: string, _signal: unknown, scope?: string) =>
+        scope === undefined || scope === 'artifacts'
+          ? { items, ...(truncated ? { truncated: true } : {}) }
+          : { items: [], linked: [] },
+      );
+      artifactsChannel.apply('host-a:s1', { items, ...(truncated ? { truncated: true } : {}) });
+      await act(async () =>
+        root.render(
+          createElement(ArtifactsPanel, {
+            sessionId: 'host-a:s1',
+            slotData: () => [],
+            openTransientTab: vi.fn(),
+          } as never),
+        ),
+      );
+      await act(async () => {});
+      expect(host.textContent?.includes(notice)).toBe(truncated);
+    }
+  });
+
   it('shows Recent (6-item cap + Show all), one menu item per installed fill, excludes temporary from counts/Recent, and restores scroll anchors', async () => {
     const sessionItems = Array.from({ length: 8 }, (_, index) => ({
       path: index === 0 ? 'boards/main.canvas.json' : index === 1 ? 'plans/plan-1.md' : `doc-${index}.md`,

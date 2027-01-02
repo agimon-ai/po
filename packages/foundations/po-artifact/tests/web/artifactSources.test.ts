@@ -149,6 +149,8 @@ describe('linked files', () => {
   it('keeps the named sessions of a linked listing and rejects a malformed one', () => {
     expect(parseArtifactSnapshot(snapshot)?.linked).toEqual(snapshot.linked);
     expect(parseArtifactSnapshot({ items: [] })?.linked).toBeUndefined();
+    expect(parseArtifactSnapshot({ items: [], truncated: true })?.truncated).toBe(true);
+    expect(parseArtifactSnapshot({ items: [], truncated: 'yes' })).toEqual({ items: [] });
     expect(parseArtifactSnapshot({ items: [], linked: [{ id: 's1' }] })).toBeNull();
     expect(parseArtifactSnapshot({ items: [], linked: [{ id: 's1', name: 'A', removedAt: 1 }] })).toBeNull();
   });
