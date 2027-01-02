@@ -49,16 +49,22 @@ async function localPackageNameAsync(
   context: IoContext,
 ): Promise<string | undefined> {
   const target = path.resolve(baseDirectory, specifier);
+  const real = await fs.canonicalPath(target, context);
+  if (!real.ok && real.error.code === 'not_found') return undefined;
+  const info = await fs.fileInfo(getOrThrow(real), context);
+  if (!info.ok && info.error.code === 'not_found') return undefined;
+  if (getOrThrow(info).kind !== 'directory') return undefined;
+  const text = await readTextIfExists(fs, path.join(target, PACKAGE_MANIFEST), context);
+  if (text === undefined) return undefined;
+  let manifest: { name?: unknown } | null;
   try {
-    const real = getOrThrow(await fs.canonicalPath(target, context));
-    if (getOrThrow(await fs.fileInfo(real, context)).kind !== 'directory') return undefined;
-    const text = await readTextIfExists(fs, path.join(target, PACKAGE_MANIFEST), context);
-    if (text === undefined) return undefined;
-    const manifest = JSON.parse(text) as { name?: unknown };
-    return typeof manifest.name === 'string' && manifest.name.trim() ? manifest.name.trim() : undefined;
-  } catch {
-    return undefined;
+    manifest = JSON.parse(text);
+  } catch (error) {
+    // Discovery only checks for a duplicate desktop default. Package loading validates the manifest.
+    if (error instanceof SyntaxError) return undefined;
+    throw error;
   }
+  return typeof manifest?.name === 'string' && manifest.name.trim() ? manifest.name.trim() : undefined;
 }
 
 /**

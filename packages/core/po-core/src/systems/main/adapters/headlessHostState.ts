@@ -20,6 +20,7 @@ import { PO_MCP_STATUS_CONTRACT } from '../../../exports/mcpStatus';
 import { isOwnerSelected } from '../../../exports/serverPlugin';
 import { generationContext } from '../../../server/generationGate';
 import type { PoServerScope } from '../../../server/serverScope';
+import { contextTokenTemplates } from '../../../services/contextDetail';
 import type { PackageAttribution } from '../../../services/contextProjection';
 import type {
   ContextConditionalAttribution,
@@ -349,19 +350,28 @@ export abstract class HeadlessHostState extends HeadlessDispatchReadiness {
   get declaredToolNames(): ReadonlySet<string> {
     return new Set(this.kernel.activeValues<Owned<PoHeadlessTool>>('tools').map((entry) => entry.value.name));
   }
+  contextCounter(owner: string | undefined, counter: CountTokens): CountTokens {
+    const workspace = this.options.contextWorkspace;
+    if (!workspace || !owner) return counter;
+    const build = this.options.candidates.find((candidate) => candidate.packageName === owner);
+    return build ? contextTokenTemplates(workspace, build, counter).count : counter;
+  }
+
   getContextInventory(
     selection: PoHeadlessSelection = this.applied,
     countTokens?: CountTokens,
   ): HeadlessContextInventory {
-    const currentSources = new Set(
-      this.options.candidates
-        .filter(
-          (candidate) =>
-            candidate.scopes.includes('session') &&
-            candidate.owners.some((owner) => owner.preset === selection.preset || isOwnerSelected(owner, selection)),
-        )
-        .map((candidate) => candidate.packageName),
-    );
+    const currentSources = new Set<string>();
+    const attribution: Record<string, PackageAttribution> = {};
+    for (const candidate of this.options.candidates) {
+      const owner =
+        candidate.owners.find((entry) => isOwnerSelected(entry, selection)) ??
+        candidate.owners.find((entry) => entry.preset === selection.preset);
+      if (owner && candidate.scopes.includes('session')) currentSources.add(candidate.packageName);
+      if (owner && attribution[candidate.packageName] === undefined) {
+        attribution[candidate.packageName] = { kind: 'preset', name: selection.preset, layer: owner.layer };
+      }
+    }
     const conditionAttribution = (when?: PoHeadlessCondition): ContextConditionalAttribution | undefined => {
       if (when?.attribution) return when.attribution;
       if (when?.domains?.length === 1) return { kind: 'domain', name: when.domains[0]! };
@@ -369,9 +379,9 @@ export abstract class HeadlessHostState extends HeadlessDispatchReadiness {
       return when?.domain === undefined ? undefined : { kind: 'domain', name: when.domain };
     };
     const mcpOwners = new Map<string, string>();
-    for (const server of this.scope.resolve(PO_MCP_STATUS_CONTRACT)?.getSnapshot().servers ?? []) {
-      for (const name of server.tools) mcpOwners.set(name, server.name);
-    }
+    const mcp = this.scope.resolve(PO_MCP_STATUS_CONTRACT);
+    const servers = mcp?.getSnapshot().servers ?? [];
+    for (const server of servers) for (const name of server.tools) mcpOwners.set(name, server.name);
     const mcpPackages = new Map<string, string>();
     const admitted = this.options.admittedTools?.();
     const toolsBySource = new Map<string, ContextToolInventory[]>();
@@ -431,26 +441,16 @@ export abstract class HeadlessHostState extends HeadlessDispatchReadiness {
             : {
                 promptTokens: listedSkills.includes(resource)
                   ? // Its own line only: the shared <available_skills> wrapper belongs to no one skill.
-                    countTokens(formatSkillForSystemPrompt(skill, !hasLoader))
+                    this.contextCounter(resource.source, countTokens)(formatSkillForSystemPrompt(skill, !hasLoader))
                   : 0,
               }),
           ...(contextAttribution === undefined ? {} : { contextAttribution }),
         },
       ];
     });
-    const attribution: Record<string, PackageAttribution> = {};
-    for (const candidate of this.options.candidates) {
-      const owner =
-        candidate.owners.find((entry) => isOwnerSelected(entry, selection)) ??
-        candidate.owners.find((entry) => entry.preset === selection.preset);
-      if (owner && attribution[candidate.packageName] === undefined) {
-        attribution[candidate.packageName] = { kind: 'preset', name: selection.preset, layer: owner.layer };
-      }
-    }
-    for (const [server, source] of mcpPackages) {
-      if (attribution[source]) attribution[server] = attribution[source];
-    }
-    return { sources, skills, attribution };
+    for (const [server, source] of mcpPackages) if (attribution[source]) attribution[server] = attribution[source];
+    const providers = Array.from(this.tools, ([name, { source, generation }]) => ({ name, source, generation }));
+    return { sources, skills, attribution, servers, mcpGeneration: mcp?.generation, providers };
   }
 
   setAvailableSources(sources: readonly string[]): void {

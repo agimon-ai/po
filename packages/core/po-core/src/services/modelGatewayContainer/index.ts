@@ -36,6 +36,8 @@ import {
 import type { PoPluginCaller } from '../../schemas/pluginProtocol';
 import type { PoModelRuntime } from '../../systems/main/types/headlessSessionHost';
 import { createNodeModelDependencies } from '../nodeModelDependencies';
+import { take, takeChunk } from './chunks';
+import { snapshot } from './snapshot';
 import type { ModelGatewayContainer, ModelGatewayContainerOptions } from './type';
 
 const CREDENTIALS_ON_HOST =
@@ -47,7 +49,6 @@ const LINK_CLOSED = 'The link to the host closed, so this model call was cancell
 const REATTACHED = 'The host model gateway attached again, so this model call was cancelled.';
 const NOT_GATEWAY = 'This connection is not the attached model gateway.';
 const UNKNOWN_STREAM = 'unknown stream';
-const ALREADY_TAKEN = 'The host already took this model request.';
 const ABORTED = 'The model call was aborted.';
 
 interface GatewayStream {
@@ -55,6 +56,7 @@ interface GatewayStream {
   readonly pending: ModelGatewayPending;
   /** The request until the host takes it; dropped then, so a stream holds it once. */
   request: ModelGatewayRequest | undefined;
+  transfer?: { source: Generator<string>; seq: number; remaining: number };
   readonly output: AssistantMessageEventStream;
   readonly decode: (event: ModelGatewayWireEvent) => AssistantMessageEvent;
   readonly model: Model<Api>;
@@ -99,6 +101,8 @@ export function createModelGatewayContainer(options: ModelGatewayContainerOption
   const remove = (stream: GatewayStream): void => {
     if (streams.get(stream.id) !== stream) return;
     streams.delete(stream.id);
+    stream.request = undefined;
+    stream.transfer = undefined;
     stream.release?.();
     publish();
   };
@@ -163,7 +167,7 @@ export function createModelGatewayContainer(options: ModelGatewayContainerOption
     const request: ModelGatewayRequest = {
       op,
       model: { provider: model.provider, id: model.id },
-      context: JSON.parse(JSON.stringify(context)) as ModelGatewayRequest['context'],
+      context: snapshot(context) as ModelGatewayRequest['context'],
       options: modelGatewayOptions(requestOptions),
     };
     const bytes = jsonBytes(request);
@@ -198,13 +202,7 @@ export function createModelGatewayContainer(options: ModelGatewayContainerOption
     return { stream: stream.output, failure: () => stream.failure };
   };
 
-  const complete = async (
-    op: ModelGatewayOp,
-    model: Model<Api>,
-    context: Context,
-    requestOptions: unknown,
-  ): Promise<AssistantMessage> => {
-    const call = open(op, model, context, requestOptions);
+  const complete = async (call: OpenedCall): Promise<AssistantMessage> => {
     const message = await call.stream.result();
     const failure = call.failure();
     if (failure !== undefined) throw failure;
@@ -216,15 +214,12 @@ export function createModelGatewayContainer(options: ModelGatewayContainerOption
       throw new ModelGatewayError({ message: NOT_GATEWAY });
   };
 
-  const take = (input: { streamId: string }, caller: PoPluginCaller): ModelGatewayRequest => {
+  const pendingStream = (input: { streamId: string }, caller: PoPluginCaller) => {
     requireGateway(caller);
     const stream = streams.get(input.streamId);
     if (stream === undefined)
       throw new ModelGatewayError({ message: `The model gateway has no stream ${input.streamId}.` });
-    if (stream.request === undefined) throw new ModelGatewayError({ message: ALREADY_TAKEN });
-    const { request } = stream;
-    stream.request = undefined;
-    return request;
+    return stream;
   };
 
   const push = (
@@ -288,10 +283,13 @@ export function createModelGatewayContainer(options: ModelGatewayContainerOption
       // Every call in flight belonged to the connection that attached before, or to a host that restarted.
       failAll(REATTACHED);
       attached = caller.connectionId;
-      return { ok: true };
+      return { ok: true, requestChunks: 1 as const };
     }),
     options.hub.pluginRegistry.register({ scope: 'host' }, MODEL_GATEWAY_METHODS.take, (input, caller) =>
-      take(input, caller),
+      take(pendingStream(input, caller)),
+    ),
+    options.hub.pluginRegistry.register({ scope: 'host' }, MODEL_GATEWAY_METHODS.takeChunk, (input, caller) =>
+      takeChunk(pendingStream(input, caller), input.seq),
     ),
     options.hub.pluginRegistry.register({ scope: 'host' }, MODEL_GATEWAY_METHODS.push, (input, caller) =>
       push(input as { streamId: string; seq: number; events: ModelGatewayWireEvent[] }, caller),
@@ -408,10 +406,10 @@ export function createModelGatewayContainer(options: ModelGatewayContainerOption
       open('stream', model, context, requestOptions).stream,
     streamSimple: (model: Model<Api>, context: Context, requestOptions?: unknown) =>
       open('streamSimple', model, context, requestOptions).stream,
-    complete: (model: Model<Api>, context: Context, requestOptions?: unknown) =>
-      complete('stream', model, context, requestOptions),
-    completeSimple: (model: Model<Api>, context: Context, requestOptions?: unknown) =>
-      complete('streamSimple', model, context, requestOptions),
+    complete: async (model: Model<Api>, context: Context, requestOptions?: unknown) =>
+      complete(open('stream', model, context, requestOptions)),
+    completeSimple: async (model: Model<Api>, context: Context, requestOptions?: unknown) =>
+      complete(open('streamSimple', model, context, requestOptions)),
     streamDeferred: (model: Model<Api>) => deferredRefused(model),
     fetchDeferred: async (model: Model<Api>) => deferredRefused(model).result(),
     cancelDeferred: async () => refuse('Deferred model responses are not available in a contained workspace.'),

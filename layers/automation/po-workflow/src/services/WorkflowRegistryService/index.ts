@@ -1336,6 +1336,11 @@ export class WorkflowRegistryService {
     return run ? this.currentStop(this.stateOf(run), handle.runId) : false;
   }
 
+  async stoppedRunIds(ids: readonly string[]): Promise<Set<string>> {
+    const runs = await this.store.readRunsById(this.authorityId, ids);
+    return new Set(runs.filter((run) => this.currentStop(this.stateOf(run), run.runId)).map((run) => run.runId));
+  }
+
   /**
    * Call `listener` whenever this run's state changes. Writes in this process wake it at once;
    * writes by another process are seen by polling the run's revision.

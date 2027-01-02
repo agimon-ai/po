@@ -90,7 +90,8 @@ export interface PoScopeRuntime {
     tagId: string,
     kind?: PoDependencyKind,
   ): Effect.Effect<void, never, Scope.Scope>;
-  subscribe(listener: (change: PoScopeChange) => void): () => void;
+  retainEdges(dependent: string, scope: PoScopeKey, ids: readonly string[], kind: PoDependencyKind): () => void;
+  subscribe(listener: (change: PoScopeChange) => void, tagId?: string): () => void;
   /**
    * Runs `effect` with change notices held back, then emits one notice per affected `(scope, tagId)` whose
    * effective binding differs from before the batch. A generation that commits several contracts at once is

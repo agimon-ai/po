@@ -43,6 +43,7 @@ import {
   createMountLazyExecutionHost,
   identityOf,
   mountFailure,
+  mountActivation,
   registerStaged,
   runMountedEffect,
   stageMountedLayer,
@@ -282,15 +283,9 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
   );
 
   let run: Context.Service.Shape<typeof PoInvocation>['runExit'] | undefined;
-  let committed = input.registerActivation === undefined;
-  const ready = Latch.makeUnsafe();
-  const activate = (): void => {
-    if (committed) return;
-    committed = true;
-    ready.openUnsafe();
-  };
+  const { committed, activate, background } = mountActivation(!!input.registerActivation, input.gate.backgroundSignal);
   const invocation = {
-    background: { ready: ready.await, signal: input.gate.backgroundSignal },
+    background,
     runExit: (program, options) => run?.(program, options) ?? Promise.resolve(Exit.interrupt()),
   } satisfies Context.Service.Shape<typeof PoInvocation>;
   const built = new Set<PoApiScope>();
@@ -328,7 +323,10 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
   if (level !== 'session') share.prepare?.(enclosing);
   checkMount();
   // Only actual workspace layer outputs qualify, never grants, inherited services or session overrides.
-  const local = level === 'session' && built.has('workspace') ? (plugin.provides?.workspace ?? []).map(canonical) : [];
+  const local =
+    level === 'session' && built.has('workspace')
+      ? (input.mounts?.dependencies(plugin).workspace ?? (plugin.provides?.workspace ?? []).map(canonical))
+      : [];
   const outputs = local.length ? new Map<string, unknown>() : undefined;
   let context: Context.Context<never>;
   try {
@@ -462,7 +460,7 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
     throw mountFailure(plugin.name, level, 'provide', error);
   }
   checkMount();
-  await registerStaged(surfaces as PoServerSurfaces, input, () => committed);
+  await registerStaged(surfaces as PoServerSurfaces, input, committed);
   checkMount();
   if (level !== 'session') {
     input.own(
@@ -496,5 +494,5 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
     pendingPublications: input.pendingPublications,
   });
   if (input.registerActivation) input.registerActivation(activate);
-  else ready.openUnsafe();
+  else activate();
 }

@@ -69,6 +69,7 @@ export interface ScopeReloadHandlers {
   /** A pass that throws never publishes readiness. */
   readonly onPassStarted?: (packages?: ReadonlySet<string>) => (scope: SessionRefreshScope) => void;
   readonly trackJob: <T>(name: string, run: () => Promise<T>) => Promise<T>;
+  readonly publish?: (run: () => Promise<void>) => Promise<void>;
   readonly invalidateCaches: () => void;
   readonly readSyncRevision: () => Promise<string | undefined>;
   /** False keeps the pointer pending even if every server scope succeeded. */
@@ -174,7 +175,7 @@ export function createScopeReloadController(options: ScopeReloadControllerOption
       const enqueue = createScopeCheckQueue(
         (request: { source: ScopeCheckSource; pointerOnly: boolean; packages?: Set<string> }) => {
           pending = undefined;
-          return handlers.trackJob('scope_check', async () => {
+          const run = async () => {
             const packages = request.packages;
             // A pointer notification is not a pass until its revision actually changes.
             let settle = request.pointerOnly ? undefined : handlers.onPassStarted?.(packages);
@@ -240,6 +241,19 @@ export function createScopeReloadController(options: ScopeReloadControllerOption
                 sessionsMs: Math.round(finished - workspacesChecked),
               })
               .catch((error: unknown) => notice(`scope check telemetry failed: ${String(error)}`));
+          };
+          return handlers.trackJob('scope_check', async () => {
+            if (!handlers.publish) return run();
+            // Only a real pickup reserves the fence. Recheck inside it after waiting for wakes.
+            if (request.pointerOnly) {
+              const revision = await handlers.readSyncRevision();
+              if (handlers.isStagedPointer?.(revision)) {
+                await handlers.onStagedPointer?.();
+                return;
+              }
+              if (revision !== undefined && revision === checkedRevision) return;
+            }
+            return handlers.publish(run);
           });
         },
       );

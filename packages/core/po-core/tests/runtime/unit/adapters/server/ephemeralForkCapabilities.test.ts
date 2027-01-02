@@ -44,8 +44,14 @@ function fixture(liveObjects = false) {
     mcpServiceRoot: {
       resolve: (key: unknown) =>
         key === PO_CODEMODE_CATALOG_CONTRACT
-          ? { list: () => entries, isActive: (_entry: unknown, name: string) => !denied.has(name) }
-          : { liveObjects },
+          ? {
+              boundedAvailable: () => !liveObjects,
+              list: () => entries,
+              isActive: (_entry: unknown, name: string) => !denied.has(name),
+            }
+          : (() => {
+              throw new Error('Fork resolved an execution provider');
+            })(),
     },
     headlessHost: {
       status: { ready: true },
@@ -56,7 +62,16 @@ function fixture(liveObjects = false) {
     bindChildTools: (_names: string[], grant: ChildCodeBinding) => {
       binding = grant;
       return ['read', 'grep', 'ls', 'find', 'exec', 'discover', 'bash', 'write', 'edit', 'ask', 'mcp', 'send'].map(
-        (name) => ({ name, effect: name === 'grep' ? undefined : 'read', execute }),
+        (name) => ({
+          name,
+          effect: name === 'grep' ? undefined : 'read',
+          get execute() {
+            return execute;
+          },
+          get executionDependencies() {
+            throw new Error('Fork enumerated execution dependencies');
+          },
+        }),
       );
     },
   };

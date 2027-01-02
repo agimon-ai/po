@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/vibe-lint-plugin-po-extension",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Deterministic Vibe-Lint rules for Po extension packages",
   "keywords": [
     "lint",

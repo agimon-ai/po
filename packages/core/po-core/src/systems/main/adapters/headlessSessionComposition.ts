@@ -1,4 +1,4 @@
-import { loadTokenCounter } from '@agimon-ai/po-agent/tokenCount';
+import { loadTokenCounter, TOKEN_ESTIMATOR } from '@agimon-ai/po-agent/tokenCount';
 import { BACKGROUND_CONTEXT } from '@agimon-ai/po-contract/context';
 
 import type { PoHeadlessSelection } from '../../../exports/headless';
@@ -7,7 +7,7 @@ import { buildContextDetail } from '../../../services/contextDetail';
 import { writeContextDetail } from '../../../services/contextDetailStore';
 import { PO_CONTEXT_ENTRY_TYPE, projectContext } from '../../../services/contextProjection';
 import { requirePath } from '../../../services/platformFiles/path';
-import { sha256 } from '../../../services/runtimeIdentity';
+import { type ToolEntry, type ToolCost, tokensForTool } from '../../../services/toolInventory';
 import type { ContextPromptStage } from '../../../types/contextApi';
 import type { DirectHarnessRuntime } from '../../../types/server/directHarnessRuntime';
 import type { HeadlessModelDependencies } from '../types/headlessSessionHost';
@@ -17,6 +17,35 @@ import { HeadlessHost } from './headlessHost';
 export interface HeadlessSystemPrompt {
   readonly text: string;
   readonly stage: ContextPromptStage;
+  /** Includes contribution changes even when the assembled text stays identical. */
+  readonly revision?: number;
+}
+
+/** Compare ordered, JSON-shaped metadata without constructing a second wire payload. */
+export function sameCompositionData(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false;
+  if (Array.isArray(left))
+    return (
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((item, i) => sameCompositionData(item, right[i]))
+    );
+  if (Array.isArray(right)) return false;
+  const keys = Object.keys(left);
+  const other = Object.keys(right);
+  return (
+    keys.length === other.length &&
+    keys.every((key, i) => key === other[i] && sameCompositionData(Reflect.get(left, key), Reflect.get(right, key)))
+  );
+}
+
+// Keep immutable strings by reference (including resource bodies), not another
+// structured-cloned copy of all the prose in a session.
+function captureComposition(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(captureComposition);
+  return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, captureComposition(part)]));
 }
 
 export function createHeadlessCompositionPublisher(
@@ -31,9 +60,8 @@ export function createHeadlessCompositionPublisher(
   readRequestedProfile: () => string | null | undefined,
   alive: () => boolean,
 ): (selection?: PoHeadlessSelection) => Promise<void> {
-  let countTokens: ((text: string) => number) | undefined;
   let contextRevision = 0;
-  let publishedContext: string | undefined;
+  let publishedContext: { counter: (text: string) => number; data: unknown } | undefined;
   // Publishes overlap: a selection settling and a turn building its prompt can
   // both ask at once, and each awaits the journal before recording what it
   // published. Run them one after another so the second sees the first's
@@ -52,24 +80,44 @@ export function createHeadlessCompositionPublisher(
       return alive() && ready && status.appliedRevision === generation;
     };
     if (!current()) return;
-    countTokens ??= await loadTokenCounter();
+    const countTokens = await loadTokenCounter();
     if (!current()) return;
     const inventory = host.getContextInventory(selection, countTokens);
     const prompt = readSystemPrompt();
+    const requestedProfile = readRequestedProfile();
+    const contextGroups = groups(selection);
+    const data = {
+      selection,
+      revision: host.promptCompositionRevision,
+      inventory,
+      requestedProfile,
+      groups: contextGroups,
+      resources: host.appliedResources,
+      estimator: TOKEN_ESTIMATOR,
+      prompt,
+    };
+    if (publishedContext?.counter === countTokens && sameCompositionData(publishedContext.data, data)) return;
+    // Only the last successful inputs, detached before yielding to the journal. Live
+    // MCP, schema and resource providers can mutate their values in place.
+    const next = { counter: countTokens, data: captureComposition(data) };
+    const toolCosts = new Map<ToolEntry, ToolCost>();
+    for (const source of inventory.sources) {
+      const counter = host.contextCounter(source.kind === 'extension' ? source.packageName : undefined, countTokens);
+      for (const tool of source.tools) toolCosts.set(tool, tokensForTool(tool, counter));
+    }
     const promptCost = prompt === undefined ? undefined : { tokens: countTokens(prompt.text), stage: prompt.stage };
     const context = projectContext({
       revision: contextRevision + 1,
       preset: selection.preset,
-      ...(selection.profile === undefined
-        ? { requestedProfile: readRequestedProfile() }
-        : { profile: selection.profile }),
-      groups: groups(selection),
+      ...(selection.profile === undefined ? { requestedProfile } : { profile: selection.profile }),
+      groups: contextGroups,
       domains: selection.domains,
       ...(selection.state === undefined ? {} : { state: selection.state }),
       sources: inventory.sources,
       skills: inventory.skills,
       attribution: inventory.attribution,
       countTokens,
+      toolCosts,
       ...(promptCost === undefined ? {} : { systemPrompt: promptCost }),
     });
     const revision = contextRevision + 1;
@@ -77,6 +125,7 @@ export function createHeadlessCompositionPublisher(
       sources: inventory.sources,
       skills: inventory.skills,
       countTokens,
+      toolCosts,
       ...(prompt === undefined || promptCost === undefined
         ? {}
         : {
@@ -87,22 +136,15 @@ export function createHeadlessCompositionPublisher(
             },
           }),
     });
-    // Equal costs do not imply identical schema, skill or prompt text.
-    // Detail already lives in the session store. Keep only its change detector in the publisher.
-    const contextKey = sha256(JSON.stringify({ ...context, revision: 0, details }));
-    if (contextKey === publishedContext) return;
-    await runtime.appendCustomEntry(PO_CONTEXT_ENTRY_TYPE, {
-      ...context,
-      revision,
-    });
+    await runtime.appendCustomEntry(PO_CONTEXT_ENTRY_TYPE, context);
     // Even a superseded append consumed its journal revision. Never install its old detail.
     contextRevision = revision;
     if (!current()) {
       publishedContext = undefined;
       return;
     }
-    writeContextDetail(platform, runtime.sessionId, revision, details, environment, { ...context, revision });
-    publishedContext = contextKey;
+    writeContextDetail(platform, runtime.sessionId, revision, details, environment, context);
+    publishedContext = next;
   };
 
   return (selection = host.context.selection): Promise<void> => {

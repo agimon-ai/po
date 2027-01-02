@@ -398,12 +398,11 @@ export function createPoTelemetryService(
     errorOptions?: PoTelemetryErrorOptions,
     parent?: PoTraceContext,
   ): Promise<void> => {
-    if (!isPoLogLevelEnabled(level, minimumLogLevel)) return;
     const safeEvent = normalizeToken(event, 'po.telemetry.event').slice(0, MAX_EVENT_NAME_LENGTH);
     const safeAttributes = sanitizeTelemetryAttributes({
       'telemetry.package': options.packageName,
       ...attributes,
-      ...(error === undefined ? {} : errorAttributes(error)),
+      ...(error === undefined ? undefined : errorAttributes(error)),
     });
     if (error !== undefined) {
       const failureKey = `${safeEvent}:${level}:${JSON.stringify(safeAttributes)}`;

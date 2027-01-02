@@ -153,6 +153,7 @@ it('correlates workspace commits and reused session imports without logging priv
     );
   const first = await read();
   expect((await read()).bundle).toBe(first.bundle);
+  expect((await read()).bundle).toBe(first.bundle); // No second cache_reuse report.
   expect(first.bundle.packages[0]?.plugin).toBe(workspace.packages[0]?.plugin);
   expect(evaluate).toHaveBeenCalledOnce();
   const events = recordBuild.mock.calls.map(([fields]) => fields);

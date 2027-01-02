@@ -1,4 +1,4 @@
-import type { Context } from '@agimon-ai/po-contract/context';
+import { BACKGROUND_CONTEXT, type Context } from '@agimon-ai/po-contract/context';
 import { PO_NOTIFICATION_ENTRY_TYPE } from '@agimon-ai/po-core/notification';
 import {
   PoProtocolError,
@@ -571,7 +571,8 @@ export function createPagedTranscript(
   let newerActivity: 'none' | 'exact' | 'unquantified' = 'none';
   let cursorValidity: 'valid' | 'unknown_after_reconnect' | 'expired_generation' = 'valid';
   let epoch = 0;
-  let attached = true;
+  // The saved pages outlive their transport. Do not pin a detached session or its cancellation context.
+  let readerService: PagedTranscriptService | undefined = service;
   let browserOffline = false;
   let offline = false;
   /** Durable sequences decoded from live cursors, by entry id. */
@@ -592,7 +593,7 @@ export function createPagedTranscript(
   const emit = (frame: Record<string, unknown>, replay = false) => onFrame(sessionId, frame, replay);
   const atLatest = () => pages.at(-1)?.newerCursor === null;
   const detached = () => pages.length > 0 && !atLatest();
-  const unavailable = () => disposed || !attached || browserOffline || offline;
+  const unavailable = () => disposed || !readerService || browserOffline || offline;
   const trimSeqByIdCap = () => {
     if (seqById.size <= MAX_SEQ_BY_ID_ENTRIES) return;
     let excess = seqById.size - MAX_SEQ_BY_ID_ENTRIES;
@@ -926,6 +927,8 @@ export function createPagedTranscript(
       markUnsupported();
       return readPage(pageRequest, token);
     };
+    const service = readerService;
+    if (!service) return Promise.reject(new Error('Transcript reader detached'));
     if (!itemsUnsupported && service.readTranscriptItems)
       return service.readTranscriptItems(pageRequest, context).catch(
         fallBack(() => {
@@ -1069,7 +1072,7 @@ export function createPagedTranscript(
   };
   /** Retries every edge waiting on connectivity, once the link or the browser reports it is back. */
   const retryOffline = () => {
-    if (!attached || browserOffline || !offline) return;
+    if (!readerService || browserOffline || !offline) return;
     offline = false;
     syncOlderHistory();
     for (const edge of ['older', 'newer'] as const)
@@ -1092,7 +1095,7 @@ export function createPagedTranscript(
     const found = findGap(groupCursor);
     if (found === undefined || runRequests.get(found.span.groupId)?.loading) return false;
     const groupId = found.span.groupId;
-    const reader = service.readActivityRun;
+    const reader = readerService?.readActivityRun;
     if (!reader) {
       setRunRequest(groupId, {
         loading: false,
@@ -1173,8 +1176,18 @@ export function createPagedTranscript(
   host.addEventListener?.('offline', markOffline);
   host.addEventListener?.('online', markOnline);
   syncOlderHistory();
-  const bindImages = () => bindImageReader(sessionId, (entryId) => service.readTranscriptPage({ entryId }, context));
+  const bindImages = () =>
+    bindImageReader(sessionId, (entryId) => {
+      if (!readerService) return Promise.reject(new Error('Transcript reader detached'));
+      return readerService.readTranscriptPage({ entryId }, context);
+    });
   let unbindImages = bindImages();
+  const releaseReader = () => {
+    unbindImages();
+    readerService = undefined;
+    context = BACKGROUND_CONTEXT;
+    epoch++;
+  };
   // A new agent stream starts its own sequence. Pending history reads and cursors belong to the view.
   const detachLive = () => {
     if (disposed) return;
@@ -1184,10 +1197,8 @@ export function createPagedTranscript(
     setSessionCompacting(sessionId, false);
   };
   const detachReader = () => {
-    if (!attached || disposed) return;
-    attached = false;
-    epoch++;
-    unbindImages();
+    if (!readerService || disposed) return;
+    releaseReader();
     loading = overflow = reloadPending = reloadReset = false;
     loadingDirection = null;
     detachLive();
@@ -1213,9 +1224,8 @@ export function createPagedTranscript(
     attachReader(reader: PagedTranscriptService, opts: { preserveDetached: true; context?: Context }) {
       if (disposed) return;
       detachReader();
-      service = reader;
-      context = opts.context ?? context;
-      attached = true;
+      readerService = reader;
+      context = opts.context ?? BACKGROUND_CONTEXT;
       offline = itemsUnsupported = groupedUnsupported = false;
       failures.older = failures.newer = undefined;
       unbindImages = bindImages();
@@ -1225,12 +1235,12 @@ export function createPagedTranscript(
       if (!pages.length && !loading) request('latest');
     },
     initialize: async () => {
-      if (disposed || !attached || loading) return;
+      if (disposed || !readerService || loading) return;
       if (!detached()) await load('latest');
       else if (hasSessionProtocol(sessionId)) void refreshSessionSelection(sessionId);
     },
     publish(state: SessionServiceState) {
-      if (disposed || !attached) return;
+      if (disposed || !readerService) return;
       // A state arriving means the link is back, so an edge that failed offline reads again.
       retryOffline();
       const previous = latestState?.presentation?.revision;
@@ -1301,11 +1311,10 @@ export function createPagedTranscript(
     dispose() {
       if (disposed) return;
       disposed = true;
-      epoch++;
+      releaseReader();
       setSessionStreamed(sessionId, false);
       clearPagedOlderHistory(sessionId);
       unbind();
-      unbindImages();
       host.removeEventListener?.('offline', markOffline);
       host.removeEventListener?.('online', markOnline);
       runRequests.clear();

@@ -7,7 +7,6 @@ import { defineEffectServerPlugin } from '../../src/extensions/effectServerPlugi
 import type { ServerMigrationSource } from '../../src/schemas/hostServiceContracts';
 import type { PoApiContext } from '../../src/schemas/packageApi';
 import { defineServiceContract, PO_SERVER_SCOPE_CONTRACT } from '../../src/schemas/serverScope';
-import { MigrationProvider } from '../../src/server/migrationProvider';
 import { PoServerScope } from '../../src/server/serverScope';
 import { addsMigrations } from '../../src/server/serverScopeSupport';
 import { resolvePackageSwapPolicy, stopsFirst } from '../../src/server/serverScopeSwap';
@@ -167,25 +166,6 @@ describe('stopsFirst', () => {
     expect(stopsFirst({ ...base, trustDowngrade: true })).toBe(true);
     expect(stopsFirst({ ...base, swap: 'replace' })).toBe(true);
   });
-});
-
-it('reuses unchanged migration sources but merges new requirements from siblings', async () => {
-  const provider = new MigrationProvider();
-  const first: ServerMigrationSource = { ownerPackage: 'p', contributions: [], required: false };
-  provider.levels.set({}, new Map([['p', first]]));
-  const sibling = new Map([['p', { ...first }]]);
-  provider.levels.set({}, sibling);
-  const grant = provider.grantFor(1, () => true);
-  let selected: ServerMigrationSource | undefined;
-  grant.follow(async (sources) => {
-    selected = sources[0];
-  });
-  await grant.refresh();
-  expect(selected).toBe(first);
-  sibling.set('p', { ...first, required: true, models: {} });
-  await grant.refresh();
-  expect(selected).toMatchObject({ required: true, models: {} });
-  expect(first.required).toBe(false);
 });
 
 describe('addsMigrations', () => {

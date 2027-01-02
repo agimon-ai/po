@@ -128,9 +128,26 @@ describe('upstream V7 disk compatibility', () => {
     expect(reads).toBe(1);
     await b.writeStatsShardV7(file, item);
     await session('other').footerReader.read();
+    await createOptimizerSupport(
+      directory,
+      {},
+      fs,
+      path,
+      join(directory, 'other-home'),
+      directory,
+      undefined,
+      workspace.footerReader,
+    ).footerReader.read();
     expect(reads).toBe(1);
     await a.footerReader.read();
     expect(reads).toBe(2);
+    const empty = { ...item, models: {}, lastRoutedModel: undefined };
+    await b.writeStatsShardV7(file, empty);
+    expect(await a.footerReader.read()).toEqual([]);
+    expect(await workspace.readValidStatsShardsV7()).toMatchObject([
+      { lifecycle: item.lifecycle, process: item.process },
+    ]);
+    expect(reads).toBe(3);
   });
 
   it('rereads only shards whose mtime changed and drops shards that were removed', async () => {

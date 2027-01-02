@@ -4,6 +4,9 @@ import type { PoBoundaryFailure } from '../dataTypes/effectBoundaryErrors';
 import type { PoEffectServerLevel, PoEffectServerPlugin } from '../extensions/effectServerPlugin';
 import type { PoApiScope } from '../schemas/packageApi';
 import { PO_SERVER_SCOPE_LEVELS } from '../schemas/serverScope';
+import { canonical } from './serverScopeAccess';
+import { requiredInjections } from './serverScopeDependency';
+import { GENERATION_SERVICES, mountInjections } from './serverScopeSupport';
 
 type AnyLayer = Layer.Layer<never, PoBoundaryFailure>;
 
@@ -30,9 +33,48 @@ export function compileMount(plugin: PoEffectServerPlugin, level: PoApiScope) {
   return { enclosing, levels, nearestFirst: levels.toReversed() };
 }
 
+// Keep the static adjacency list separate from live versions, gates and per-session grants.
+function compileEdges(plugin: PoEffectServerPlugin) {
+  const declared = mountInjections(plugin, 'session')
+    .map(canonical)
+    .filter((tag) => !GENERATION_SERVICES.has(tag.name));
+  const required = requiredInjections(plugin, 'session', declared);
+  const workspace = (plugin.provides?.workspace ?? []).map(canonical);
+  return { declared, required, workspace };
+}
+
 /** One session mount service per workspace. A reloaded build has a new object identity. */
 export class SessionMounts {
   private readonly plans = new WeakMap<PoEffectServerPlugin, ReturnType<typeof compileMount>>();
+
+  private readonly edges = new WeakMap<PoEffectServerPlugin, ReturnType<typeof compileEdges>>();
+  private rebuilds = 0;
+
+  // Contract declarations are immutable for a build. Rebinding never changes an edge.
+  dependencies(plugin: PoEffectServerPlugin) {
+    let edges = this.edges.get(plugin);
+    if (!edges) {
+      edges = compileEdges(plugin);
+      this.edges.set(plugin, edges);
+      this.rebuilds++;
+    }
+    return edges;
+  }
+
+  /** Serialized edge payload of the specified live build set, not a retained heap estimate. */
+  stats(live: Iterable<PoEffectServerPlugin>) {
+    let bytes = 0;
+    let entries = 0;
+    for (const plugin of new Set(live)) {
+      const edges = this.edges.get(plugin);
+      if (!edges) continue;
+      entries++;
+      bytes += new TextEncoder().encode(
+        JSON.stringify([plugin.name, ...edges.declared.map((t) => t.name), ...edges.workspace.map((t) => t.name)]),
+      ).byteLength;
+    }
+    return { entries, bytes, rebuilds: this.rebuilds };
+  }
 
   plan(plugin: PoEffectServerPlugin) {
     let plan = this.plans.get(plugin);

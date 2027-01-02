@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-profile",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Persona and environment profile switching for Po sessions.",
   "keywords": [
     "agent-persona",

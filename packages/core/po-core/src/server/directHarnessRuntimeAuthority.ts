@@ -8,6 +8,7 @@ import type { HeldInput } from '../services/durableQueue';
 import { assertAssistantOn, canDispatchAssistantInput } from './directHarnessRuntimeAdmission';
 import { PO_ENTRY_KIND } from './directHarnessRuntimeHelpers';
 import type { LaneRuntimeScope } from './directHarnessRuntimeScope';
+import { cancelStopRelease } from './directHarnessRuntimeStopHold';
 
 // Read final receipt membership, including steering. Neither transcript position nor a verified
 // sender alone proves interactive intent: automatic queue entries can have a verified author.
@@ -105,14 +106,16 @@ export function laneAuthority<TContext extends object | undefined>(scope: LaneRu
         )
           throw poForbidden('Waiting message unavailable');
       }
-      await scope.changeRecord((r) => {
+      const generation = await scope.changeRecord((r) => {
         if (r.revision !== record.revision) throw poForbidden('Waiting messages changed');
         r.paused = false;
         delete r.abortOperationId;
         delete r.resumeOnStart;
         delete r.stopped;
         delete r.stoppedAt;
+        return scope.stopReleaseGeneration;
       });
+      if (scope.stopReleaseGeneration === generation) cancelStopRelease(scope);
       await scope.publish();
       void scope.dispatch().catch((error) => scope.emit({ type: 'error', error: String(error) }));
     },

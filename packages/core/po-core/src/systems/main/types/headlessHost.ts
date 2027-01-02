@@ -23,12 +23,18 @@ export type ResolvedHeadlessResource = Pick<
 };
 
 export interface HeadlessContextInventory {
+  readonly mcpGeneration: string | undefined;
+  readonly servers: readonly import('../../../schemas/mcpStatus').McpServerSnapshot[];
+  readonly providers: readonly { name: string; source: string; generation: number | undefined }[];
   readonly sources: readonly ContextToolSource[];
   readonly skills: readonly ContextSkillInventory[];
   readonly attribution: Readonly<Record<string, PackageAttribution>>;
 }
 
 export interface HeadlessHostOptions {
+  readonly contextWorkspace?: {
+    readonly contextBuildCosts: import('../../../services/contextDetail').ContextBuildCosts;
+  };
   readonly resourceIssues?: {
     readonly boundary: string;
     readonly issues: import('@agimon-ai/po-di/readiness').DiResourceIssues;

@@ -20,13 +20,36 @@ export interface MigrationPin {
   refresh(source: ServerMigrationSource | undefined): Promise<void>;
 }
 
+interface Lease {
+  token: symbol;
+  history: string;
+}
+
+interface Membership {
+  count: number;
+  required: number;
+  models: Map<object, NonNullable<ServerMigrationSource['models']>>;
+}
+
+function freezeHistory<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) freezeHistory(child);
+  }
+  return value;
+}
+
 /** The apply callback and the direct host readiness binding must belong to one live DB generation. */
 export class MigrationProvider {
   host: readonly ServerMigrationSource[] = [];
   readonly levels = new Map<object, Map<string, ServerMigrationSource>>();
   private follower?: Follower;
   private updates = Promise.resolve();
-  private readonly leases = new Map<object, Map<string, { token: symbol; source: ServerMigrationSource }>>();
+  private readonly leases = new Map<object, Map<string, Lease>>();
+  private readonly histories = new Map<string, Map<string, number>>();
+  private readonly members = new Map<string, Membership>();
+  private readonly selected = new Map<string, ServerMigrationSource>();
+  private composition?: readonly ServerMigrationSource[];
 
   protected serialize<T>(work: () => Promise<T>): Promise<T> {
     const run = this.updates.then(work);
@@ -39,31 +62,77 @@ export class MigrationProvider {
 
   /** Reservations precede retirement. A late cleanup can release only its own lease. */
   protected reserve(scope: object, name: string, source: ServerMigrationSource | undefined) {
-    const owners = this.leases.get(scope) ?? new Map<string, { token: symbol; source: ServerMigrationSource }>();
+    const owners = this.leases.get(scope) ?? new Map<string, Lease>();
     const prior = owners.get(name);
-    const token = Symbol(name);
-    if (source) {
-      if (source.ownerPackage !== name) throw new Error('Migration owner mismatch: ' + name);
-      const incoming = new Map(source.contributions.map((item) => [item.prefix, JSON.stringify(item)]));
-      for (const [other, leases] of this.leases) {
-        if (other === scope) continue;
-        const shared = leases.get(name)?.source;
-        if (
-          shared?.contributions.some(
-            (item) => incoming.has(item.prefix) && incoming.get(item.prefix) !== JSON.stringify(item),
-          )
-        )
+    const next = source && { token: Symbol(name), history: JSON.stringify(source.contributions) };
+    if (source && source.ownerPackage !== name) throw new Error('Migration owner mismatch: ' + name);
+    // Each verified module supplies exactly one namespace for its package. Reservations
+    // precede staging, so index them separately from the published level membership.
+    if (next)
+      for (const [history, count] of this.histories.get(name) ?? []) {
+        if (history !== next.history && count > Number(prior?.history === history))
           throw new Error('Conflicting shared migration source: ' + name);
       }
-      owners.set(name, { token, source });
-      this.leases.set(scope, owners);
-    } else if (prior) owners.delete(name);
+    this.replaceLease(scope, name, next);
     return () => {
-      if (owners.get(name)?.token !== (source ? token : undefined)) return;
-      if (prior) owners.set(name, prior);
-      else owners.delete(name);
-      if (!owners.size) this.leases.delete(scope);
+      if (this.leases.get(scope)?.get(name)?.token === next?.token) this.replaceLease(scope, name, prior);
     };
+  }
+
+  private replaceLease(scope: object, name: string, next?: Lease) {
+    const owners = this.leases.get(scope) ?? new Map<string, Lease>();
+    const histories = this.histories.get(name) ?? new Map<string, number>();
+    const prior = owners.get(name);
+    if (prior) {
+      const count = histories.get(prior.history)! - 1;
+      if (count) histories.set(prior.history, count);
+      else histories.delete(prior.history);
+      owners.delete(name);
+    }
+    if (next) {
+      owners.set(name, next);
+      histories.set(next.history, (histories.get(next.history) ?? 0) + 1);
+      this.leases.set(scope, owners);
+      this.histories.set(name, histories);
+    }
+    if (!owners.size) this.leases.delete(scope);
+    if (!histories.size) this.histories.delete(name);
+  }
+
+  protected writeLevel(scope: object, name: string, source?: ServerMigrationSource) {
+    const level = this.levels.get(scope) ?? new Map<string, ServerMigrationSource>();
+    const prior = level.get(name);
+    if (prior === source) return;
+    const group = this.members.get(name) ?? { count: 0, required: 0, models: new Map() };
+    group.count += Number(!!source) - Number(!!prior);
+    group.required += Number(!!source?.required) - Number(!!prior?.required);
+    if (source?.models) group.models.set(scope, source.models);
+    else group.models.delete(scope);
+    if (source) level.set(name, source);
+    else level.delete(name);
+    if (level.size) this.levels.set(scope, level);
+    else this.levels.delete(scope);
+    if (!group.count) {
+      this.members.delete(name);
+      this.selected.delete(name);
+    } else {
+      this.members.set(name, group);
+      const previous = this.selected.get(name);
+      const required = group.required > 0;
+      const models = group.models.values().next().value;
+      // The last holder may replace the history. Siblings were checked by reserve.
+      const contributions =
+        !previous || (prior && source && group.count === 1)
+          ? freezeHistory(structuredClone(source!.contributions))
+          : previous.contributions;
+      if (previous?.contributions === contributions && previous.required === required && previous.models === models)
+        return;
+      this.selected.set(
+        name,
+        Object.freeze({ ownerPackage: name, required, contributions, ...(models && { models }) }),
+      );
+    }
+    this.composition = undefined;
   }
 
   release(scope: object, names?: readonly string[]) {
@@ -74,11 +143,12 @@ export class MigrationProvider {
       let changed = false;
       for (const [name, token] of selected) {
         if (this.leases.get(scope)?.get(name)?.token !== token) continue;
-        owners?.delete(name);
-        if (level?.delete(name)) changed = true;
+        this.replaceLease(scope, name);
+        if (level?.has(name)) {
+          this.writeLevel(scope, name);
+          changed = true;
+        }
       }
-      if (!owners?.size) this.leases.delete(scope);
-      if (!level?.size) this.levels.delete(scope);
       if (changed) await this.refresh();
     });
   }
@@ -120,30 +190,15 @@ export class MigrationProvider {
   }
   async refreshPinned(token: symbol) {
     const current = this.requireFollower(token);
-    const sources = new Map<string, ServerMigrationSource>();
-    for (const level of this.levels.values())
-      for (const [name, source] of level) {
-        const prior = sources.get(name);
-        if (!prior) sources.set(name, source);
-        else {
-          // Sibling sessions usually repeat exactly the catalog already selected for this package.
-          if (
-            (prior.required || !source.required) &&
-            (prior.models || !source.models) &&
-            source.contributions.every((item) => prior.contributions.some((known) => known.prefix === item.prefix))
-          )
-            continue;
-          const prefixes = new Set(prior.contributions.map((item) => item.prefix));
-          const extra = source.contributions.filter((item) => !prefixes.has(item.prefix));
-          sources.set(name, {
-            ownerPackage: name,
-            required: prior.required || source.required,
-            contributions: [...prior.contributions, ...extra],
-            ...((prior.models ?? source.models) && { models: prior.models ?? source.models }),
-          });
-        }
-      }
-    await current.apply([...this.host, ...sources.values()]);
+    const previous = this.composition;
+    if (
+      !previous ||
+      previous.length !== this.host.length + this.selected.size ||
+      this.host.some((source, index) => previous[index] !== source)
+    ) {
+      this.composition = Object.freeze([...this.host, ...this.selected.values()]);
+    }
+    await current.apply(this.composition!);
     this.requireFollower(token);
   }
   async refresh() {

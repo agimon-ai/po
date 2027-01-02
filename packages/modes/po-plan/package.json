@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-plan",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Reviewable Pi planning mode that removes file-editing tools and persists implementation plans.",
   "keywords": [
     "ai",

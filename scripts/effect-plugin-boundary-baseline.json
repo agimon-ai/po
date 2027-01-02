@@ -11,8 +11,6 @@
   "packages/core/po-core/src/server/headlessHubCore.ts": "Effect plugin boundary: Effect.runPromiseExit; Effect.runSync.",
   "packages/core/po-core/src/server/pluginCell.ts": "Effect plugin boundary: Effect.forkDetach outlives reload (use Effect.forkScoped in the owning scope).",
   "packages/core/po-core/src/server/pluginMountReadiness.ts": "Effect plugin boundary: Effect.runPromise.",
-  "packages/core/po-core/src/server/serverScopeAccess.ts": "Effect plugin boundary: service contract without a literal description; service contract without a literal host, workspace, or session scope.",
-  "packages/core/po-core/src/server/serverScopeBindings.ts": "Effect plugin boundary: Effect.runSync.",
   "packages/core/po-core/src/server/serverScopeInstall.ts": "Effect plugin boundary: Effect.runPromise.",
   "packages/core/po-core/src/server/sessionParticipation.ts": "Effect plugin boundary: Effect.runPromise.",
   "packages/core/po-core/src/services/operationDispatch/index.ts": "Effect plugin boundary: Effect.runPromiseExit.",

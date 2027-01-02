@@ -17,11 +17,13 @@ import type { PoModelSettings } from '../../../../src/schemas/platform';
 import { PoChannelsContract } from '../../../../src/schemas/protocolChannelsContract';
 import { PoHubContract } from '../../../../src/schemas/protocolHubContract';
 import { createModelGatewayContainer } from '../../../../src/services/modelGatewayContainer';
+import { jsonChunks } from '../../../../src/services/modelGatewayContainer/chunks';
 import {
   createModelGatewayExecutor,
   createModelGatewayUpstreamLimit,
 } from '../../../../src/services/modelGatewayExecutor';
 import { runModelGateway } from '../../../../src/services/modelGatewayHost';
+import { requestDecoder } from '../../../../src/services/modelGatewayHost/requestDecoder';
 import type { ModelGatewayCaps, ModelGatewayHostRuntime } from '../../../../src/services/modelGatewayHost/type';
 import {
   HOST_MODEL,
@@ -235,9 +237,11 @@ describe.each<[string, Transport]>([['an in-memory link', (hub) => memoryPeer(hu
       const t = await scenario(transport, {
         chunks: 6,
         wrapInvoke: (invoke) => async (call) => {
-          const { method, input } = call as { method: string; input: { streamId?: string } };
-          if (method === 'take') takes.push(input.streamId!);
-          return invoke(call);
+          const { method, input } = call as { method: string; input: { streamId?: string; seq?: number } };
+          if (method === 'take' || (method === 'takeChunk' && input.seq === 0)) takes.push(input.streamId!);
+          const result = await invoke(call);
+          if (method === 'takeChunk') expect((result as { text: string }).text.length).toBeLessThanOrEqual(96 * 1024);
+          return result;
         },
       });
       const frames: string[] = [];
@@ -275,6 +279,59 @@ describe.each<[string, Transport]>([['an in-memory link', (hub) => memoryPeer(hu
       await slow.result();
     });
 
+    it.each([true, false])('transfers large Unicode inputs with chunk support %s', async (supported) => {
+      const methods: string[] = [];
+      const t = await scenario(transport, {
+        wrapInvoke: (invoke) => async (call) => {
+          const { method } = call as { method: string };
+          const result = await invoke(call);
+          if (method === 'attach' && !supported) return { ok: true };
+          if (method.startsWith('take')) methods.push(method);
+          return result;
+        },
+      });
+      const content = 'a'.repeat(4095) + '🌊字\\"\n\ud800'.repeat(18000);
+      const request = { messages: [{ role: 'user', content, timestamp: 1 }] };
+      const { message } = await collect(t.container.modelRuntime.streamSimple(t.model, request as never));
+      expect(message.stopReason).toBe('stop');
+      expect(t.host.calls[0]!.context).toEqual(request);
+      expect(new Set(methods)).toEqual(new Set([supported ? 'takeChunk' : 'take']));
+      if (supported) expect(methods.length).toBeGreaterThan(1);
+    });
+
+    it.each(['gap', 'truncated', 'oversize', 'schema', 'lost', 'abort'])(
+      'does not dispatch or retry after a %s chunk',
+      async (fault) => {
+        const abort = new AbortController();
+        const methods: string[] = [];
+        const t = await scenario(transport, {
+          wrapInvoke: (invoke) => async (call) => {
+            const { method } = call as { method: string };
+            const result = await invoke(call);
+            if (method.startsWith('take')) methods.push(method);
+            if (method !== 'takeChunk') return result;
+            const part = result as { seq: number; text: string; done: boolean };
+            if (fault === 'abort') abort.abort();
+            if (fault === 'lost') throw new Error('lost reply');
+            if (fault === 'gap') return { ...part, seq: 2 };
+            if (fault === 'oversize') return { ...part, text: 'x'.repeat(100000) };
+            if (fault === 'truncated') return { ...part, done: true };
+            if (fault === 'schema') return { ...part, text: part.text.replace('"messages":', '"messagEs":') };
+            return part;
+          },
+        });
+        const request = { messages: [{ role: 'user', content: 'a'.repeat(180000), timestamp: 1 }] };
+        const { message } = await collect(
+          t.container.modelRuntime.streamSimple(t.model, request as never, { signal: abort.signal }),
+        );
+        expect(message.stopReason).toBe(fault === 'abort' ? 'aborted' : 'error');
+        expect(methods[0]).toBe('takeChunk');
+        expect(methods).not.toContain('take');
+        expect(t.host.calls).toEqual([]);
+        expect(t.container.pending()).toEqual([]);
+      },
+    );
+
     it('fails the call without running it when the take reply is lost', async () => {
       const t = await scenario(transport, {
         wrapInvoke: (invoke) => async (call) => {
@@ -294,7 +351,25 @@ describe.each<[string, Transport]>([['an in-memory link', (hub) => memoryPeer(hu
       await vi.waitFor(() => expect(t.container.pending()).toEqual([]));
     });
 
-    it('runs nothing when the caller aborts while the host is taking the request', async () => {
+    it.each([
+      { messages: 'invalid', expected: 'malformed' },
+      { messages: ['界'.repeat(500)], expected: 'larger than the host allows' },
+    ])('independently rejects a $expected take despite small pending metadata', async ({ messages, expected }) => {
+      const t = await scenario(transport, {
+        caps: { maxRequestBytes: 1024 },
+        wrapInvoke: (invoke) => async (call) => {
+          const result = await invoke(call);
+          if ((call as { method: string }).method !== 'take') return result;
+          return { ...(result as object), context: { messages } };
+        },
+      });
+      const { message } = await collect(t.container.modelRuntime.streamSimple(t.model, context));
+      expect(message.stopReason).toBe('error');
+      expect(message.errorMessage).toContain(expected);
+      expect(t.host.calls).toEqual([]);
+    });
+
+    it.each(['request', 'reply'])('runs nothing when the caller aborts during a slow take %s', async (leg) => {
       let taking!: () => void;
       const tookOff = new Promise<void>((resolve) => {
         taking = resolve;
@@ -302,8 +377,10 @@ describe.each<[string, Transport]>([['an in-memory link', (hub) => memoryPeer(hu
       const t = await scenario(transport, {
         wrapInvoke: (invoke) => async (call) => {
           if ((call as { method: string }).method === 'take') {
+            const reply = leg === 'reply' ? await invoke(call) : undefined;
             taking();
             await tick(50);
+            if (leg === 'reply') return reply;
           }
           return invoke(call);
         },
@@ -500,6 +577,34 @@ describe('the model gateway protocol', () => {
     limits: { maxRequestBytes: 1_000_000, maxConcurrentStreams: 4 },
   };
 
+  it('checks ownership and sequence on every chunk and drops a cancelled transfer', async () => {
+    const hub = newHub();
+    const container = createModelGatewayContainer({ hub });
+    cleanups.push(
+      () => hub.close(),
+      () => container.dispose(),
+    );
+    await call(hub, 'attach', {});
+    await call(hub, 'setCatalog', JSON.parse(JSON.stringify(catalogue)));
+    const controller = new AbortController();
+    const stream = container.modelRuntime.streamSimple(
+      container.modelRuntime.getModel('test', 'm1')!,
+      { messages: [{ role: 'user', content: 'x'.repeat(180000), timestamp: 1 }] },
+      { signal: controller.signal },
+    );
+    const [streamId] = container.pending();
+    const part = (seq: number, connectionId = 'host-1') => call(hub, 'takeChunk', { streamId, seq }, { connectionId });
+    expect(await part(0)).toMatchObject({ seq: 0, done: false });
+    await expect(part(1, 'other')).rejects.toThrow('not the attached');
+    await expect(part(2)).rejects.toThrow('Unexpected');
+    await expect(part(0)).rejects.toThrow('already took');
+    await expect(call(hub, 'take', { streamId })).rejects.toThrow('already took');
+    expect(await part(1)).toMatchObject({ seq: 1, done: false });
+    controller.abort();
+    await expect(part(2)).rejects.toThrow('no stream');
+    expect((await stream.result()).stopReason).toBe('aborted');
+  });
+
   it('skips duplicates, refuses a gap with the expected position, and only takes pushes from the attached host', async () => {
     const hub = newHub();
     const container = createModelGatewayContainer({ hub });
@@ -575,6 +680,38 @@ describe('the model gateway protocol', () => {
     await expect(call(hub, 'take', { streamId: 'missing' })).rejects.toThrow('no stream missing');
     // Taking does not end the call: it stays pending until its answer ends it.
     expect(container.pending()).toEqual([streamId]);
+  });
+
+  it('detaches JSON values while pending and drops a cancelled request before take', async () => {
+    const hub = newHub();
+    const container = createModelGatewayContainer({ hub });
+    cleanups.push(
+      () => hub.close(),
+      () => container.dispose(),
+    );
+    await call(hub, 'attach', {});
+    await call(hub, 'setCatalog', JSON.parse(JSON.stringify(catalogue)));
+    const model = container.modelRuntime.getModel('test', 'm1')!;
+    const message = {
+      role: 'user',
+      content: '界🙂',
+      timestamp: 1,
+      extra: [undefined, Infinity, new Date(0)],
+      omitted: undefined,
+    };
+    const input = { messages: [message] };
+    const expected = JSON.parse(JSON.stringify(input));
+    const abort = new AbortController();
+    const cancelled = container.modelRuntime.streamSimple(model, input as never, { signal: abort.signal });
+    void container.modelRuntime.streamSimple(model, input as never);
+    const [first, second] = container.pending();
+    message.content = 'changed';
+    input.messages.length = 0;
+    abort.abort();
+    expect(container.pending()).toEqual([second]);
+    expect((await cancelled.result()).stopReason).toBe('aborted');
+    await expect(call(hub, 'take', { streamId: first })).rejects.toThrow('no stream');
+    expect(await call(hub, 'take', { streamId: second })).toHaveProperty('context', expected);
   });
 
   it('refuses a call over the catalogue limits before publishing it', async () => {
@@ -852,6 +989,25 @@ describe('the host upstream limit', () => {
 });
 
 describe('the model gateway wire format', () => {
+  it('matches JSON.parse at every token boundary, including escaped keys and nested values', () => {
+    const value = {
+      ['__proto__']: { own: true },
+      nested: [{}, [], null, false, 1.2e-8, -5, { '': 'a'.repeat(4095) + '🌊\n\u0000\ud800' }],
+    };
+    for (const units of [1, 2, 3, 7, 16, 4096]) {
+      const parts = [...jsonChunks(value, units)];
+      const decode = requestDecoder();
+      const results = parts.map((part, i) => decode(part, i === parts.length - 1));
+      expect(results.at(-1)).toStrictEqual(JSON.parse(JSON.stringify(value)));
+      expect(Object.getPrototypeOf(results.at(-1)!)).toBe(Object.prototype);
+    }
+  });
+  it.each(['{}{}', '{"a":', '{"a":1,}', '{"a":01}', '{"a":1e999}', '{"a":[1,]}', '{"a":"unfinished}'])(
+    'rejects invalid or incomplete chunk input %s',
+    (text) => {
+      expect(() => requestDecoder()(text, true)).toThrow();
+    },
+  );
   it('patches a growing message linearly and rebuilds it exactly', () => {
     const encode = createModelGatewayEncoder();
     const decode = createModelGatewayDecoder();

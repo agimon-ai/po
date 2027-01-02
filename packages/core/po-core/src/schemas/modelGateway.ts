@@ -6,7 +6,7 @@ import {
 } from '@agimon-ai/po-provider';
 import { Type } from 'typebox';
 
-import { MODEL_GATEWAY_METHOD, MODEL_GATEWAY_SERVICE } from '../constants/modelGateway';
+import { MODEL_GATEWAY_CHUNK_LIMIT, MODEL_GATEWAY_METHOD, MODEL_GATEWAY_SERVICE } from '../constants/modelGateway';
 import { definePoPluginMethod } from './pluginProtocol';
 
 // The schemas moved to @agimon-ai/po-provider; forwarded until Release C. MODEL_GATEWAY_METHODS stays here.
@@ -45,7 +45,20 @@ export const MODEL_GATEWAY_METHODS = {
     ...GATEWAY,
     method: MODEL_GATEWAY_METHOD.attach,
     input: Type.Object({}),
-    output: OkSchema,
+    output: Type.Object({ ok: Type.Boolean(), requestChunks: Type.Optional(Type.Literal(1)) }),
+  }),
+  takeChunk: definePoPluginMethod({
+    ...GATEWAY,
+    method: MODEL_GATEWAY_METHOD.takeChunk,
+    input: Type.Object({ streamId: Id, seq: Type.Integer({ minimum: 0 }) }),
+    output: Type.Object(
+      {
+        seq: Type.Integer({ minimum: 0 }),
+        text: Type.String({ minLength: 1, maxLength: MODEL_GATEWAY_CHUNK_LIMIT }),
+        done: Type.Boolean(),
+      },
+      { additionalProperties: false },
+    ),
   }),
   /** Hands the attached host one pending request. Each stream's request is handed over once; a second take is refused. */
   take: definePoPluginMethod({

@@ -427,6 +427,7 @@ import { createSessionSettingsRefresh } from './sessionSettingsRefresh';
 import { createSessionSummaries, recordCarryOver } from './sessionSummaries';
 import { createSharedBuildRefresh, type SharedBuildRefreshRun } from './sharedBuildRefresh';
 import {
+  createSessionFinalizers,
   disposeSession,
   waitForSessionShutdown,
   isCleanUserStop,
@@ -1777,6 +1778,8 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
    * it exists to survive.
    */
   let shuttingDown = false;
+  const admission = new AbortController();
+  const openingSessions = new Set<Promise<PoHubSessionScope>>();
   // Host result joins and retry policy only. Attempts and phases belong to the hub.
   type Revival = { promise: Promise<void>; manual?: true; automatic?: true; profileTimedOut?: true };
   const reviving = new Map<string, Revival>();
@@ -1993,7 +1996,19 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
       .catch((error: unknown) => notice(`Workspace '${workspaceId}' scope did not unload: ${errorMessage(error)}`));
     hostServicesChanged();
   };
-  const closeManagedSession = async (sessionId: string, options?: HeadlessSessionCloseOptions): Promise<void> => {
+  const finalizers = createSessionFinalizers();
+  const closeManagedSession = (sessionId: string, options?: HeadlessSessionCloseOptions): Promise<void> =>
+    finalizers.run(sessionId, async () => {
+      const started = performance.now();
+      let outcome = 'failure';
+      try {
+        await disposeManagedSession(sessionId, options);
+        outcome = 'success';
+      } finally {
+        reportRecovery({ session_id: sessionId, phase: 'disposal', outcome, duration_ms: performance.now() - started });
+      }
+    });
+  const disposeManagedSession = async (sessionId: string, options?: HeadlessSessionCloseOptions): Promise<void> => {
     if (options?.keepDormant !== true || shuttingDown) void cancelRevival(sessionId);
     else clearRevivalRetry(sessionId);
     // A container session never had a host record or host outputs; at shutdown its mirror only lets go.
@@ -2262,6 +2277,8 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
         }
       };
       await Promise.all(Array.from({ length: Math.min(8, ids.length) }, drain));
+      // Include closes already removed from the manager and phases still running after a caller deadline.
+      await finalizers.drain();
       if (failures.length > 0) throw new AggregateError(failures, 'Headless session shutdown failed');
     },
   };
@@ -6852,7 +6869,7 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
       const reservedOpens = new Map<string, Promise<PoHubSessionScope>>();
       /** Validates that explicit-ID workflow context came through the dormant step reopen path. */
       const reopeningSteps = new Set<string>();
-      openSession = async (
+      const startOpen: typeof openSession = async (
         request,
         sessionId,
         groupingWorkspaceId,
@@ -7363,6 +7380,17 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
           if (reservedOpens.get(identity.sessionId) === start) reservedOpens.delete(identity.sessionId);
         }
       };
+      openSession = async (request, ...rest) => {
+        admission.signal.throwIfAborted();
+        const signal = request.signal ? AbortSignal.any([request.signal, admission.signal]) : admission.signal;
+        const opening = startOpen({ ...request, signal }, ...rest);
+        openingSessions.add(opening);
+        try {
+          return await opening;
+        } finally {
+          openingSessions.delete(opening);
+        }
+      };
       // A contained server's host creates and closes its sessions over the protocol socket.
       if (sandboxIdentity !== undefined)
         registerContainedSessionMethods(hub.pluginRegistry, {
@@ -7445,7 +7473,8 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
             if (!syncSuppression.depth) settle(scope);
           };
         },
-        trackJob: (name, run) => wakeBarrier.publishScopeCheck(() => trackJob(name, run)),
+        trackJob,
+        publish: (run) => wakeBarrier.publishScopeCheck(run),
         invalidateCaches: () => {
           invalidateInventories();
           bundler.invalidate();
@@ -9779,6 +9808,8 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
   } finally {
     shuttingDown = true;
     const shutdownDeadline = performance.now() + 26_000;
+    admission.abort(new Error('The server is shutting down.'));
+    executionBudget.close();
     const stoppingRecovery = recovery.close();
     resolveRevivalReady!();
     const stoppingRevivals = [...reviving.keys()].map((id) => cancelRevival(id));
@@ -9816,7 +9847,6 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
     sessionBudget.dispose();
     stopCloseTelemetry();
     await runBoundedShutdownStep('resource monitor shutdown', stopResourceMonitor, notice);
-    executionBudget.close();
     await stopWatching();
     rootLifecycle.clear();
     packageNames.clear();
@@ -9825,7 +9855,6 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
     liveActivityPush?.stop();
     stopNativePush?.();
     for (const stop of stopSandboxWatches.splice(0)) stop();
-    modelGateway?.dispose();
     clearInterval(eventLoopMonitor);
     clearInterval(globalSettingsRefresh);
     teamHost.stop();
@@ -9847,6 +9876,7 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
         recoveryWork,
         rememberedWorkspacesRestoration,
         stoppingRecovery,
+        ...openingSessions,
         savingShutdownState,
         ...automaticRevivals.values(),
         ...pendingRecovery,
@@ -9864,6 +9894,7 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
       },
       { timeoutMs: 12_000 },
     );
+    shutdownStack.push('model gateway shutdown', () => modelGateway?.dispose());
     shutdownStack.push('sandbox router shutdown', () => router?.dispose());
     shutdownStack.push(
       'sandbox stop wait',
@@ -9874,7 +9905,6 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
       },
       { timeoutMs: null },
     );
-    shutdownStack.push('host package shutdown', () => hostServices?.close());
     shutdownStack.push('profile sources refresh', () => {
       profileSourcesRefresh.dispose();
       profileSourceRefreshCleanups.clear();
@@ -9907,6 +9937,7 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
       },
       { timeoutMs: null },
     );
+    shutdownStack.push('host package shutdown', () => hostServices?.close());
     // A borrower hands over pending events; only host scope disposal drains its shared exporter.
     shutdownStack.push('harness telemetry shutdown', () => harnessTelemetry.shutdown());
     shutdownStack.push('watch registry shutdown', () => hostWatchRegistry.shutdown(), { timeoutMs: 5500 });

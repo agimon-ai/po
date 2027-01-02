@@ -18,6 +18,7 @@ import { checkpointHead, restoreCustomContextWithOrigins } from './contextEntryI
 import { authorizeSummary } from './directHarnessRuntimeCompaction';
 import { PO_ENTRY_KIND, json, projectDurableConversationEntries } from './directHarnessRuntimeHelpers';
 import type { LaneRuntimeScope } from './directHarnessRuntimeScope';
+import { cancelStopRelease } from './directHarnessRuntimeStopHold';
 
 export const createAppendEntry =
   <TContext extends object | undefined>(scope: LaneRuntimeScope<TContext>) =>
@@ -166,6 +167,7 @@ export const createDispose =
   <TContext extends object | undefined>(scope: LaneRuntimeScope<TContext>) =>
   () =>
     (scope.disposePromise ??= (async () => {
+      cancelStopRelease(scope);
       scope.switchBoundary?.resume();
       scope.switchGate?.open();
       for (const pending of scope.toolBoundaryQueue.splice(0)) pending.reject(new Error('Direct harness is disposed'));

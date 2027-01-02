@@ -117,7 +117,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
   ) {
     const group = publication ?? this.beginPublication();
     const { tx, views } = group;
-    const staged = new Map<string, { binding: Binding; tag: ReturnType<typeof canonical> }>();
+    let staged: Map<string, { binding: Binding; tag: ReturnType<typeof canonical> }> | undefined;
     let observed:
       | Map<DiTransactionParticipant['cells'][number], { writer: symbol | undefined; value: unknown }>
       | undefined;
@@ -191,7 +191,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
           `Contract '${name}' belongs to the ${scope} scope and cannot be provided from the ${this.level} scope.`,
         );
       const previous = this.bound.get(name)?.at(-1);
-      if (staged.has(name) || (previous && !samePackage(metadata, previous.metadata)))
+      if (staged?.has(name) || (previous && !samePackage(metadata, previous.metadata)))
         throw new Error(`Contract '${name}' is already provided in this ${this.level} scope.`);
       const binding: Binding = {
         name,
@@ -202,12 +202,12 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
         lifetime: Scope.makeUnsafe(),
       };
       this.providerGates.set(binding, gate);
-      staged.set(name, { binding, tag });
+      (staged ??= new Map()).set(name, { binding, tag });
       let released = false;
       const withdraw = async () => {
         if (released) return;
         released = true;
-        staged.delete(name);
+        staged?.delete(name);
         const stack = this.bound.get(name);
         if (stack?.includes(binding)) {
           const rest = stack.filter((item) => item !== binding);
@@ -219,8 +219,9 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
       own(withdraw);
       return withdraw;
     };
-    const followers = new Set<() => void>();
+    let followers: Set<() => void> | undefined;
     const deactivate = () => {
+      if (!followers) return;
       for (const stop of followers) {
         try {
           stop();
@@ -234,7 +235,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
       (subscribeBinding: PoServerScopeService['follow']): PoServerScopeService['follow'] =>
       <T>(contract: PoServiceContract<T>, attach: (value: T) => (() => void) | void) => {
         const name = nameOfContract(contract);
-        const local = !live && staged.get(name);
+        const local = !live && staged?.get(name);
         const initial = local
           ? local.binding
           : !live && publication
@@ -269,14 +270,14 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
         if (local || (!live && publication)) (registrations ??= new Set()).add(register);
         else register();
         const stop = () => {
-          followers.delete(stop);
+          followers?.delete(stop);
           registrations?.delete(register);
           release?.();
           release = undefined;
           cleanup?.();
           cleanup = undefined;
         };
-        followers.add(stop);
+        (followers ??= new Set()).add(stop);
         own(stop);
         return stop;
       };
@@ -288,7 +289,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
       followDeferredDestructive: observe((tag, deliver) => base.followDeferredDestructive!(tag, deliver)),
       resolve: <T>(contract: PoServiceContract<T>) => {
         const name = nameOfContract(contract);
-        if (!live && staged.has(name)) return staged.get(name)!.binding.value as T;
+        if (!live && staged?.has(name)) return staged.get(name)!.binding.value as T;
         if (!live && !reads?.has(name)) (reads ??= new Map()).set(name, this.runtime.version(this.key, name));
         if (!live && publication) {
           const binding = this.effectiveBinding(name, publication);
@@ -299,7 +300,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
       answer: (query, answerer) => {
         if (live) {
           const stop = base.answer(query, answerer);
-          followers.add(stop);
+          (followers ??= new Set()).add(stop);
           return stop;
         }
         answers ??= new Map();
@@ -318,7 +319,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
           release?.();
           release = undefined;
         };
-        followers.add(stop);
+        (followers ??= new Set()).add(stop);
         own(stop);
         return stop;
       },
@@ -350,7 +351,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
       deactivate,
       commit: (promote: () => void, publish: Effect.Effect<void>) => {
         group.readiness.push(publish);
-        if (publication && staged.size) {
+        if (publication && staged?.size) {
           const local = group.overlay.get(this) ?? new Map<string, Binding>();
           group.overlay.set(this, local);
           for (const [name, { binding }] of staged) {
@@ -358,8 +359,9 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
             local.set(name, binding);
           }
         }
-        if (publication || staged.size)
+        if (publication || staged?.size)
           group.writes.push((bindings) => {
+            if (!staged) return;
             for (const { binding, tag } of staged.values()) {
               const previous = this.bound.get(binding.name)?.at(-1);
               if (previous && !samePackage(metadata, previous.metadata))
@@ -381,19 +383,20 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
           if (observed)
             for (const [cell, { value }] of observed)
               if (!Object.is(value, cell.read())) this.registryWriters.set(cell, tx.id);
-          observed?.clear();
-          reads?.clear();
+          observed = undefined;
+          reads = undefined;
           promote();
-          for (const { binding } of staged.values())
-            this.bound.set(binding.name, [...(this.bound.get(binding.name) ?? []), binding]);
-          staged.clear();
+          if (staged)
+            for (const { binding } of staged.values())
+              this.bound.set(binding.name, [...(this.bound.get(binding.name) ?? []), binding]);
+          staged = undefined;
           views.clear();
-          answers?.clear();
+          answers = undefined;
         });
         group.after.push(() => {
           if (!registrations) return;
           for (const register of registrations) register();
-          registrations.clear();
+          registrations = undefined;
         });
         if (publication) return;
         group.commit(() => {

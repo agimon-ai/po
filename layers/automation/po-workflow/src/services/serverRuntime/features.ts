@@ -1285,12 +1285,12 @@ export function createServerFeatures(
   };
   /** Parked runs this session launched whose workflow session is gone: reopen it once the person answered. */
   const reopenParkedOwners = async (
-    registry: WorkflowRegistryService,
+    runs: WorkflowRunRecord[],
     root: NonNullable<ReturnType<typeof approvals>>,
   ): Promise<string[]> => {
     const self = host.context.sessionId;
     const waiting: string[] = [];
-    for (const run of await registry.listRuns()) {
+    for (const run of runs) {
       const owner = run.env?.[PO_SESSION_ENV];
       if (
         run.stage !== 'error' ||
@@ -1319,6 +1319,8 @@ export function createServerFeatures(
       const waiting = await Promise.all(
         [...controlsByHome.keys()].map(async (home) => {
           const registry = featureFor(home).registry;
+          // Owner and launcher checks share only this approval revision's per-home snapshot.
+          const runs = await registry.listRuns(undefined, sessionId);
           const owned = await wakeParkedRuns(
             registry,
             sessionId,
@@ -1326,8 +1328,9 @@ export function createServerFeatures(
               recover: (...args) => launcherFor(home).recover(...args),
             },
             root,
+            runs,
           );
-          return [...owned, ...(await reopenParkedOwners(registry, root))];
+          return [...owned, ...(await reopenParkedOwners(runs, root))];
         }),
       );
       state.approvals.parkedSteps = new Set(waiting.flat());

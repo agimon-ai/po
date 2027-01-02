@@ -156,6 +156,32 @@ describe('preset configuration', () => {
     },
   );
 
+  it('tolerates missing and malformed local manifests but propagates unexpected discovery failures', async () => {
+    const directory = path.join(root, 'local-package');
+    writeRepoModes("default:\n  packages: ['./local-package']\n");
+    const discover = () =>
+      readPresetsConfig(testFs, root, ioContext, {
+        path,
+        homeDirectory: home,
+        environment: { PO_DISTRIBUTION: 'desktop' },
+      });
+    expect((await discover()).default?.packages).toContain('./local-package');
+    fs.mkdirSync(directory);
+    fs.writeFileSync(path.join(directory, 'package.json'), '{');
+    expect((await discover()).default?.packages).toContain('./local-package');
+    const failure = new Error('unexpected discovery failure');
+    const canonical = testFs.canonicalPath.bind(testFs);
+    const lookup = vi
+      .spyOn(testFs, 'canonicalPath')
+      .mockImplementation((target, context) =>
+        target === directory ? Promise.reject(failure) : canonical(target, context),
+      );
+    try {
+      await expect(discover()).rejects.toBe(failure);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
   it('recognizes an explicitly selected computer-use export without adding its package again', async () => {
     const specifier = '@agimon-ai/po-computer-use/extensions/server';
     writeRepoModes(`default:\n  packages: ['${specifier}']\n`);

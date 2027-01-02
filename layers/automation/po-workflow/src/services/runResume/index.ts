@@ -72,12 +72,16 @@ export function resumableFrom(
             );
             if (!valid) return false;
           }
-          if (includeUncertain && run.stage === 'running') return true;
-          return !(yield* tryPort(() => registry.hasStopRequest({ runId: run.runId ?? '' })));
+          return true;
         }),
       { concurrency },
     );
-    return candidates.filter((_, index) => allowed[index]);
+    const valid = candidates.filter((_, index) => allowed[index]);
+    const skipStop = (run: WorkflowRunRecord) => includeUncertain && run.stage === 'running';
+    const ids = valid.filter((run) => !skipStop(run)).map((run) => run.runId ?? '');
+    if (!ids.length) return valid;
+    const stopped = yield* tryPort(() => registry.stoppedRunIds(ids));
+    return valid.filter((run) => skipStop(run) || !stopped.has(run.runId ?? ''));
   });
 }
 
@@ -86,7 +90,7 @@ function ownedRuns(
   ownerId: string,
 ): Effect.Effect<WorkflowRunRecord[], WorkflowBoundaryFailure> {
   return Effect.map(
-    tryPort(() => registry.listRuns()),
+    tryPort(() => registry.listRuns(undefined, ownerId)),
     (runs) => runs.filter((run) => workflowRunOwner(run) === ownerId),
   );
 }
@@ -233,11 +237,13 @@ export function wakeParkedRunsEffect(
   ownerId: string,
   launcher: Pick<ServerLauncher, 'recover'>,
   approvals: Pick<StepApprovals, 'unsettled'>,
+  snapshot?: WorkflowRunRecord[],
 ): Effect.Effect<string[], WorkflowBoundaryFailure> {
   return Effect.gen(function* () {
-    const parked = (yield* ownedRuns(registry, ownerId)).filter(
-      (run) => run.stage === 'error' && run.wait && !run.wait.blocked,
-    );
+    const runs = snapshot
+      ? snapshot.filter((run) => workflowRunOwner(run) === ownerId)
+      : yield* ownedRuns(registry, ownerId);
+    const parked = runs.filter((run) => run.stage === 'error' && run.wait && !run.wait.blocked);
     const waiting = yield* attempts(parked, (run) =>
       Effect.gen(function* () {
         const wait = run.wait!;
@@ -274,11 +280,12 @@ export function wakeParkedRuns(
   ownerId: string,
   launcher: Pick<ServerLauncher, 'recover'>,
   approvals: Pick<StepApprovals, 'unsettled'>,
+  snapshot?: WorkflowRunRecord[],
 ): Promise<string[]> {
   return runWorkflowBoundary(
     invocationFor(registry.runtime),
     'run_resume.wake_parked',
-    wakeParkedRunsEffect(registry, ownerId, launcher, approvals),
+    wakeParkedRunsEffect(registry, ownerId, launcher, approvals, snapshot),
   );
 }
 

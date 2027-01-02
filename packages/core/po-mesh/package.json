@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-mesh",
-  "version": "0.0.2-alpha.311",
+  "version": "0.0.2-alpha.312",
   "description": "Host-neutral network election core and deterministic safety simulator.",
   "keywords": [
     "ai",

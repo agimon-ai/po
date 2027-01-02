@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-domain",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Domain selection, resource staging, and MCP scoping for Po sessions.",
   "keywords": [
     "ai",

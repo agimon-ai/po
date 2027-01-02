@@ -46,7 +46,7 @@ import type {
   WakeReason,
 } from '../session/types';
 import { agentHooks, DEFAULT_RESTART_LIMIT } from './agent';
-import { advanceRange, type ContextRange, jsonEqual, rangeEntry, readContextFrom } from './context';
+import { RANGE_BYTES, advanceRange, type ContextRange, jsonEqual, rangeEntry, readContextFrom } from './context';
 import { executionDecision, executionPhase, interruptRequest } from './executionDecision';
 import { LiveDoc } from './live';
 import { providerSessionsByRuntime } from './provider';
@@ -362,6 +362,8 @@ export class TaskScheduler {
     ConversationId,
     { range: ContextRange; idleSince: number | undefined; expiresAt?: number }
   >();
+  // One budget for all lanes, including idle ranges.
+  #contextBytes = 0;
   // One short-lived handoff per scheduler, not one per child. A competing prepare
   // can evict it: the request then takes the ordinary durable path.
   #handoff?: { owner: Invocation; range: ContextRange };
@@ -952,6 +954,7 @@ export class TaskScheduler {
         previous === undefined || record.state.status === 'terminal' || parked(previous) !== parked(record);
       if (liveness && dirty !== undefined && !this.#addScopesAbove(record, dirty)) dirty = undefined;
       if (record.state.status === 'terminal') {
+        if (this.#handoff?.owner.taskId === record.id) this.#handoff = undefined;
         this.#beforeRequest.delete(record.id);
         this.#failedMigrations.delete(record.id);
         this.#failFastChecks.delete(record.id);
@@ -1048,9 +1051,16 @@ export class TaskScheduler {
    * needs no Storage scan while the range fits. Entries are published in ID order.
    */
   #advanceContexts(publication: Extract<ObservedCommit, { readonly kind: 'stored' }>): void {
-    if (this.#contexts.size === 0) return;
+    if (this.#contexts.size === 0 && !this.#handoff) return;
     let appended: Map<ConversationId, EntryRecord[]> | undefined;
     for (const change of publication.changes) {
+      if (
+        change.type === 'entry' &&
+        change.value.head !== undefined &&
+        this.#handoff?.owner.conversationId === change.value.conversationId
+      ) {
+        this.#handoff = undefined;
+      }
       if (change.type !== 'entry' || !this.#contexts.has(change.value.conversationId)) continue;
       appended ??= new Map();
       const entries = appended.get(change.value.conversationId);
@@ -1067,8 +1077,12 @@ export class TaskScheduler {
         continue;
       }
       const range = advanceRange(kept.range, entries);
-      if (range === undefined) this.#dropContext(conversationId);
-      else kept.range = range;
+      if (!range || this.#contextBytes - kept.range.estimatedBytes + range.estimatedBytes > RANGE_BYTES) {
+        this.#dropContext(conversationId);
+      } else {
+        this.#contextBytes += range.estimatedBytes - kept.range.estimatedBytes;
+        kept.range = range;
+      }
     }
   }
 
@@ -1156,6 +1170,7 @@ export class TaskScheduler {
 
   /** Forget a kept context, idle or not, and its place in the expiry order. */
   #dropContext(conversationId: ConversationId): void {
+    this.#contextBytes -= this.#contexts.get(conversationId)?.range.estimatedBytes ?? 0;
     this.#contexts.delete(conversationId);
     this.#idleOrder.delete(conversationId);
   }
@@ -1933,6 +1948,7 @@ export class TaskScheduler {
     this.#taskWaiters.rejectAll(error);
     this.#idleWaiters.rejectAll(error);
     this.#contexts.clear();
+    this.#contextBytes = 0;
     this.#handoff = undefined;
     this.#idleOrder.clear();
     this.#expiry?.disarm();
@@ -3201,7 +3217,8 @@ export class TaskScheduler {
           );
           const { view } = read;
           if (
-            read.handoff &&
+            read.handoff?.current &&
+            this.#session.knownLatestEntryId(conversationId) === read.handoff.bounds.tail &&
             !this.#closing &&
             !invocation.ended &&
             !invocation.record?.abortRequested &&
@@ -3218,14 +3235,19 @@ export class TaskScheduler {
               : read.range;
           // Keep it unless the invocation ended or a concurrent read already kept a newer range.
           const kept = this.#contexts.get(conversationId);
+          const otherBytes = this.#contextBytes - (kept?.range.estimatedBytes ?? 0);
           if (
             range !== undefined &&
+            otherBytes + range.estimatedBytes <= RANGE_BYTES &&
+            !context.abortSignal?.aborted &&
+            !invocation.record?.abortRequested &&
             !this.#closing &&
             !invocation.ended &&
             (kept === undefined || kept.range.bounds.tail <= range.bounds.tail)
           ) {
             // A read of another, idle conversation starts or continues its retention period.
             if (!this.#inactive(conversationId)) {
+              this.#contextBytes = otherBytes + range.estimatedBytes;
               this.#contexts.set(conversationId, { range, idleSince: undefined });
               this.#idleOrder.delete(conversationId);
             } else if (this.#contextRetentionMs() > 0) {
@@ -3235,6 +3257,7 @@ export class TaskScheduler {
                 kept?.idleSince !== undefined && kept.expiresAt !== undefined
                   ? kept.expiresAt
                   : idleSince + this.#contextRetentionMs();
+              this.#contextBytes = otherBytes + range.estimatedBytes;
               this.#contexts.set(conversationId, { range, idleSince, expiresAt });
               if (kept?.idleSince === undefined) this.#markIdle(conversationId, idleSince);
               this.#scheduleExpiry();

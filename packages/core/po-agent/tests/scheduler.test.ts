@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { defineTask } from '../src/exports';
+import { SCHEDULER_IDLE_STATE } from '../src/services/harness';
 import { type Turn, answer, ctx, docs, openHarness, reply, until } from './harnessFixture';
 
 /** A request that ignores its abort signal until released, then ends aborted. */
@@ -178,6 +179,24 @@ it('background-only cancellation preserves the idle inbox and skips a replacemen
     expect((await queued.status(ctx)).status).toBe('queued');
   } finally {
     request.release();
+    await harness.close(ctx);
+  }
+});
+
+it('shares the retained range budget across lanes without truncating either request', async () => {
+  const { harness, lane, requests } = await openHarness([]);
+  try {
+    const marker = await lane.commit((tx) => tx.appendEntry(lane.id, { kind: 'note' }), ctx);
+    const fork = await lane.fork(marker.id, { ownership: { kind: 'ownerless' } }, ctx);
+    const content = 'a'.repeat(600000);
+    for (const conversation of [lane, fork]) {
+      const input = await conversation.submit({ type: 'input', content }, ctx);
+      await input.wait(ctx);
+      expect(requests.at(-1)?.[0] === content).toBe(true);
+      expect(Reflect.get(harness, SCHEDULER_IDLE_STATE)).toMatchObject({ contexts: 1, idleMismatches: 0 });
+    }
+    expect(requests).toHaveLength(2);
+  } finally {
     await harness.close(ctx);
   }
 });

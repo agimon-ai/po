@@ -374,6 +374,7 @@ export interface WorkflowStoreOptions {
 export interface WorkflowStorePort {
   admitRun(input: AdmitRunInput): Promise<AdmitRunResult>;
   readRun(runId: string): Promise<WorkflowRun | undefined>;
+  readRunsById(authorityId: string, ids: readonly string[]): Promise<WorkflowRun[]>;
   /** Just the run's revision, for change polling that must not parse its JSON columns. */
   readRunRevision(runId: string): Promise<number | undefined>;
   listRuns(input: ListRunsInput): Promise<WorkflowRun[]>;

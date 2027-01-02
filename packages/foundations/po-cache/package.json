@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-cache",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Provider prompt cache policy and deterministic routing for Po",
   "keywords": [
     "ai",

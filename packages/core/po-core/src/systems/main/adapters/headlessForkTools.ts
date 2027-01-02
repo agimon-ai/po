@@ -3,6 +3,7 @@ import { createServerTelemetry } from '../../../services/serverTelemetry';
 import type { BorrowedHarnessTool } from '../../child/adapters/headlessChildTools';
 import { createHeadlessEphemeralForkService } from '../../child/adapters/headlessEphemeralFork';
 import type { EphemeralForkOptions } from '../../child/types/ephemeralFork';
+import { projectTool } from './headlessHost';
 import type { HeadlessSessionState } from './headlessSessionState';
 import { childParentTools } from './headlessSessionTools';
 
@@ -102,11 +103,12 @@ export function forkReadonlyTools(
   });
   const admitted = (tool: BorrowedHarnessTool) =>
     carriers.includes(tool.name) ? bounded() : tool.effect === 'read' && allows(tool.name);
-  return tools.filter(admitted).map((tool): BorrowedHarnessTool => ({
-    ...tool,
-    async execute(...args) {
-      if (!admitted(tool)) throw new Error('Fork tool authority revoked.');
-      return tool.execute(...args);
-    },
-  }));
+  return tools.filter(admitted).map((tool): BorrowedHarnessTool =>
+    projectTool(tool, {
+      async execute(...args) {
+        if (!admitted(tool)) throw new Error('Fork tool authority revoked.');
+        return tool.execute(...args);
+      },
+    }),
+  );
 }

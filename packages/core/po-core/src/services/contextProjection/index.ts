@@ -11,7 +11,7 @@ export interface PackageAttribution {
 }
 
 import type { ContextPromptStage } from '../../types/contextApi';
-import { type CountTokens, type ToolEntry, type ToolSource, tokensForTool } from '../toolInventory';
+import { type CountTokens, type ToolCost, type ToolEntry, type ToolSource, tokensForTool } from '../toolInventory';
 
 /**
  * What the session is carrying, and what carrying it costs.
@@ -163,6 +163,7 @@ export interface ContextProjectionInput {
    */
   readonly attribution: Readonly<Record<string, PackageAttribution>>;
   readonly countTokens: CountTokens;
+  readonly toolCosts?: ReadonlyMap<ToolEntry, ToolCost>;
   /** Absent until the session has a prompt to report. */
   readonly systemPrompt?: ContextSystemPromptProjection;
 }
@@ -274,7 +275,7 @@ export function projectContext(input: ContextProjectionInput): ContextProjection
           ? source.key.slice(MCP_KEY_PREFIX.length)
           : CORE_OWNER;
     for (const tool of source.tools) {
-      const cost = tokensForTool(tool, input.countTokens);
+      const cost = input.toolCosts?.get(tool) ?? tokensForTool(tool, input.countTokens);
       if (tool.active) activeSchemaTokens += cost.schemaTokens;
       const item: ContextItemProjection = {
         name: tool.name,

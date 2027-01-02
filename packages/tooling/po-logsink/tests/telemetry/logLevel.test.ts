@@ -133,3 +133,104 @@ describe('po-logsink leveled logging', () => {
     expect(lines[0]).toContain('[po-logsink] [warn] visible warning code=42');
   });
 });
+
+// Producer-only comparison. No external collector, timing assertions or production policy changes.
+it.runIf(process.env.PROBE_TELEMETRY === '1')(
+  'measures unchanged wake event producers',
+  async () => {
+    expect(process.env.PROBE_ENVIRONMENT).toBe('test');
+    for (const minimumLogLevel of ['info', 'debug'] as const) {
+      for (const policy of ['current', 'debug', 'changes'] as const) {
+        const { backend } = createMockBackend();
+        let emitted = 0,
+          bytes = 0,
+          pending = 0,
+          maxPending = 0,
+          attributes = 0,
+          info = 0;
+        const telemetry = createPoTelemetryService({
+          serviceName: 'test',
+          env: {},
+          minimumLogLevel,
+          backend: {
+            ...backend,
+            log(level, event, fields) {
+              emitted++;
+              if (level === 'info') info++;
+              bytes += Buffer.byteLength(JSON.stringify({ level, event, fields }));
+              pending--;
+            },
+          },
+        });
+        const start = process.cpuUsage();
+        for (let session = 0; session < 30; session++) {
+          const writes: Promise<void>[] = [];
+          for (let pass = 0; pass < 10; pass++) {
+            if (policy === 'changes' && pass > 0) continue;
+            if (policy === 'debug' && !telemetry.isLevelEnabled('debug')) continue;
+            const send = (event: string, fields: Record<string, unknown>) => {
+              attributes++;
+              maxPending = Math.max(maxPending, ++pending);
+              const data = { session_id: 'test-' + session, ...fields };
+              writes.push(policy === 'debug' ? telemetry.recordDebug(event, data) : telemetry.recordEvent(event, data));
+            };
+            for (let pkg = 0; pkg < 67; pkg++) {
+              const name = 'pkg-' + pkg;
+              send('po_server.session_selection_step', { phase: 'select', 'selection.package': name, duration_ms: 1 });
+              send('po_server.package_build', { name, outcome: 'cache_reuse' });
+              send('po_server.package_install', {
+                'package.name': name,
+                'package.outcome': 'borrowed',
+                duration_ms: 1,
+                scope: 'session',
+              });
+            }
+            send('po_server.tool_surface_refresh', { trigger: 'selection', outcome: 'unchanged', count: pass + 1 });
+          }
+          await Promise.all(writes);
+        }
+        const cpu = process.cpuUsage(start);
+        process.stdout.write(
+          JSON.stringify({
+            minimumLogLevel,
+            policy,
+            emitted,
+            info,
+            attributes,
+            bytes,
+            maxPending,
+            cpuUs: cpu.user + cpu.system,
+          }) + '\n',
+        );
+        expect(pending).toBe(0);
+        expect(emitted).toBe(attributes);
+      }
+    }
+  },
+  30000,
+);
+it.each(['info', 'debug'] as const)(
+  'keeps correlation and redacted failures after dedup overflow at %s',
+  async (minimumLogLevel) => {
+    const { backend, log } = createMockBackend();
+    const telemetry = createPoTelemetryService({ serviceName: 'test', env: {}, backend, minimumLogLevel });
+    const fields = { session_id: 'private-session', prompt: 'secret-text', count: 1 };
+    await telemetry.recordDebug('step', fields);
+    await telemetry.recordEvent('step', fields);
+    await telemetry.recordWarning('warning', new Error('secret-text'), fields);
+    for (let count = 0; count <= 500; count++) {
+      await telemetry.recordError('failure', new Error('secret-text'), { ...fields, count });
+    }
+    await telemetry.recordError('failure', new Error('secret-text'), { ...fields, count: 0 });
+    const levels = log.mock.calls.map(([level]) => level);
+    expect(levels.filter((level) => level === 'debug')).toHaveLength(minimumLogLevel === 'debug' ? 1 : 0);
+    expect(levels).toContain('info');
+    expect(levels).toContain('warn');
+    expect(levels.filter((level) => level === 'error')).toHaveLength(502);
+    const records = JSON.stringify(log.mock.calls);
+    expect(records).not.toContain('secret-text');
+    expect(records).not.toContain('private-session');
+    const ids = new Set(log.mock.calls.map(([, , attributes]) => attributes.session_id));
+    expect([...ids]).toEqual([expect.stringMatching(/^id_/)]);
+  },
+);

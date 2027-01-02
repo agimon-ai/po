@@ -19,6 +19,7 @@ import {
 } from '@agimon-ai/po-core/modelPrompts';
 import { parseModelChoice, PO_MODEL_TIERS_CONTRACT, type ModelChoiceTier } from '@agimon-ai/po-core/modelTiers';
 import type { PoServerScopeService } from '@agimon-ai/po-core/serverPlugin';
+import { jsonBytes } from '@agimon-ai/po-core/sharedModels';
 import type { PoFooterContributionHandle } from '@agimon-ai/po-ui/footer';
 import { PO_UI_HUB_CONTRACT } from '@agimon-ai/po-ui/uiHub';
 import { Cause, Effect, Path, FiberHandle, FiberSet, Semaphore } from 'effect';
@@ -96,7 +97,9 @@ function tailAfter(
 ): AutocompactMessage[] | undefined {
   if (
     snapshot.length > current.length ||
-    snapshot.some((message, index) => JSON.stringify(message) !== JSON.stringify(current[index]))
+    snapshot.some(
+      (message, index) => message !== current[index] && JSON.stringify(message) !== JSON.stringify(current[index]),
+    )
   )
     return undefined;
   return current.slice(snapshot.length);
@@ -614,7 +617,7 @@ function buildRuntime(
         }),
     );
     // After a native cut the provider has no usage yet. Bound the new visible window conservatively.
-    const visibleSize = visible && anchors.length ? new TextEncoder().encode(JSON.stringify(visible)).length : 0;
+    const visibleSize = visible && anchors.length ? jsonBytes(visible) : 0;
     const occupied = Math.max(usage?.tokens ?? 0, visibleSize);
     return projectAnchors(
       anchors,

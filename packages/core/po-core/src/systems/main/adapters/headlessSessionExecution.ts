@@ -44,7 +44,7 @@ export function createExecutionContext(
   lifecycle: NonNullable<PoHeadlessExecutionContext['session']['lifecycle']>,
 ) {
   const { options, runtime, sessionContext, modelRuntime } = shared;
-  const modeSwitch = createModeSwitchView(shared.platform.asyncContext);
+  let modeSwitch: ReturnType<typeof createModeSwitchView> | undefined;
   const { readAppliedContext, settleHost, completeAuxiliaryModel, entriesNewestFirst, informationalMessage } = services;
   const assertReady = () => {
     if (!shared.canAdmit()) throw new Error('Headless capability preparation is not ready.');
@@ -55,6 +55,7 @@ export function createExecutionContext(
   const session = Object.freeze<PoHeadlessExecutionContext['session']>({
     lifecycle,
     get settingsSwitch() {
+      modeSwitch ??= createModeSwitchView(shared.platform.asyncContext);
       return modeSwitch(runtime.settingsSwitch);
     },
     bindSwitchCompaction: () => shared.switchBinding.bind(),
@@ -157,7 +158,8 @@ export function createExecutionContext(
     },
     setName: (name) => runtime.setName(name),
   });
-  const executionContext = (selection: PoHeadlessSelection): PoHeadlessExecutionContext => ({
+  // Reuse the session's operations, not selection, client, model or authorization snapshots.
+  const operations: Omit<PoHeadlessExecutionContext, 'selection' | 'model' | 'client'> = {
     cwd: options.cwd,
     ...childExecutionBinding(shared),
     currentChildRun: () => {
@@ -208,8 +210,6 @@ export function createExecutionContext(
     ...(sessionContext === undefined ? {} : { sessionContext }),
     ...(options.interaction === undefined ? {} : { interaction: options.interaction }),
     environment: options.environment,
-    client: shared.client!.client,
-    model: shared.currentModel === undefined ? undefined : modelMetadata(shared.currentModel),
     getModel(provider, id) {
       const model = modelRuntime.getModel(provider, id);
       return model ? modelMetadata(model) : undefined;
@@ -222,7 +222,6 @@ export function createExecutionContext(
         .filter((model) => modelRuntime.hasConfiguredAuth(model.provider))
         .map(({ provider, id, input, maxTokens }) => ({ provider, id, maxTokens, input: [...input] }));
     },
-    selection,
     textCompletion: {
       economicalSummaryModel(provider, id) {
         const outgoing = modelRuntime.getModel(provider, id);
@@ -479,7 +478,13 @@ export function createExecutionContext(
     },
     session,
     shutdown: () => (options.requestShutdown ? options.requestShutdown() : shared.stop()),
+  };
+  Object.freeze(operations.textCompletion);
+  Object.freeze(operations.toolCompletion);
+  return (selection: PoHeadlessSelection): PoHeadlessExecutionContext => ({
+    ...operations,
+    selection,
+    client: shared.client!.client,
+    model: shared.currentModel === undefined ? undefined : modelMetadata(shared.currentModel),
   });
-
-  return executionContext;
 }

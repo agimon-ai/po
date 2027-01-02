@@ -59,7 +59,7 @@ it('rebuilds from a new compaction head and never truncates a view over the hand
   const first = entry(1, body);
   const kept = entry(2, 'kept');
   const head = { ...entry(3, 'summary'), head: kept.id };
-  const history = Array.from({ length: 80 }, (_, i) => entry(i + 4, body));
+  const history = Array.from({ length: 2 }, (_, i) => entry(i + 4, body));
   let rows = [kept, first];
   let marker: typeof head | undefined;
   const storage = {

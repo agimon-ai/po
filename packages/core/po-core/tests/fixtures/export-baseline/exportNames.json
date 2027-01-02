@@ -918,7 +918,8 @@
     "accountIdOf",
     "createCodexBackendService",
     "createProviderCapabilities",
-    "defaultModelCandidates"
+    "defaultModelCandidates",
+    "jsonBytes"
   ],
   "@agimon-ai/po-core/runtimeContextApi": [
     "createContextApi",

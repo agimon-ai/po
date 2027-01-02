@@ -64,6 +64,7 @@ import {
   PO_WORKFLOW_SESSION_HOST_CONTRACT,
   readBoundWorkflowHost,
 } from '../../../../services/workflowHost';
+import { snapshotAsyncContext } from '../../../../services/workflowHost/asyncContext';
 import { runWorkflowBoundary } from '../../../../services/workflowInvocation';
 import {
   WorkflowEnvironmentService,
@@ -235,7 +236,10 @@ export default defineRoot(
       Layer.mergeAll(
         workflowStoreRefLayer,
         workflowEnvironmentLayer,
-        Layer.effect(WorkflowRunQueue, makeWorkflowRunQueue),
+        Layer.effect(
+          WorkflowRunQueue,
+          makeWorkflowRunQueue(snapshotAsyncContext(scope.resolve(PO_ASYNC_CONTEXT_CONTRACT))),
+        ),
       ),
     );
     const storeRef = Context.get(sessionInfraContext, WorkflowStoreRef);

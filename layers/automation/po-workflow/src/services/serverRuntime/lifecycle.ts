@@ -326,7 +326,11 @@ export async function startWorkflowSessionLifecycle(
     // runtime.invocation.runExit is not bound until mounted resolves.
     if (mounted) await untilAborted(mounted, live);
     live.throwIfAborted();
-    const initialRuns = await untilAborted(features.snapshot(), live, runtime.invocation);
+    const initialRuns = await untilAborted(
+      features.snapshot({ sessionId: host.context.sessionId, launched: true }),
+      live,
+      runtime.invocation,
+    );
     for (const run of initialRuns) {
       if (!runLaunchedBySession(run, host.context.sessionId) || run.piSessionId === undefined) continue;
       features.watchOwner(run.piSessionId);

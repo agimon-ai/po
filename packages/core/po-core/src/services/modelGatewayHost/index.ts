@@ -6,6 +6,8 @@ import {
   MODEL_GATEWAY_BATCH_EVENTS,
   MODEL_GATEWAY_BUFFER,
   MODEL_GATEWAY_CATALOG_POLL_MS,
+  MODEL_GATEWAY_CHUNK_UNITS,
+  MODEL_GATEWAY_CHUNK_LIMIT,
   MODEL_GATEWAY_DEFAULT_CAPS,
   MODEL_GATEWAY_FRAME_TYPE,
   MODEL_GATEWAY_METHOD,
@@ -16,6 +18,7 @@ import {
 } from '../../constants/modelGateway';
 import { poBoundaryFailure, runPoBoundaryPromise } from '../../schemas/effectBoundary';
 import {
+  MODEL_GATEWAY_METHODS,
   ModelGatewayPendingSchema,
   ModelGatewayPushResultSchema,
   type ModelGatewayPending,
@@ -26,9 +29,13 @@ import { poPluginCallToWire } from '../../schemas/pluginProtocol';
 import type { JsonValue } from '../../schemas/sessionProtocol';
 import { createModelGatewayExecutor } from '../modelGatewayExecutor';
 import type { ModelGatewayAdmission } from '../modelGatewayExecutor/type';
+import { utf8Length } from '../toolOutput';
+import { requestDecoder } from './requestDecoder';
 import type { ModelGatewayCaps, ModelGatewayRunner, RunModelGatewayOptions } from './type';
 
-const TERMINAL = new Set(['done', 'error', MODEL_GATEWAY_ERROR_EVENT]);
+function isTerminal(type: string) {
+  return type === 'done' || type === 'error' || type === MODEL_GATEWAY_ERROR_EVENT;
+}
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return runPoBoundaryPromise(
@@ -96,6 +103,7 @@ export function runModelGateway(options: RunModelGatewayOptions): ModelGatewayRu
   let channels = options.channels;
   let unsubscribe: (() => void) | undefined;
   let live = false;
+  let requestChunks = false;
   let stopped = false;
   let revision = 0;
   let lastCatalog: string | undefined;
@@ -215,7 +223,7 @@ export function runModelGateway(options: RunModelGatewayOptions): ModelGatewayRu
       }
       const last = result.next > buffer.base ? buffer.events[result.next - buffer.base - 1] : undefined;
       acknowledge(result.next);
-      if (last !== undefined && TERMINAL.has(last.type)) {
+      if (last !== undefined && isTerminal(last.type)) {
         finished.add(streamId);
         return;
       }
@@ -225,9 +233,33 @@ export function runModelGateway(options: RunModelGatewayOptions): ModelGatewayRu
   const refusal = (message: string): ModelGatewayWireEvent => ({ type: MODEL_GATEWAY_ERROR_EVENT, message });
 
   /** The call's request, taken from the container, or why it could not be. */
-  const takeRequest = async (streamId: string): Promise<{ request: unknown } | { refusal: string }> => {
+  const takeRequest = async (
+    { streamId, bytes }: ModelGatewayPending,
+    signal: AbortSignal,
+  ): Promise<{ request: unknown } | { refusal: string }> => {
     try {
-      return { request: await invoke(MODEL_GATEWAY_METHOD.take, { streamId }) };
+      if (!requestChunks || bytes <= MODEL_GATEWAY_CHUNK_UNITS)
+        return { request: await invoke(MODEL_GATEWAY_METHOD.take, { streamId }) };
+      // Never retry a partial transfer as a legacy take. Bound both traffic and round trips before admission.
+      const decode = requestDecoder();
+      let remaining = bytes;
+      for (let seq = 0; remaining > 0; seq++) {
+        signal.throwIfAborted();
+        const chunk = await invoke(MODEL_GATEWAY_METHOD.takeChunk, { streamId, seq });
+        signal.throwIfAborted();
+        if (
+          !Check(MODEL_GATEWAY_METHODS.takeChunk.output, chunk) ||
+          chunk.seq !== seq ||
+          chunk.text.length > MODEL_GATEWAY_CHUNK_LIMIT ||
+          (!chunk.done && chunk.text.length < MODEL_GATEWAY_CHUNK_UNITS)
+        )
+          return { refusal: 'Invalid model request chunk.' };
+        remaining -= utf8Length(chunk.text);
+        if (remaining < 0 || chunk.done !== (remaining === 0)) return { refusal: 'Invalid model request size.' };
+        const request = decode(chunk.text, chunk.done);
+        if (chunk.done) return { request };
+      }
+      return { refusal: 'Incomplete model request.' };
     } catch (error) {
       return {
         refusal: `The host could not take the model request: ${error instanceof Error ? error.message : String(error)}`,
@@ -284,11 +316,11 @@ export function runModelGateway(options: RunModelGatewayOptions): ModelGatewayRu
       );
     // Only calls taken to run upstream count against the caps; a refusal is one push.
     const reserved = executor.reserve(entry.bytes);
-    let admitted: ModelGatewayAdmission;
+    let admitted: ModelGatewayAdmission | undefined;
     if ('refusal' in reserved) admitted = reserved;
     else {
       runs.set(entry.streamId, controller);
-      const took = await takeRequest(entry.streamId);
+      const took = await takeRequest(entry, controller.signal);
       // Cancelled, or the link dropped, while the request was on its way: nothing ran, nothing to deliver.
       if (controller.signal.aborted) {
         if (runs.get(entry.streamId) === controller) runs.delete(entry.streamId);
@@ -311,6 +343,8 @@ export function runModelGateway(options: RunModelGatewayOptions): ModelGatewayRu
         wake?.();
       });
     }
+    // Delivery can stall long after the provider has consumed its input.
+    admitted = undefined;
     try {
       await deliver(entry.streamId, controller, buffer, acknowledge, () => produced, waitForMore);
     } finally {
@@ -354,7 +388,8 @@ export function runModelGateway(options: RunModelGatewayOptions): ModelGatewayRu
   const attach = (): Promise<void> => {
     attaching ??= (async () => {
       try {
-        await invoke(MODEL_GATEWAY_METHOD.attach, {});
+        const peer = await invoke(MODEL_GATEWAY_METHOD.attach, {});
+        requestChunks = Check(MODEL_GATEWAY_METHODS.attach.output, peer) && peer.ok && peer.requestChunks === 1;
         await publishCatalog(true);
         attachedLatch.openUnsafe();
       } finally {

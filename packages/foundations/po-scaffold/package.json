@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-scaffold",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Template sets for projects, documents and Po plugins: a code-mode namespace, a registry other packages extend, and Settings pages",
   "keywords": [
     "ai",

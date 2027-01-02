@@ -136,15 +136,18 @@ export function admitMountTags(
   staticRoot: boolean,
   hasSession: boolean,
   media: boolean,
+  edges?: ReturnType<import('./sessionMounts').SessionMounts['dependencies']>,
 ) {
-  const tags = mountInjections(plugin, level)
-    .map(canonical)
-    .filter((tag) => !GENERATION_SERVICES.has(tag.name));
+  const tags =
+    edges?.declared ??
+    mountInjections(plugin, level)
+      .map(canonical)
+      .filter((tag) => !GENERATION_SERVICES.has(tag.name));
   const canInject = (tag: ReturnType<typeof canonical>) =>
     readable(tag, name, level, trusted || (tag.name === 'po/db-scoped' && staticRoot), hasSession, media) &&
     depth(tag.scope) <= depth(level);
   for (const tag of tags) if (!canInject(tag)) throw new Error('Unauthorized injection of ' + tag.name);
-  const required = requiredInjections(plugin, level, tags);
+  const required = edges?.required ?? requiredInjections(plugin, level, tags);
   const optionalHostTags = admitOptionalHostTags(required, plugin.optionalHostCapabilities?.[level], canInject);
   return { tags: required, optionalHostTags };
 }

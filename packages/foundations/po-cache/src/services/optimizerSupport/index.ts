@@ -75,6 +75,7 @@ export interface FooterReader {
   key: string;
   read(timing?: ShardTiming): Promise<PersistedStatsShardV7[]>;
   invalidate(path?: string): void;
+  currentDay?(path: string, mtimeMs: number): string | undefined;
 }
 
 // Directory pages include metadata. Only explicit maintenance fileInfo calls are separate stats.
@@ -3512,24 +3513,35 @@ export function createOptimizerSupport(
     }
   }
 
+  async function shardDirectoryStamp(timing: ShardTiming) {
+    const info = await timedShardIO(timing, 'stat_ms', () => fs.fileInfo(SHARD_FILES_DIR, io));
+    if (!info.ok) return info.error.code === 'not_found' ? 'missing' : undefined;
+    return info.value.mtimeMs > 0 ? info.value.mtimeMs : undefined;
+  }
+
   async function readValidStatsShardsV7(
     directory: string = SHARD_FILES_DIR,
     timing?: ShardTiming,
     countersOnly = false,
   ): Promise<PersistedStatsShardV7[]> {
     if (shared && countersOnly && directory === SHARD_FILES_DIR) return shared.read(timing);
-    const key = countersOnly ? 'counters:' + scopeKey(directory) : scopeKey(directory);
+    // Cache full lifecycle data once. Only project away empty shards at the footer boundary.
+    const project = (items: PersistedStatsShardV7[]) =>
+      countersOnly
+        ? items.filter((item) => item.lastRoutedModel || Object.keys(item.models).length > 0)
+        : items.slice();
+    const key = scopeKey(directory);
     const reads: ShardReads = scopes.get(key) ?? { directory, parsed: new Map() };
     scopes.set(key, reads);
-    if (reads.pending) return (await reads.pending).slice();
+    if (reads.pending) return project(await reads.pending);
     const next = new Map<string, CachedShard>();
-    const pending = loadShards(directory, reads.parsed, next, timing, countersOnly);
+    const pending = loadShards(directory, reads.parsed, next, timing);
     reads.pending = pending;
     try {
       const shards = await pending;
       // A local write can detach an older scan while its reads are still in flight.
       if (reads.pending === pending) reads.parsed = next;
-      return shards.slice();
+      return project(shards);
     } finally {
       if (reads.pending === pending) delete reads.pending;
     }
@@ -3540,7 +3552,6 @@ export function createOptimizerSupport(
     previous: Map<string, CachedShard>,
     next: Map<string, CachedShard>,
     timing?: ShardTiming,
-    countersOnly = false,
   ) {
     const entries = await timedShardIO(timing, 'enumerate_ms', () => listDirectoryEntries(directory));
     if (!entries) return [];
@@ -3560,12 +3571,7 @@ export function createOptimizerSupport(
               parsePersistedStatsShardV7(JSON.parse(getOrThrow(await fs.readTextFile(path, io)))),
             );
             const filenameInstanceId = name.slice(0, -'.json'.length);
-            // Empty lifecycle records are needed for maintenance, not for live footer state.
-            const keep =
-              parsed &&
-              parsed.instanceId === filenameInstanceId &&
-              (!countersOnly || parsed.lastRoutedModel || Object.keys(parsed.models).length > 0);
-            cached = { mtimeMs, shard: keep ? parsed : undefined };
+            cached = { mtimeMs, shard: parsed?.instanceId === filenameInstanceId ? parsed : undefined };
           }
           // A platform without mtimes rereads every time rather than serving a stale shard.
           if (mtimeMs > 0) next.set(path, cached);
@@ -3672,7 +3678,13 @@ export function createOptimizerSupport(
         } else {
           // Only skip known current shards. Always reread before deciding to delete.
           const cached = parsedShards?.get(path);
-          if (cached?.mtimeMs === info.mtimeMs && cached.shard?.day === today) continue;
+          const day =
+            cached?.mtimeMs === info.mtimeMs
+              ? cached.shard?.day
+              : directory === SHARD_FILES_DIR
+                ? shared?.currentDay?.(path, info.mtimeMs)
+                : undefined;
+          if (info.mtimeMs > 0 && day === today) continue;
           const parsed = await timedShardIO(timing, 'read_parse_ms', async () =>
             parsePersistedStatsShardV7(JSON.parse(getOrThrow(await fs.readTextFile(path, io)))),
           );
@@ -3892,7 +3904,12 @@ export function createOptimizerSupport(
       key: scopeKey(SHARD_FILES_DIR),
       read: (timing?: ShardTiming) => readValidStatsShardsV7(undefined, timing, true),
       invalidate: (path?: string) => invalidateShard(path),
+      currentDay: (path: string, mtimeMs: number) => {
+        const cached = scopes.get(scopeKey(SHARD_FILES_DIR))?.parsed.get(path);
+        return cached?.mtimeMs === mtimeMs ? cached.shard?.day : undefined;
+      },
     } satisfies FooterReader,
+    shardDirectoryStamp,
     readValidStatsShardsV7,
     aggregateStatsShardsV7,
     readStatsSnapshot,

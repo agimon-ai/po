@@ -608,6 +608,19 @@ export class PoDbWorkflowStoreService implements WorkflowStorePort {
     return row ? runFrom(row) : undefined;
   }
 
+  async readRunsById(authorityId: string, ids: readonly string[]): Promise<WorkflowRun[]> {
+    const runs: WorkflowRun[] = [];
+    const table = this.connection.tables.runs;
+    // Bound both the parameter count and the number of serialized states per query.
+    for (let offset = 0; offset < ids.length; offset += 128) {
+      const rows = await this.connection.runs
+        .select()
+        .where(and(eq(table.authority_id, authorityId), inArray(table.run_id, ids.slice(offset, offset + 128))));
+      runs.push(...rows.map(runFrom));
+    }
+    return runs;
+  }
+
   async readRunRevision(runId: string): Promise<number | undefined> {
     const row = await first(
       this.connection.rows<Pick<RunRow, 'revision'>>(
@@ -1605,6 +1618,7 @@ export function makeWorkflowStoreEffect(store: WorkflowStorePort): WorkflowStore
   return {
     admitRun: (input) => wrap('admitRun', () => store.admitRun(input)),
     readRun: (runId) => wrap('readRun', () => store.readRun(runId)),
+    readRunsById: (authorityId, ids) => wrap('readRunsById', () => store.readRunsById(authorityId, ids)),
     readRunRevision: (runId) => wrap('readRunRevision', () => store.readRunRevision(runId)),
     listRuns: (input) => wrap('listRuns', () => store.listRuns(input)),
     latestRun: (input) => wrap('latestRun', () => store.latestRun(input)),

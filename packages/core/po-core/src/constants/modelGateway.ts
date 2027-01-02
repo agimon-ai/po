@@ -10,11 +10,15 @@ export const MODEL_GATEWAY_SERVICE = 'model-gateway';
 export const MODEL_GATEWAY_METHOD = {
   attach: 'attach',
   take: 'take',
+  takeChunk: 'takeChunk',
   push: 'push',
   cancel: 'cancel',
   setCatalog: 'setCatalog',
 } as const;
 
+// v1 splits only between escaped JSON slices. Allow room for a final 4096-unit slice.
+export const MODEL_GATEWAY_CHUNK_UNITS = 64 * 1024;
+export const MODEL_GATEWAY_CHUNK_LIMIT = 96 * 1024;
 /**
  * Host-side defaults for one container's gateway. The host cannot tell a code mode `llm` call from a summary or a
  * turn, so these bound the whole container. Code mode's per-exec `llm` limits (calls, concurrency, input bytes and

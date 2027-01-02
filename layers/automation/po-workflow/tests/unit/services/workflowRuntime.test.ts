@@ -39,7 +39,7 @@ describe('workflow runtime admission', () => {
     const enqueue = await Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
-          const queue = yield* makeWorkflowRunQueue;
+          const queue = yield* makeWorkflowRunQueue(AsyncLocalStorage.snapshot());
           yield* Effect.promise(() =>
             sender.run('launch', async () => {
               let finish!: () => void;

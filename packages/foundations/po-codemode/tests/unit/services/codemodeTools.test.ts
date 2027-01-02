@@ -834,6 +834,38 @@ describe('createCodemodeTools', () => {
     expect(result.content[0]).toMatchObject({ text: expect.not.stringContaining('hidden') });
   });
 
+  it.each([true, false])('discovers without acquiring execution providers (live objects: %s)', async (liveObjects) => {
+    const registry = createCodemodeRegistry();
+    let touches = 0;
+    const demo = namespace({ portable: true });
+    Object.defineProperty(demo, 'bind', {
+      enumerable: true,
+      get() {
+        touches++;
+        throw new Error('early bind');
+      },
+    });
+    registry.register('test', demo);
+    const { discover, exec } = createCodemodeTools({
+      registry,
+      allowBackground: liveObjects,
+      discovery: () => ({ liveObjects }),
+      isolate() {
+        touches++;
+        throw new Error('early isolate');
+      },
+      restrictedIsolate() {
+        touches++;
+        throw new Error('early remote isolate');
+      },
+    });
+    JSON.stringify([exec.description, exec.promptSnippet, exec.promptGuidelines]);
+    for (const request of [{}, { namespace: 'demo' }, { query: 'hello' }]) {
+      expect(textOf(await discover.execute('list', request, undefined, undefined, execution))).toContain('hello');
+    }
+    expect(touches).toBe(0);
+  });
+
   it('discovers an index, one namespace in full, and matching members', async () => {
     const registry = createCodemodeRegistry();
     registry.register('test', namespace());

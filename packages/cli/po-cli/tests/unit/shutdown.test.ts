@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  createSessionFinalizers,
   disposeSession,
   waitForSessionShutdown,
   isCleanUserStop,
@@ -9,8 +10,25 @@ import {
 } from '../../src/builders/server/shutdown';
 
 afterEach(() => vi.useRealTimers());
-
 describe('shutdown deadlines', () => {
+  it('joins a previously unregistered session beyond its wait deadline before releasing providers', async () => {
+    vi.useFakeTimers();
+    const finalizers = createSessionFinalizers();
+    const pending = Promise.withResolvers<void>();
+    const dispose = vi.fn(() => pending.promise);
+    const cleanup = finalizers.run('one', dispose);
+    const timeout = expect(waitForSessionShutdown('one', cleanup, 'host_shutdown')).rejects.toThrow('exceeded');
+    const release = vi.fn();
+    const shutdown = finalizers.drain().then(release);
+    await vi.advanceTimersByTimeAsync(8000);
+    await timeout;
+    expect(release).not.toHaveBeenCalled();
+    expect(finalizers.run('one', dispose)).toBe(cleanup);
+    pending.resolve();
+    await shutdown;
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(release).toHaveBeenCalledOnce();
+  });
   it.each(['sweep', 'host_shutdown'] as const)('allows three individually timely phases during %s', async (origin) => {
     vi.useFakeTimers();
     const phase = () => new Promise<void>((resolve) => setTimeout(resolve, 1_500));

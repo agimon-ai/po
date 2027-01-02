@@ -12,6 +12,7 @@ import {
 import type { PoBoundaryFailure } from '../../dataTypes/effectBoundaryErrors';
 import { poBoundaryFailure, runPoBoundaryPromise } from '../../schemas/effectBoundary';
 import { ModelGatewayRequestSchema, type ModelGatewayCatalog } from '../../schemas/modelGateway';
+import { codexTransport } from '../modelDispatch/codexTransport';
 import type {
   ModelGatewayAdmission,
   ModelGatewayExecutionOptions,
@@ -197,8 +198,23 @@ export function createModelGatewayExecutor(options: ModelGatewayExecutorOptions)
     void closing.then(() => permit?.release());
   };
 
-  const execute = async (
-    admitted: Exclude<ModelGatewayAdmission, { refusal: string }>,
+  type Accepted = Exclude<ModelGatewayAdmission, { refusal: string }>;
+  const start = ({ request, model }: Accepted, execution: ModelGatewayExecutionOptions, signal: AbortSignal) => {
+    const requestOptions = codexTransport(model, request.context, {
+      ...modelGatewayOptions(request.options),
+      ...execution.trustedOptions,
+      signal,
+    });
+    const context = request.context as unknown as Context;
+    const source =
+      request.op === 'stream'
+        ? modelRuntime.stream(model, context, requestOptions)
+        : modelRuntime.streamSimple(model, context, requestOptions);
+    return source[Symbol.asyncIterator]();
+  };
+
+  const execute: (admitted: Accepted, execution: ModelGatewayExecutionOptions) => Promise<void> = async (
+    admitted: Accepted | undefined,
     execution: ModelGatewayExecutionOptions,
   ): Promise<void> => {
     const controller = new AbortController();
@@ -222,15 +238,15 @@ export function createModelGatewayExecutor(options: ModelGatewayExecutorOptions)
     let permit: ModelGatewayUpstreamPermit | undefined;
     // Unset once the provider ended the iteration itself: nothing is left to close.
     let iterator: AsyncIterator<AssistantMessageEvent> | undefined;
-    const { request, model } = admitted;
+
     try {
-      if (controller.signal.aborted) return;
+      if (!admitted || controller.signal.aborted) return;
       if (caps.maxLifetimeMs !== undefined)
         timer = setTimeout(
           () => controller.abort(new Error(`The model call exceeded its lifetime limit (${caps.maxLifetimeMs} ms).`)),
           caps.maxLifetimeMs,
         );
-      await raceAbort(() => Promise.resolve(execution.authorize?.(request)));
+      await raceAbort(() => Promise.resolve(execution.authorize?.(admitted!.request)));
       if (controller.signal.aborted) return;
       if (upstreamLimit !== undefined) {
         const acquired = await upstreamLimit.acquire(controller.signal);
@@ -241,17 +257,9 @@ export function createModelGatewayExecutor(options: ModelGatewayExecutorOptions)
         permit = acquired;
         if (controller.signal.aborted) return;
       }
-      const requestOptions = {
-        ...modelGatewayOptions(request.options),
-        ...execution.trustedOptions,
-        signal: controller.signal,
-      };
-      const context = request.context as unknown as Context;
-      const source =
-        request.op === 'stream'
-          ? modelRuntime.stream(model, context, requestOptions)
-          : modelRuntime.streamSimple(model, context, requestOptions);
-      iterator = source[Symbol.asyncIterator]();
+      // Keep only the iterator during backpressure, not the full admitted prompt.
+      iterator = start(admitted, execution, controller.signal);
+      admitted = undefined;
       const encode = createModelGatewayEncoder();
       while (!controller.signal.aborted) {
         const next = await raceAbort(() => iterator!.next());
@@ -275,6 +283,7 @@ export function createModelGatewayExecutor(options: ModelGatewayExecutorOptions)
           message: 'The provider ended the answer without a result.',
         });
     } catch (error) {
+      admitted = undefined;
       controller.abort(error instanceof Error ? error : new Error(String(error)));
       if (!execution.signal.aborted)
         await execution.emit({

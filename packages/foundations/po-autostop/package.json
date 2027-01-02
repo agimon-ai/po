@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-autostop",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Shuts a Po session down once the agent settles and stays idle.",
   "keywords": [
     "ai",

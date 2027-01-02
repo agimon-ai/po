@@ -55,8 +55,8 @@ export function guardHostCapability(
   observeSpawn?: (handle: unknown) => void,
 ): unknown {
   const expired = () => new HostGrantExpired({ message: 'Service access expired.' });
-  const listeners = new WeakMap<object, Map<unknown, WeakMap<object, (...values: unknown[]) => void>>>();
-  const rawHandles = new WeakMap<object, unknown>();
+  let listeners: WeakMap<object, Map<unknown, WeakMap<object, (...values: unknown[]) => void>>> | undefined;
+  let rawHandles: WeakMap<object, unknown> | undefined;
   function check() {
     if (!active()) throw expired();
   }
@@ -76,8 +76,9 @@ export function guardHostCapability(
       }),
     });
   }
-  function project(service: unknown, kind = ''): unknown {
-    if (!service || typeof service !== 'object') return service;
+  function project(source: unknown, kind = ''): unknown {
+    if (!source || typeof source !== 'object') return source;
+    const service = source;
     const grant: Record<string, unknown> = {};
     for (const key of handles.get(kind) ?? Object.keys(service)) {
       if (!(key in service)) continue;
@@ -100,29 +101,51 @@ export function guardHostCapability(
         continue;
       }
       const field: unknown = Reflect.get(service, key);
-      if (typeof field !== 'function') {
-        if (
-          kind === 'spawnExtendedProcess' &&
-          (key === 'unref' || key === 'unrefChannel' || key === 'disconnect' || key === 'send')
-        )
-          continue;
-        if (key === 'incoming') grant[key] = stream(field as AsyncIterable<unknown>);
-        else
-          grant[key] =
-            key === 'environment' || key === 'versions' || Array.isArray(field)
-              ? field
-              : project(
-                  field,
-                  kind === 'spawnExtendedProcess'
-                    ? key === 'stdin'
-                      ? 'extendedStdin'
-                      : key === 'stdout' || key === 'stderr'
-                        ? 'extendedStream'
-                        : key
-                    : key,
-                );
+      if (
+        typeof field !== 'function' &&
+        kind === 'spawnExtendedProcess' &&
+        (key === 'unref' || key === 'unrefChannel' || key === 'disconnect' || key === 'send')
+      )
+        continue;
+      if (
+        typeof field !== 'function' &&
+        key !== 'incoming' &&
+        (!field || typeof field !== 'object' || key === 'environment' || key === 'versions' || Array.isArray(field))
+      ) {
+        grant[key] = field;
         continue;
       }
+      // Snapshot the binding, but allocate only the views and callables actually read.
+      let member: unknown;
+      Object.defineProperty(grant, key, {
+        enumerable: true,
+        get: protect(() => {
+          if (member !== undefined) return member;
+          if (typeof field === 'function') member = method(key, field);
+          else {
+            check();
+            member =
+              key === 'incoming'
+                ? stream(field as AsyncIterable<unknown>)
+                : project(
+                    field,
+                    kind === 'spawnExtendedProcess'
+                      ? key === 'stdin'
+                        ? 'extendedStdin'
+                        : key === 'stdout' || key === 'stderr'
+                          ? 'extendedStream'
+                          : key
+                      : key,
+                  );
+          }
+          return member;
+        }),
+      });
+    }
+    if (kind === 'createPublicKey') (rawHandles ??= new WeakMap()).set(grant, service);
+    return protect(grant);
+
+    function method(key: string, field: Function) {
       // Do not project arbitrary caller data, decoded modules, byte arrays or Responses.
       const deliver = (result: unknown) => {
         check();
@@ -145,7 +168,7 @@ export function guardHostCapability(
                 : key;
         return handles.has(surface) ? project(result, surface) : result;
       };
-      grant[key] = protect((...args: unknown[]) => {
+      return protect((...args: unknown[]) => {
         // A saved Effect may run repeatedly, including after its generation retires.
         if (effects.has(key) || (kind === 'start' && key === 'send'))
           return protect(
@@ -183,6 +206,7 @@ export function guardHostCapability(
             if (active()) callback(...values);
           };
           if (key === 'on' || key === 'once') {
+            listeners ??= new WeakMap();
             let byEvent = listeners.get(service);
             if (!byEvent) {
               byEvent = new Map();
@@ -198,7 +222,7 @@ export function guardHostCapability(
           args[1] = wrapped;
         }
         if (key === 'off' && typeof callback === 'function') {
-          const wrapped = listeners.get(service)?.get(args[0])?.get(callback);
+          const wrapped = listeners?.get(service)?.get(args[0])?.get(callback);
           if (wrapped) args[1] = wrapped;
         }
         if (key === 'importLocal' && typeof callback === 'function')
@@ -206,9 +230,9 @@ export function guardHostCapability(
             check();
             return callback(exports) as unknown;
           };
-        if (key === 'verify' && args[2] && typeof args[2] === 'object' && rawHandles.has(args[2]))
+        if (key === 'verify' && args[2] && typeof args[2] === 'object' && rawHandles?.has(args[2]))
           args[2] = rawHandles.get(args[2]);
-        if (key === 'signEnvelopeBytes' && args[0] && typeof args[0] === 'object' && rawHandles.has(args[0]))
+        if (key === 'signEnvelopeBytes' && args[0] && typeof args[0] === 'object' && rawHandles?.has(args[0]))
           args[0] = rawHandles.get(args[0]);
         const result: unknown = Reflect.apply(field, service, args);
         if (key === 'open' && result instanceof Promise)
@@ -222,8 +246,6 @@ export function guardHostCapability(
         return result instanceof Promise ? result.then(deliver) : deliver(result);
       });
     }
-    if (kind === 'createPublicKey') rawHandles.set(grant, service);
-    return protect(grant);
   }
   return project(raw);
 }

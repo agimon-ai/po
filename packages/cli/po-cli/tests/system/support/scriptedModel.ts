@@ -158,12 +158,22 @@ export type ScriptedResponder = (request: ModelRequest) => ScriptedReply;
 export async function startScriptedModel(
   script: readonly ScriptedReply[] | ScriptedResponder,
   duringStream?: () => Promise<void>,
+  // Memory probes use the streaming endpoint only. Never materialize a second request in the receiver.
+  countStreamBytes?: (bytes: number) => void,
 ): Promise<ScriptedModel> {
   const requests: ModelRequest[] = [];
   let answered = 0;
 
   const server: Server = createServer((request, response) => {
     void (async () => {
+      if (countStreamBytes) {
+        let bytes = 0;
+        for await (const chunk of request) bytes += chunk.length;
+        countStreamBytes(bytes);
+        response.writeHead(200, { 'content-type': 'text/event-stream' });
+        response.end(streamChunks({ content: 'ok' }, MODEL_FALLBACK));
+        return;
+      }
       const body = await readBody(request);
       const model = typeof body.model === 'string' ? body.model : MODEL_FALLBACK;
       const stream = body.stream === true;

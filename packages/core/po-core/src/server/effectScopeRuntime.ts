@@ -30,7 +30,7 @@ import { ScopeViolationError } from '../dataTypes/effectErrors';
 import type { PoApiScope } from '../schemas/packageApi';
 import { PO_SERVER_SCOPE_LEVELS } from '../schemas/serverScope';
 import type { AnyPoServiceTag } from '../schemas/serviceTag';
-import type { PoScopeBinding, PoScopeChange, PoScopeKey, PoScopeRuntime } from './effectScopeTypes';
+import type { PoDependencyKind, PoScopeBinding, PoScopeChange, PoScopeKey, PoScopeRuntime } from './effectScopeTypes';
 import { generationContext } from './generationGate';
 
 export type {
@@ -48,8 +48,8 @@ interface ScopeNode {
   readonly parent: ScopeNode | undefined;
   /** Per tag id, the bindings in arrival order; the last one is active. */
   readonly bindings: AtomicSnapshotCell<Map<string, DiBinding[]>>;
-  /** Contract -> dependent -> active generations. Counts live in DiScopeBindings. */
-  readonly dependents: Map<string, Map<string, Set<number>>>;
+  /** Contract -> dependent -> live lease counts, local to this exact node. */
+  readonly dependents: Map<string, Map<string, { inject: number; follow: number }>>;
 }
 
 const rank = (level: PoApiScope): number => PO_SERVER_SCOPE_LEVELS.indexOf(level);
@@ -79,7 +79,33 @@ export function makeScopeRuntime(
     owners.set(owner, id);
     return id;
   };
-  const listeners = new Set<{ readonly listener: (change: PoScopeChange) => void }>();
+  // One release per generation, not an Effect scope and finalizer for every edge.
+  const retainEdges = (dependent: string, scope: PoScopeKey, ids: readonly string[], kind: PoDependencyKind) => {
+    const { dependents } = node(scope);
+    for (const id of ids) {
+      let names = dependents.get(id);
+      if (!names) dependents.set(id, (names = new Map()));
+      let slot = names.get(dependent);
+      if (!slot) names.set(dependent, (slot = { inject: 0, follow: 0 }));
+      slot[kind]++;
+    }
+    let live = true;
+    return () => {
+      if (!live) return;
+      live = false;
+      for (const id of ids) {
+        const names = dependents.get(id);
+        if (!names) continue; // A closed node has already dropped all of its edges.
+        const slot = names.get(dependent)!;
+        slot[kind]--;
+        if (!slot.inject && !slot.follow) names.delete(dependent);
+        if (!names.size) dependents.delete(id);
+      }
+    };
+  };
+  type Subscription = { listener: (change: PoScopeChange) => void; order: number };
+  const listeners = new Map<string | undefined, Set<Subscription>>();
+  let order = 0;
 
   const node = (key: PoScopeKey): ScopeNode => {
     const found = nodes.get(key);
@@ -120,12 +146,20 @@ export function makeScopeRuntime(
   /** Delivers committed notices; a throwing listener never stops its siblings and is logged afterwards. */
   const deliver = (notices: readonly PoScopeChange[]): Effect.Effect<void> => {
     if (!notices.length || !listeners.size) return Effect.void;
-    const audience = [...listeners];
+    const audience = new Map<string, Subscription[]>();
+    for (const { tagId } of notices) {
+      if (audience.has(tagId)) continue;
+      const entries = [...(listeners.get(undefined) ?? []), ...(listeners.get(tagId) ?? [])];
+      audience.set(
+        tagId,
+        entries.sort((a, b) => a.order - b.order),
+      );
+    }
     const failures: { readonly tagId: string; readonly error: unknown }[] = [];
     // All notices in this committed batch run outside the publishing request.
     generationContext.run(undefined, () => {
       for (const notice of notices)
-        for (const { listener } of audience) {
+        for (const { listener } of audience.get(notice.tagId)!) {
           try {
             listener(notice);
           } catch (error) {
@@ -354,33 +388,21 @@ export function makeScopeRuntime(
     },
     bindingVersion: (scope, tagId) => bindings.resolve(node(scope).key, tagId)?.bindingIdentity,
     version: (scope, tagId) => bindings.version(node(scope).key, tagId),
+    retainEdges,
     dependOn: (dependent, scope, tagId, kind = 'inject') =>
       Effect.acquireRelease(
-        Effect.map(Scope.Scope, (lifetime) => {
-          const { dependents } = node(scope);
-          const id = generation(lifetime, dependent);
-          const release = bindings.retain(scope, id, tagId, kind);
-          const names = dependents.get(tagId) ?? new Map<string, Set<number>>();
-          const ids = names.get(dependent) ?? new Set<number>();
-          ids.add(id);
-          names.set(dependent, ids);
-          dependents.set(tagId, names);
-          return () => {
-            release();
-            const refs = bindings.references(scope, id, tagId);
-            if (refs.inject || refs.follow) return;
-            ids.delete(id);
-            if (!ids.size) names.delete(dependent);
-            if (!names.size) dependents.delete(tagId);
-          };
-        }),
+        Effect.sync(() => retainEdges(dependent, scope, [tagId], kind)),
         (release) => Effect.sync(release),
       ).pipe(Effect.asVoid),
     batch,
-    subscribe(listener) {
-      const entry = { listener };
-      listeners.add(entry);
-      return () => listeners.delete(entry);
+    subscribe(listener, tagId) {
+      const entry = { listener, order: order++ };
+      const bucket = listeners.get(tagId) ?? new Set<Subscription>();
+      listeners.set(tagId, bucket);
+      bucket.add(entry);
+      return () => {
+        if (bucket.delete(entry) && !bucket.size) listeners.delete(tagId);
+      };
     },
     snapshot: () => ({
       scopes: [...nodes.values()].map((at) => ({
@@ -404,13 +426,11 @@ export function makeScopeRuntime(
       })),
       dependents: [...nodes.values()].flatMap(({ key: scope, dependents }) =>
         [...dependents].flatMap(([tagId, names]) =>
-          [...names].map(([dependent, ids]) => ({
+          [...names].map(([dependent, slot]) => ({
             scope,
             tagId,
             dependent,
-            kind: [...ids].some((id) => bindings.references(scope, id, tagId).inject > 0)
-              ? ('inject' as const)
-              : ('follow' as const),
+            kind: slot.inject > 0 ? ('inject' as const) : ('follow' as const),
           })),
         ),
       ),

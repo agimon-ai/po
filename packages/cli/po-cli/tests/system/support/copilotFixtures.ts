@@ -49,7 +49,7 @@ function png(next: () => number) {
 
 export function fixture(shape: string, target: number, id: string): Message[] {
   if (shape === 'empty') return [];
-  if (!['text', 'tool', 'unicode', 'single', 'mixed', 'repeated', 'paged'].includes(shape)) {
+  if (!['text', 'prose', 'code', 'tool', 'unicode', 'single', 'mixed', 'repeated', 'paged'].includes(shape)) {
     throw new Error(`Unknown fixture shape: ${shape}`);
   }
   let seed = crc32(id);
@@ -71,12 +71,33 @@ export function fixture(shape: string, target: number, id: string): Message[] {
   }
   const remaining = target - countTokens(messages);
   if (!Number.isSafeInteger(remaining) || remaining < 1) throw new RangeError('Invalid fixture token budget');
+  if (shape === 'prose' || shape === 'code' || shape === 'unicode') {
+    const sentence =
+      shape === 'prose'
+        ? ' The application records each request, validates permissions and releases the session when work is complete.'
+        : shape === 'code'
+          ? ' const pending = requests.filter(item => item.active).map(item => item.id);'
+          : ' The engineer reviewed the change. 上海的工程师检查了代码。 Dữ liệu được lưu an toàn.';
+    const block = sentence.repeat(512);
+    const blockSize = tokens(block);
+    let left = remaining;
+    const content = [];
+    while (left >= blockSize) {
+      content.push({ type: 'text' as const, text: block });
+      left -= blockSize;
+    }
+    const repeats = Math.floor(left / tokens(sentence));
+    if (repeats) {
+      const text = sentence.repeat(repeats);
+      content.push({ type: 'text' as const, text });
+      left -= tokens(text);
+    }
+    if (left) content.push({ type: 'text' as const, text: ' red'.repeat(left) });
+    messages.push({ role: 'user', timestamp: timestamp + 1, content });
+    return messages;
+  }
   // Each space-prefixed word is a single token in the pinned tokenizer.
-  const words = (
-    shape === 'unicode'
-      ? '山 海 星 光 花 河 水 天'
-      : 'red blue green white black gold sun moon sky lake road field light water tree stone'
-  )
+  const words = 'red blue green white black gold sun moon sky lake road field light water tree stone'
     .split(' ')
     .map((word) => ` ${word}`);
   const parts = Array.from({ length: remaining }, () => words[(next() >>> 28) % words.length]);

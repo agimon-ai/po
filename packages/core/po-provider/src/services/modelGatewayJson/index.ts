@@ -58,10 +58,7 @@ export function modelGatewayOptions(options: unknown): Record<string, Json> {
   return allowed;
 }
 
-/** UTF-8 size of a value's JSON. */
-export function jsonBytes(value: unknown): number {
-  return new TextEncoder().encode(JSON.stringify(value) ?? '').length;
-}
+export { jsonBytes } from './bytes';
 
 function sameJson(previous: Json | undefined, next: Json): boolean {
   return previous === next;

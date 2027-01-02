@@ -27,6 +27,7 @@ import {
   type DirectHarnessRuntime,
   type DirectHarnessRuntimeOptions,
 } from '../../../../../src/server/directHarnessRuntime';
+import { HeldQueueDoc } from '../../../../../src/services/durableQueue/docs';
 import {
   markSubagentReported,
   readSubagents,
@@ -34,6 +35,7 @@ import {
 } from '../../../../../src/services/durableSubagents';
 import { createNativeToolFactories } from '../../../../../src/services/nativeChildTools';
 import { memoryDiagnosticAttributes } from '../../../../../src/services/platformFiles';
+import * as supervision from '../../../../../src/systems/child/adapters/childRunSupervisor';
 import { composeChildSessionHooks } from '../../../../../src/systems/child/adapters/headlessChildHooks';
 import {
   bindChildMcpCatalog,
@@ -561,16 +563,57 @@ describe('headless child sessions as lanes of the parent Harness', () => {
     }
   });
 
+  it('retains the stopped session and conversation across three destructive reopens', async () => {
+    const fixture = fixtures();
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'po-hold-'));
+    const open = () =>
+      createDirectHarnessRuntime({
+        platform: createNodePlatform({ sessionsRoot: root, historyOwnership: createHistoryOwnership() }),
+        cwd: root,
+        sessionId: 'hold-test',
+        models: fixture.models,
+        model,
+      });
+    try {
+      const first = await open();
+      const { sessionId, conversationId } = first;
+      try {
+        await first.harness.commit(async (tx) => {
+          const doc = await tx.doc(HeldQueueDoc);
+          doc.json = JSON.stringify({ ...JSON.parse(doc.json), paused: true, stopped: true, stoppedAt: Date.now() });
+        }, context);
+      } finally {
+        await first.dispose();
+      }
+      for (let cycle = 0; cycle < 3; cycle++) {
+        const reopened = await open();
+        try {
+          expect(reopened.sessionId).toBe(sessionId);
+          expect(reopened.conversationId).toBe(conversationId);
+          expect((await reopened.readLifecycle()).holdReason).toBe('stopped');
+        } finally {
+          await reopened.dispose();
+        }
+      }
+      expect(fixture.streams).toHaveLength(0);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('runs a child as a background-anchored conversation and reports its answer', async () => {
     const fixture = fixtures(() => 'child answer');
     const parent = await parentRuntime(fixture);
+    const supervisors = vi.spyOn(supervision, 'createChildRunSupervisor');
     const service = createHeadlessChildSessionService({ cwd: '/tmp', runtime: parent });
     try {
+      expect(service.activeCount()).toBe(0);
+      expect(supervisors).not.toHaveBeenCalled();
       const handle = await service.start({ ...request(), systemPrompt: 'You are the writer.' });
       const events: Array<{ state: string; message?: string }> = [];
       handle.subscribe((event) => events.push(event));
       await settled(handle);
-
+      expect(supervisors).toHaveBeenCalledTimes(1);
       expect(events.at(-1)).toMatchObject({ state: 'completed', message: 'child answer' });
       const { run, conversation } = await childOf(parent, handle.runId);
       const record = await parent.harness.commit((tx) => tx.conversation(conversation.id), context);
@@ -603,6 +646,7 @@ describe('headless child sessions as lanes of the parent Harness', () => {
       expect(stats.costBreakdown).toMatchObject({ own: 0, total: stats.costBreakdown!.agents });
       expect(stats.costBreakdown!.agents).toBeGreaterThanOrEqual(0.25);
     } finally {
+      supervisors.mockRestore();
       await service.close();
       await parent.dispose();
     }

@@ -110,6 +110,7 @@ export function createHubPermits(lifecycle?: HeadlessHub['lifecycle']) {
   let activeTotal = 0;
   let activeAutomatic = 0;
   let outstanding = 0;
+  let ordinaryOutstanding = 0;
 
   const canTake = (tier: CreationTier): boolean => {
     if (activeTotal >= creationSlots) return false;
@@ -203,10 +204,16 @@ export function createHubPermits(lifecycle?: HeadlessHub['lifecycle']) {
     if (admitted.get(attempt.sessionId)?.attemptId === attempt.id) return run();
     const current = lifecycle?.snapshot(attempt.sessionId);
     const tier = classifyTier(current?.attemptId === attempt.id ? current.trigger : undefined);
-    const slots = tier === 'wake' ? wakeWaitingSlots : waitingSlots;
-    const maxOutstanding = creationSlots + slots - (tier === 'automatic' ? interactiveQueueReserve : 0);
-    if (outstanding >= maxOutstanding) throw new Error('Session creation queue is full. Retry later.');
+    // Wake bursts have their own waiting allowance. They must not consume the
+    // entire smaller recovery queue. Keep the graph bound and interactive reserve.
+    const reserve = tier === 'automatic' ? interactiveQueueReserve : 0;
+    if (
+      outstanding >= creationSlots + wakeWaitingSlots - reserve ||
+      (tier !== 'wake' && ordinaryOutstanding >= creationSlots + waitingSlots - reserve)
+    )
+      throw new Error('Session creation queue is full. Retry later.');
     outstanding++;
+    if (tier !== 'wake') ordinaryOutstanding++;
     try {
       const waiting = AbortSignal.any([signal, disposal.signal]);
       waiting.throwIfAborted();
@@ -245,6 +252,7 @@ export function createHubPermits(lifecycle?: HeadlessHub['lifecycle']) {
       }
     } finally {
       outstanding--;
+      if (tier !== 'wake') ordinaryOutstanding--;
     }
   };
   // Each session's watched reload takes its permit in its own partition, so the partitioned pool shares the permits

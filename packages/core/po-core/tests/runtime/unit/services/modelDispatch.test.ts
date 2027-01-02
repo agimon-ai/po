@@ -1,4 +1,4 @@
-import { BACKGROUND_CONTEXT, withSpan } from '@agimon-ai/po-contract/context';
+import { BACKGROUND_CONTEXT, type Context, withSpan } from '@agimon-ai/po-contract/context';
 import { createAssistantMessageEventStream, type AssistantMessageEvent, type Models } from '@earendil-works/pi-ai';
 import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,12 +9,101 @@ import {
   formatContextEntryIndex,
 } from '../../../../src/server/contextEntryIndex';
 import { createModelDispatch } from '../../../../src/services/modelDispatch';
+import { codexTransport } from '../../../../src/services/modelDispatch/codexTransport';
 import type { ModelDispatchState } from '../../../../src/services/modelDispatch/type';
-
+import * as telemetry from '../../../../src/services/serverTelemetry/observe';
 const model = { api: 'openai-codex-responses', provider: 'openai-codex', id: 'gpt' };
 
+const largeText = 'a'.repeat(4095) + '🌊' + '字\n\t"\ud800'.repeat(65000);
+
+it('streams the SDK-shaped Codex body byte-for-byte with bounded chunks and fresh authorization on retry', async () => {
+  const { streamSimple } = await import('@earendil-works/pi-ai/api/openai-codex-responses');
+  const { normalizeContext } = await import('@earendil-works/pi-ai/utils/transcript');
+  const target = {
+    ...model,
+    api: 'openai-codex-responses' as const,
+    name: 'probe',
+    baseUrl: 'http://127.0.0.1:1',
+    reasoning: false,
+    input: ['text' as const],
+    contextWindow: 2000000,
+    maxTokens: 8192,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  };
+  const context = normalizeContext({ messages: [{ role: 'user', content: largeText, timestamp: 1 }] });
+  const claim = btoa(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'test' } }));
+  let expected = '';
+  const received: string[] = [];
+  let maxChunk = 0;
+  const commit = vi.fn();
+  const options = codexTransport(target, context, {
+    apiKey: 'test.' + claim + '.test',
+    maxRetries: 1,
+    poBeforeSend: async () => commit,
+    onPayload: (payload: object) => {
+      const changed = { ...payload, service_tier: 'priority' };
+      expected = JSON.stringify(changed);
+      return changed;
+    },
+    fetch: async (_url: unknown, init: RequestInit) => {
+      const headers = new Headers(init.headers);
+      expect(headers.has('content-encoding')).toBe(false);
+      expect(headers.has('content-length')).toBe(false);
+      expect(headers.has('authorization')).toBe(true);
+      const reader = (init.body as ReadableStream<Uint8Array>).getReader();
+      const decoder = new TextDecoder();
+      let text = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        maxChunk = Math.max(maxChunk, value.byteLength);
+        text += decoder.decode(value, { stream: true });
+      }
+      received.push(text + decoder.decode());
+      if (received.length === 1) return new Response('retry', { status: 503, headers: { 'retry-after': '0' } });
+      return new Response(
+        'data: {"type":"response.completed","response":{"id":"probe","status":"completed","output":[]}}\n\n',
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      );
+    },
+  });
+  const result = await streamSimple(target, context, options).result();
+  expect(result.stopReason, result.errorMessage).toBe('stop');
+  expect(expected).toContain('priority');
+  expect(received).toEqual([expected, expected]);
+  expect(commit).toHaveBeenCalledTimes(2);
+  expect(maxChunk).toBeLessThan(40000);
+});
+
+it('stops reading an interrupted upload and does not send after revocation', async () => {
+  const abort = new AbortController();
+  const target = model as Parameters<typeof codexTransport>[0];
+  const send = vi.fn(async (_url: unknown, init: RequestInit) => {
+    const reader = (init.body as ReadableStream<Uint8Array>).getReader();
+    await reader.read();
+    abort.abort();
+    await expect(reader.read()).rejects.toMatchObject({ name: 'AbortError' });
+    return new Response('cancel', { status: 503 });
+  });
+  const authorize = vi.fn(async () => () => {});
+  const opts = codexTransport(
+    target,
+    { largeText },
+    { fetch: send, signal: abort.signal, poBeforeSend: authorize },
+  ) as {
+    onPayload: (body: unknown, model: typeof target) => Promise<unknown>;
+    fetch: typeof fetch;
+  };
+  await opts.onPayload({ largeText }, target);
+  authorize.mockRejectedValueOnce(new Error('revoked'));
+  await expect(opts.fetch('http://127.0.0.1:1', { method: 'POST' })).rejects.toThrow('revoked');
+  expect(send).not.toHaveBeenCalled();
+  await opts.fetch('http://127.0.0.1:1', { method: 'POST', signal: abort.signal });
+  await expect(opts.fetch('http://127.0.0.1:1', { method: 'POST' })).rejects.toThrow('Missing Codex request payload');
+  expect(send).toHaveBeenCalledTimes(1);
+});
 function setup(
-  context = BACKGROUND_CONTEXT,
+  context: Context = BACKGROUND_CONTEXT,
   observePayload?: import('../../../../src/services/modelDispatch/type').ModelDispatchOptions['observePayload'],
   onModelOutcome?: import('../../../../src/services/modelDispatch/type').ModelDispatchOptions['onModelOutcome'],
 ) {
@@ -58,6 +147,50 @@ function setup(
 }
 
 describe('createModelDispatch', () => {
+  it('isolates overlapping large requests and commits each only at its authorized send', async () => {
+    const { state } = setup();
+    const authorize = vi.fn(async () => {});
+    const transport = vi.fn((_model: unknown, _request: unknown, _options: Record<string, unknown>) =>
+      createAssistantMessageEventStream(),
+    );
+    const wrapped = createModelDispatch({ streamSimple: transport } as unknown as Models, {
+      state,
+      laneProviderSessions: new Map(),
+      context: BACKGROUND_CONTEXT,
+      authorizeRequest: () => authorize,
+    });
+    const received: string[] = [];
+    const fetch = async (_input: unknown, init?: RequestInit) => {
+      received.push(await new Response(init?.body).text());
+      return new Response();
+    };
+    for (const id of ['a', 'b', 'c']) {
+      wrapped.streamSimple(
+        model as never,
+        { messages: [{ role: 'user', content: largeText + id, timestamp: 1 }] },
+        { fetch },
+      );
+    }
+    const [a, b, c] = transport.mock.calls.map(
+      (args) =>
+        args[2] as { onPayload: (body: unknown, target: unknown) => Promise<unknown>; fetch: typeof globalThis.fetch },
+    );
+    await Promise.all([
+      a.onPayload({ id: 'a' }, model),
+      b.onPayload({ id: 'b' }, model),
+      c.onPayload({ id: 'c' }, model),
+    ]);
+    expect(authorize).not.toHaveBeenCalled();
+    const send = (options: { fetch: typeof globalThis.fetch }) =>
+      options.fetch('http://127.0.0.1:1', { method: 'POST' });
+    await send(b);
+    await send(a);
+    expect(authorize).toHaveBeenCalledTimes(2);
+    state.disposed = true;
+    await expect(send(c)).rejects.toThrow('unavailable');
+    expect(received).toEqual(['{"id":"b"}', '{"id":"a"}']);
+    for (const stream of transport.mock.results) stream.value.end();
+  });
   it.each(['stop', 'dispose', 'quarantine', 'tool', 'preparation', 'detach'])(
     'fences late %s on HTTP and bridge',
     async (change) => {
@@ -160,7 +293,7 @@ describe('createModelDispatch', () => {
   });
 
   it('reports rejected diagnostics without exposing payloads or rejecting dispatch', async () => {
-    const warn = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const warn = vi.spyOn(telemetry, 'reportTelemetryFailure').mockImplementation(() => undefined);
     try {
       const { call, sent } = setup(BACKGROUND_CONTEXT, async () => {
         throw new Error('private payload');
@@ -168,9 +301,7 @@ describe('createModelDispatch', () => {
       call('stream', {});
       const send = sent[0]!.onPayload as (payload: unknown, model: unknown) => Promise<unknown>;
       expect(await send({}, model)).toEqual({});
-      await vi.waitFor(() =>
-        expect(warn).toHaveBeenCalledWith(expect.any(String), 'telemetry failed: model payload observation'),
-      );
+      await vi.waitFor(() => expect(warn).toHaveBeenCalledWith('model payload observation'));
       expect(JSON.stringify(warn.mock.calls)).not.toContain('private payload');
     } finally {
       warn.mockRestore();
@@ -241,6 +372,27 @@ describe('createModelDispatch', () => {
     expect(() => call('stream', {})).toThrow('Model dispatch unavailable before the session opens');
   });
 
+  it('releases a retryable Codex payload when the provider terminates without a successful response', async () => {
+    const { source, call, sent } = setup();
+    const signal = new AbortController().signal;
+    const send = vi.fn(async () => new Response('retry', { status: 503 }));
+    const output = call(
+      'stream',
+      { messages: [], systemPrompt: largeText },
+      { signal, fetch: send },
+    ) as AsyncIterable<AssistantMessageEvent>;
+    const opts = sent[0] as { onPayload: (body: unknown, target: unknown) => Promise<unknown>; fetch: typeof fetch };
+    await opts.onPayload({ largeText }, model);
+    const sendOnce = () => opts.fetch('http://127.0.0.1:1', { method: 'POST', signal });
+    expect((await sendOnce()).status).toBe(503);
+    source.result = () => Promise.reject(new Error('retry exhausted'));
+    source.end();
+    const events: AssistantMessageEvent[] = [];
+    for await (const event of output) events.push(event);
+    expect(events).toMatchObject([{ type: 'error' }]);
+    await expect(sendOnce()).rejects.toThrow('Missing Codex request payload');
+    expect(send).toHaveBeenCalledOnce();
+  });
   it('ends a provider stream as aborted when its request is aborted', async () => {
     const { source, call } = setup();
     const abort = new AbortController();

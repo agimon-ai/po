@@ -387,6 +387,7 @@ export function createBundlerService(options: BundlerServiceOptions) {
   const generations = new Map<string, AppliedGenerationMap<LiveServerPackageEntry>>();
   const alternates = new Map<string, Map<string, LiveServerPackageEntry>>();
   const imports = new WeakMap<object, BuildFields>();
+  const reusedBundles = new WeakSet<LoadedServerPackages>();
   let commitGeneration = 0;
   // Keep diagnostics outside the declaration itself: it may be frozen, verified, or reused across scopes.
   const recordImports = async (
@@ -924,6 +925,11 @@ export function createBundlerService(options: BundlerServiceOptions) {
     packageIdentity,
     recordImports,
     recordLookup: (bundle: LoadedServerPackages, reused: boolean) => {
+      if (!options.recordBuild) return;
+      if (reused) {
+        if (reusedBundles.has(bundle)) return;
+        reusedBundles.add(bundle);
+      } else reusedBundles.delete(bundle);
       for (const { declaration } of bundle.packages) {
         const fields = imports.get(declaration);
         if (fields) options.recordBuild?.({ ...fields, outcome: reused ? 'cache_reuse' : 'cache_load' });

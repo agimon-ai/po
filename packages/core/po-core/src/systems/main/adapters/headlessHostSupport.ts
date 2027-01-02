@@ -17,7 +17,6 @@ import {
 } from '../../../exports/headless';
 import { type PoServerBundleEntry } from '../../../exports/serverPlugin';
 import type { PoCodemodeEffect, PoOutputDescriptor } from '../../../schemas/codemode';
-import { observe } from '../../../services/serverTelemetry';
 import { selectionOwner, type SelectionRequest } from '../../../services/sessionSwitch/type';
 import type { HeadlessHostOptions, ResolvedHeadlessResource } from '../types/headlessHost';
 import { createSelectionCommand } from './selectionCommand';
@@ -445,53 +444,4 @@ export function createModeSwitchView(asyncContext: PoAsyncContextService | undef
       },
     };
   };
-}
-
-export function selectionTiming(
-  onStep: HeadlessHostOptions['onSelectionStep'],
-  revision: number,
-  patch: Partial<PoHeadlessSelection>,
-  refreshed: readonly string[],
-  batch?: { slots: ReadonlySet<string>; count: number; repeat: number },
-) {
-  const dirty =
-    onStep &&
-    ((batch && [...batch.slots].join(',')) ??
-      ['preset', 'domains', 'profile', 'state', 'activeLayers', 'extraLayers']
-        .filter((axis) => Object.hasOwn(patch, axis) || refreshed.some((item) => item === axis))
-        .join(','));
-  const report =
-    onStep &&
-    ((phase: string, durationMs: number, owner?: string, failed = false): void => {
-      observe(
-        Promise.resolve().then(() =>
-          onStep(phase, Math.round(durationMs), owner, {
-            revision,
-            cause_kind: batch === undefined ? 'selection' : 'contributions',
-            merged_mutation_count: batch?.count ?? 0,
-            ...(batch && { repeat_count: batch.repeat }),
-            dirty_categories_kind: dirty || 'none',
-            outcome: failed ? 'failure' : 'success',
-          }),
-        ),
-      );
-    });
-  const timed = <T>(phase: string, run: () => T | Promise<T>, packageName?: string): T | Promise<T> => {
-    if (!report) return run();
-    const started = performance.now();
-    const done = (failed: boolean): void => report(phase, performance.now() - started, packageName, failed);
-    try {
-      const result = Promise.resolve(run());
-      // Observe the same promise the caller awaits, without another pause before its readiness check.
-      void result.then(
-        () => done(false),
-        () => done(true),
-      );
-      return result;
-    } catch (error) {
-      done(true);
-      throw toError(error);
-    }
-  };
-  return { report, timed };
 }

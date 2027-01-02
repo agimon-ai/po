@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-host-node",
-  "version": "0.0.0-alpha.365",
+  "version": "0.0.0-alpha.366",
   "description": "Po's Node host: local files and shell, node:sqlite, lock-owned session files, broker locks, and the Effect Layers entrypoints compose by default.",
   "keywords": [
     "ai",

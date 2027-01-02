@@ -38,6 +38,24 @@ describe('owner YAML resume', () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
+  it('scopes discovery before reconstruction while checking exact and escaped owners', async () => {
+    const list = vi.spyOn(registry, 'listRuns');
+    for (const owner of [OWNER, OWNER + '-other', 'escaped"owner', 'foreign']) {
+      await registry.createRun({
+        displayName: randomUUID(),
+        dryRun: false,
+        workflowPath: join(directory, 'test.yml'),
+        env: { PO_SESSION_ID: owner },
+        pid: DEAD_PID,
+      });
+    }
+    for (const owner of [OWNER, 'escaped"owner']) {
+      expect(await findResumableRuns(registry, owner)).toHaveLength(1);
+      expect(await list.mock.results.at(-1)?.value).toHaveLength(owner === OWNER ? 2 : 4);
+      expect(list).toHaveBeenLastCalledWith(undefined, owner);
+    }
+  });
+
   it('selects dead runnable PIDs and marked interruptions, but not live, paused, stopped or foreign runs', async () => {
     const create = (name: string, owner = OWNER, pid = DEAD_PID) =>
       registry.createRun({
@@ -96,19 +114,11 @@ describe('owner YAML resume', () => {
     const record = await registry.readRunRecordById(handle.runId);
     const runs = Array.from({ length: 25 }, (_, index) => ({ ...record, runKey: String(index), runId: randomUUID() }));
     const list = vi.spyOn(registry, 'listRuns').mockResolvedValue(runs);
-    let peak = 0;
-    let active = 0;
-    vi.spyOn(registry, 'hasStopRequest').mockImplementation(async () => {
-      peak = Math.max(peak, ++active);
-      await Promise.resolve();
-      active--;
-      return false;
-    });
+    const stops = vi.spyOn(registry, 'stoppedRunIds');
     const recover = vi.fn().mockRejectedValueOnce(new Error('refused')).mockResolvedValue({ content: [] });
     await expect(resumeRuns(registry, OWNER, { recover })).rejects.toThrow('refused');
     expect(list).toHaveBeenCalledTimes(1);
-    expect(peak).toBeGreaterThan(1);
-    expect(peak).toBeLessThanOrEqual(8);
+    expect(stops).toHaveBeenCalledExactlyOnceWith(runs.map((run) => run.runId));
     expect(recover).toHaveBeenCalledTimes(runs.length);
   });
 

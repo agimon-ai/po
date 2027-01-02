@@ -219,7 +219,11 @@ export async function domainWatchTargets(
     path.join(repoRoot, '.claude', 'skills'),
   ]);
   const manifest = await loadDomainsAsync(fs, repoRoot, context, homeDirectory, environment, undefined, path).catch(
-    () => undefined,
+    () => {
+      // Only discovery is best-effort. Keep watching the config files and default roots so a repair
+      // triggers rediscovery. Normal domain loading still reports the configuration error.
+      return undefined;
+    },
   );
   if (manifest) {
     for (const root of manifest.plugins.roots) roots.add(root);

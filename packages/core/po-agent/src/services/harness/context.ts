@@ -77,10 +77,10 @@ type DerivedRange = {
 
 // Entries, edits and ordered messages share bodies. Admit the entire projection or leave
 // it to the next bounded Storage scan, never retain a partial provider view.
-const RANGE_BYTES = 2 * 1024 * 1024;
+export const RANGE_BYTES = 2 * 1024 * 1024;
 // A prepare-to-request handoff never enters the idle cache. The conservative charge
 // counts shared display/model strings twice at two bytes per character.
-const HANDOFF_BYTES = 160 * 1024 * 1024;
+const HANDOFF_BYTES = 4 * 1024 * 1024;
 export type ContextRange = DerivedRange & { readonly estimatedBytes: number };
 
 // Conservative UTF-16 and structural charges without serializing large tool results.
@@ -141,8 +141,8 @@ export async function readContextFrom(
   const current = at === undefined;
   let range: DerivedRange;
   if (previous === undefined || previous.bounds.head?.id !== bounds.head?.id) {
-    const scanned = await scanRange(storage, conversationId, rangeQuery(bounds), context);
-    range = deriveRange(bounds, freezeJson(scanned.entries.map(canonicalEntry)), current, scanned.stripped);
+    const scanned = await scanRange(storage, conversationId, rangeQuery(bounds), context, true);
+    range = deriveRange(bounds, scanned.entries, current, scanned.stripped);
   } else if (bounds.tail === previous.bounds.tail) {
     range = previous;
   } else if (bounds.tail < previous.bounds.tail) {
@@ -154,8 +154,8 @@ export async function readContextFrom(
     );
   } else {
     const minEntryId = idFromNumber<EntryId>(previous.bounds.tail + 1);
-    const added = await scanRange(storage, conversationId, { minEntryId, maxEntryId: bounds.tail }, context);
-    range = extendRange(previous, bounds, freezeJson(added.entries.map(canonicalEntry)), current, added.stripped);
+    const added = await scanRange(storage, conversationId, { minEntryId, maxEntryId: bounds.tail }, context, true);
+    range = extendRange(previous, bounds, added.entries, current, added.stripped);
   }
   // Entries committed while the scan ran off the line are not in the range: it is current only if none was.
   if (range.current && session.knownLatestEntryId(conversationId) !== range.bounds.tail) {
@@ -163,6 +163,8 @@ export async function readContextFrom(
   }
   const { view } = range;
   const admitted = admit(range, previous, prepare ? HANDOFF_BYTES : RANGE_BYTES);
+  // Fresh uncached arrays can be transferred directly; a reused handoff belongs to the caller.
+  if (!admitted && view !== previous?.view) return { view, range: undefined };
   return {
     view: {
       ...view,
@@ -396,11 +398,13 @@ async function scanRange(
   conversationId: ConversationId,
   range: Omit<EntryQuery, 'conversationId'>,
   context: Context,
+  immutable = false,
 ): Promise<{ readonly entries: EntryRecord[]; readonly stripped: ReadonlySet<EntryId> }> {
   const entries: EntryRecord[] = [];
   const stripped = new Set<EntryId>();
   for await (const page of contextPages(storage, conversationId, range, context)) {
-    entries.push(...page.items);
+    // Drop duplicate display bodies before fetching the next page.
+    for (const entry of page.items) entries.push(immutable ? freezeJson(canonicalEntry(entry)) : entry);
     for (const id of page.strippedEntryIds ?? []) stripped.add(id);
   }
   return { entries: entries.reverse(), stripped };

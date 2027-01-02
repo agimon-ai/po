@@ -7,6 +7,14 @@ export function markStopped(record: HeldQueue, now = Date.now()): void {
   record.stoppedAt = now;
 }
 
+/** Invalidate outstanding reads as well as the timer, without changing the durable Stop. */
+export function cancelStopRelease<TContext extends object | undefined>(scope: LaneRuntimeScope<TContext>): number {
+  if (scope.stopReleaseTimer !== undefined) {
+    clearTimeout(scope.stopReleaseTimer);
+    scope.stopReleaseTimer = undefined;
+  }
+  return (scope.stopReleaseGeneration = (scope.stopReleaseGeneration ?? 0) + 1);
+}
 /**
  * Ends a Stop hold: what arrived while stopped is delivered and later automatic input (runner, task and team
  * completions, wakes and calendar events) wakes the agent again. `whenExpired` keeps a still-fresh Stop in place.
@@ -17,6 +25,7 @@ export async function endStopHold<TContext extends object | undefined>(
 ): Promise<void> {
   const current = await scope.readRecord();
   if (!current.stopped || (whenExpired && stopHoldActive(current))) return;
+  const generation = scope.stopReleaseGeneration;
   const released = await scope.changeRecord((record) => {
     if (!record.stopped || (whenExpired && stopHoldActive(record))) return false;
     record.paused = false;
@@ -27,6 +36,7 @@ export async function endStopHold<TContext extends object | undefined>(
     return true;
   });
   if (!released) return;
+  if (generation === scope.stopReleaseGeneration) cancelStopRelease(scope);
   await scope.publish();
   void scope.dispatch().catch((error) => scope.emit({ type: 'error', code: 'dispatch', error: String(error) }));
 }
@@ -38,11 +48,15 @@ export async function endStopHold<TContext extends object | undefined>(
 export async function armStopRelease<TContext extends object | undefined>(
   scope: LaneRuntimeScope<TContext>,
 ): Promise<void> {
+  const generation = cancelStopRelease(scope);
   const record = await scope.readRecord();
-  if (!record.stopped) return;
+  if (scope.disposePromise || scope.state.disposed || generation !== scope.stopReleaseGeneration || !record.stopped)
+    return;
   if (!stopHoldActive(record)) return endStopHold(scope, true);
   const delay = Math.max(0, (record.stoppedAt ?? 0) + STOP_HOLD_TTL_MS - Date.now()) + 1;
-  setTimeout(() => {
+  scope.stopReleaseTimer = setTimeout(() => {
+    if (generation !== scope.stopReleaseGeneration) return;
+    scope.stopReleaseTimer = undefined;
     if (scope.disposePromise || scope.state.disposed) return;
     void endStopHold(scope, true).catch((error) =>
       scope.emit({ type: 'error', code: 'dispatch', error: String(error) }),

@@ -229,6 +229,7 @@ export abstract class PoServerScopeMount extends PoServerScopeCandidate {
       declaration === undefined && plugin.name === name,
       sessionContext !== undefined,
       media,
+      this.level === 'session' ? this.mounts.dependencies(plugin) : undefined,
     );
     return { ...grants, trusted, sessionContext, media };
   }

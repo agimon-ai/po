@@ -1,6 +1,6 @@
 {
   "name": "@agimon-ai/po-session",
-  "version": "0.0.0-alpha.366",
+  "version": "0.0.0-alpha.367",
   "description": "Portable session runtime services and contracts for Po.",
   "keywords": [
     "ai",

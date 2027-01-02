@@ -11,6 +11,8 @@ import { bindGenerationContext, makeGenerationGate } from '../../../src/server/g
 import { mountLevel } from '../../../src/server/pluginMount';
 import * as publication from '../../../src/server/pluginMountPublish';
 import { PoServerScope } from '../../../src/server/serverScope';
+import { resolveMountInjections } from '../../../src/server/serverScopeGrant';
+import { SessionMounts } from '../../../src/server/sessionMounts';
 import { createPoServerHost } from '../../../src/services/serverHost';
 import { scopePlugin } from '../../support/effectPlugin';
 
@@ -268,4 +270,25 @@ it('isolates colliding sessions, delayed retirement and same-id wake across work
   }
   expect(attached.size).toBe(0);
   expect(detached).toHaveBeenCalledTimes(6);
+});
+
+it('reuses static edges across revisions but isolates replacement builds and workspaces', () => {
+  const tag = defineServiceContract<string>('test.revision', { scope: 'session' });
+  const build = () => scopePlugin('reader', async () => {}, { inject: [tag] });
+  const plugin = build();
+  const workspace = new SessionMounts();
+  const initial = workspace.dependencies(plugin);
+  const before = workspace.stats([plugin]);
+  expect(before.entries).toBe(1);
+  expect(before.bytes).toBeGreaterThan(0);
+  for (let revision = 1; revision <= 100; revision++) {
+    const edges = workspace.dependencies(plugin);
+    expect(edges).toBe(initial);
+    expect(resolveMountInjections(edges.required, [], false, () => revision)?.injected.get(tag.name)).toBe(revision);
+  }
+  expect(workspace.stats([plugin])).toEqual(before);
+  expect(new SessionMounts().dependencies(plugin)).not.toBe(initial);
+  const replacement = build();
+  expect(workspace.dependencies(replacement)).not.toBe(initial);
+  expect(workspace.stats([replacement])).toEqual({ ...before, rebuilds: 2 });
 });

@@ -191,13 +191,6 @@ export class MigrationFeed extends MigrationProvider {
     const reserve = (name: string) => {
       if (changed.has(name) && !leases.has(name)) leases.set(name, this.reserve(scope, name, sources.get(name)));
     };
-    const write = (name: string, source: ServerMigrationSource | undefined) => {
-      const level = this.levels.get(scope) ?? new Map<string, ServerMigrationSource>();
-      if (source) level.set(name, source);
-      else level.delete(name);
-      if (level.size) this.levels.set(scope, level);
-      else this.levels.delete(scope);
-    };
     return {
       plan,
       failures,
@@ -221,7 +214,7 @@ export class MigrationFeed extends MigrationProvider {
           beforeApply?.();
           staged.add(name);
           const source = sources.get(name);
-          write(name, source);
+          this.writeLevel(scope, name, source);
           if (pin) await pin.refresh(source);
         }),
       rollback: (name: string) =>
@@ -229,7 +222,7 @@ export class MigrationFeed extends MigrationProvider {
           leases.get(name)?.();
           leases.delete(name);
           if (!staged.delete(name)) return;
-          write(name, prior.get(name));
+          this.writeLevel(scope, name, prior.get(name));
           await this.refresh();
         }),
     };

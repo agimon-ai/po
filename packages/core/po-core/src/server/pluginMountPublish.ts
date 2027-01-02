@@ -8,7 +8,7 @@
 
 import { DiServiceBindingRetired, makeFencedDiServiceBinding } from '@agimon-ai/po-di/graph';
 import { DiLayerEngine, type DiLayerOwner, DiReloadingError, DiSharedPool } from '@agimon-ai/po-di/lifecycle';
-import { type Context, Effect, Exit, type Layer } from 'effect';
+import { type Context, Effect, Exit, Latch, type Layer } from 'effect';
 
 import type { PoBoundaryFailure } from '../dataTypes/effectBoundaryErrors';
 import { PluginMountError, type PluginMountPhase } from '../dataTypes/effectErrors';
@@ -407,4 +407,23 @@ export function identityOf(field: string, surface: unknown): string | undefined 
   const { name, basePath, frameType, source } = surface as Record<string, unknown>;
   const identity = name ?? basePath ?? frameType ?? source;
   return typeof identity === 'string' ? `${field}|${identity}` : undefined;
+}
+
+/** The background barrier is needed only if a mount reads readiness before activation. */
+export function mountActivation(staged: boolean, signal: AbortSignal) {
+  let active = false;
+  let latch: Latch.Latch | undefined;
+  return {
+    committed: () => !staged || active,
+    activate: () => {
+      active = true;
+      latch?.openUnsafe();
+    },
+    background: {
+      signal,
+      get ready() {
+        return active ? Effect.void : (latch ??= Latch.makeUnsafe()).await;
+      },
+    },
+  };
 }

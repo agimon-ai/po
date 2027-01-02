@@ -28,10 +28,19 @@ import {
 } from '../src/exports/context';
 import { applyImmutable, decoder, diffRevisions, encoder, track } from '../src/exports/delta';
 import { copyJson, isJsonValue } from '../src/exports/json';
-import { defineServiceContract } from '../src/exports/serverContract';
+import { defineServiceContract, snapshotServiceContract } from '../src/exports/serverContract';
 import { validateSqliteSchemaPrefix } from '../src/exports/sqlite';
 
 describe('@agimon-ai/po-contract', () => {
+  it('snapshots runtime identity and description without carrying plugin policy', () => {
+    const source = { name: 'po/read', scope: 'workspace' as const, description: 'Read notes.', policyClass: 'private' };
+    const key = snapshotServiceContract(source);
+    source.name = 'po/other';
+    expect(key.key).toBe('po/read');
+    expect(key.po).toEqual({ id: 'po/read', scope: 'workspace', description: 'Read notes.' });
+    expect(snapshotServiceContract({ name: 'legacy', scope: 'session' }).description).toBeUndefined();
+    expect(() => snapshotServiceContract({ name: 'legacy', scope: 'global' as never })).toThrow('renamed');
+  });
   it('preserves Effect identity, Brain metadata and policy on authored services', () => {
     const declare = defineServiceContract<{ read(): string }>();
     const metadata = { scope: 'session', description: 'Read notes.', policyClass: 'notes' } as const;
