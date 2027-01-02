@@ -116,7 +116,9 @@ describe('livePage', () => {
     const runtime = { extensionTaskQueue: {} } as unknown as BrowseRuntime;
     const page = {};
     expect(livePage(runtime, { id: 'page-1', browserId: 'b', page } as never)).toBe(page);
-    const proxy = livePage(runtime, { id: 'page-2', browserId: 'b2' } as never) as ExtensionPageProxy;
+    const entry = { id: 'page-2', browserId: 'b2', url: 'https://example.org/sign-in' };
+    const proxy = livePage(runtime, entry as never) as ExtensionPageProxy;
+    expect(proxy.url()).toBe(entry.url);
     expect(proxy).toBeInstanceOf(ExtensionPageProxy);
     expect([proxy.pageId, proxy.browserId]).toEqual(['page-2', 'b2']);
   });

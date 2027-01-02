@@ -100,7 +100,8 @@ await browser.fill({ selector: '#password', value: '{{ secrets.PASSWORD }}' });
 - `click` and `fill` reject with a `Browser.ElementNotFound` payload when nothing matches: snapshot again or call `resolveLocator` before retrying.
 - `resolveLocator` ranks candidates for a `selector`, `xpath`, text or role. A selector alone is enough.
 - `expect` resolves to `{ success, passed }`: `success` means the check ran, `passed` is its outcome. Test `passed`, not `success`.
-- `pages()` reflects the live URL and title after `navigate` and `launch({ url })`.
+- `pages()` lists registry metadata. In extension mode, it and `browser.page.url()` can be stale. An empty URL means unknown. Neither `about:blank` nor a timeout proves that the site failed or the extension disconnected.
+- After a timeout, use `pages()` to identify the same `pageId`, then try `await browser.snapshot({ pageId })` or a screenshot once before asking for help. Do not repeat a submission. Report what timed out separately from what the tab shows. If verification fails, say the page state is unverified. For public checks only, try Playwright if allowed and no browser identity is required.
 
 ## Input hooks
 

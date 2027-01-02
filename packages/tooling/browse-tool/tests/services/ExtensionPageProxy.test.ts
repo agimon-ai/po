@@ -29,6 +29,31 @@ describe('ExtensionPageProxy', () => {
     vi.clearAllMocks();
   });
 
+  it('distinguishes unknown URLs from observed blank tabs and retains metadata on failure', async () => {
+    const read = vi.spyOn(proxy, 'evaluate').mockRejectedValue(new Error('timeout'));
+    proxy.setTarget('page-2', 'browser-1');
+    expect(proxy.url()).toBe('');
+    proxy.setTarget('page-3', 'browser-1', 'https://example.org/');
+    await Promise.resolve();
+    expect(proxy.url()).toBe('https://example.org/');
+    read.mockResolvedValueOnce('about:blank');
+    await proxy.currentUrlAsync();
+    expect(proxy.url()).toBe('about:blank');
+  });
+
+  it('ignores a late blank URL from before navigation', async () => {
+    let finish!: (url: string) => void;
+    const delayed = new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+    vi.spyOn(proxy, 'evaluate').mockReturnValueOnce(delayed);
+    const refresh = proxy.currentUrlAsync();
+    await proxy.goto('https://example.org/');
+    finish('about:blank');
+    await refresh;
+    expect(proxy.url()).toBe('https://example.org/');
+  });
+
   afterEach(() => {
     for (const tempDir of tempDirs) {
       rmSync(tempDir, { recursive: true, force: true });
