@@ -777,6 +777,21 @@ describe('context detail lifetime', () => {
     expect(observer.active).toBe(0);
   });
 
+  it('names the slow step when a session takes long to stop', async () => {
+    const recordEvent = vi.fn();
+    const current = await fixture([], { telemetry: { recordEvent } as never });
+    vi.spyOn(current.runtime, 'interrupt').mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    });
+    await current.host.dispose({ reason: 'released' });
+    await vi.waitFor(() =>
+      expect(recordEvent).toHaveBeenCalledWith(
+        'po_server.session_shutdown_step',
+        expect.objectContaining({ phase: 'interrupt', outcome: 'success', duration_ms: expect.any(Number) }),
+      ),
+    );
+  });
+
   it('owns session_shutdown hooks after the request initiating disposal returns', async () => {
     const candidate: PoServerBundleEntry = {
       packageName: '@agimon-ai/po-log',

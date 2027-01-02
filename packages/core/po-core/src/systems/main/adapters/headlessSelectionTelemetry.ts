@@ -38,6 +38,31 @@ export function createSelectionTelemetry(
   };
 }
 
+/** Times each shutdown step, so a slow stop names the step that held it. */
+export function createShutdownTiming(telemetry: HeadlessSessionState['options']['telemetry'], sessionId: string) {
+  return async (phase: string, step: () => unknown): Promise<void> => {
+    const started = performance.now();
+    let failed = true;
+    try {
+      await step();
+      failed = false;
+    } finally {
+      const durationMs = performance.now() - started;
+      if (telemetry?.recordEvent && (failed || durationMs >= 50))
+        observe(
+          Promise.resolve().then(() =>
+            telemetry.recordEvent?.('po_server.session_shutdown_step', {
+              session_id: sessionId,
+              phase,
+              duration_ms: Math.round(durationMs),
+              outcome: failed ? 'failure' : 'success',
+            }),
+          ),
+        );
+    }
+  };
+}
+
 export function selectionTiming(
   onStep: HeadlessHostOptions['onSelectionStep'],
   revision: number,
