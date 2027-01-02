@@ -336,6 +336,14 @@ function SessionArtifactsPanel(props: WebPluginSlotProps) {
           onAction={retryLinked}
         />
       ) : null}
+      {snapshot.truncated || linkedSnapshot?.truncated ? (
+        <InfoStrip
+          message={t(
+            'artifact.ui.incomplete',
+            'Too many files to show them all. Search only covers the files listed here.',
+          )}
+        />
+      ) : null}
     </>
   );
 

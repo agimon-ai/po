@@ -218,18 +218,48 @@ export interface SessionAdminResolved extends SessionAdminRequest {
   readonly fingerprint: string;
 }
 
-/** Narrow host service bound per owner-origin session so Help mode can create human-approved sessions. */
+/** Another open session whose domains Help mode may propose to change. */
+export interface SessionAdminSession {
+  readonly id: string;
+  readonly name: string;
+  readonly workspaceId: string;
+  readonly workspaceName: string;
+}
+
+/** Full replacement of another session's selected domains. An empty list clears them. */
+export interface SessionAdminDomainsRequest {
+  readonly sessionId: string;
+  readonly domains: readonly string[];
+}
+
+/** Host-validated domain change, with the selection the person reviews it against. */
+export interface SessionAdminDomainsResolved extends SessionAdminDomainsRequest {
+  readonly sessionName: string;
+  readonly workspaceId: string;
+  readonly workspaceName: string;
+  readonly currentDomains: readonly string[];
+}
+
+/** Narrow host service bound per owner-origin session so Help mode can administer sessions with human approval. */
 export interface SessionAdminHostService {
   listWorkspaces(): Promise<readonly SessionAdminWorkspace[]>;
   resolve(request: SessionAdminRequest): Promise<SessionAdminResolved>;
   create(resolved: SessionAdminResolved): Promise<{ readonly sessionId: string }>;
   markAssistant(sessionId: string): Promise<void>;
   prompt(sessionId: string, prompt: string): Promise<void>;
+  /** Open sessions of the host owner, without the calling session. */
+  listSessions(): Promise<readonly SessionAdminSession[]>;
+  resolveDomains(request: SessionAdminDomainsRequest): Promise<SessionAdminDomainsResolved>;
+  /** Resolves when the target admits the switch, which may apply later. The same requestId never switches twice. */
+  setDomains(
+    resolved: SessionAdminDomainsResolved,
+    requestId: string,
+  ): Promise<{ readonly status: 'accepted' | 'unchanged' }>;
 }
 
 export const PO_SESSION_ADMIN_SERVICE = 'po/session-admin';
 export const PO_SESSION_ADMIN_CONTRACT = defineServiceContract<SessionAdminHostService>()(PO_SESSION_ADMIN_SERVICE, {
   scope: 'session',
-  description: 'Create and configure human-approved independent sessions from Help mode on supported hosts.',
+  description: 'Create independent sessions and change other sessions’ domains from Help mode, with human approval.',
 });
 export const SessionAdminHost = PO_SESSION_ADMIN_CONTRACT;

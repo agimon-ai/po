@@ -66,6 +66,8 @@ function createHarness(overrides: Partial<SessionAdminHostOptions> = {}) {
     createSession,
     markAssistant,
     promptSession,
+    sessions: () => [],
+    requestDomains: async () => Response.json({}),
     sha256,
     ...overrides,
   });
@@ -261,5 +263,81 @@ describe('createSessionAdminHost', () => {
     const c = serializeProfileFingerprint({ a: { x: [2, 1], y: true }, b: 2 });
     expect(a).toBe(b);
     expect(a).not.toBe(c);
+  });
+});
+
+describe('changing the domains of another session', () => {
+  function domainsHarness() {
+    let current = ['development'];
+    const picks: unknown[] = [];
+    const sessions = [
+      { id: 'target', name: 'Design work', workspaceId: 'ws-web' },
+      { id: 'general', name: '', workspaceId: 'ws-general' },
+      { id: 'offline', name: 'Offline', workspaceId: 'ws-offline' },
+      { id: 'detached', name: 'Detached' },
+    ];
+    const harness = createHarness({
+      sessions: () => sessions,
+      requestDomains: async (_sessionId, request) => {
+        const path = new URL(request.url).pathname;
+        if (path === '/current') return Response.json({ domains: current });
+        if (path === '/options')
+          return Response.json({ options: ['development', 'design'].map((id) => ({ id, label: id })) });
+        picks.push(await request.json());
+        return Response.json({ id: 'switch', status: 'accepted' });
+      },
+    });
+    return {
+      ...harness,
+      picks,
+      sessions,
+      setCurrent: (next: string[]) => {
+        current = next;
+      },
+    };
+  }
+
+  it('lists sessions in available workspaces on this host, including the default one', async () => {
+    const h = domainsHarness();
+    expect(await h.service.listSessions()).toEqual([
+      { id: 'target', name: 'Design work', workspaceId: 'ws-web', workspaceName: 'Web App' },
+      { id: 'general', name: 'general', workspaceId: 'ws-general', workspaceName: 'Default' },
+    ]);
+    h.setWorkspaces([{ id: 'ws-web', root: '/repos/web', sandbox: 'box' }]);
+    expect(await h.service.listSessions()).toEqual([]);
+  });
+
+  it("switches through the target's own domains API", async () => {
+    const h = domainsHarness();
+    const resolved = await h.service.resolveDomains({ sessionId: 'target', domains: ['design'] });
+    expect(resolved).toEqual({
+      sessionId: 'target',
+      sessionName: 'Design work',
+      workspaceId: 'ws-web',
+      workspaceName: 'Web App',
+      currentDomains: ['development'],
+      domains: ['design'],
+    });
+    expect(h.picks).toEqual([]);
+    expect(await h.service.setDomains(resolved, 'request')).toEqual({ status: 'accepted' });
+    expect(h.picks).toEqual([{ requestId: 'request', domains: ['design'] }]);
+  });
+
+  it('refuses unlisted sessions, unknown domains, stale approvals and lost authorization', async () => {
+    const h = domainsHarness();
+    await expect(h.service.resolveDomains({ sessionId: 'offline', domains: [] })).rejects.toThrow(/another open/i);
+    await expect(h.service.resolveDomains({ sessionId: 'target', domains: ['nope'] })).rejects.toThrow(
+      /Available: development, design/,
+    );
+    const resolved = await h.service.resolveDomains({ sessionId: 'target', domains: ['design'] });
+    h.setCurrent(['development', 'design']);
+    await expect(h.service.setDomains(resolved, 'request')).rejects.toThrow(/changed since approval/i);
+    h.setCurrent(['development']);
+    h.setAuthorized(false);
+    await expect(h.service.setDomains(resolved, 'request')).rejects.toThrow(/host-owner session/i);
+    h.setAuthorized(true);
+    h.sessions.length = 0;
+    await expect(h.service.setDomains(resolved, 'request')).rejects.toThrow(/another open/i);
+    expect(h.picks).toEqual([]);
   });
 });

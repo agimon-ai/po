@@ -9,7 +9,11 @@ import {
 import type { SessionAdminHostService, SessionAdminRequest, SessionAdminResolved } from '@agimon-ai/po-core/help';
 import { describe, expect, it, vi } from 'vitest';
 
-import { parseReviewed, sessionAdminApproval } from '../../../src/services/sessionAdminApproval';
+import {
+  parseReviewed,
+  sessionAdminApproval,
+  sessionDomainsApproval,
+} from '../../../src/services/sessionAdminApproval';
 
 function makeHost(override: Partial<SessionAdminResolved> = {}) {
   const resolve = vi.fn(async (request: SessionAdminRequest): Promise<SessionAdminResolved> => ({
@@ -28,6 +32,15 @@ function makeHost(override: Partial<SessionAdminResolved> = {}) {
     create: vi.fn(async () => ({ sessionId: 'new-session' })),
     markAssistant: vi.fn(async () => undefined),
     prompt: vi.fn(async () => undefined),
+    listSessions: vi.fn(async () => []),
+    resolveDomains: vi.fn(async (request) => ({
+      ...request,
+      sessionName: 'Design work',
+      workspaceId: 'ws-target',
+      workspaceName: 'Target Workspace',
+      currentDomains: ['development'],
+    })),
+    setDomains: vi.fn(async () => ({ status: 'accepted' as const })),
   };
   return { host, resolve };
 }
@@ -309,5 +322,39 @@ describe('sessionAdminApproval', () => {
         assistant: false,
       }),
     ).toThrow('fingerprint');
+  });
+});
+
+describe('sessionDomainsApproval', () => {
+  it('asks the host owner with the domains before and after', async () => {
+    const { host } = makeHost();
+    const policy = sessionDomainsApproval(host, () => undefined);
+    expect(policy).toMatchObject({ requirement: 'human', ownerOnly: true, verifyDevice: true });
+    const saved = await policy.resolve!([{ sessionId: 'target', domains: ['development', 'design'] }]);
+    const description = await policy.describe(saved[0], { arguments: saved });
+    expect(description.details).toEqual([
+      { label: 'Session', value: 'Design work' },
+      { label: 'Session ID', value: 'target' },
+      { label: 'Workspace', value: 'Target Workspace' },
+      { label: 'Domains now', value: 'development' },
+      { label: 'Domains after', value: 'development, design' },
+    ]);
+    expect(boundApprovalDescription(description, 'sessionAdmin.setDomains')).toEqual(description);
+    expect(host.setDomains).not.toHaveBeenCalled();
+  });
+
+  it('refuses malformed input and a list too long to review before asking', async () => {
+    const { host } = makeHost();
+    const policy = sessionDomainsApproval(host, () => undefined);
+    const long = Array.from({ length: PO_APPROVAL_TEXT_LIMITS.value }, (_, index) => 'domain-' + index);
+    for (const input of [
+      {},
+      { sessionId: 'target' },
+      { sessionId: 'target', domains: ['a', 'a'] },
+      { sessionId: 'target', domains: ['a'], extra: true },
+      { sessionId: 'target', domains: long },
+    ])
+      await expect(policy.resolve!([input])).rejects.toThrow();
+    expect(host.resolveDomains).not.toHaveBeenCalled();
   });
 });

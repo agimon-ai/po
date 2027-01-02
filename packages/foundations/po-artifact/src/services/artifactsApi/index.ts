@@ -164,6 +164,7 @@ export function createArtifactsApi(
             name,
             ...(removedAt === undefined ? {} : { removedAt }),
           })),
+          ...(lists.some((list) => list.truncated) ? { truncated: true } : {}),
         });
       }
     }

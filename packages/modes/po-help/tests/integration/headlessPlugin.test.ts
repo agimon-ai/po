@@ -829,6 +829,11 @@ describe('Help on the real headless host', () => {
         fingerprint: 'fp-1',
       }),
       create: async () => ({ sessionId: 'created-1' }),
+      listSessions: async () => [],
+      resolveDomains: async () => {
+        throw new Error('unused');
+      },
+      setDomains: async () => ({ status: 'unchanged' }),
       markAssistant: async () => undefined,
       prompt: async () => undefined,
     };

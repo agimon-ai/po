@@ -6646,6 +6646,17 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
                     }
                     await hub.sessionService.prompt(targetSessionId, promptText);
                   },
+                  sessions: () =>
+                    hub
+                      .snapshot()
+                      .filter(
+                        (session) =>
+                          session.id !== sessionOptions.sessionId &&
+                          session.startedBy === undefined &&
+                          session.parentSessionId === undefined,
+                      ),
+                  requestDomains: (sessionId, request) =>
+                    hub.requestApi({ scope: 'session', sessionId }, 'domains', request),
                   sha256: (bytes) => {
                     const digest = cliHost.hostCrypto.sha256Sync?.(bytes);
                     if (!digest) throw new Error('SHA-256 is unavailable.');

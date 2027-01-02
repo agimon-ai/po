@@ -377,6 +377,19 @@ describe('session artifacts', () => {
     expect(active).toBe(0);
   });
 
+  it('marks a linked list incomplete when any child list was cut short', async () => {
+    const links = ['a', 'b'].map((id) => ({ id, name: id, root }));
+    const app = createArtifactsApi(testPath, root, {
+      linked: async () => links,
+      invocation: { runExit: Effect.runPromiseExit },
+    });
+    const reader = vi.spyOn(rawFiles, 'listArtifacts').mockResolvedValue({ items: [] });
+    const read = async () => (await app.request('http://po.test/?scope=linked')).json() as Promise<ArtifactSnapshot>;
+    expect((await read()).truncated).toBeUndefined();
+    reader.mockResolvedValueOnce({ items: [] }).mockResolvedValueOnce({ items: [], truncated: true });
+    expect((await read()).truncated).toBe(true);
+  });
+
   it('cancels a directory scan before opening any more files', async () => {
     await write('saved.md', 'saved');
     const entries = await fs.readdir(root, { withFileTypes: true, encoding: 'buffer' });

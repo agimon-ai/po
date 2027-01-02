@@ -4,7 +4,13 @@ import {
   type PoApprovalDescription,
   type PoApprovalPolicy,
 } from '@agimon-ai/po-core/approval';
-import type { SessionAdminHostService, SessionAdminRequest, SessionAdminResolved } from '@agimon-ai/po-core/help';
+import type {
+  SessionAdminDomainsRequest,
+  SessionAdminDomainsResolved,
+  SessionAdminHostService,
+  SessionAdminRequest,
+  SessionAdminResolved,
+} from '@agimon-ai/po-core/help';
 
 const APPROVAL_SOURCE = 'Session admin';
 function hasControlChar(value: string): boolean {
@@ -181,6 +187,83 @@ export function sessionAdminApproval(host: SessionAdminHostService, assertActive
         throw new Error('Reviewed session creation arguments must contain one entry.');
       const candidate = context?.arguments !== undefined ? context.arguments[0] : input;
       return describeReviewed(parseReviewed(candidate));
+    },
+  };
+}
+
+const DOMAIN_KEYS: readonly string[] = Object.freeze(['sessionId', 'domains']);
+const REVIEWED_DOMAIN_KEYS: readonly string[] = Object.freeze([
+  ...DOMAIN_KEYS,
+  'sessionName',
+  'workspaceId',
+  'workspaceName',
+  'currentDomains',
+]);
+
+const listDomains = (names: readonly string[]): string => names.join(', ') || 'None';
+
+/** Names are shown on one card line, so a list that would be cut is refused instead. */
+function parseDomains(value: unknown, field: string): string[] {
+  if (!Array.isArray(value)) throw new Error(field + ' must be a list of domain names.');
+  const names = value.map((name) => parseReviewableField(name, field));
+  if (new Set(names).size !== names.length) throw new Error(field + ' must not repeat a name.');
+  if (names.length > 0) parseReviewableField(listDomains(names), field);
+  return names;
+}
+
+function parseDomainsRequest(args: readonly unknown[]): SessionAdminDomainsRequest {
+  const [raw] = args;
+  if (args.length !== 1 || !isPlainRecord(raw))
+    throw new Error('sessionAdmin.setDomains expects one { sessionId, domains } object.');
+  rejectUnknownKeys(raw, DOMAIN_KEYS, 'Domain change request');
+  return {
+    sessionId: parseReviewableField(raw.sessionId, 'Session ID'),
+    domains: parseDomains(raw.domains, 'Domains'),
+  };
+}
+
+/** Validates the domain change saved for human approval and replayed once approved. */
+export function parseReviewedDomains(value: unknown): SessionAdminDomainsResolved {
+  if (!isPlainRecord(value)) throw new Error('Reviewed domain change must be an object.');
+  rejectUnknownKeys(value, REVIEWED_DOMAIN_KEYS, 'Reviewed domain change');
+  return {
+    sessionId: parseReviewableField(value.sessionId, 'Session ID'),
+    sessionName: parseReviewableField(value.sessionName, 'Session name'),
+    workspaceId: parseReviewableField(value.workspaceId, 'Workspace ID'),
+    workspaceName: parseReviewableField(value.workspaceName, 'Workspace name'),
+    currentDomains: parseDomains(value.currentDomains, 'Current domains'),
+    domains: parseDomains(value.domains, 'Domains'),
+  };
+}
+
+/** Durable host-owner approval for sessionAdmin.setDomains, showing the selection before and after. */
+export function sessionDomainsApproval(host: SessionAdminHostService, assertActive: () => void): PoApprovalPolicy {
+  return {
+    requirement: 'human',
+    ownerOnly: true,
+    verifyDevice: true,
+    resolve: async (args) => {
+      assertActive();
+      const resolved = await host.resolveDomains(parseDomainsRequest(args));
+      assertActive();
+      return [parseReviewedDomains(resolved)];
+    },
+    describe: (input, context) => {
+      assertActive();
+      const reviewed = parseReviewedDomains(context?.arguments === undefined ? input : context.arguments[0]);
+      return {
+        source: APPROVAL_SOURCE,
+        title: "Change another session's domains",
+        summary:
+          'Replaces the domains selected in this open session, which changes the skills, tools and MCP servers it loads. Other sessions and domains.yaml do not change.',
+        details: [
+          { label: 'Session', value: reviewed.sessionName },
+          { label: 'Session ID', value: reviewed.sessionId },
+          { label: 'Workspace', value: reviewed.workspaceName },
+          { label: 'Domains now', value: listDomains(reviewed.currentDomains) },
+          { label: 'Domains after', value: listDomains(reviewed.domains) },
+        ],
+      };
     },
   };
 }

@@ -286,6 +286,14 @@ export function ArtifactsFace(props: WebPluginSlotProps) {
                   </Button>
                 </output>
               ) : null}
+              {snapshot.truncated || linkedSnapshot?.truncated ? (
+                <output className="flex shrink-0 items-center gap-2 px-5 pt-2 text-sm text-po-dim">
+                  {t(
+                    'artifact.ui.incomplete',
+                    'Too many files to show them all. Search only covers the files listed here.',
+                  )}
+                </output>
+              ) : null}
             </>
           ) : undefined
         }

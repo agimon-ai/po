@@ -72,10 +72,14 @@ bindNativeApiTransport(async (input, init) => {
         ? []
         : mode === 'six'
           ? paths.slice(0, 6)
-          : mode === 'long'
+          : mode === 'long' || mode === 'incomplete'
             ? [...paths, ...Array.from({ length: 30 }, (_, i) => `docs/appendix-${i}.md`)]
             : paths;
-    return Response.json({ items: list.map(item), spaces: [{ id: 'personal', label: 'Personal' }] });
+    return Response.json({
+      items: list.map(item),
+      spaces: [{ id: 'personal', label: 'Personal' }],
+      ...(mode === 'incomplete' ? { truncated: true } : {}),
+    });
   }
   if (url.pathname.endsWith('/actions')) return Response.json({ share: true });
   if (url.pathname.endsWith('/share'))
@@ -109,7 +113,9 @@ function SourceBrowserStory({ mode = 'seven', light = false }: { mode?: string; 
   const [saved, setSaved] = useState('');
   const { props } = slotPropsFixture({ sessionId: `artifact-list-${mode}`, slotData: { 'artifacts.source': fills } });
   return (
-    <PoNativeProvider style={{ flex: 1, height: 844, ...(mode === 'long' ? { maxHeight: 844 } : {}) }}>
+    <PoNativeProvider
+      style={{ flex: 1, height: 844, ...(mode === 'long' || mode === 'incomplete' ? { maxHeight: 844 } : {}) }}
+    >
       {detail ? (
         <View>
           <Button onPress={() => setDetail(undefined)}>Back to Artifacts</Button>
@@ -139,6 +145,8 @@ export const Light = { render: () => <SourceBrowserStory light /> };
 export const ExactlySix = { render: () => <SourceBrowserStory mode="six" /> };
 export const ScrollReturn = { render: () => <SourceBrowserStory mode="long" /> };
 export const LinkedFailed = { render: () => <SourceBrowserStory mode="linked-failed" /> };
+export const Incomplete = { render: () => <SourceBrowserStory mode="incomplete" /> };
+export const IncompleteLight = { render: () => <SourceBrowserStory mode="incomplete" light /> };
 export const Empty = { render: () => <SourceBrowserStory mode="empty" /> };
 export const OfflineError = { render: () => <SourceBrowserStory mode="offline" /> };
 export const ListError = { render: () => <SourceBrowserStory mode="error" /> };

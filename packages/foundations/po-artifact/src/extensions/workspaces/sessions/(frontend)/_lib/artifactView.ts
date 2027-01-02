@@ -116,6 +116,7 @@ export function parseArtifactSnapshot(input: unknown): ArtifactView | null {
     ...('temporaryRoot' in input && typeof input.temporaryRoot === 'string'
       ? { temporaryRoot: input.temporaryRoot }
       : {}),
+    ...('truncated' in input && input.truncated === true ? { truncated: true as const } : {}),
     // The server's error can name local paths; only the fact that the read failed crosses over.
     ...('error' in input && typeof input.error === 'string' ? { errorState: 'failed' as const } : {}),
   };

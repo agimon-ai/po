@@ -60,6 +60,7 @@
   "artifact.ui.emptyHelp": "Po 在本会话中生成的文件会显示在这里。",
   "artifact.ui.file": "文件",
   "artifact.ui.files": "文件",
+  "artifact.ui.incomplete": "文件过多，无法全部显示。搜索仅涵盖此处列出的文件。",
   "artifact.ui.itemActions": "{name} 的操作",
   "artifact.ui.linked": "关联",
   "artifact.ui.linkedArtifact": "关联产物",

@@ -15,6 +15,8 @@ Use the smallest source form that preserves intent. Pin Git sources with `sha` a
 
 Give a domain an `mcp.servers` allowlist when its work does not need every configured server. Tool schemas are always-on context, so this is usually the largest saving a domain can make, and it is worth more than trimming skills. Filtering activates only when every selected domain declares `mcp`, so migrate the domains that get selected together or the selection stays unfiltered.
 
+To change which domains another open session has selected, use `sessionAdmin.setDomains` in Help mode (see `codemode-how-to-session-admin`). The host owner approves it, and `domains.yaml` does not change.
+
 After editing, validate the intended selection with `po --domains <name[,name...]> --explain` and compare the reported context cost against the previous selection, then run `po sync --check`. Run mutating `po sync` only when the user intends to materialize or refresh synchronized artifacts.
 
 Read [references/domains-contract.md](references/domains-contract.md) for the complete schema, precedence rules, source forms, filters, and verification checks.

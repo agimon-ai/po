@@ -68,7 +68,7 @@ export const HELP_SELF_IMPROVE_SKILL = {
 export const HELP_SESSION_ADMIN_SKILL = {
   name: 'codemode-how-to-session-admin',
   description:
-    'In Help mode, list authorized workspaces and request human approval to create an independent session or trusted assistant without coordinator privileges.',
+    'In Help mode, request human approval to create an independent session or trusted assistant, or to change the domains of another open session, without coordinator privileges.',
 } as const;
 
 export const HELP_BRAIN_SKILL = {

@@ -19,6 +19,11 @@ function fixture(extra: Partial<SessionAdminResolved> = {}) {
     create: vi.fn(async () => ({ sessionId: 'new' })),
     markAssistant: vi.fn(async () => undefined),
     prompt: vi.fn(async () => undefined),
+    listSessions: vi.fn(async () => [
+      { id: 'target', name: 'Design work', workspaceId: 'one', workspaceName: 'Home', cwd: 'private' },
+    ]),
+    resolveDomains: vi.fn(),
+    setDomains: vi.fn(async () => ({ status: 'accepted' as const })),
   };
   let active = true;
   const namespace = sessionAdminNamespace(
@@ -36,7 +41,8 @@ function fixture(extra: Partial<SessionAdminResolved> = {}) {
       onDispose: vi.fn(),
       approvedCall: { approvalId: 'approval', strictArgs: true },
       ...override,
-    }) as { create(input: unknown): Promise<unknown>; listWorkspaces(): Promise<unknown> };
+    }) as Record<'create' | 'setDomains', (input: unknown) => Promise<unknown>> &
+      Record<'listWorkspaces' | 'listSessions', () => Promise<unknown>>;
   return {
     bind,
     namespace,
@@ -156,5 +162,37 @@ describe('Help session creation replay', () => {
     await expect(bind().create(reviewed)).rejects.toThrow('already');
     expect(host.prompt).toHaveBeenCalledOnce();
     expect(host.create).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Help domain change for another session', () => {
+  const change = {
+    sessionId: 'target',
+    sessionName: 'Design work',
+    workspaceId: 'one',
+    workspaceName: 'Home',
+    currentDomains: ['development'],
+    domains: ['design'],
+  };
+  it('applies the approved change once, keyed by its approval', async () => {
+    const { bind, host } = fixture();
+    expect(await bind().setDomains(change)).toEqual({ sessionId: 'target', domains: ['design'], status: 'accepted' });
+    await expect(bind().setDomains(change)).rejects.toThrow('already');
+    expect(host.setDomains).toHaveBeenCalledExactlyOnceWith(change, 'session-admin:approval');
+  });
+  it('refuses without approval, from a child or background run, and once Help is off', async () => {
+    const { bind, disable, host } = fixture();
+    for (const override of [{ approvedCall: undefined }, { caller: 'child' as const }, { background: true }])
+      await expect(bind(override).setDomains(change)).rejects.toThrow();
+    const api = bind();
+    disable();
+    await expect(api.setDomains(change)).rejects.toThrow('disabled');
+    await expect(api.listSessions()).rejects.toThrow('disabled');
+    expect(host.setDomains).not.toHaveBeenCalled();
+  });
+  it('lists only public session fields', async () => {
+    expect(await fixture().bind().listSessions()).toEqual([
+      { id: 'target', name: 'Design work', workspaceId: 'one', workspaceName: 'Home' },
+    ]);
   });
 });
