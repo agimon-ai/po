@@ -1,9 +1,9 @@
 ---
 name: codemode-how-to-session-admin
-description: 'In Help mode, list authorized workspaces and request human approval to create an independent session or trusted assistant without coordinator privileges.'
+description: 'In Help mode, request human approval to create an independent session or trusted assistant, or to change the domains of another open session, without coordinator privileges.'
 ---
 
-# Create a session with `sessionAdmin`
+# Create a session or change its domains with `sessionAdmin`
 
 `sessionAdmin` exists only in Help mode, only for the foreground main agent, and only on supported hosts. It lets a non-coordinator main agent propose an independent session without changing `sessions.start()` coordinator restrictions. Run `discover({ namespace: 'sessionAdmin' })` for current signatures.
 
@@ -45,9 +45,23 @@ return await sessionAdmin.create({
 });
 ```
 
+## Change another session's domains
+
+Find the target with `listSessions()`, then call `setDomains({ sessionId, domains })`. Only open sessions the host owner started are listed. Open a dormant session first. To change this session's own domains, the person uses its domain picker.
+
+```ts
+return await sessionAdmin.setDomains({ sessionId: 'session-id', domains: ['development', 'design'] });
+```
+
+- `domains` replaces the whole selection. Include the domains to keep. `[]` clears them all.
+- An unknown name is refused before anyone is asked, and the error lists the domains that session can use.
+- The host owner sees the domains before and after. If that session's domains change before the decision, Po refuses the stale approval and changes nothing.
+- `status: 'accepted'` means the session admitted the switch. It may apply after that session's current work, so do not report it as already applied. `unchanged` means it already had those domains.
+- This changes one session only. To edit which plugins a domain contains, see `help-how-to-domain`.
+
 ## Pending approvals and stale requests
 
-All `sessionAdmin.create()` requests require a host-owner decision and remote device verification per static policy, reviewing the exact resolved name, workspace, profile, trusted status, and full initial prompt (or "No initial prompt.").
+The waiting rules below also apply to `setDomains()`. All `sessionAdmin.create()` requests require a host-owner decision and remote device verification per static policy, reviewing the exact resolved name, workspace, profile, trusted status, and full initial prompt (or "No initial prompt.").
 
 - When approval is queued, `sessionAdmin.create()` throws `ApprovalPendingError`. **Stop the script and end your turn immediately.** Po resumes automatically after the person decides. Never poll, sleep, or re-call `sessionAdmin.create()` while an approval is pending.
 - If the destination workspace, profile, or session settings change before replay, Po refuses the stale approval and creates nothing. Re-check with `listWorkspaces()` and request fresh approval.

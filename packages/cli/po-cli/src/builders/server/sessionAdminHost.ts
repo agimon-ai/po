@@ -1,7 +1,10 @@
 import type {
+  SessionAdminDomainsRequest,
+  SessionAdminDomainsResolved,
   SessionAdminHostService,
   SessionAdminRequest,
   SessionAdminResolved,
+  SessionAdminSession,
   SessionAdminWorkspace,
 } from '@agimon-ai/po-core/help';
 import { Base64Url } from 'effect/encoding';
@@ -12,6 +15,14 @@ export interface SessionAdminHostWorkspace {
   readonly root: string;
   readonly kind?: 'workspace' | 'session';
   readonly available?: boolean;
+  /** Set when a sandbox provider runs this workspace instead of this host. */
+  readonly sandbox?: string;
+}
+
+export interface SessionAdminHostSession {
+  readonly id: string;
+  readonly name: string;
+  readonly workspaceId?: string;
 }
 
 export interface SessionAdminResolvedProfile {
@@ -36,6 +47,10 @@ export interface SessionAdminHostOptions {
   }) => Promise<{ readonly sessionId: string }>;
   readonly markAssistant: (sessionId: string) => Promise<boolean>;
   readonly promptSession: (sessionId: string, prompt: string) => Promise<void>;
+  /** Open sessions the host owner started, without the calling session. */
+  readonly sessions: () => readonly SessionAdminHostSession[];
+  /** Calls the target session's own domains API, which validates and coordinates the switch. */
+  readonly requestDomains: (sessionId: string, request: Request) => Promise<Response>;
   readonly sha256: (bytes: Uint8Array) => Uint8Array;
 }
 
@@ -71,6 +86,12 @@ function workspaceDisplayName(workspace: SessionAdminHostWorkspace): string {
 function isAuthorizedWorkspace(workspace: SessionAdminHostWorkspace): boolean {
   return workspace.kind !== 'session' && workspace.available !== false;
 }
+
+const sameNames = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((name) => b.includes(name));
+
+const isNames = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((name) => typeof name === 'string');
 
 export function createSessionAdminHost(options: SessionAdminHostOptions): SessionAdminHostService {
   const createdSessions = new Map<string, CreatedSessionState>();
@@ -164,7 +185,93 @@ export function createSessionAdminHost(options: SessionAdminHostOptions): Sessio
     return { resolved, workspace };
   };
 
+  // Unlike creation, a session in the default workspace is a valid target.
+  const targetSessions = (): readonly SessionAdminSession[] => {
+    const known = new Map(options.workspaces().map((workspace) => [workspace.id, workspace]));
+    return options.sessions().flatMap((session) => {
+      const workspace = session.workspaceId === undefined ? undefined : known.get(session.workspaceId);
+      if (!workspace || workspace.available === false || workspace.sandbox !== undefined) return [];
+      return [
+        {
+          id: session.id,
+          name: session.name.trim() || session.id,
+          workspaceId: workspace.id,
+          workspaceName: workspaceDisplayName(workspace),
+        },
+      ];
+    });
+  };
+
+  const requestDomains = async (sessionId: string, path: string, body?: unknown): Promise<Record<string, unknown>> => {
+    const response = await options.requestDomains(
+      sessionId,
+      new Request(
+        'http://po.local' + path,
+        body === undefined
+          ? undefined
+          : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
+      ),
+    );
+    const reply: unknown = await response.json().catch(() => undefined);
+    const record = typeof reply === 'object' && reply !== null ? (reply as Record<string, unknown>) : {};
+    if (!response.ok)
+      throw new Error(
+        "The session's domains are unavailable: " +
+          (typeof record.error === 'string' ? record.error : 'status ' + response.status),
+      );
+    return record;
+  };
+
+  const resolveDomains = async (request: SessionAdminDomainsRequest): Promise<SessionAdminDomainsResolved> => {
+    assertAuthorized();
+    const findTarget = () => targetSessions().find((session) => session.id === request.sessionId);
+    if (!findTarget())
+      throw new Error(
+        "Session '" + request.sessionId + "' is not another open session. Use sessionAdmin.listSessions().",
+      );
+    const [current, available] = await Promise.all([
+      requestDomains(request.sessionId, '/current'),
+      requestDomains(request.sessionId, '/options'),
+    ]);
+    assertAuthorized();
+    const target = findTarget();
+    if (!target) throw new Error('The session closed. Nothing changed.');
+    if (!isNames(current.domains) || !Array.isArray(available.options))
+      throw new Error("The session's domains could not be read.");
+    const names = available.options.map((option: { id?: unknown }) => option.id);
+    const unknown = request.domains.filter((name) => !names.includes(name));
+    if (unknown.length > 0)
+      throw new Error(
+        'Not a domain of that session: ' + unknown.join(', ') + '. Available: ' + (names.join(', ') || 'none') + '.',
+      );
+    return {
+      sessionId: target.id,
+      sessionName: target.name,
+      workspaceId: target.workspaceId,
+      workspaceName: target.workspaceName,
+      currentDomains: [...current.domains],
+      domains: [...request.domains],
+    };
+  };
+
   return {
+    async listSessions(): Promise<readonly SessionAdminSession[]> {
+      assertAuthorized();
+      return targetSessions();
+    },
+
+    resolveDomains,
+
+    async setDomains(resolved, requestId) {
+      const fresh = await resolveDomains({ sessionId: resolved.sessionId, domains: resolved.domains });
+      if (fresh.workspaceId !== resolved.workspaceId || !sameNames(fresh.currentDomains, resolved.currentDomains))
+        throw new Error("The session's domains or workspace changed since approval. Request fresh approval.");
+      const { status } = await requestDomains(resolved.sessionId, '/pick', { requestId, domains: resolved.domains });
+      if (status !== 'accepted' && status !== 'unchanged')
+        throw new Error('The session did not confirm the domain change. Check its domains before asking again.');
+      return { status };
+    },
+
     async listWorkspaces(): Promise<readonly SessionAdminWorkspace[]> {
       assertAuthorized();
       return authorizedWorkspaces().map((workspace) => ({

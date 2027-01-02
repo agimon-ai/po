@@ -9,9 +9,12 @@ export type {
   PoSelfImproveDrift,
   PoSelfImproveReloadResult,
   PoSelfImproveSyncResult,
+  SessionAdminDomainsRequest,
+  SessionAdminDomainsResolved,
   SessionAdminHostService,
   SessionAdminRequest,
   SessionAdminResolved,
+  SessionAdminSession,
   SessionAdminWorkspace,
 } from '../schemas/help';
 export {

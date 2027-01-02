@@ -1,7 +1,12 @@
 import type { PoCodemodeNamespace } from '@agimon-ai/po-core/codemode';
 import { PO_HELP_WHEN, type SessionAdminHostService, type SessionAdminResolved } from '@agimon-ai/po-core/help';
 
-import { parseReviewed, sessionAdminApproval } from '../sessionAdminApproval';
+import {
+  parseReviewed,
+  parseReviewedDomains,
+  sessionAdminApproval,
+  sessionDomainsApproval,
+} from '../sessionAdminApproval';
 
 const declarations = `declare const sessionAdmin: {
   /** Authorized destinations only. Omit workspaceId to use this session's workspace. */
@@ -11,6 +16,12 @@ const declarations = `declare const sessionAdmin: {
     sessionId: string; created: true;
     assistant: 'confirmed' | 'not_requested' | 'unconfirmed';
     prompt: 'sent' | 'not_requested' | 'not_sent' | 'unconfirmed';
+  }>;
+  /** Other open sessions of the host owner. */
+  listSessions(): Promise<readonly { id: string; name: string; workspaceId: string; workspaceName: string }[]>;
+  /** Replace every selected domain of another open session. Wait for host-owner approval. accepted means admitted; it may apply after that session's current work. */
+  setDomains(input: { sessionId: string; domains: string[] }): Promise<{
+    sessionId: string; domains: string[]; status: 'accepted' | 'unchanged';
   }>;
 };`;
 
@@ -72,11 +83,18 @@ export function sessionAdminNamespace(
   return {
     name: 'sessionAdmin',
     summary:
-      'Help only. List authorized workspaces and request human approval to create an independent session or trusted assistant.',
+      'Help only. Request human approval to create an independent session or trusted assistant, or to change the domains of another open session.',
     declarations,
     when: PO_HELP_WHEN,
-    access: { caller: 'main', effect: 'write', members: { listWorkspaces: { effect: 'read' } } },
-    approval: { create: sessionAdminApproval(host, assertActive) },
+    access: {
+      caller: 'main',
+      effect: 'write',
+      members: { listWorkspaces: { effect: 'read' }, listSessions: { effect: 'read' } },
+    },
+    approval: {
+      create: sessionAdminApproval(host, assertActive),
+      setDomains: sessionDomainsApproval(host, assertActive),
+    },
     bind(run) {
       if (run.sessionId !== sessionId) throw new Error('Session administration belongs to another session.');
       let disposed = false;
@@ -89,7 +107,28 @@ export function sessionAdminNamespace(
           throw new Error('Session administration requires an active foreground main agent.');
         assertActive();
       };
+      const consume = (action: string): string => {
+        const approval = run.approvedCall;
+        if (!approval?.approvalId || !approval.strictArgs)
+          throw new Error(action + ' requires human approval of the exact request.');
+        if (consumed.has(approval.approvalId)) throw new Error('This approval has already been used. Do not retry.');
+        consumed.add(approval.approvalId);
+        return approval.approvalId;
+      };
       return {
+        async listSessions() {
+          check();
+          const sessions = await host.listSessions();
+          check();
+          return sessions.map(({ id, name, workspaceId, workspaceName }) => ({ id, name, workspaceId, workspaceName }));
+        },
+        async setDomains(input: unknown) {
+          check();
+          const approvalId = consume('A domain change');
+          const reviewed = parseReviewedDomains(input);
+          const { status } = await host.setDomains(reviewed, 'session-admin:' + approvalId);
+          return { sessionId: reviewed.sessionId, domains: [...reviewed.domains], status };
+        },
         async listWorkspaces() {
           check();
           const workspaces = await host.listWorkspaces();
@@ -98,11 +137,7 @@ export function sessionAdminNamespace(
         },
         async create(input: unknown) {
           check();
-          const approval = run.approvedCall;
-          if (!approval?.approvalId || !approval.strictArgs)
-            throw new Error('Session creation requires human approval of the exact request.');
-          if (consumed.has(approval.approvalId)) throw new Error('This approval has already been used. Do not retry.');
-          consumed.add(approval.approvalId);
+          consume('Session creation');
           return execute(host, parseReviewed(input), check);
         },
       };
