@@ -371,7 +371,7 @@ export function HomeBlockerRoute({
     <>
       <InfoStrip message={t('native.orgChart.requestUnavailable', 'This request is unavailable.')} />
       <Button size="card" onPress={() => setAttempt(attempt + 1)}>
-        {t('native.orgChart.retry', 'Retry')}
+        {t('native.orgChart.retry', 'Try again')}
       </Button>
     </>
   );
