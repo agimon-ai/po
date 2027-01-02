@@ -552,12 +552,15 @@ export async function listArtifactSessions(
 interface CachedArtifactScan {
   readonly regularItems: readonly ArtifactItem[];
   readonly symlinkEntries: readonly { readonly relativePath: string; readonly name: string }[];
+  readonly truncated: boolean;
   readonly expiresAt: number;
 }
 
 const MAX_ARTIFACT_LIST_CACHE_ENTRIES = 128;
 // Count file references too: one large workflow directory must not pin an arbitrary number of items.
 const MAX_CACHED_ARTIFACT_ITEMS = 16_384;
+/** Entries one walk may visit. Staying within the cache limit keeps even a partial scan reusable. */
+const MAX_SCANNED_ARTIFACT_ENTRIES = MAX_CACHED_ARTIFACT_ITEMS;
 const ARTIFACT_LIST_CACHE_TTL_MS = 2_000;
 const artifactListCache = new Map<string, CachedArtifactScan>();
 interface ScanKey {
@@ -622,9 +625,18 @@ function scanArtifactDirectory({ driver, path, realRoot, trackSymlinks }: ScanKe
     const regularItems: ArtifactItem[] = [];
     const symlinkEntries: { relativePath: string; name: string }[] = [];
     const directories = [realRoot];
-    while (directories.length) {
-      const directory = directories.pop()!;
-      const entries = yield* diskRead(() => driver.readdir(directory));
+    let remaining = MAX_SCANNED_ARTIFACT_ENTRIES;
+    let truncated = false;
+    // Breadth first, so a deep dependency tree cannot use up the limit before shallow files are listed.
+    for (const directory of directories) {
+      if (remaining === 0) {
+        truncated = true;
+        break;
+      }
+      const found = yield* diskRead(() => driver.readdir(directory));
+      const entries = found.slice(0, remaining);
+      if (entries.length < found.length) truncated = true;
+      remaining -= entries.length;
       // Never nest parallel walks: even a deeply branching tree has only eight metadata reads in flight.
       yield* Effect.forEach(
         entries,
@@ -664,7 +676,7 @@ function scanArtifactDirectory({ driver, path, realRoot, trackSymlinks }: ScanKe
         { concurrency: 8, discard: true },
       );
     }
-    return { regularItems, symlinkEntries, expiresAt: Date.now() + ARTIFACT_LIST_CACHE_TTL_MS };
+    return { regularItems, symlinkEntries, truncated, expiresAt: Date.now() + ARTIFACT_LIST_CACHE_TTL_MS };
   });
 }
 
@@ -780,7 +792,7 @@ export async function listArtifacts(
         symlinkOpenMs,
         cacheHit,
       });
-      return { items };
+      return scan.truncated ? { items, truncated: true } : { items };
     }
     return { items: [] };
   } catch (failure) {

@@ -53,7 +53,7 @@ function useApis(request: SettingsPanelProps['request'] | undefined, workspaceId
   }, [request, workspaceId, key]);
 }
 
-function Notice({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
+function Notice({ children, onRetry, action }: { children: ReactNode; onRetry?: () => void; action?: ReactNode }) {
   const t = useT();
   return (
     <Panel className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-po-dim">
@@ -63,6 +63,7 @@ function Notice({ children, onRetry }: { children: ReactNode; onRetry?: () => vo
           {t('profile.ui.tryAgain', 'Try again')}
         </Button>
       ) : null}
+      {action}
     </Panel>
   );
 }
@@ -75,10 +76,12 @@ export function ProfilePage({
   createAssistant,
   openSession,
   openWorkspace,
+  openActionTarget,
   openOrgChart,
   renderOrganizationChart,
   organizationAvatarUrls,
   profileWorkspaces,
+  openPersonalProfiles,
 }: WebPluginSlotProps) {
   const { api, hostApi } = useApis(dashboardApi?.request, dashboardApi?.workspaceId, dashboardApi?.key);
   const { catalog, unavailable, refresh } = useManagementCatalog(api);
@@ -109,10 +112,12 @@ export function ProfilePage({
       createAssistant={createAssistant}
       openSession={openSession}
       openWorkspace={openWorkspace}
+      openActionTarget={openActionTarget}
       openOrgChart={openOrgChart}
       renderOrganizationChart={renderOrganizationChart}
       organizationAvatarUrls={organizationAvatarUrls}
       profileWorkspaces={profileWorkspaces}
+      openPersonalProfiles={openPersonalProfiles}
     />
   );
 }
@@ -124,10 +129,12 @@ function SocialPage({
   createAssistant,
   openSession,
   openWorkspace,
+  openActionTarget,
   openOrgChart,
   renderOrganizationChart,
   organizationAvatarUrls,
   profileWorkspaces,
+  openPersonalProfiles,
   ...options
 }: Omit<
   Parameters<typeof useProfileSocial>[0],
@@ -137,9 +144,10 @@ function SocialPage({
   createAssistant?: (profile: string) => void;
   openSession?: (sessionId: string) => void;
   openWorkspace?: (workspaceId: string) => void;
+  openActionTarget?: WebPluginSlotProps['openActionTarget'];
 } & Pick<
     WebPluginSlotProps,
-    'openOrgChart' | 'renderOrganizationChart' | 'organizationAvatarUrls' | 'profileWorkspaces'
+    'openOrgChart' | 'openPersonalProfiles' | 'renderOrganizationChart' | 'organizationAvatarUrls' | 'profileWorkspaces'
   >) {
   const locale = useLocale();
   const t = useT();
@@ -169,7 +177,19 @@ function SocialPage({
     selected?.displayName ?? profiles?.find((entry) => entry.name === state.name)?.displayName ?? state.name;
   const notices = (
     <>
-      {options.readOnly ? <Notice>{workspaceReadOnlyReason}</Notice> : null}
+      {options.readOnly ? (
+        <Notice
+          action={
+            openPersonalProfiles ? (
+              <Button variant="outline" size="sm" onClick={openPersonalProfiles}>
+                {t('profile.ui.personalProfiles', 'Personal profiles')}
+              </Button>
+            ) : undefined
+          }
+        >
+          {workspaceReadOnlyReason}
+        </Notice>
+      ) : null}
       {state.unavailable ? (
         <Notice onRetry={state.retryCatalog}>
           {t('profile.ui.someProfilesArenTAvailableRightNow', 'Some profiles aren’t available right now.')}
@@ -289,6 +309,7 @@ function SocialPage({
                 onOpenWorkspace={openWorkspace}
                 onCreateAssistant={createAssistant ? () => createAssistant(selected.name) : undefined}
                 avatarUrl={selected.icon}
+                openActionTarget={openActionTarget}
                 onOpenOrgChart={openOrgChart}
                 renderOrganizationChart={renderOrganizationChart}
                 organizationAvatarUrls={organizationAvatarUrls}
@@ -372,21 +393,23 @@ function SocialPage({
   );
 }
 
-export function ProfileDashboardTile({ dashboardApi, openPage }: WebPluginSlotProps) {
+export function ProfileDashboardTile({ dashboardApi, openPage, homeProfiles }: WebPluginSlotProps) {
   const locale = useLocale();
   const t = useT();
   const { api } = useApis(dashboardApi?.request, dashboardApi?.workspaceId, dashboardApi?.key);
   const { catalog, unavailable } = useManagementCatalog(api);
+  const profiles = [
+    ...(homeProfiles ?? []),
+    ...(catalog?.profiles.slice(0, 3).map((profile) => socialProfile(t, profile, undefined, undefined, locale)) ?? []),
+  ].slice(0, 3);
   return (
     <ProfileTileRows
-      profiles={
-        catalog?.profiles.slice(0, 3).map((profile) => socialProfile(t, profile, undefined, undefined, locale)) ??
-        (unavailable ? [] : undefined)
-      }
+      profiles={profiles.length || catalog || unavailable ? profiles : undefined}
       defaultName={catalog?.default?.name}
-      unavailable={unavailable}
+      unavailable={unavailable && !profiles.length}
       onOpen={openPage ? (name) => openPage('profiles', name) : undefined}
-      onOpenAll={openPage ? () => openPage('profiles') : undefined}
+      // The first row's workspace lists its assistants; the host page alone lists only personal profiles.
+      onOpenAll={homeProfiles?.[0]?.open ?? (openPage ? () => openPage('profiles') : undefined)}
     />
   );
 }

@@ -48,9 +48,11 @@ const buildRuntime = Effect.gen(function* () {
     directory,
     path,
     home,
-    (key, fallback, vars) =>
-      scope.resolve(PO_LANG_CONTRACT)?.t(scope.resolve(PO_PERSON_LOCALE_CONTRACT)?.read(), key, fallback, vars) ??
-      formatMessage(fallback, vars),
+    () => {
+      const language = scope.resolve(PO_LANG_CONTRACT);
+      const locale = scope.resolve(PO_PERSON_LOCALE_CONTRACT)?.read();
+      return (key, fallback, vars) => language?.t(locale, key, fallback, vars) ?? formatMessage(fallback, vars);
+    },
     (yield* workspaceRoot.tag).reader,
   );
   const stopModes = runtime.followModes(scope);

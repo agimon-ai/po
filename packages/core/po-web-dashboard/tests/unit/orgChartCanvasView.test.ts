@@ -85,6 +85,7 @@ const typeInto = (node: HTMLTextAreaElement, value: string) => {
 };
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
 
+const openActionTarget = vi.fn();
 const rootRoute = createRootRoute();
 const chart = createRoute({
   getParentRoute: () => rootRoute,
@@ -98,6 +99,7 @@ const chart = createRoute({
       CoordinationHostInventory,
       { value: [local] },
       createElement(OrgChartView, {
+        openActionTarget,
         hosts: [local],
         sessionIds: [],
         search,
@@ -424,4 +426,51 @@ it('keeps Home assistants independently selectable and resolves only visible pro
       search: { item: 'po', tab: 'organization', chart: { session } },
     });
   }
+});
+
+it.each([true, false])('opens only the exact request without writing, canResolve=%s', async (canResolve) => {
+  const explicit = topology(boundary, 'one');
+  const ref = {
+    kind: 'approval' as const,
+    sessionId: 'pia',
+    title: 'Publish release notes?',
+    id: 'publish',
+    expectedRevision: 3,
+    canResolve,
+  };
+  explicit.workspaces[0]!.positions = [
+    {
+      id: 'p1',
+      title: 'Director',
+      role: 'lead',
+      filled: true,
+      holderSessionId: 'pia',
+      team: 0,
+      progress: {
+        coverage: 'complete',
+        asOf: 1,
+        timeZone: 'UTC',
+        today: { completedTasks: 3, verifiedRoutineCredits: 2 },
+        thisWeek: { completedTasks: 17, verifiedRoutineCredits: 8 },
+        outstanding: {
+          inProgress: 2,
+          awaitingReturn: 1,
+          overdue: 0,
+          actionableBlockers: 1,
+          delegationSummaries: [],
+          actionRefs: [ref, { ...ref, kind: 'blocker', id: 'waiting', canResolve: false }],
+        },
+      },
+    },
+  ];
+  const wire = serve(() => Response.json(explicit));
+  await mount('/page/profiles');
+  const lines = document.querySelector('[aria-label="Reporting lines"]')!;
+  expect(lines.textContent).toContain('1 needs you');
+  await act(async () => lines.querySelector<HTMLButtonElement>('button[aria-pressed]')!.click());
+  await act(async () => button('Review request').click());
+  expect(openActionTarget).toHaveBeenCalledExactlyOnceWith(ref);
+  expect(wire.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true);
+  await act(async () => button('This week').click());
+  expect(inspector()?.querySelector('dl')?.textContent).toBe('Completed tasks17Routine credits8');
 });

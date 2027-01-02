@@ -27,7 +27,8 @@ async function pruneUnreferencedRows(tx: ScopedPoDbTransaction): Promise<{ resou
   const resourcesResult = await queries(tx)
     .deleteResources()
     .where(
-      sql`NOT EXISTS ( SELECT 1 FROM ${queries(tx).tables.entries} e WHERE e.partition = ${queries(tx).tables.resources}.partition AND (e.resource_id = ${queries(tx).tables.resources}.resource_id OR e.previous_resource_id = ${queries(tx).tables.resources}.resource_id) )`,
+      // One subquery per column: an OR here stops SQLite using either resource index and scans every entry per resource.
+      sql`NOT EXISTS ( SELECT 1 FROM ${queries(tx).tables.entries} e WHERE e.partition = ${queries(tx).tables.resources}.partition AND e.resource_id = ${queries(tx).tables.resources}.resource_id ) AND NOT EXISTS ( SELECT 1 FROM ${queries(tx).tables.entries} e WHERE e.partition = ${queries(tx).tables.resources}.partition AND e.previous_resource_id = ${queries(tx).tables.resources}.resource_id )`,
     )
     .returning();
   const actorsResult = await queries(tx)

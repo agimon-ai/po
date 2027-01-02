@@ -66,6 +66,11 @@ export function createSessionServices(shared: HeadlessSessionState) {
   };
   const readMcpContext = (signal: AbortSignal): PoMcpContextSnapshot => {
     const snapshot = readAppliedContext(signal);
+    if (shared.isAssistant && shared.assistantInstructions)
+      return {
+        ...snapshot,
+        instructions: [{ path: 'ASSISTANTS.md', content: shared.assistantInstructions.content }],
+      };
     if (instructions instanceof Error) throw instructions;
     return { ...snapshot, instructions };
   };

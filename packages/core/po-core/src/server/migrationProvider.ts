@@ -62,15 +62,16 @@ export class MigrationProvider {
 
   /** Reservations precede retirement. A late cleanup can release only its own lease. */
   protected reserve(scope: object, name: string, source: ServerMigrationSource | undefined) {
-    const owners = this.leases.get(scope) ?? new Map<string, Lease>();
-    const prior = owners.get(name);
+    const prior = this.leases.get(scope)?.get(name);
     const next = source && { token: Symbol(name), history: JSON.stringify(source.contributions) };
     if (source && source.ownerPackage !== name) throw new Error('Migration owner mismatch: ' + name);
     // Each verified module supplies exactly one namespace for its package. Reservations
     // precede staging, so index them separately from the published level membership.
     if (next)
       for (const [history, count] of this.histories.get(name) ?? []) {
-        if (history !== next.history && count > Number(prior?.history === history))
+        // Reuse the validated bytes, never the owning scope's token or mutable model metadata.
+        if (history === next.history) next.history = history;
+        else if (count > Number(prior?.history === history))
           throw new Error('Conflicting shared migration source: ' + name);
       }
     this.replaceLease(scope, name, next);

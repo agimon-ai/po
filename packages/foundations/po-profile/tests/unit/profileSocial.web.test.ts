@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { ProfileOrganization } from '../../src/extensions/(frontend)/_components/ProfileOrganization';
+import { ProfileProgress } from '../../src/extensions/(frontend)/_components/ProfileProgress';
+import { profileProgressModel } from '../../src/extensions/(frontend)/_components/profileProgressModel';
 import {
   AboutPanel,
   AvatarStrip,
@@ -657,6 +659,7 @@ it('renders Organization tab trigger and workspace-grouped assistant rows with s
   );
   expect(org).toContain('<section>dev-po:bot-lead,bot-triage</section>');
   expect(portraits).toEqual(['bot-lead', 'bot-triage']);
+  expect(org).not.toContain('Completed tasks');
   expect(org).toContain('Decision controls');
   expect(org).not.toContain('Open organization chart');
   expect(org).toContain('po-studio');
@@ -677,4 +680,84 @@ it('renders Organization tab trigger and workspace-grouped assistant rows with s
     }),
   );
   expect(unsupported).toContain('Organization view is not available on this host');
+});
+
+describe('profile progress', () => {
+  const ref = {
+    kind: 'approval' as const,
+    id: 'ask',
+    expectedRevision: 3,
+    sessionId: 'local',
+    canResolve: true,
+    title: 'Publish release notes?',
+  };
+  const progress = {
+    asOf: 1,
+    timeZone: 'UTC',
+    coverage: 'complete' as const,
+    today: { completedTasks: 3, verifiedRoutineCredits: 2 },
+    thisWeek: { completedTasks: 17, verifiedRoutineCredits: 8 },
+    outstanding: {
+      inProgress: 2,
+      awaitingReturn: 1,
+      overdue: 0,
+      actionableBlockers: 0,
+      delegationSummaries: [],
+      actionRefs: [ref, { kind: 'measurement_unavailable' as const, positionId: 'p', count: 1 }],
+    },
+  };
+  const props = { name: 'Tuck', role: 'Release', progress };
+  it('separates periods and credits, opening only the exact request on demand', () => {
+    const opened: unknown[] = [];
+    const model = profileProgressModel({ ...props, openActionTarget: (item) => opened.push(item) }, true, english);
+    expect(model.counts).toEqual(progress.thisWeek);
+    expect(model.requests).toHaveLength(1);
+    expect(model.objective).toBe('Needs a number');
+    expect(opened).toHaveLength(0);
+    model.requests[0]?.open?.();
+    expect(opened[0]).toBe(ref);
+  });
+  it('shows the labelled facts of a request before its revision', () => {
+    const detailed = {
+      ...ref,
+      details: [
+        { label: 'Destination', value: 'Public changelog' },
+        { label: 'Draft', value: '42' },
+      ],
+    };
+    const outstanding = { ...progress.outstanding, actionRefs: [detailed] };
+    const model = profileProgressModel({ ...props, progress: { ...progress, outstanding } }, false, english);
+    expect(model.requests[0]?.detail).toBe(
+      `Destination: Public changelog · Draft: 42 · Revision ${ref.expectedRevision}`,
+    );
+  });
+  it('keeps requests from a sleeping assistant counted and openable', () => {
+    const opened: unknown[] = [];
+    const asleep = { ...ref, canResolve: false };
+    const blocker = { ...asleep, kind: 'blocker' as const, id: 'block' };
+    const outstanding = { ...progress.outstanding, actionRefs: [asleep, blocker] };
+    const model = profileProgressModel(
+      { ...props, progress: { ...progress, outstanding }, openActionTarget: (item) => opened.push(item) },
+      false,
+      english,
+    );
+    expect(model.attention).toBe('1 needs you');
+    expect(model.summary).toBe('3 completed today · 1 waiting');
+    for (const request of model.requests) request.open?.();
+    expect(opened).toEqual([asleep, blocker]);
+  });
+  it('shows the item but not an action without host support', () => {
+    const html = renderToStaticMarkup(createElement(ProfileProgress, props));
+    expect(html).toContain(ref.title);
+    expect(html).toContain('3 completed today · 1 waiting');
+    expect(html).not.toContain('Review request');
+  });
+  it.each(['partial', 'unavailable'] as const)('labels %s data without totals', (coverage) => {
+    const html = renderToStaticMarkup(
+      createElement(ProfileProgress, { ...props, progress: { ...progress, coverage } }),
+    );
+    expect(html).toContain('Progress data is ' + coverage);
+    expect(html).not.toContain('Completed tasks');
+    expect(html).not.toContain('2 in progress');
+  });
 });

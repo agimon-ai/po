@@ -97,6 +97,20 @@ export function buildTierChain(request: ModelResolveRequest, tiers: PoModelTiers
 const sourceLabel = (source: ModelSource): string => (source.kind === 'tier' ? `tier:${source.tier}` : source.kind);
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+const SAFE_ERROR_CODE =
+  /\b(invalid_request_error|not_found_error|permission_error|request_too_large|api_error|server_error|context_length_exceeded|content_filter|model_not_found|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EPIPE)\b/;
+const HTTP_STATUS = /(?:^|\bstatus(?: code)?[:= ]+|\bHTTP[:/ ]+|\()([45]\d{2})\b/i;
+
+/** Names a failure by status and known code only. Raw provider text can carry credentials or prompt content. */
+function safeFailureDetail(error: string): Record<string, string | number> {
+  const status = HTTP_STATUS.exec(error)?.[1];
+  const code = SAFE_ERROR_CODE.exec(error)?.[1];
+  return {
+    ...(status ? { 'model_tier.failure_status': Number(status) } : {}),
+    ...(code ? { 'model_tier.failure_code': code } : {}),
+  };
+}
+
 export function createModelTierService(options: ModelTierServiceOptions = {}): ModelTierService {
   const health = options.health ?? createModelHealth();
   const selections = new Map<string, string>();
@@ -176,7 +190,12 @@ export function createModelTierService(options: ModelTierServiceOptions = {}): M
 
   const report: ModelTierService['report'] = (model, outcome) => {
     const kind = health.report(model, outcome);
-    if (kind) record('model_tier.failure', { 'model_tier.model': model, 'model_tier.failure_kind': kind });
+    if ('ok' in outcome) return;
+    record('model_tier.failure', {
+      'model_tier.model': model,
+      'model_tier.failure_kind': kind ?? 'unrecognized',
+      ...safeFailureDetail(outcome.error),
+    });
   };
 
   return {

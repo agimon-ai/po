@@ -4,6 +4,7 @@ import type {
   BlockerCard as HomeBlocker,
   BlockerViewState as State,
   BlockerReply,
+  BlockerRequestProps,
 } from '../../../../types/homeBlocker';
 type Snapshot = NonNullable<State['snapshot']>;
 type Action = 'details' | 'resolve' | 'retryNow';
@@ -43,9 +44,28 @@ export function presentation(item: HomeBlocker) {
   };
 }
 
+export function focusedBlocker({ request, snapshot }: State) {
+  if (!request) return;
+  const item = snapshot?.items.find(
+    (row) =>
+      row.id === request.requestId &&
+      row.sessionId === request.sessionId &&
+      (request.workspaceId === undefined || row.workspaceId === request.workspaceId),
+  );
+  const changed = !!item && item.revision !== request.revision;
+  return {
+    loading: !snapshot,
+    changed,
+    item: changed ? undefined : item,
+    owner: item?.owner,
+    revision: item?.revision,
+  };
+}
+
 /** One mount, one authority. Older replies cannot restore a discarded snapshot. */
 export function blockerReader(invoke?: Invoke) {
   let current: State = { busy: false };
+  let consumed: State['request'];
   let generation = 0;
   const listeners = new Set<() => void>();
   function publish(state: State) {
@@ -66,11 +86,12 @@ export function blockerReader(invoke?: Invoke) {
     } catch {
       /* Never display old data after access or connection loss. */
     }
-    if (run === generation) publish({ snapshot, busy: false, notice });
+    if (run === generation) publish({ request: current.request, snapshot, busy: false, notice });
   }
   async function act(item: HomeBlocker, method: Action) {
     if (
       current.busy ||
+      (current.request && focusedBlocker(current)?.item !== item) ||
       !current.snapshot?.items.includes(item) ||
       (method === 'retryNow' && !item.canRetry) ||
       (method === 'resolve' && !item.canResolve)
@@ -100,6 +121,8 @@ export function blockerReader(invoke?: Invoke) {
         });
         return;
       }
+      /* A resolved request is finished: return to the list instead of calling it unavailable. */
+      if (result.status === 'accepted' && method === 'resolve') current = { ...current, request: undefined };
       await refresh(
         result.status === 'conflict'
           ? 'This blocker changed. Review it again.'
@@ -114,6 +137,24 @@ export function blockerReader(invoke?: Invoke) {
   return {
     act,
     refresh,
+    open(request: State['request'], consume?: () => void) {
+      if (!request || request === consumed) return;
+      consumed = request;
+      current = { request, busy: true };
+      consume?.();
+      return refresh();
+    },
+    /** An explicit press on a changed request moves the review to the latest revision of that same request. */
+    async reload() {
+      const changed = focusedBlocker(current)?.changed;
+      await refresh();
+      const revision = focusedBlocker(current)?.revision;
+      if (changed && current.request && !current.busy && revision !== undefined)
+        publish({ ...current, request: { ...current.request, revision } });
+    },
+    back(this: void) {
+      publish({ ...current, request: undefined });
+    },
     read: () => current,
     subscribe(this: void, listener: () => void) {
       listeners.add(listener);
@@ -125,21 +166,34 @@ export function blockerReader(invoke?: Invoke) {
 }
 export function useBlockers(
   {
+    requestIntent,
+    onRequestConsumed,
     homeInvoke,
     homeRevision,
     dashboardApi,
     sessionId,
-  }: { homeInvoke?: Invoke; homeRevision?: number; dashboardApi?: { key: string }; sessionId: string | null },
+  }: BlockerRequestProps & {
+    homeInvoke?: Invoke;
+    homeRevision?: number;
+    dashboardApi?: { key: string };
+    sessionId: string | null;
+  },
   attention: boolean,
 ) {
   const reader = useMemo(() => blockerReader(homeInvoke), [homeInvoke, dashboardApi?.key, sessionId]);
   const state = useSyncExternalStore(reader.subscribe, reader.read, reader.read);
   useEffect(() => {
-    void reader.refresh();
+    void reader.open(requestIntent, onRequestConsumed);
+  }, [reader, requestIntent, onRequestConsumed]);
+  useEffect(() => {
+    if (!reader.read().request || reader.read().snapshot) void reader.refresh();
   }, [reader, homeRevision]);
   const coverage = state.snapshot?.coverage;
   return {
     ...state,
+    focus: focusedBlocker(state),
+    back: reader.back,
+    reload: () => reader.reload(),
     act: reader.act,
     refresh: () => reader.refresh(),
     warning: attention

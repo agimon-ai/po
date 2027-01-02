@@ -91,8 +91,12 @@ const policy = {
   sessionContext: 'omit',
   newSession: 'omit',
   openOrgChart: 'omit',
+  openActionTarget: 'omit',
+  reviewTarget: 'omit',
   renderOrganizationChart: 'omit',
   organizationAvatarUrls: 'omit',
+  homeProfiles: 'omit',
+  openPersonalProfiles: 'omit',
   profileWorkspaces: 'omit',
 } satisfies Record<keyof WebPluginSlotProps, 'omit' | 'stub' | 'preview' | 'state'>;
 

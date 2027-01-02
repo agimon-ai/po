@@ -201,6 +201,35 @@ describe('trusted Live Activity taps, shared with native push', () => {
     expect(sessionActivityTarget(sessionActivityURL(target), known)).toEqual(target);
     expect(trustedSessionTap(target, known)).toEqual(target);
   });
+  it('opens a direct review only for one exact approval or feedback revision', () => {
+    const direct = {
+      hostRef: 'host-a',
+      sessionId: 's',
+      refKind: 'approval',
+      refId: 'a1',
+      refRevision: 3,
+      directReview: true,
+    };
+    expect(trustedSessionTap(direct, known)).toEqual(direct);
+    expect(trustedSessionTap({ ...direct, refKind: 'feedback' }, known)).toMatchObject({ refKind: 'feedback' });
+    for (const change of [
+      { refRevision: undefined },
+      { refRevision: 0 },
+      { refRevision: 1.5 },
+      { refRevision: '3' },
+      { refId: '' },
+      { refKind: 'message' },
+      { hostRef: 'forgotten' },
+    ])
+      expect(trustedSessionTap({ ...direct, ...change }, known)).toBeUndefined();
+    // Ordinary notices keep working without a revision.
+    expect(trustedSessionTap({ ...direct, directReview: undefined, refRevision: undefined }, known)).toEqual({
+      hostRef: 'host-a',
+      sessionId: 's',
+      refKind: 'approval',
+      refId: 'a1',
+    });
+  });
   it('rejects unknown, malformed, duplicate, foreign and control-bearing links', () => {
     for (const url of [
       'https://session-activity?hostRef=host-a&sessionId=a',

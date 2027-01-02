@@ -24,8 +24,8 @@ function barrier() {
   return { release, waiting };
 }
 
-// A no-op uncovered root keeps the reference on the staged path even with direct mounts enabled.
-async function trace(reference: 'root' | 'staged' | 'direct', fail: boolean) {
+// Compare a single scoped root against the staged path, including registration rollback.
+async function trace(reference: 'root' | 'stagedRoot' | 'staged' | 'direct', fail: boolean) {
   const events: string[] = [];
   const cleanups: (() => void | Promise<void>)[] = [];
   bindGenerationContext(createNodePlatform().asyncContext!);
@@ -56,10 +56,18 @@ async function trace(reference: 'root' | 'staged' | 'direct', fail: boolean) {
         };
       }),
     );
+  const finalized = vi.fn();
+  const root = defineRoot(
+    Effect.gen(function* () {
+      const invocation = yield* PoInvocation;
+      yield* Effect.addFinalizer(() => Effect.sync(() => finalized(invocation)));
+      return {};
+    }),
+  );
   const plugin = defineEffectServerPlugin({
     name: 'probe',
     session: {
-      roots: reference === 'root' ? [defineRoot(Effect.succeed({}))] : [],
+      roots: reference === 'root' || reference === 'stagedRoot' ? [root] : [],
       contributions: { api: [route('first'), route('second')] },
     },
   });
@@ -67,7 +75,7 @@ async function trace(reference: 'root' | 'staged' | 'direct', fail: boolean) {
   try {
     const mounting = mountLevel({
       plugin,
-      ...(reference === 'staged' ? { directSessionContext: false } : {}),
+      ...(reference === 'staged' || reference === 'stagedRoot' ? { directSessionContext: false } : {}),
       level: 'session',
       base: Context.empty(),
       host,
@@ -101,6 +109,7 @@ async function trace(reference: 'root' | 'staged' | 'direct', fail: boolean) {
     if (fail) await expect(mounting).rejects.toThrow(/second.*was refused/);
     else {
       await mounting;
+      expect(finalized).not.toHaveBeenCalled();
       const response = await host.handlerFor('first')!.fetch(new Request('http://localhost/first'));
       events.push(await response.text());
     }
@@ -108,6 +117,7 @@ async function trace(reference: 'root' | 'staged' | 'direct', fail: boolean) {
     for (const cleanup of cleanups.reverse()) await cleanup();
     host.dispose();
   }
+  expect(finalized).toHaveBeenCalledTimes(reference === 'root' || reference === 'stagedRoot' ? 1 : 0);
   expect(abandoned).not.toHaveBeenCalled();
   expect([gate.active, gate.borrowLeaseCount, vi.getTimerCount()]).toEqual([0, 0, 0]);
   return events;
@@ -126,10 +136,11 @@ it.each([false, true])('matches staged session contributions and cleanup (regist
       'close:first',
       'release',
     ]);
+    expect(await trace('stagedRoot', fail)).toEqual(staged);
     expect(await trace('staged', fail)).toEqual(staged);
-    expect(stage).toHaveBeenCalledTimes(2);
+    expect(stage).toHaveBeenCalledTimes(3);
     expect(await trace('direct', fail)).toEqual(staged);
-    expect(stage).toHaveBeenCalledTimes(2);
+    expect(stage).toHaveBeenCalledTimes(3);
   } finally {
     vi.restoreAllMocks();
     vi.useRealTimers();

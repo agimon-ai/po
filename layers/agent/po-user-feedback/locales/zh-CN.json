@@ -3,6 +3,8 @@
   "common.tryAgain": "重试",
   "userFeedback.activityGroup.label": "问题",
   "userFeedback.cards.alreadyHandled": "已处理",
+  "userFeedback.cards.checking": "正在检查此问题…",
+  "userFeedback.cards.changedReopen": "此问题已更改。请返回并打开最新版本。",
   "userFeedback.cards.deadline": "还可在 {minutes} 分钟内回答",
   "userFeedback.cards.decline": "不回答",
   "userFeedback.cards.dismiss": "关闭问题",

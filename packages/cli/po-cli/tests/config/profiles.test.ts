@@ -127,7 +127,7 @@ profiles:
   it('rejects unsupported profile fields', async () => {
     writeProfiles('profiles:\n  editor:\n    persona: agents/acme/ada\n    tools: [development]\n');
     await expect(loadProfiles()).rejects.toThrow(
-      'may only set id, persona, env, integration, secrets, timezone, preset, domains, roles, content, external, wake, routines, objectives or peerCapabilities',
+      'may only set id, persona, env, integration, secrets, timezone, preset, domains, instructions, model, thinking, roles, content, external, wake, routines, objectives or peerCapabilities',
     );
   });
 

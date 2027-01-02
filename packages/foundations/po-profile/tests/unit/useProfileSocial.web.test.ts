@@ -14,7 +14,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { ProfileOrganization } from '../../src/extensions/(frontend)/_components/ProfileOrganization';
 import type { CheckInValues, NewProfileValues } from '../../src/extensions/(frontend)/_components/profileSocialTypes';
-import { ProfilePage } from '../../src/extensions/(frontend)/_components/ProfileSurfaces';
+import { ProfileDashboardTile, ProfilePage } from '../../src/extensions/(frontend)/_components/ProfileSurfaces';
 import { useProfileSocial, type ProfileSocialState } from '../../src/extensions/(frontend)/_lib/useProfileSocial';
 import { routes } from '../../src/types/apiRoutes';
 
@@ -654,4 +654,55 @@ it('opens a playbook reference as Markdown and saves an edit at the revision it 
   await press('Save changes');
   expect(writes).toEqual([{ reference: 'roles/social', text: '# New rules', revision: 'a'.repeat(64) }]);
   expect(document.querySelector('[role="dialog"] h1')?.textContent).toBe('New rules');
+});
+
+it('opens the first assistant workspace from All profiles and keeps personal profiles one step away', async () => {
+  const transport = vi.fn<ApiTransport>(async (path: string) => {
+    const { pathname } = pathOf(path);
+    if (pathname.endsWith('/management/status')) return Response.json({ sessions: [] });
+    if (pathname.endsWith('/management/profile')) return Response.json(detail);
+    return Response.json(catalog);
+  });
+  const { createRoot } = await vi.importActual<typeof import('react-dom/client')>('react-dom/client');
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  roots.push(root);
+  const openPage = vi.fn();
+  const open = vi.fn();
+  const openPersonalProfiles = vi.fn();
+  const press = (label: string) =>
+    act(async () =>
+      Array.from(container.querySelectorAll('button'))
+        .find((button) => button.textContent === label)!
+        .click(),
+    );
+  const tile = (homeProfiles: unknown[]) =>
+    act(async () =>
+      root.render(
+        createElement(ProfileDashboardTile, {
+          dashboardApi: { request: transport, key: 'host' },
+          openPage,
+          homeProfiles,
+        } as unknown as Parameters<typeof ProfileDashboardTile>[0]),
+      ),
+    );
+  await tile([{ workspaceId: 'ws-1', name: 'writer', displayName: 'Writer', source: 'Executive', open }]);
+  await press('All profiles');
+  expect(open).toHaveBeenCalledOnce();
+  expect(openPage).not.toHaveBeenCalled();
+  await tile([]);
+  await press('All profiles');
+  expect(openPage).toHaveBeenCalledExactlyOnceWith('profiles');
+
+  await act(async () =>
+    root.render(
+      createElement(ProfilePage, {
+        dashboardApi: { request: transport, key: 'ws', workspaceId: 'ws-1' },
+        openPersonalProfiles,
+      } as unknown as Parameters<typeof ProfilePage>[0]),
+    ),
+  );
+  await press('Personal profiles');
+  expect(openPersonalProfiles).toHaveBeenCalledOnce();
 });

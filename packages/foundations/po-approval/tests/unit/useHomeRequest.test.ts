@@ -60,6 +60,19 @@ it('opens the chosen request only after its session confirms it, then goes back 
   expect(use().focus).toBeUndefined();
 });
 
+it('opens exactly the chosen request and revision among several, and says when it changed or is gone', async () => {
+  const resolve = (_: string, id: string, ids: readonly string[] = []) =>
+    ids.includes(id) ? ('pending' as const) : ('resolved-elsewhere' as const);
+  const intent = { sessionId: 's1', requestId: 'b', revision: askCard.revision };
+  const use = (rows: HomeApproval[]) => useHomeRequest(rows, resolve, async () => true, false, intent);
+  use([item('a'), item('b'), item('c')]);
+  await settle();
+  expect(use([item('a'), item('b'), item('c')]).approvals.map(({ card }) => card.id)).toEqual(['b']);
+  const changed = use([item('a'), item('b', { revision: askCard.revision + 1 })]);
+  expect(changed).toMatchObject({ approvals: [], focus: { status: 'unavailable', changed: true } });
+  expect(use([item('a'), item('c')])).toMatchObject({ approvals: [], focus: { status: 'resolved-elsewhere' } });
+});
+
 it('opens a notification once, and lets the person retry when the computer does not answer', async () => {
   const intent = { sessionId: 's1', requestId: 'a', revision: askCard.revision, workspaceId: 'w1' };
   const consumed = vi.fn();

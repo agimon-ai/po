@@ -4,6 +4,7 @@ import { useCallback, useRef, useEffect, useSyncExternalStore } from 'react';
 import { ScrollView, AppState, AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import type { ApprovalCardWire } from '../../../../../../types/approvalActivity';
 import { approvalVoiceHintSlot } from '../../../../../../types/voiceHint';
 import { ApprovalActivitySection } from '../../_components/ApprovalActivitySection.native';
 import type { ApprovalHandoff } from '../../_components/ApprovalActivitySection.types';
@@ -40,7 +41,9 @@ export function ApprovalAttentionFill(props: WebPluginSlotProps) {
   return <ApprovalAttentionRow title={title} onPress={() => props.openDockFace?.('activity')} />;
 }
 
-export function ApprovalActivityFill(props: WebPluginSlotProps & { transient?: boolean }) {
+export function ApprovalActivityFill(
+  props: WebPluginSlotProps & { transient?: boolean; /** Shows only this request. */ only?: ApprovalCardWire },
+) {
   const t = useT();
   const { sessionId, slotData } = props;
   const activity = useApprovalActivity(sessionId);
@@ -100,7 +103,7 @@ export function ApprovalActivityFill(props: WebPluginSlotProps & { transient?: b
               />
             ),
           })}
-      approvals={prompt ? [prompt] : cards}
+      approvals={prompt ? [prompt] : props.only ? [props.only] : cards}
       error={activity.error}
       {...(activity.cardErrors ? { cardErrors: activity.cardErrors } : {})}
       offline={offline}

@@ -151,6 +151,7 @@
   "approval.evidence.failedTitle": "无法加载此快照",
   "approval.ui.loadingPreview": "正在加载已固定的快照",
   "approval.ui.requestChangedReview": "此请求已更改。请返回首页查看最新版本。",
+  "approval.ui.requestChangedReopen": "此请求已更改。请返回并打开最新版本。",
   "approval.ui.checkingRequest": "正在检查此请求…",
   "approval.artifacts.htmlReport": "HTML 报告",
   "approval.artifacts.report": "报告",

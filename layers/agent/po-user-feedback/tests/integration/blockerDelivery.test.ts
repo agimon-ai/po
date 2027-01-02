@@ -1,7 +1,9 @@
 import type { PoPosition } from '@agimon-ai/po-core/hubChannel';
+import { Effect } from 'effect';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 
 import { FEEDBACK_NEVER_EXPIRES } from '../../src/constants/feedback';
+import { createFeedbackGlobalRoot } from '../../src/extensions/(backend)/_lib/feedbackGlobalRoot';
 import { createBlockerDesk } from '../../src/services/blockerDesk';
 import type { BlockerDeskChart } from '../../src/services/blockerDesk/type';
 import { createBlockerStore } from '../../src/services/blockerStore';
@@ -60,6 +62,36 @@ function createChart(holders: Record<string, [session: string, tenure: number]>)
     },
   };
 }
+
+it.each(['admission close', 'root disposal'])('stops blocker reads on chart detachment after %s', async (phase) => {
+  const { chart } = createChart({});
+  const controller = new AbortController();
+  let detach: (() => void) | undefined;
+  const root = await createFeedbackGlobalRoot({
+    host: { onNotice: vi.fn() },
+    database: await database(),
+    lifetime: {
+      background: { ready: Effect.void, signal: controller.signal },
+      runExit: (program) => Effect.runPromiseExit(program),
+    },
+    followChart(desk) {
+      detach = desk.follow(chart);
+      return () => detach?.();
+    },
+  });
+  try {
+    await vi.waitFor(() => expect(root.value?.readWait?.('member')).toBeDefined());
+    const reads = vi.spyOn(root.value!.blockers!, 'open');
+    if (phase === 'admission close') {
+      controller.abort();
+      detach?.();
+      detach = undefined;
+    } else await root.dispose();
+    expect(reads).not.toHaveBeenCalled();
+  } finally {
+    await root.dispose();
+  }
+});
 
 async function open(
   input: ReturnType<typeof database> | Awaited<ReturnType<typeof database>> = database(),

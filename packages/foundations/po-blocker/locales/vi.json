@@ -1,4 +1,13 @@
 {
+  "blocker.ui.back": "← Quay lại trở ngại",
+  "blocker.ui.heading": "Chi tiết trở ngại",
+  "blocker.ui.changed": "Yêu cầu đã thay đổi",
+  "blocker.ui.changedBody": "Chưa gửi gì. Làm mới để xem bản nháp mới nhất.",
+  "blocker.ui.unavailable": "Yêu cầu này không khả dụng.",
+  "blocker.ui.reload": "Làm mới yêu cầu",
+  "blocker.ui.needs": "Cần bạn xử lý",
+  "blocker.ui.revision": "Bản sửa đổi",
+  "blocker.ui.safe": "Mở yêu cầu này không có nghĩa là phê duyệt. Giải quyết trở ngại không phải là phê duyệt.",
   "blocker.home.title": "Trở ngại",
   "blocker.ui.details": "Chi tiết",
   "blocker.ui.empty": "Chưa có hoạt động nào.",

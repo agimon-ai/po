@@ -7,6 +7,10 @@ export interface SessionTapTarget {
   sessionId: string;
   refKind?: SessionTapRefKind;
   refId?: string;
+  /** The exact request revision the person chose; a different live revision is reported, never substituted. */
+  refRevision?: number;
+  /** Open the request itself instead of looking for its card in the transcript. Opening never answers it. */
+  directReview?: true;
   eventKey?: string;
 }
 
@@ -24,7 +28,7 @@ function isCleanToken(value: unknown, maxLength: number): value is string {
 /** Push and Live Activity taps must resolve through the app's bound, known hosts. */
 export function trustedSessionTap(target: unknown, hasHost: (id: string) => boolean): SessionTapTarget | undefined {
   if (!target || typeof target !== 'object' || Array.isArray(target)) return undefined;
-  const { hostRef, sessionId, refKind, refId, eventKey } = target as Record<string, unknown>;
+  const { hostRef, sessionId, refKind, refId, refRevision, directReview, eventKey } = target as Record<string, unknown>;
   if (
     typeof hostRef !== 'string' ||
     !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/u.test(hostRef) ||
@@ -36,11 +40,20 @@ export function trustedSessionTap(target: unknown, hasHost: (id: string) => bool
     typeof refKind === 'string' && REF_KIND_PATTERN.test(refKind) ? (refKind as SessionTapRefKind) : undefined;
   const validRefId = validRefKind && isCleanToken(refId, 256) ? refId : undefined;
   if (refKind === 'question' && !validRefId?.trim()) return undefined;
+  const validRevision =
+    validRefId && typeof refRevision === 'number' && Number.isSafeInteger(refRevision) && refRevision > 0
+      ? refRevision
+      : undefined;
+  // A direct review names one exact request. Without that it must not fall back to a looser lookup.
+  if (directReview === true && (validRevision === undefined || (refKind !== 'approval' && refKind !== 'feedback')))
+    return undefined;
   const validEventKey = isCleanToken(eventKey, 320) ? eventKey : undefined;
   return {
     hostRef,
     sessionId,
     ...(validRefKind && validRefId ? { refKind: validRefKind, refId: validRefId } : {}),
+    ...(validRevision === undefined ? {} : { refRevision: validRevision }),
+    ...(directReview === true ? { directReview } : {}),
     ...(validEventKey ? { eventKey: validEventKey } : {}),
   };
 }

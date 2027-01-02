@@ -2,6 +2,7 @@ import { createPoDb } from '@agimon-ai/po-db';
 import { createNodePlatform, openNodeSqliteDatabase } from '@agimon-ai/po-host-node';
 
 import type { WorkflowRunRecord } from '../../src/schemas/workflowEngine';
+import { workflowRunLauncher, workflowRunOwner } from '../../src/services/piToolBridge';
 import { createWorkflowHost } from '../../src/services/workflowHost';
 import type { WorkflowHost } from '../../src/services/workflowHost/type';
 import type { WorkflowRegistryService } from '../../src/services/WorkflowRegistryService';
@@ -149,7 +150,8 @@ export async function seedRunRecord(registry: WorkflowRegistryService, record: W
       launcherSessionId: 'test-seed',
       attemptId: runId,
       requestHash: runId,
-      ownerSessionId: '',
+      ownerSessionId: workflowRunOwner(record) ?? '',
+      runLauncherSessionId: workflowRunLauncher(record),
       configuration: {},
       context: {},
       state: { record: { ...record, stage: 'running' } } as unknown as WorkflowJsonObject,

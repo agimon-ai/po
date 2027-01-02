@@ -248,8 +248,8 @@ export interface HeadlessSessionHost {
   ): Promise<void>;
   /** Re-applies the current selection's axes from config edited on disk, keeping their names. */
   refreshSelection?(axes: readonly PoHeadlessRefreshAxis[]): Promise<void>;
-  /** Re-reads AGENTS.md and friends for the next prompt; a workflow step keeps its own instructions. */
-  refreshProjectContext?(): void;
+  /** Re-reads AGENTS.md and friends, and ASSISTANTS.md, for the next prompt; a workflow step keeps its own instructions. */
+  refreshProjectContext?(): Promise<void>;
   readonly canDispatch: () => boolean;
   /** A child run of this session, for a thread view. */
   childThread?(runId: string): PoChildThread | undefined;

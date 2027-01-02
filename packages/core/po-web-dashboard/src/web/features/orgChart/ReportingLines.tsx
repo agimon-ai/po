@@ -18,7 +18,8 @@ import {
   type ReportingPerson,
   type ReportingTree,
 } from '../../lib/reportingTree';
-import { resultText, type OrgCanvasSelection } from './OrgChartCanvas';
+import { ProgressLine, resultText } from './AssistantProgressView';
+import type { OrgCanvasSelection } from './OrgChartCanvas';
 
 export interface ReportingLinesProps {
   tree: ReportingTree;
@@ -99,6 +100,7 @@ export function ReportingLines({
               {person.title}
             </span>
           )}
+          <ProgressLine progress={person.progress} />
           {detail ? (
             <span className="flex min-w-0 items-center gap-1.5 text-xs text-po-dim" title={detail}>
               {person.state === 'live' ? <Dot tone="green" /> : null}

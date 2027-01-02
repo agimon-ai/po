@@ -42,14 +42,25 @@ export async function applyPersonaAsync(
   personaDirectory: string,
   state: PoHarnessContext,
   context: IoContext,
-  options: SelectionSwitchOptions & { readonly personaRoot?: string; readonly personaPrompt?: string } = {},
+  options: SelectionSwitchOptions & {
+    readonly personaRoot?: string;
+    readonly personaPrompt?: string;
+    readonly instructions?: string;
+  } = {},
   path: ConfigPath,
 ): Promise<boolean> {
   const { root, temporaryDirectory } = requireHarnessPaths(state);
 
   const prompt =
     options.personaPrompt ??
-    (await buildPersonaPromptAsync(fs, options.personaRoot ?? root, personaDirectory, context, path));
+    (await buildPersonaPromptAsync(
+      fs,
+      options.personaRoot ?? root,
+      personaDirectory,
+      context,
+      path,
+      options.instructions,
+    ));
   if (!prompt) return false;
 
   const personaPath = path.join(temporaryDirectory, PERSONA_FILE);
@@ -85,6 +96,7 @@ export async function applyProfileAsync(
       environment,
       personaRoot: profile.personaRoot,
       personaPrompt: profile.personaPrompt,
+      instructions: profile.instructions,
       host: options.host,
     },
     path,

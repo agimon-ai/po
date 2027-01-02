@@ -5,6 +5,8 @@ const strict = { additionalProperties: false };
 const item = Type.Object(
   {
     id: Type.String(),
+    sessionId: Type.Optional(Type.String()),
+    workspaceId: Type.Optional(Type.String()),
     revision: Type.Integer(),
     action: Type.String(),
     impact: Type.Optional(Type.String()),

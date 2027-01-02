@@ -81,7 +81,7 @@ describe('workflow store in a Durable Object', () => {
     expect(next.second).toBe(next.first);
   });
 
-  it('ranks the latest generation per key and prefilters by mention in SQLite', async () => {
+  it('ranks the latest generation per key and selects by session in SQLite', async () => {
     const { winner, other, mentioned } = await call<{ winner: string; other: string[]; mentioned: string[] }>('latest');
     expect(other).toEqual([winner]);
     // Only the superseded generation names this session, so the latest row filters out.

@@ -560,6 +560,7 @@ it('projects pinned evidence for Home and session Activity without disclosing st
         revision: 3,
         canResolve: false,
         title: expect.any(String),
+        details: [{ label: 'To', value: 'Ann' }],
       },
     ],
   });

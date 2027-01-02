@@ -26,6 +26,7 @@ function fixture() {
       kind: 'blocker' as const,
       id: input.sessionId,
       title: 'Review',
+      details: [{ label: 'Destination', value: 'Public changelog' }],
       revision: 4,
       canResolve: true,
     }));
@@ -115,7 +116,12 @@ describe('owner progress', () => {
       outstanding: {
         actionableBlockers: 1,
         actionRefs: [
-          { id: 'a', expectedRevision: 4, canResolve: true },
+          {
+            id: 'a',
+            expectedRevision: 4,
+            canResolve: true,
+            details: [{ label: 'Destination', value: 'Public changelog' }],
+          },
           { kind: 'delegation', taskId: '3' },
           { kind: 'measurement_unavailable', count: 1 },
         ],

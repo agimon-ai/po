@@ -4,7 +4,7 @@ import type { OrgPositionResult } from '@agimon-ai/po-web-dashboard/core';
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { type OrgTreeHost, type OrgTreeRow, seatName } from './orgTreeModel';
+import { type OrgTreeHost, type OrgTreeRow, progressRequests, seatName } from './orgTreeModel';
 
 /** Presentational indented hierarchy with connector rails, driven by orgTreeRows(orgChartGraph()). */
 export function OrgChartTree({
@@ -73,7 +73,7 @@ function Rails({ row, onPath }: { row: OrgTreeRow; onPath: boolean }) {
   );
 }
 
-function resultText(result: OrgPositionResult | undefined, t: ReturnType<typeof useT>): string | undefined {
+export function resultText(result: OrgPositionResult | undefined, t: ReturnType<typeof useT>): string | undefined {
   if (!result) return undefined;
   const { health, objective, more } = result;
   const healths = {
@@ -97,6 +97,12 @@ function resultText(result: OrgPositionResult | undefined, t: ReturnType<typeof 
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+export function progressCoverage(coverage: 'partial' | 'unavailable', t: ReturnType<typeof useT>) {
+  return coverage === 'partial'
+    ? t('native.orgChart.partial', 'Partial progress data')
+    : t('native.orgChart.unavailable', 'Progress unavailable');
 }
 
 function TreeRow({
@@ -157,6 +163,22 @@ function TreeRow({
         : undefined;
   const reviews = row.pendingReviewCount ?? 0;
   const result = resultText(row.result, t);
+  const { progress } = row;
+  const count = progressRequests(progress).filter((ref) => ref.kind !== 'blocker' || ref.canResolve).length;
+  const attention =
+    count === 1
+      ? t('native.orgChart.needsYou', '{count} needs you', { count })
+      : count
+        ? t('native.orgChart.needYou', '{count} need you', { count })
+        : undefined;
+  const summary = progress
+    ? progress.coverage === 'complete'
+      ? t('native.orgChart.completedToday', '{completed} completed today · {waiting} waiting', {
+          completed: progress.today.completedTasks,
+          waiting: progress.outstanding.awaitingReturn,
+        })
+      : progressCoverage(progress.coverage, t)
+    : undefined;
   return (
     <View style={styles.row}>
       <Rails row={row} onPath={onPath} />
@@ -165,7 +187,9 @@ function TreeRow({
         disabled={row.kind === 'position'}
         accessibilityRole={row.kind === 'position' ? 'text' : 'button'}
         accessibilityState={{ selected }}
-        accessibilityLabel={[title, who, held ? status : undefined, result, edge].filter(Boolean).join(', ')}
+        accessibilityLabel={[title, who, held ? status : undefined, summary, attention, result, edge]
+          .filter(Boolean)
+          .join(', ')}
         onPress={() => onSelect(row.id)}
         style={({ pressed }) => [
           styles.card,
@@ -173,6 +197,7 @@ function TreeRow({
           row.person?.filled === false && styles.vacantCard,
           onPath && styles.pathCard,
           selected && styles.selectedCard,
+          progress && styles.progressCard,
           pressed && styles.pressed,
         ]}
       >
@@ -184,11 +209,14 @@ function TreeRow({
           dormant={(member || seat !== undefined) && dormant}
         />
         <View style={styles.text}>
-          <Text numberOfLines={1} style={styles.title}>
-            {title}
-          </Text>
-          <Text numberOfLines={1} style={styles.meta}>
-            {held ? who + ' · ' + status : who}
+          <View style={styles.progressLabel}>
+            <Text numberOfLines={1} style={styles.title}>
+              {title}
+            </Text>
+            {attention && <Badge tone="magenta">{attention}</Badge>}
+          </View>
+          <Text numberOfLines={summary ? undefined : 1} style={styles.meta}>
+            {[who, held && (!progress || dormant) && status, summary].filter(Boolean).join(' · ')}
           </Text>
           {result ? (
             <Text numberOfLines={1} style={styles.meta}>
@@ -293,6 +321,12 @@ const styles = StyleSheet.create((theme) => ({
   memberCard: { paddingVertical: theme.spacing(1) },
   vacantCard: { borderStyle: 'dashed', backgroundColor: 'transparent' },
   pathCard: { borderColor: theme.colors['edge-green'] },
+  progressLabel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
+  progressCard: {
+    backgroundColor: theme.colors['tint-teal'],
+    padding: theme.spacing(3),
+    borderRadius: theme.spacing(3),
+  },
   selectedCard: { borderWidth: 2, borderColor: theme.colors.selected, backgroundColor: theme.colors['tint-green'] },
   pressed: { opacity: 0.8 },
   text: { flex: 1, minWidth: 0 },

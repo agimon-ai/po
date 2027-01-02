@@ -67,7 +67,11 @@ export function homeRequestFocus(
   };
 }
 
-export type HomeRequestIntent = AttentionTarget & { workspaceId: string; revision: number };
+export type HomeRequestIntent = AttentionTarget & {
+  workspaceId: string;
+  revision: number;
+  kind?: 'approval' | 'user_feedback' | 'blocker';
+};
 
 /** Strip qualification only after checking both owners against current session authority. */
 export function localHomeRequest(

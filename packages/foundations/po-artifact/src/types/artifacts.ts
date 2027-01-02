@@ -34,6 +34,8 @@ export interface ArtifactSnapshot {
   /** Host-admitted root used only to recognize session temporary-file references. */
   temporaryRoot?: string;
   error?: string;
+  /** The folder holds more entries than one scan visits, so `items` is partial. Shallow files come first. */
+  truncated?: true;
   /** Present only while po-space is bound: the spaces a session file can move to, Personal first. */
   spaces?: { id: string; label: string }[];
   /** Only in a `linked` listing: the child sessions its paths begin with. `removedAt` marks a removed child. */

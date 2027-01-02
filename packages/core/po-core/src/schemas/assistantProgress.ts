@@ -34,6 +34,8 @@ export interface AssistantProgressAction extends Attribution {
   id: string;
   revision: number;
   title: string;
+  /** At most two labelled facts from the request, for display only. */
+  details?: { label: string; value: string }[];
   canResolve: boolean;
 }
 

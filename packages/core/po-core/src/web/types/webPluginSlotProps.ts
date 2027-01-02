@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 
+import type { AssistantActionRef } from '../../schemas/httpApiSchemas';
 import type { BrowserRealtimeOptions } from '../services/browserRealtimeDefinitions';
 import type {
   TransientTab,
@@ -11,6 +12,7 @@ import type {
 import type * as Session from './webPluginSession';
 import type { WebPluginSessionOption, OpenSettingsOptions, SettingsPanelProps } from './webPluginSettings';
 
+export type { DashboardTileData, DashboardTileSize } from './dashboardTile';
 export type {
   TransientTab,
   SessionTransientTabRequest,
@@ -381,37 +383,31 @@ export interface WebPluginSlotProps {
    * Absent when the host has no org chart to open.
    */
   openOrgChart?: (selection?: { profileItem?: string; host?: string; workspace?: string; session?: string }) => void;
+  /**
+   * Opens the surface that owns one item an assistant waits on. Opening never answers it.
+   * Absent when the host cannot route the item, so show it without an action.
+   */
+  openActionTarget?: (ref: AssistantActionRef) => void;
+  /** The one request a direct review opened. Show this exact revision or say it is unavailable, never another. */
+  reviewTarget?: { readonly kind: 'approval' | 'feedback'; readonly id: string; readonly revision: number };
   /** Host-owned chart and verified portraits for the current profile page, keyed by host-local session ID. */
   renderOrganizationChart?: (request: { profileItem?: string; sessionIds: readonly string[] }) => ReactNode;
   organizationAvatarUrls?: Readonly<Record<string, string>>;
+  /** Home preview rows bound to the originating session workspace, pinned first. */
+  homeProfiles?: readonly {
+    workspaceId: string;
+    name: string;
+    displayName: string;
+    icon?: string;
+    source: string;
+    open: () => void;
+  }[];
   /** Profiles used by visible sessions on the page host, grouped by workspace. */
   profileWorkspaces?: readonly { id: string; name: string; profiles: readonly string[] }[];
+  /** From a workspace's Profiles page, opens the same host's personal profiles, where they can be edited. */
+  openPersonalProfiles?: () => void;
 }
 
-export type DashboardTileSize = 'small' | 'wide' | 'tall' | 'large';
-
-/** Presentation for a body-only `dashboard-tiles` fill. The host draws its frame. */
-export interface DashboardTileData {
-  /** Home places operational tiles after decisions and before activity history. */
-  homeSection?: 'blockers' | 'health';
-  version: 1;
-  title: string;
-  icon?: ActivityGroupContribution['icon'];
-  size?: DashboardTileSize;
-  /** Web column preference; native keeps the fill's reading order. */
-  column?: 'main' | 'side';
-  open?: { kind: 'page' | 'settings'; id: string };
-  /** Global fills default to Home only; workspace fills belong to their workspace. */
-  surfaces?: Array<'home' | 'workspace'>;
-  /** Native Home may combine one person's computers, just as legacy Home cards do. */
-  combinesComputers?: boolean;
-  /**
-   * `global` when the tile's data does not depend on the host (it reads a shared backend), so every
-   * host returns the same thing. Multi-host Home then renders it once per person, from one connected
-   * host, and passes only that host so the tile calls its API once. Defaults to `host`.
-   */
-  dataScope?: 'host' | 'global';
-}
 /** Reactive session activity owned by a plugin's session-scoped store. */
 export interface ActivityGroupActiveSource {
   subscribe(listener: () => void): () => void;

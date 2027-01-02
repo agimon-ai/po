@@ -57,7 +57,12 @@ export interface HeadlessSessionState {
   resolved: Awaited<ReturnType<ModelDependencies['resolveModel']>>;
   reportedToolErrors: Set<string>;
   initialSystemPrompt: string;
-  projectContextBlock: string;
+  /** The discovered AGENTS.md files, or a workflow step's own instructions. */
+  projectContextFiles: ModelDependencies['projectContextFiles'];
+  /** The repository's ASSISTANTS.md, read whether or not this session is an assistant now. */
+  assistantInstructions: ModelDependencies['projectContextFiles'][number] | undefined;
+  /** Follows the durable assistant marker, which can change while the session runs. */
+  isAssistant: boolean;
   workingDirectoryLine: string;
   readPersonTimeZone: () => PersonTimeZone | undefined;
   personTimeZone: PoPersonTimeZone;

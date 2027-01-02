@@ -98,6 +98,8 @@ describe('child session profile isolation across prepareSessionHarness and Profi
         'version: 1',
         'preset: parent-preset',
         'domains: [parent-domain]',
+        'model: openai/parent-model',
+        'thinking: high',
         'env:',
         '  PARENT_ONLY_ENV: from-parent',
         '  SHARED_ENV: parent-value',
@@ -124,6 +126,8 @@ describe('child session profile isolation across prepareSessionHarness and Profi
         'version: 1',
         'preset: child-preset',
         'domains: [child-domain]',
+        'instructions: RULES.md',
+        'model: openai/child-model',
         'env:',
         '  CHILD_ONLY_ENV: from-child',
         '  SHARED_ENV: child-value',
@@ -139,6 +143,10 @@ describe('child session profile isolation across prepareSessionHarness and Profi
         '      purposes: [env]',
       ].join('\n'),
     );
+
+    writeFile(path.join(repoDir, 'agents', 'child-agent', 'AGENTS.md'), 'Unused default rules.');
+    writeFile(path.join(repoDir, 'agents', 'child-agent', 'RULES.md'), '@playbook:writing\nChild rules.');
+    writeFile(path.join(repoDir, 'playbooks', 'writing.md'), 'Shared writing playbook.');
 
     writeFile(
       path.join(repoDir, '.po', 'profiles.yaml'),
@@ -245,6 +253,7 @@ describe('child session profile isolation across prepareSessionHarness and Profi
     const parent = await prepareHarness('parent-agent');
     expect(parent.context.options.preset).toBe('parent-preset');
     expect(parent.context.options.domains).toEqual(['parent-domain']);
+    expect(parent.context.options.launch).toMatchObject({ model: 'openai/parent-model', thinking: 'high' });
     expect(parent.runtime.readSelection().profileName).toBe('parent-agent');
 
     // 2. Mount host scope with PO_PROFILE_LAUNCH_GRANTS_CONTRACT and parent session APIs.
@@ -335,6 +344,10 @@ describe('child session profile isolation across prepareSessionHarness and Profi
 
     // Preset
     expect(childPrepared!.context.options.preset).toBe('child-preset');
+    expect(childPrepared!.context.options.launch.model).toBe('openai/child-model');
+    expect(childPrepared!.context.options.launch.thinking).toBeUndefined();
+    expect(childPersona).toContain('Shared writing playbook.\nChild rules.');
+    expect(childPersona).not.toContain('Unused default rules.');
     expect(childPrepared!.context.environment.PO_PRESET).toBe('child-preset');
 
     // Domains

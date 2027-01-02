@@ -949,6 +949,31 @@ describe('host management writes', () => {
     handler.close();
   });
 
+  it('reads and edits the configured instructions file and the launch model', async () => {
+    const where = layout();
+    personal(where);
+    const directory = path.join(where.home, '.po/agents/rhea');
+    write(path.join(directory, 'profile.yaml'), 'version: 2\ninstructions: guides/rules.md\n');
+    write(path.join(directory, 'guides/rules.md'), 'Custom rules.');
+    write(path.join(directory, 'AGENTS.md'), 'Unused.');
+    const handler = await start(where, 'host');
+    const url = '/management/profile?name=rhea';
+    const detail = await readDetail(await handler.fetch(get(url)));
+    expect(detail).toMatchObject({ instructions: 'guides/rules.md' });
+    expect(detail.persona).toContainEqual({ file: 'AGENTS.md', text: 'Custom rules.', truncated: false });
+
+    const edit = { section: 'playbook', revision: detail.revisions.playbook, values: { text: 'New rules.' } };
+    expect((await handler.fetch(put(url, edit))).status).toBe(200);
+    expect(fs.readFileSync(path.join(directory, 'guides/rules.md'), 'utf8')).toBe('New rules.');
+    expect(fs.readFileSync(path.join(directory, 'AGENTS.md'), 'utf8')).toBe('Unused.');
+
+    const values = { model: 'openai/gpt-test', thinking: 'high' };
+    const settings = { section: 'settings', revision: detail.revisions.settings, values };
+    expect((await handler.fetch(put(url, settings))).status).toBe(200);
+    expect(await readDetail(await handler.fetch(get(url)))).toMatchObject(values);
+    handler.close();
+  });
+
   it('creates and clears a plain-text playbook, fences concurrent edits, and preserves other files', async () => {
     const where = layout();
     personal(where);

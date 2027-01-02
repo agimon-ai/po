@@ -1829,7 +1829,12 @@ export function ProfileTileRows({
   onOpen,
   onOpenAll,
 }: {
-  profiles: readonly SocialProfileItem[] | undefined;
+  profiles:
+    | readonly (Pick<
+        SocialProfileItem,
+        'name' | 'displayName' | 'icon' | 'source' | 'activeState' | 'activeSummary'
+      > & { workspaceId?: string; open?: () => void })[]
+    | undefined;
   defaultName?: string;
   unavailable?: boolean;
   onOpen?: (name: string) => void;
@@ -1847,11 +1852,11 @@ export function ProfileTileRows({
       ) : profiles.length ? (
         <ul className="divide-y divide-po-border-soft">
           {profiles.map((profile) => (
-            <li key={profile.name}>
+            <li key={JSON.stringify([profile.workspaceId, profile.name])}>
               <button
                 type="button"
-                disabled={!onOpen}
-                onClick={() => onOpen?.(profile.name)}
+                disabled={!profile.open && !onOpen}
+                onClick={profile.open ?? (() => onOpen?.(profile.name))}
                 className="flex w-full items-center gap-3 py-3 text-left transition-colors first:pt-1 last:pb-1 hover:bg-po-deep/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-po-green"
               >
                 <AgentAvatar
@@ -1864,8 +1869,12 @@ export function ProfileTileRows({
                   <span className="block truncate text-base font-medium text-po-hi">{profile.displayName}</span>
                   <span className="block truncate text-sm text-po-dim">{profile.activeSummary ?? profile.source}</span>
                 </span>
-                {profile.name === defaultName ? <Badge tone="green">{t('profile.ui.default', 'Default')}</Badge> : null}
-                {onOpen ? <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-po-faint" /> : null}
+                {!profile.workspaceId && profile.name === defaultName ? (
+                  <Badge tone="green">{t('profile.ui.default', 'Default')}</Badge>
+                ) : null}
+                {profile.open || onOpen ? (
+                  <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-po-faint" />
+                ) : null}
               </button>
             </li>
           ))}

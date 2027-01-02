@@ -225,6 +225,7 @@ export function createPoWorkflowIdentity(options: PoWorkflowIdentityOptions): Po
         profile.persona,
         withAbortSignal(signal, BACKGROUND_CONTEXT),
         options.path,
+        profile.instructions,
       );
     }
     if (!text?.trim()) {

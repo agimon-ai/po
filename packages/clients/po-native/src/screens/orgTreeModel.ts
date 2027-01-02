@@ -1,3 +1,4 @@
+import type { AssistantProgress, WorkspaceCoordination } from '@agimon-ai/po-core/apiContracts';
 import type {
   OrgChartGraph,
   OrgGraphEdge,
@@ -36,6 +37,7 @@ export interface OrgTreeRow {
   /** The org chart position of the seat or member. */
   role?: string;
   result?: OrgPositionResult;
+  progress?: AssistantProgress;
   teamSize?: number;
   vacancies?: string[];
   dormant?: boolean;
@@ -224,7 +226,35 @@ export function orgRowPath(host: OrgTreeHost, id: string): ReadonlySet<string> {
  * Walks every host tree depth first in the graph's deterministic sibling order. A host's explicit chart replaces
  * its workspace tree.
  */
-export function orgTreeRows(graph: OrgChartGraph, tree?: ReportingTree): OrgTreeHost[] {
+export function orgTreeRows(
+  graph: OrgChartGraph,
+  tree?: ReportingTree,
+  source?: { hostId: string; coordination?: WorkspaceCoordination },
+): OrgTreeHost[] {
+  const hosts = projectRows(graph, tree);
+  if (!source?.coordination) return hosts;
+  const progress = new Map<string, AssistantProgress>();
+  for (const workspace of source.coordination.workspaces) {
+    for (const position of workspace.positions ?? []) {
+      if (position.holderSessionId && position.progress) progress.set(position.holderSessionId, position.progress);
+    }
+  }
+  for (const host of hosts) {
+    if (host.hostId !== source.hostId) continue;
+    for (const row of [...host.rows, ...host.lane]) {
+      const session = row.sessionId ?? seatSession(row.seat);
+      const value = session && progress.get(session);
+      if (value) row.progress = value;
+    }
+  }
+  return hosts;
+}
+
+export function progressRequests(progress?: AssistantProgress) {
+  return progress?.outstanding.actionRefs.filter((ref) => 'canResolve' in ref) ?? [];
+}
+
+function projectRows(graph: OrgChartGraph, tree?: ReportingTree): OrgTreeHost[] {
   if (tree !== undefined) return explicitRows(graph, tree);
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const kids = new Map<string, OrgGraphEdge[]>();
@@ -286,6 +316,9 @@ export interface OrgPeer {
 }
 
 export interface OrgInspectorTarget {
+  progress?: AssistantProgress;
+  result?: OrgPositionResult;
+  role?: string;
   id: string;
   kind: 'home' | 'coordinator' | 'member';
   hostId: string;
@@ -345,6 +378,7 @@ export function orgInspectorTarget(hosts: readonly OrgTreeHost[], id: string): O
     const sessionId = member ? row.sessionId : seatSession(row.seat);
     return {
       id: row.id,
+      ...(row.progress ? { progress: row.progress, role: row.role, result: row.result } : {}),
       kind: row.kind === 'home' ? 'home' : member ? 'member' : 'coordinator',
       hostId: host.hostId,
       hostName: host.hostName,

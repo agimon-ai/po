@@ -31,6 +31,27 @@ import {
 } from './serverScopeSupport';
 import { PoServerScopeTree } from './serverScopeTree';
 
+interface BindingFollower<T> {
+  readonly name: string;
+  readonly attach: (value: T) => (() => void) | void;
+  readonly leased: boolean;
+  readonly fence: AbortController | undefined;
+  provider: PoProviderGate | undefined;
+  current: symbol | undefined;
+  detach: (() => void) | void;
+  draining: boolean;
+  stopped: boolean;
+  syncing: boolean;
+  dirty: boolean;
+}
+
+function releaseFollower<T>(follower: BindingFollower<T>): void {
+  const previous = follower.detach;
+  follower.detach = undefined;
+  follower.current = undefined;
+  previous?.();
+}
+
 /**
  * Whether two bindings belong to the same package, so the newer generation may stack over the older one. Host
  * bindings and package-less owners never stack.
@@ -206,94 +227,95 @@ export abstract class PoServerScopeBindings extends PoServerScopeTree {
     attach: (value: T) => (() => void) | void,
     mode: 'follow' | 'leased' | 'deferred',
   ) {
-    const name = nameOfContract(contract);
-    const leased = mode === 'leased';
-    const fence = mode === 'deferred' ? new AbortController() : undefined;
-    let draining = false;
-    let provider: PoProviderGate | undefined;
-    let current: symbol | undefined;
-    let stopped = false;
-    let syncing = false;
-    let dirty = false;
-    let detach: (() => void) | void;
-    const release = (): void => {
-      const previous = detach;
-      detach = undefined;
-      current = undefined;
-      try {
-        previous?.();
-      } finally {
-        if (leased) provider = undefined;
-      }
+    // Keep state per subscription, but share the synchronization and release logic across mounts.
+    const follower: BindingFollower<T> = {
+      name: nameOfContract(contract),
+      attach,
+      leased: mode === 'leased',
+      fence: mode === 'deferred' ? new AbortController() : undefined,
+      provider: undefined,
+      current: undefined,
+      detach: undefined,
+      draining: false,
+      stopped: false,
+      syncing: false,
+      dirty: false,
     };
-    const sync = (): void => {
-      if (stopped) return;
-      if (syncing) {
-        dirty = true;
-        return;
-      }
-      syncing = true;
-      try {
-        do {
-          dirty = false;
-          const next = this.lookupInternal(name) as T | undefined;
-          const token = Option.getOrUndefined(this.runtime.lookup(this.key, name))?.bindingToken;
-          if (token === current) continue;
-          try {
-            release();
-          } catch (error) {
-            this.notice(`Follower cleanup for ${name} failed (${describe(error)})`);
-          }
-          if (stopped || dirty) continue;
-          if (next !== undefined) {
-            const binding = this.visibleBinding(name);
-            provider = binding && this.providerGates.get(binding);
-            if (leased && generationContext.current()?.kind === 'request' && provider && !provider.admitBorrow()) {
-              provider = undefined;
-              continue;
-            }
-            detach = attach(next);
-            current = token;
-            if (stopped) release();
-          }
-        } while (dirty && !stopped);
-      } finally {
-        syncing = false;
-      }
-    };
-    const runSync = leased ? sync : () => generationContext.run(undefined, sync);
-    // Only this scope's own view matters: the runtime already notifies each scope below a changed level, so a
-    // sibling session's rebinding never wakes this follower.
     const unsubscribe = this.runtime.subscribe((change) => {
-      if (change.scope !== this.key || change.tagId !== name || stopped || draining) return;
-      if (!fence) return runSync();
-      // One outstanding drain per attachment. Re-read the winner after it finishes,
-      // not the value captured by a possibly superseded change notification.
-      draining = true;
-      const prior = provider;
-      void Promise.resolve()
-        .then(() => prior?.drainBorrows?.(GENERATION_LEASE_DRAIN_TIMEOUT_MS, fence.signal))
-        .then(() => {
-          draining = false;
-          if (!stopped && !this.disposed) runSync();
-        })
-        .catch((error: unknown) => {
-          draining = false;
-          this.notice(`Deferred follower for ${name} failed (${describe(error)})`);
-        });
-    }, name);
+      if (change.scope !== this.key || change.tagId !== follower.name || follower.stopped || follower.draining) return;
+      if (follower.fence) this.drainFollower(follower, follower.fence.signal);
+      else this.runFollower(follower);
+    }, follower.name);
     try {
-      runSync();
+      this.runFollower(follower);
     } catch (error) {
       unsubscribe();
       throw asError(error);
     }
     return () => {
-      stopped = true;
-      fence?.abort();
+      follower.stopped = true;
+      follower.fence?.abort();
       unsubscribe();
-      release();
+      releaseFollower(follower);
     };
+  }
+
+  private runFollower<T>(follower: BindingFollower<T>): void {
+    if (follower.leased) this.syncFollower(follower);
+    else generationContext.run(undefined, () => this.syncFollower(follower));
+  }
+
+  private syncFollower<T>(follower: BindingFollower<T>): void {
+    if (follower.stopped) return;
+    if (follower.syncing) {
+      follower.dirty = true;
+      return;
+    }
+    const { name, attach } = follower;
+    follower.syncing = true;
+    try {
+      do {
+        follower.dirty = false;
+        const winner = this.disposed ? undefined : Option.getOrUndefined(this.runtime.lookup(this.key, name));
+        const next = winner?.value as T | undefined;
+        const token = winner?.bindingToken;
+        if (token === follower.current) continue;
+        try {
+          releaseFollower(follower);
+        } catch (error) {
+          this.notice(`Follower cleanup for ${name} failed (${describe(error)})`);
+        }
+        if (follower.stopped || follower.dirty || next === undefined) continue;
+        if (follower.fence || (follower.leased && generationContext.current()?.kind === 'request')) {
+          const binding = this.visibleBinding(name);
+          const provider = binding && this.providerGates.get(binding);
+          if (follower.fence) follower.provider = provider;
+          else if (provider && !provider.admitBorrow()) continue;
+        }
+        follower.detach = attach(next);
+        follower.current = token;
+        if (follower.stopped) releaseFollower(follower);
+      } while (follower.dirty && !follower.stopped);
+    } finally {
+      follower.syncing = false;
+    }
+  }
+
+  private drainFollower<T>(follower: BindingFollower<T>, signal: AbortSignal): void {
+    // One outstanding drain per attachment. Re-read the winner after it finishes,
+    // not the value captured by a possibly superseded change notification.
+    follower.draining = true;
+    const prior = follower.provider;
+    void Promise.resolve()
+      .then(() => prior?.drainBorrows?.(GENERATION_LEASE_DRAIN_TIMEOUT_MS, signal))
+      .then(() => {
+        follower.draining = false;
+        if (!follower.stopped && !this.disposed) this.runFollower(follower);
+      })
+      .catch((error: unknown) => {
+        follower.draining = false;
+        this.notice(`Deferred follower for ${follower.name} failed (${describe(error)})`);
+      });
   }
 
   /** Runs `cleanup` when this scope closes, after its packages and before its leftover bindings. */

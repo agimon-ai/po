@@ -1,5 +1,6 @@
 import type { PoMeasurementMetricRef, PoMeasurementObjectiveRef } from '@agimon-ai/po-core/hubChannel';
 import type { PoPeerCapabilityReference } from '@agimon-ai/po-core/hubChannel';
+import { MODEL_CHOICE_THINKING_LEVELS, type ModelChoiceThinkingLevel } from '@agimon-ai/po-core/modelTiers';
 import { isTimeZone } from '@agimon-ai/po-core/personTimeZone';
 import { poHomeDirectory } from '@agimon-ai/po-core/piSettings';
 import { PROFILE_ICON_MAX_DATA_URL_LENGTH, PROFILE_ICON_MIME_TYPES } from '@agimon-ai/po-core/profileIdentity';
@@ -22,6 +23,9 @@ export const PERSONA_FILES = ['profile.md', 'SOUL.md', 'AGENTS.md'];
 
 /** The persona file that may carry an identity block; the others are prose only. */
 export const PERSONA_IDENTITY_FILE = 'profile.md';
+
+/** The persona slot a profile's `instructions` file fills in place of the file of this name. */
+export const PERSONA_INSTRUCTIONS_FILE = 'AGENTS.md';
 
 export interface AgentProfile {
   /** Immutable ULID assigned once on first write. Absent on profiles that have never been written. */
@@ -50,6 +54,12 @@ export interface AgentProfile {
   preset?: string;
   /** Domains the profile starts a session with. Validated by shape only. */
   domains?: string[];
+  /** Markdown file inside the persona directory read instead of its `AGENTS.md`, `/` separated. */
+  instructions?: string;
+  /** Model a new session starts with, as `provider/id` or an id. The launch checks that it exists. */
+  model?: string;
+  /** Thinking level a new session starts with. */
+  thinking?: ModelChoiceThinkingLevel;
   /** Canonical role list owned by Po. */
   roles?: string[];
   /** Content metadata surfaced on ProfileRuntimeSnapshot.settings. */
@@ -109,7 +119,17 @@ export type ProfileObjective = {
 /** The settings shared by explicit entries, sidecars and inline profiles. */
 export type ProfileSettings = Pick<
   AgentProfile,
-  'preset' | 'domains' | 'roles' | 'content' | 'wake' | 'objectives' | 'routines' | 'peerCapabilities'
+  | 'preset'
+  | 'domains'
+  | 'instructions'
+  | 'model'
+  | 'thinking'
+  | 'roles'
+  | 'content'
+  | 'wake'
+  | 'objectives'
+  | 'routines'
+  | 'peerCapabilities'
 >;
 
 /** A profile contributed from memory, validated with the directory profile rules. */
@@ -127,6 +147,8 @@ export interface InlineProfileInput {
   timezone?: unknown;
   preset?: unknown;
   domains?: unknown;
+  model?: unknown;
+  thinking?: unknown;
   roles?: unknown;
   content?: unknown;
   external?: unknown;
@@ -229,6 +251,9 @@ export type ProfileSidecar = Pick<
   | 'timezone'
   | 'preset'
   | 'domains'
+  | 'instructions'
+  | 'model'
+  | 'thinking'
   | 'roles'
   | 'content'
   | 'external'
@@ -247,6 +272,9 @@ const PROFILE_KEYS = new Set([
   'timezone',
   'preset',
   'domains',
+  'instructions',
+  'model',
+  'thinking',
   'roles',
   'content',
   'external',
@@ -272,6 +300,9 @@ const SIDECAR_KEYS = new Set([
   'timezone',
   'preset',
   'domains',
+  'instructions',
+  'model',
+  'thinking',
   'roles',
   'content',
   'external',
@@ -287,6 +318,9 @@ const PROFILE_SYNC_DIR = 'profile-sync';
 const ULID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const ULID_PATTERN = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
 const MAX_ROLES = 32;
+const MAX_INSTRUCTIONS_LENGTH = 256;
+/** One flag-safe token: a leading dash would read as another launch option. */
+const MODEL_PATTERN = /^[A-Za-z0-9@~][^\s\p{Cc}]{0,255}$/u;
 const MAX_CONTENT_CHANNELS = 32;
 const MAX_CONTENT_TEXT_LENGTH = 128;
 const CONTENT_KEYS = new Set(['gender', 'channels', 'videoVoice']);
@@ -663,12 +697,30 @@ export function parseProfileExternal(name: string, value: unknown): Record<strin
   return external;
 }
 
-/** Preset, domains, roles, content, wake, routines, objectives and peer capabilities, spread into the profile only when declared. */
+/** A `/` separated Markdown path that stays inside the persona directory. The reader also checks its real path. */
+function parseProfileInstructions(name: string, value: unknown): string {
+  const file = typeof value === 'string' ? value.trim().replace(/^\.\//u, '') : '';
+  const segments = file.split('/');
+  if (
+    file.length > MAX_INSTRUCTIONS_LENGTH ||
+    !/\.md$/iu.test(file) ||
+    /[\\:\p{Cc}]/u.test(file) ||
+    segments.some((segment) => segment === '' || segment === '.' || segment === PARENT_DIRECTORY)
+  ) {
+    throw new Error(`Profile "${name}" instructions must be a Markdown file inside the persona directory`);
+  }
+  return file;
+}
+
+/** Preset, domains, instructions, model, thinking, roles, content, wake, routines, objectives and peer capabilities, spread into the profile only when declared. */
 export function parseProfileSettings(
   name: string,
   value: {
     preset?: unknown;
     domains?: unknown;
+    instructions?: unknown;
+    model?: unknown;
+    thinking?: unknown;
     roles?: unknown;
     content?: unknown;
     wake?: unknown;
@@ -694,6 +746,21 @@ export function parseProfileSettings(
       throw new Error(`Profile "${name}" domains must be an array of up to ${MAX_DOMAINS} domain names`);
     }
     settings.domains = [...new Set((domains as string[]).map((entry) => entry.trim()))];
+  }
+  if (value.instructions !== undefined) settings.instructions = parseProfileInstructions(name, value.instructions);
+  if (value.model !== undefined) {
+    const model = typeof value.model === 'string' ? value.model.trim() : '';
+    if (!MODEL_PATTERN.test(model)) {
+      throw new Error(`Profile "${name}" model must be a model id such as provider/model`);
+    }
+    settings.model = model;
+  }
+  if (value.thinking !== undefined) {
+    const thinking = MODEL_CHOICE_THINKING_LEVELS.find((level) => level === value.thinking);
+    if (thinking === undefined) {
+      throw new Error(`Profile "${name}" thinking must be one of ${MODEL_CHOICE_THINKING_LEVELS.join(', ')}`);
+    }
+    settings.thinking = thinking;
   }
   if (value.roles !== undefined) settings.roles = parseProfileRoles(name, value.roles);
   if (value.content !== undefined) settings.content = parseProfileContent(name, value.content);
@@ -791,7 +858,7 @@ export function parseProfileSidecar(name: string, text: string): ProfileSidecar 
   if (!isRecord(document)) throw new Error(`Profile "${name}" ${PROFILE_SIDECAR_FILE} must be a mapping`);
   if (Object.keys(document).some((key) => !SIDECAR_KEYS.has(key))) {
     throw new Error(
-      `Profile "${name}" ${PROFILE_SIDECAR_FILE} may only set version, id, env, integration, secrets, timezone, preset, domains, roles, content, external, wake, routines, objectives and peerCapabilities`,
+      `Profile "${name}" ${PROFILE_SIDECAR_FILE} may only set version, id, env, integration, secrets, timezone, preset, domains, instructions, model, thinking, roles, content, external, wake, routines, objectives and peerCapabilities`,
     );
   }
   if (typeof document.version !== 'number' || !SUPPORTED_SIDECAR_VERSIONS.has(document.version)) {
@@ -1005,7 +1072,7 @@ export function draftProfileEntry(
   const unsupported = Object.keys(value).filter((key) => !PROFILE_KEYS.has(key));
   if (unsupported.length > 0) {
     throw new Error(
-      `Profile "${name}" may only set id, persona, env, integration, secrets, timezone, preset, domains, roles, content, external, wake, routines, objectives or peerCapabilities; unsupported metadata`,
+      `Profile "${name}" may only set id, persona, env, integration, secrets, timezone, preset, domains, instructions, model, thinking, roles, content, external, wake, routines, objectives or peerCapabilities; unsupported metadata`,
     );
   }
   if (typeof value.persona !== 'string' || value.persona.trim().length === 0) {

@@ -87,3 +87,36 @@ it.each([1, 10, 50])('shares artifactScan work across %i concurrent readers', as
   if (benchmark)
     console.log('PO_BENCH', JSON.stringify({ name: 'artifactScan', concurrency, pendingIoAfterShutdown: active }));
 });
+
+it('stops at the scan limit, lists shallow files first and caches the partial result', async () => {
+  const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'po-artifactScan-')));
+  try {
+    const huge = path.join(root, 'z', 'huge');
+    await fs.mkdir(huge, { recursive: true });
+    await fs.mkdir(path.join(root, 'a'));
+    await fs.writeFile(path.join(root, 'a', 'report.md'), 'fixture');
+    const readdir = fs.readdir;
+    const [file] = await readdir(path.join(root, 'a'), { withFileTypes: true });
+    const entries = Array.from({ length: 20_000 }, (_, index) =>
+      Object.assign(Object.create(file!) as typeof file, { name: `${index}.txt` }),
+    );
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    vi.spyOn(fs, 'readdir').mockImplementation(((...args: Parameters<typeof readdir>) =>
+      args[0] === huge ? Promise.resolve(entries) : readdir(...args)) as typeof readdir);
+    const lstat = vi.spyOn(fs, 'lstat');
+
+    const first = await listArtifacts(testPath, root, undefined, undefined, nodeArtifactFiles);
+    expect(first.truncated).toBe(true);
+    expect(first.error).toBeUndefined();
+    expect(first.items.map((item) => item.path)).toContain('a/report.md');
+    expect(lstat.mock.calls.length).toBeLessThan(16_500);
+
+    const reads = vi.mocked(fs.readdir).mock.calls.length;
+    expect((await listArtifacts(testPath, root, undefined, undefined, nodeArtifactFiles)).truncated).toBe(true);
+    expect(vi.mocked(fs.readdir).mock.calls.length).toBe(reads);
+  } finally {
+    vi.restoreAllMocks();
+    invalidateArtifactListCache(testPath, root);
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});

@@ -32,6 +32,9 @@ export function createApprovalProgress(root: Pick<ApprovalRoot, 'open'>): Assist
           id: card.id,
           revision: card.revision,
           title: card.description.title,
+          ...(card.description.details?.length
+            ? { details: card.description.details.slice(0, 2).map(({ label, value }) => ({ label, value })) }
+            : {}),
           canResolve: input.live && caller.canInteract?.(sessionId) === true,
         });
       }

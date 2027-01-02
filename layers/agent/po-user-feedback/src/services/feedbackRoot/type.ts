@@ -17,6 +17,8 @@ export interface FeedbackRootOptions {
   /** Optional host lifecycle contract, feature-detected. */
   lifecycle?: { holdState?(sessionId: string): unknown };
   onError(error: unknown): void;
+  /** Told once a verified host owner's decision is saved. The key never leaves the process unhashed. */
+  onIntervention?(kind: 'clarify' | 'unblock', key: string): void;
   now?: () => number;
 }
 export interface FeedbackDeliveryMeta {

@@ -30,6 +30,7 @@ import {
   FLAT_SKILL_LIMIT,
   isBestEffortHookEligible,
   type Owned,
+  reuseSkillText,
   toError,
   toolEffect,
   toolEffectFields,
@@ -265,6 +266,9 @@ export class HeadlessHost extends HeadlessHostPreview implements PoHeadlessHostS
         this.resources = this.selected(entries);
         const resolved = await this.resolveResources(this.applying, 'apply');
         if (this.disposed || this.startupSignal?.aborted) return;
+        const workspace = this.options.contextWorkspace;
+        if (workspace)
+          for (const resource of resolved) if (resource.kind === 'skill') reuseSkillText(workspace, resource);
         this.resolvedResources = resolved;
         await this.options.applyResources(this.resolvedResources);
         if (this.disposed || this.startupSignal?.aborted) return;

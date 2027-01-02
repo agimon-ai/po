@@ -4,7 +4,9 @@ import { Fragment } from 'react';
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import type { ProgressProps } from '../../../types/assistantProgress';
 import type {} from '../../../types/unistyles.native';
+import { ProfileProgress } from './ProfileProgress.native';
 
 export interface ProfileOrganizationProps {
   displayName: string;
@@ -17,6 +19,7 @@ export interface ProfileOrganizationProps {
   onCreateAssistant?: () => void;
   /** Profile image shown on each assistant face; falls back to initials. */
   avatarUrl?: string;
+  openActionTarget?: ProgressProps['openActionTarget'];
   /** Opens the host organization chart, optionally focused on one assistant; links hide when absent. */
   onOpenOrgChart?: (selection?: OrgChartFocus) => void;
 }
@@ -72,6 +75,7 @@ export function ProfileOrganization({
   onOpenWorkspace,
   onCreateAssistant,
   avatarUrl,
+  openActionTarget,
   onOpenOrgChart,
 }: ProfileOrganizationProps) {
   const t = useT();
@@ -223,6 +227,14 @@ export function ProfileOrganization({
               <View style={styles.assistantList}>
                 {workspace.bots.map((assistant) => (
                   <View key={assistant.sessionId} style={styles.assistantCard}>
+                    {assistant.progress ? (
+                      <ProfileProgress
+                        name={assistant.name}
+                        role={displayName}
+                        progress={assistant.progress}
+                        openActionTarget={openActionTarget}
+                      />
+                    ) : null}
                     <View style={styles.identity}>
                       <AgentAvatar
                         name={assistant.name}

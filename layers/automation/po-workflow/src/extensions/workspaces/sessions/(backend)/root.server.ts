@@ -29,19 +29,7 @@ import {
 import { PO_DB_SCOPED_CONTRACT, usePoDb } from '@agimon-ai/po-db';
 import { PO_ENVIRONMENT_CONTRACT, type SessionEnvironment } from '@agimon-ai/po-environment/contract';
 import { scaffoldLibraryFor } from '@agimon-ai/po-scaffold';
-import {
-  Context,
-  Deferred,
-  Effect,
-  Latch,
-  Layer,
-  MutableRef,
-  Option,
-  Path,
-  PubSub,
-  Ref,
-  SubscriptionRef,
-} from 'effect';
+import { Context, Deferred, Effect, Latch, Layer, MutableRef, Option, Path, Ref } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import hostRoot from '../../../(backend)/root.server';
@@ -66,12 +54,7 @@ import {
 } from '../../../../services/workflowHost';
 import { snapshotAsyncContext } from '../../../../services/workflowHost/asyncContext';
 import { runWorkflowBoundary } from '../../../../services/workflowInvocation';
-import {
-  WorkflowEnvironmentService,
-  WorkflowRunQueue,
-  WorkflowSessionRuntime,
-  WorkflowStoreRef,
-} from '../../../../services/workflowLayers';
+import { WorkflowSessionRuntime } from '../../../../services/workflowLayers';
 import { readWorkflowLibrary } from '../../../../services/workflowLibrary';
 import {
   createWorkflowRecoverySettings,
@@ -154,97 +137,65 @@ export default defineRoot(
       }),
     );
 
-    const workflowStoreRefLayer = Layer.effect(
-      WorkflowStoreRef,
-      Effect.gen(function* () {
-        const ref = yield* Ref.make<WorkflowStorePort | undefined>(undefined);
-        const ready = yield* Latch.make(false);
-        return { ref, ready };
-      }),
-    );
-
-    const workflowEnvironmentLayer = Layer.effect(
-      WorkflowEnvironmentService,
-      Effect.gen(function* () {
-        // Follow the session environment service eagerly so switches notify active runs and unmount fails closed.
-        const stateRef = yield* SubscriptionRef.make<{
-          readonly current: SessionEnvironment | undefined;
-          readonly everBound: boolean;
-        }>({ current: undefined, everBound: false });
-        const changes = yield* PubSub.unbounded<void>();
-        const environmentListeners = new Set<() => void>();
-        const notifyEnvironmentListeners = () => {
-          PubSub.publishUnsafe(changes, undefined);
-          for (const listener of environmentListeners) listener();
-        };
-        yield* followCleanup(
-          scope.follow(PO_ENVIRONMENT_CONTRACT, (service) => {
-            stateRef.value = { current: service, everBound: true };
-            PubSub.publishUnsafe(stateRef.pubsub, stateRef.value);
-            const unsubscribe = service.subscribe(notifyEnvironmentListeners);
-            // Catch any change that committed before this provider attached or re-bound.
+    // These values belong only to this root. Use its scope rather than building another layer graph.
+    const storeRef = {
+      ref: yield* Ref.make<WorkflowStorePort | undefined>(undefined),
+      ready: yield* Latch.make(false),
+    };
+    const enqueueRun = yield* makeWorkflowRunQueue(snapshotAsyncContext(scope.resolve(PO_ASYNC_CONTEXT_CONTRACT)));
+    // Keep following even before first use: once bound, provider loss must fail closed.
+    let currentEnvironment: SessionEnvironment | undefined;
+    let everBound = false;
+    const environmentListeners = new Set<() => void>();
+    const notifyEnvironmentListeners = () => {
+      for (const listener of environmentListeners) listener();
+    };
+    yield* followCleanup(
+      scope.follow(PO_ENVIRONMENT_CONTRACT, (service) => {
+        currentEnvironment = service;
+        everBound = true;
+        const unsubscribe = service.subscribe(notifyEnvironmentListeners);
+        // Catch any change that committed before this provider attached or re-bound.
+        notifyEnvironmentListeners();
+        return () => {
+          unsubscribe();
+          if (currentEnvironment === service) {
+            currentEnvironment = undefined;
             notifyEnvironmentListeners();
-            return () => {
-              unsubscribe();
-              const current = SubscriptionRef.getUnsafe(stateRef);
-              if (current.current === service) {
-                stateRef.value = { current: undefined, everBound: current.everBound };
-                PubSub.publishUnsafe(stateRef.pubsub, stateRef.value);
-                notifyEnvironmentListeners();
-              }
-            };
-          }),
-        );
-        const environmentPort: WorkflowEnvironmentPort = {
-          isAvailable: () => {
-            const state = SubscriptionRef.getUnsafe(stateRef);
-            return state.current !== undefined || state.everBound;
-          },
-          current: async (callSignal) => {
-            const service = SubscriptionRef.getUnsafe(stateRef).current;
-            if (!service) {
-              throw new WorkflowEnvironmentError({
-                code: 'WORKFLOW_ENVIRONMENT_UNAVAILABLE',
-                message: 'Session environment is unavailable; refusing to continue workflow execution.',
-              });
-            }
-            const effective = await service.current(callSignal);
-            return { environmentId: effective.profile.id, generation: effective.generation };
-          },
-          variables: async () => {
-            const service = SubscriptionRef.getUnsafe(stateRef).current;
-            if (!service) {
-              throw new WorkflowEnvironmentError({
-                code: 'WORKFLOW_ENVIRONMENT_UNAVAILABLE',
-                message: 'Session environment is unavailable; refusing to resolve workflow environment variables.',
-              });
-            }
-            return await runWorkflowBoundary(invocation, 'environment_variables', service.variables());
-          },
-          subscribe: (listener) => {
-            environmentListeners.add(listener);
-            return () => {
-              environmentListeners.delete(listener);
-            };
-          },
+          }
         };
-        return environmentPort;
       }),
     );
-
-    const sessionInfraContext = yield* Layer.build(
-      Layer.mergeAll(
-        workflowStoreRefLayer,
-        workflowEnvironmentLayer,
-        Layer.effect(
-          WorkflowRunQueue,
-          makeWorkflowRunQueue(snapshotAsyncContext(scope.resolve(PO_ASYNC_CONTEXT_CONTRACT))),
-        ),
-      ),
-    );
-    const storeRef = Context.get(sessionInfraContext, WorkflowStoreRef);
-    const environmentPort = Context.get(sessionInfraContext, WorkflowEnvironmentService);
-    const enqueueRun = Context.get(sessionInfraContext, WorkflowRunQueue);
+    const environmentPort: WorkflowEnvironmentPort = {
+      isAvailable: () => everBound,
+      current: async (callSignal) => {
+        const service = currentEnvironment;
+        if (!service) {
+          throw new WorkflowEnvironmentError({
+            code: 'WORKFLOW_ENVIRONMENT_UNAVAILABLE',
+            message: 'Session environment is unavailable; refusing to continue workflow execution.',
+          });
+        }
+        const effective = await service.current(callSignal);
+        return { environmentId: effective.profile.id, generation: effective.generation };
+      },
+      variables: async () => {
+        const service = currentEnvironment;
+        if (!service) {
+          throw new WorkflowEnvironmentError({
+            code: 'WORKFLOW_ENVIRONMENT_UNAVAILABLE',
+            message: 'Session environment is unavailable; refusing to resolve workflow environment variables.',
+          });
+        }
+        return await runWorkflowBoundary(invocation, 'environment_variables', service.variables());
+      },
+      subscribe: (listener) => {
+        environmentListeners.add(listener);
+        return () => {
+          environmentListeners.delete(listener);
+        };
+      },
+    };
 
     let dbBound = false;
     yield* followCleanup(

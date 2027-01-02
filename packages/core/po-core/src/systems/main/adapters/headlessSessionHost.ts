@@ -14,6 +14,7 @@ import type { PoMcpSkill, PoMcpUiResource } from '../../../exports/mcpFacet';
 import { PO_AGENT_MODEL_ENTRY_TYPE } from '../../../schemas/agentModel';
 import { PO_LANG_CONTRACT } from '../../../schemas/lang';
 import { isTimeZone, type PersonTimeZone, type PoPersonTimeZone } from '../../../schemas/personTimeZone';
+import { SESSION_ASSISTANT_CHANGED_FRAME } from '../../../schemas/sessionProtocol';
 import { createDirectHarnessRuntime } from '../../../server/directHarnessRuntime';
 import { removeContextDetail } from '../../../services/contextDetailStore';
 import {
@@ -42,7 +43,7 @@ import {
 import type { HeadlessSessionHost, HeadlessSessionHostOptions } from '../types/headlessSessionHost';
 import { sessionForkService } from './headlessForkTools';
 import { createSessionHostApi } from './headlessSessionApi';
-import { formatProjectContext, repositoryInstructions, readWorkflowInstructions } from './headlessSessionComposition';
+import { followAssistantMarker, loadRepositoryContext } from './headlessSessionComposition';
 import { createExecutionContext, createSessionCodexBackend } from './headlessSessionExecution';
 import {
   type AnyRecord,
@@ -108,7 +109,6 @@ async function composeHeadlessSessionHost(
         options,
         hostCrypto ? { timingSafeEqual: (left, right) => hostCrypto.timingSafeEqual(left, right) } : undefined,
       ));
-  const { agentDir } = models;
   // The harness and tools hold this reference for their lifetime. Switch its delegate only
   // after the isolated registry is ready, never mutating the host's shared routes.
   let registry = models;
@@ -134,18 +134,7 @@ async function composeHeadlessSessionHost(
     mcpServiceRoot: undefined,
   } as HeadlessSessionState;
   const reportFailure = createFailureReporter(options.onNotice, options.platform.telemetry);
-  // A workflow's own instructions replace the AGENTS.md files Pi discovered for its step.
-  const workflowInstructions = options.workflowContext?.instructions;
-  const projectContextFiles =
-    workflowInstructions === undefined
-      ? models.projectContextFiles
-      : [
-          {
-            path: workflowInstructions,
-            content: await readWorkflowInstructions(platform, options.cwd, workflowInstructions),
-          },
-        ];
-  const instructions = await repositoryInstructions(platform, options.repoRoot, agentDir, projectContextFiles);
+  const repositoryContext = await loadRepositoryContext(options, models, reportFailure);
   type ProviderConfig = ReturnType<typeof modelRuntime.getRegisteredProviderConfig>;
   const applied = new Map<string, { baseUrl: string; previous: ProviderConfig }>();
   const reconcileProviders = async (selection: PoHeadlessSelection, signal?: AbortSignal): Promise<void> => {
@@ -208,8 +197,6 @@ async function composeHeadlessSessionHost(
   // switch adds and removes its tools' prompt text with the tools themselves.
   shared.toolGuidance = [];
   const initialSystemPrompt = [launch.systemPrompt, ...(launch.appendSystemPrompt ?? [])].filter(Boolean).join('\n\n');
-  // Re-read at a tool boundary by refreshProjectContext; prompt composition reads shared.projectContextBlock.
-  const projectContextBlock = formatProjectContext(projectContextFiles);
   const workingDirectoryLine = `Current working directory: ${options.cwd.replace(/\\/g, '/')}`;
   // The person's zone, never the server's: Po may run far from them. Their profile's own zone wins.
   shared.deviceTimeZone = undefined;
@@ -233,11 +220,10 @@ async function composeHeadlessSessionHost(
   shared.promptTexts = {};
   Object.assign(shared, {
     reportFailure,
-    instructions,
     resolved,
     reportedToolErrors,
     initialSystemPrompt,
-    projectContextBlock,
+    ...repositoryContext,
     workingDirectoryLine,
     readPersonTimeZone,
     personTimeZone,
@@ -283,6 +269,7 @@ async function composeHeadlessSessionHost(
       (entry) => entry.type === 'custom' && entry.customType === PO_CONTEXT_ENTRY_TYPE,
     );
     const entries = (latest ? [latest] : []) as unknown as AnyRecord[];
+    followAssistantMarker(shared, await runtime.readSessionMetadata());
     return { model, entries };
   })().catch(async (error: unknown) => {
     await runtime
@@ -405,7 +392,10 @@ async function composeHeadlessSessionHost(
       level: 'warning',
     });
 
-  const unsubscribePresentation = runtime.onPresentationFrame(emitFrame);
+  const unsubscribePresentation = runtime.onPresentationFrame((frame) => {
+    if (frame.type === SESSION_ASSISTANT_CHANGED_FRAME) followAssistantMarker(shared, frame);
+    emitFrame(frame);
+  });
   shared.logicalRunActive = false;
   shared.runMessages = [];
   shared.requiredServerPackages = [];

@@ -37,7 +37,12 @@ export function PluginPage({
   renderPageHeader?: WebPluginSlotProps['renderPageHeader'];
   pageCapabilities?: Pick<
     ReturnType<typeof usePluginSlotProps>,
-    'openOrgChart' | 'renderOrganizationChart' | 'organizationAvatarUrls' | 'profileWorkspaces'
+    | 'openActionTarget'
+    | 'openOrgChart'
+    | 'openPersonalProfiles'
+    | 'renderOrganizationChart'
+    | 'organizationAvatarUrls'
+    | 'profileWorkspaces'
   >;
 }) {
   const t = useT();

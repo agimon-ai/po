@@ -137,11 +137,14 @@ export function makeScopeRuntime(
   };
 
   /** The scope and every open scope below it, the ones whose view a change at `scope` can alter. */
-  const below = (scope: ScopeNode): ScopeNode[] =>
-    [...nodes.values()].filter((candidate) => {
+  const below = (scope: ScopeNode): ScopeNode[] => {
+    // Session bindings are leaves. Publishing one never changes a sibling's view.
+    if (scope.level === 'session') return [scope];
+    return [...nodes.values()].filter((candidate) => {
       for (let at: ScopeNode | undefined = candidate; at !== undefined; at = at.parent) if (at === scope) return true;
       return false;
     });
+  };
 
   /** Delivers committed notices; a throwing listener never stops its siblings and is logged afterwards. */
   const deliver = (notices: readonly PoScopeChange[]): Effect.Effect<void> => {

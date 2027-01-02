@@ -1,11 +1,62 @@
+import type { AssistantActionRef } from '@agimon-ai/po-core/apiContracts';
 import { t } from '@agimon-ai/po-core/native';
 import { qualifyHostId, sessionsStore, sessionStoreFor, splitHostId } from '@agimon-ai/po-web-dashboard/core';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Alert } from 'react-native';
 
 import type { NativeForegroundBannerPayload } from '../../services/nativePush';
-import { canRouteSessionTap, type SessionTapTarget } from '../../services/sessionTap';
-import type { HostRuntimes } from '../hostRuntimes';
+import { canRouteSessionTap, type SessionTapTarget, trustedSessionTap } from '../../services/sessionTap';
+import type { HostRuntimes, HostRuntimeState } from '../hostRuntimes';
+import type { Routes } from '../routes/types';
 import type { AppLifecycle } from './appLifecycle';
 import type { HostConnection } from './hostConnection';
+
+/** Viewing a dormant assistant never wakes it. A request that cannot be opened says so. */
+export function pushAssistantAction(
+  navigation: Pick<NativeStackNavigationProp<Routes>, 'push'>,
+  hosts: readonly HostRuntimeState[],
+  hostId: string,
+  ref: AssistantActionRef,
+) {
+  if (ref.kind === 'measurement_unavailable') return;
+  const unavailable = () => Alert.alert(t('native.orgChart.requestUnavailable', 'This request is unavailable.'));
+  if (splitHostId(ref.sessionId)) return unavailable();
+  const origin = hosts.find(({ host }) => host.id === hostId);
+  const tap = trustedSessionTap(
+    {
+      hostRef: hostId,
+      sessionId: ref.sessionId,
+      ...(ref.kind === 'delegation'
+        ? {}
+        : {
+            refKind: ref.kind === 'user_feedback' ? 'feedback' : ref.kind,
+            refId: ref.id,
+            refRevision: ref.expectedRevision,
+            directReview: ref.kind !== 'blocker',
+          }),
+    },
+    () => origin !== undefined,
+  );
+  if (!tap) return unavailable();
+  const sessionId = qualifyHostId(hostId, tap.sessionId);
+  const entry = sessionsStore.state.byId[sessionId];
+  if (!canRouteSessionTap(tap, origin, splitHostId(sessionId)?.hostId, entry)) return unavailable();
+  if (ref.kind === 'blocker') {
+    if (!tap.refId || !tap.refRevision) return unavailable();
+    navigation.push('HomeBlocker', {
+      hostId,
+      requestIntent: { sessionId: tap.sessionId, requestId: tap.refId, revision: tap.refRevision },
+    });
+    return;
+  }
+  navigation.push('Session', {
+    sessionId,
+    title: entry?.summary.name || t('native.app.session', 'Session'),
+    ...(tap.directReview
+      ? { refKind: tap.refKind, refId: tap.refId, refRevision: tap.refRevision, directReview: true }
+      : {}),
+  });
+}
 
 /** The parameters a tap opens the Session screen with. */
 export interface SessionTapRoute {

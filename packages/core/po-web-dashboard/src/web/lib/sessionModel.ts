@@ -66,6 +66,8 @@ export interface AssistantEntry {
   identity?: ProfileIdentity | null;
   /** Older journals stored a rejected prompt as an answer before resuming the turn. */
   promptOverflow?: true;
+  /** The model failed this attempt. The run may still retry it; see `settleModelAttempts`. */
+  attemptFailed?: true;
   /** True when the turn failed due to expired provider OAuth credentials. */
   authExpired?: true;
   /** Optional submission correlation when carried by the runtime. */
@@ -633,6 +635,8 @@ function applyAssistantDelta(state: SessionState, event: Frame): SessionState {
 
 const ANTIGRAVITY_LIMIT = 'Antigravity prompt is too long.';
 const ANTIGRAVITY_OVERFLOW = `${ANTIGRAVITY_LIMIT} Automatic compaction could not make it fit.`;
+const MODEL_FAILURE = 'The model could not complete this response. Check the provider connection and try again.';
+const MODEL_RETRIED = 'Retried after a connection problem';
 const OAUTH_REFRESH_ERROR = /oauth refresh failed|token refresh failed|refresh_token_reused|invalid_grant/i;
 
 export function isAssistantAuthExpired(message: unknown): boolean {
@@ -648,31 +652,79 @@ export function assistantFailureText(message: unknown): string {
   }
   return isAssistantAuthExpired(message)
     ? 'Provider sign-in expired. Reconnect in Settings > Providers.'
-    : 'The model could not complete this response. Check the provider connection and try again.';
+    : MODEL_FAILURE;
 }
 
 export function assistantResult(
   message: unknown,
   text: string,
   thinking: string,
-): Pick<AssistantEntry, 'text' | 'thinking' | 'promptOverflow' | 'authExpired'> {
+): Pick<AssistantEntry, 'text' | 'thinking' | 'promptOverflow' | 'attemptFailed' | 'authExpired'> {
   const failure = assistantFailureText(message);
   if (failure === ANTIGRAVITY_OVERFLOW) return { text: failure, thinking: '', promptOverflow: true };
   return {
     text: [text, failure].filter(Boolean).join('\n\n'),
     thinking,
+    ...(failure === MODEL_FAILURE ? { attemptFailed: true as const } : {}),
     ...(isAssistantAuthExpired(message) ? { authExpired: true as const } : {}),
   };
 }
 
 /** Legacy attempts are superseded only by a continuation, never across a user or settled boundary. */
-export function withoutSupersededOverflows(entries: TimelineEntry[]): TimelineEntry[] {
+function withoutSupersededOverflows(entries: TimelineEntry[]): TimelineEntry[] {
   if (!entries.some((entry) => entry.kind === 'assistant' && entry.promptOverflow)) return entries;
   return entries.filter((entry, index) => {
     if (entry.kind !== 'assistant' || !entry.promptOverflow) return true;
     const next = entries[index + 1];
     return !next || next.turnId !== entry.turnId || (next.kind !== 'assistant' && next.kind !== 'tool');
   });
+}
+
+const retriedEntries = new WeakMap<TimelineEntry, TimelineEntry>();
+
+/** Cached per entry, so repeated projections keep the same row. */
+function retriedEntry(entry: AssistantEntry): TimelineEntry {
+  const cached = retriedEntries.get(entry);
+  if (cached) return cached;
+  const { attemptFailed: _failed, ...rest } = entry;
+  const partial = entry.text.slice(0, -MODEL_FAILURE.length).trimEnd();
+  const {
+    text: _text,
+    thinking: _thinking,
+    streaming: _streaming,
+    model: _model,
+    identity: _identity,
+    ...shared
+  } = rest;
+  const next: TimelineEntry = partial
+    ? { ...rest, text: `${partial}\n\n${MODEL_RETRIED}` }
+    : { ...shared, kind: 'notice', text: MODEL_RETRIED, tone: 'info' };
+  retriedEntries.set(entry, next);
+  return next;
+}
+
+/** Whether the run produced model output after `index`, before the person spoke, the run settled or it failed for good. */
+function attemptRecovered(entries: readonly TimelineEntry[], index: number): boolean {
+  const { turnId } = entries[index]!;
+  for (const next of entries.slice(index + 1)) {
+    if (turnId !== undefined && next.turnId !== undefined && next.turnId !== turnId) return false;
+    if (next.kind === 'tool') return true;
+    if (next.kind === 'assistant') {
+      if (next.attemptFailed || next.streaming) continue;
+      return !next.authExpired && !next.promptOverflow;
+    }
+    if (next.kind !== 'notice' || next.tone === 'error') return false;
+  }
+  return false;
+}
+
+/** Drops superseded overflows and softens a failed attempt once the same run recovered from it. */
+export function settleModelAttempts(entries: TimelineEntry[]): TimelineEntry[] {
+  const kept = withoutSupersededOverflows(entries);
+  if (!kept.some((entry) => entry.kind === 'assistant' && entry.attemptFailed)) return kept;
+  return kept.map((entry, index) =>
+    entry.kind === 'assistant' && entry.attemptFailed && attemptRecovered(kept, index) ? retriedEntry(entry) : entry,
+  );
 }
 
 /**
@@ -764,7 +816,7 @@ function applyToolStart(state: SessionState, frame: Frame): SessionState {
     return { ...closed, toolsThisRun: closed.toolsThisRun + 1 };
   }
   const opened = withEntry(closed, toolEntryFromStart(frame, `t${state.nextId}`));
-  return { ...opened, toolsThisRun: opened.toolsThisRun + 1 };
+  return { ...opened, entries: settleModelAttempts(opened.entries), toolsThisRun: opened.toolsThisRun + 1 };
 }
 
 /**
@@ -1541,7 +1593,7 @@ function applyJournalEntry(state: SessionState, entry: Frame): SessionState {
       : next.transcriptIdentities;
   return {
     ...next,
-    entries: withoutSupersededOverflows(entries),
+    entries: settleModelAttempts(entries),
     transcriptTurnIds: turnId ? { ...next.transcriptTurnIds, [id]: turnId } : next.transcriptTurnIds,
     transcriptIdentities,
     restoredIds: [...next.restoredIds, id],
@@ -1657,7 +1709,7 @@ export function prependHistory(state: SessionState, frames: readonly Frame[], pa
     ...state,
     entries:
       prepended.length > 0
-        ? withoutSupersededOverflows([...prepended, ...nextExisting])
+        ? settleModelAttempts([...prepended, ...nextExisting])
         : reconciledExisting
           ? nextExisting
           : state.entries,
@@ -1798,7 +1850,7 @@ function reduceFrame(state: SessionState, frame: Frame, options: ReduceSessionOp
       const entries = id
         ? closed.entries.map((item) => (item.id === draft.id ? { ...item, id } : item))
         : closed.entries;
-      return { ...closed, entries: withoutSupersededOverflows(entries) };
+      return { ...closed, entries: settleModelAttempts(entries) };
     }
 
     case 'tool_execution_start':
@@ -2275,6 +2327,7 @@ function sameTimelineEntry(a: TimelineEntry, b: TimelineEntry): boolean {
         a.streaming === other.streaming &&
         a.model === other.model &&
         a.promptOverflow === other.promptOverflow &&
+        a.attemptFailed === other.attemptFailed &&
         a.authExpired === other.authExpired &&
         a.submissionId === other.submissionId &&
         sameProfileIdentity(a.identity, other.identity)
@@ -2667,7 +2720,7 @@ export function foldDurableWindow(options: FoldDurableWindowOptions): SessionSta
 
   state = {
     ...state,
-    entries: withoutSupersededOverflows(entries),
+    entries: settleModelAttempts(entries),
     nextId,
     restoredIds,
     transcriptTurnIds,

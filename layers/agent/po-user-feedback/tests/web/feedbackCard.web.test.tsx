@@ -44,6 +44,7 @@ vi.mock('@agimon-ai/po-web-components', () => ({
   MessageItemHeader: 'MessageItemHeader',
   MessageItemBody: 'MessageItemBody',
   toolTone: () => 'ok',
+  LoadingState: 'LoadingState',
   EmptyState: 'EmptyState',
   CloseIcon: 'CloseIcon',
   MessageIcon: 'MessageIcon',
@@ -71,11 +72,13 @@ import {
   FeedbackCard,
   FeedbackQueue,
 } from '../../src/extensions/workspaces/sessions/(frontend)/_components/FeedbackQueue';
+import { FeedbackReviewFill } from '../../src/extensions/workspaces/sessions/(frontend)/fill/_components/FeedbackReviewFill';
 import {
   chooseOption,
   emptyDraft,
   setCustom,
 } from '../../src/extensions/workspaces/sessions/(frontend)/tool/_lib/questionnaireDraft';
+
 function nodes(value: unknown): ReactElement<Record<string, unknown>>[] {
   if (Array.isArray(value)) return value.flatMap(nodes);
   if (!isValidElement<Record<string, unknown>>(value)) return [];
@@ -371,4 +374,20 @@ it('projects the attached app snapshot and shares its editable choice without su
     stop();
     feedbackActivity.drop(sessionId);
   }
+});
+
+it('reviews just the named revision and never answers while opening', () => {
+  const sessionId = 'review';
+  const card = SINGLE.card;
+  feedbackActivity.update(sessionId, () => ({ cards: [{ ...card, id: 'other' }, card] }));
+  const target = { sessionId, requestId: card.id, revision: card.revision };
+  const review = (revision: number) => {
+    hooks.index = 0;
+    hooks.values = [0, { attempt: 0, read: true }];
+    return FeedbackReviewFill({ target: { ...target, revision }, resolve: () => 'pending' });
+  };
+  expect(review(card.revision).props.items).toMatchObject([{ card: { id: card.id } }]);
+  expect(review(card.revision + 1).props.children[0]).toContain('changed');
+  feedbackActivity.drop(sessionId);
+  expect(review(card.revision).props.children[0]).toBe('Already handled');
 });

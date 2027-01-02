@@ -218,10 +218,12 @@ export function startFeedbackRuntime(runtime: FeedbackRuntime): () => void {
   };
 }
 
-/** Retry the snapshot for the computer that owns this session. */
-export async function refreshFeedback(sessionId: string | null): Promise<void> {
-  if (sessionId === null) return;
-  await feedbackHosts.store.state.find((item) => owns(item.runtime, sessionId))?.refresh();
+/** Retry the snapshot for the computer that owns this session. False when no connected computer could be asked. */
+export async function refreshFeedback(sessionId: string | null): Promise<boolean> {
+  if (sessionId === null) return false;
+  const host = feedbackHosts.store.state.find((item) => owns(item.runtime, sessionId));
+  await host?.refresh();
+  return host !== undefined;
 }
 
 /** Acknowledged answers only. A refusal never mutates cards or the local draft. */

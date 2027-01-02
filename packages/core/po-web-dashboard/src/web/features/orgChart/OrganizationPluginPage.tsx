@@ -3,8 +3,9 @@ import { useStore } from '@tanstack/react-store';
 import { type ComponentProps, lazy, Suspense } from 'react';
 
 import { PluginPage } from '../../components/PluginPage';
-import { defaultHostId, splitHostId } from '../../lib/hostIdentity';
+import { defaultHostId, qualifyHostId, splitHostId } from '../../lib/hostIdentity';
 import type { OrganizationChartSearch } from '../../lib/orgChartDestination';
+import { useOpenOrgAction } from '../../stores/orgAction';
 import { sessionsStore } from '../../stores/sessionsStore';
 import { useSessionAvatars } from '../../stores/useSessionAvatars';
 import { workspacesStore } from '../../stores/workspacesStore';
@@ -16,6 +17,7 @@ function useOrganizationPageProps(pageId: string, workspaceId?: string) {
   const navigate = useNavigate();
   const owner = splitHostId(pageId);
   const hostId = owner?.hostId ?? splitHostId(workspaceId ?? '')?.hostId ?? defaultHostId();
+  const openActionTarget = useOpenOrgAction(hostId ?? 'local');
   const chart: OrganizationChartSearch | undefined = useSearch({ strict: false, select: (search) => search.chart });
   const byId = useStore(sessionsStore, (state) => state.byId);
   const workspaces = useStore(workspacesStore, (state) => state.byId);
@@ -58,7 +60,18 @@ function useOrganizationPageProps(pageId: string, workspaceId?: string) {
     });
   };
   return {
+    openActionTarget,
     organizationAvatarUrls,
+    openPersonalProfiles:
+      workspaceId === undefined
+        ? undefined
+        : () =>
+            void navigate({
+              to: '/page/$pageId',
+              params: {
+                pageId: hostId && hostId !== defaultHostId() ? qualifyHostId(hostId, 'profiles') : 'profiles',
+              },
+            }),
     profileWorkspaces: Array.from(members, ([id, names]) => ({
       id,
       name: workspaces[id]?.name ?? id,
@@ -69,6 +82,7 @@ function useOrganizationPageProps(pageId: string, workspaceId?: string) {
     renderOrganizationChart: ({ sessionIds, profileItem }: { profileItem?: string; sessionIds: readonly string[] }) => (
       <Suspense fallback={null}>
         <EmbeddedChart
+          openActionTarget={openActionTarget}
           hostId={hostId}
           sessionIds={sessionIds}
           search={chart?.host && chart.host !== (hostId ?? 'local') ? {} : (chart ?? {})}

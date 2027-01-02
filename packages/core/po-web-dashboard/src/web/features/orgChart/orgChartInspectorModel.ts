@@ -113,6 +113,10 @@ export function inspectorModel(
   const seat = data.seat && 'sessionId' in data.seat ? data.seat.sessionId : undefined;
   const seatId = person?.lead ? person.sessionId : seat;
   const row = host.coordination?.workspaces.find((candidate) => candidate.id === data.workspaceId);
+  const facts = (id?: string) => {
+    const held = id && row?.positions?.find((entry) => entry.holderSessionId === id);
+    return held ? { progress: held.progress, result: held.result } : {};
+  };
   const coordinatorName = person?.lead ? (person.name ?? person.title) : seatName(data.seat);
   const memberPeers = data.members.map((member) => ({
     id: peerId({ nodeId: node.id, sessionId: member.sessionId }),
@@ -146,6 +150,7 @@ export function inspectorModel(
         name: member.name,
         ...position,
         ...portrait(member.sessionId),
+        ...facts(member.sessionId),
         hostName: host.name,
         workspaceName,
         state: member.dormant === true ? 'dormant' : 'live',
@@ -178,6 +183,7 @@ export function inspectorModel(
     subject: {
       kind: data.kind === 'home' ? 'home' : 'coordinator',
       ...portrait(seatId),
+      ...facts(seatId),
       ...position,
       name:
         coordinatorName ??

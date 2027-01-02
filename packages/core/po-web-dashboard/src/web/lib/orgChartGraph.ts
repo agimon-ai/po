@@ -36,6 +36,7 @@ export interface OrgMemberChip {
   name: string;
   /** Its org chart position. Absent when it has none. */
   role?: string;
+  progress?: import('@agimon-ai/po-core/apiContracts').AssistantProgress;
   result?: OrgPositionResult;
   dormant?: boolean;
 }
@@ -43,6 +44,7 @@ export interface OrgMemberChip {
 interface OrgPositionFacts {
   /** The position the coordinator seat fills. */
   seatRole?: string;
+  progress?: import('@agimon-ai/po-core/apiContracts').AssistantProgress;
   result?: OrgPositionResult;
   /** Positions that report directly to the seat's position. */
   teamSize?: number;
@@ -144,6 +146,7 @@ function positionFacts(workspace: ProjectedWorkspace | undefined): OrgPositionFa
   const vacancies = (workspace?.positions ?? []).filter(({ filled }) => !filled).map(({ title }) => title);
   return {
     ...(held === undefined ? {} : { seatRole: held.title }),
+    ...(held?.progress ? { progress: held.progress } : {}),
     ...(held?.result === undefined ? {} : { result: held.result }),
     ...(held === undefined || held.team === 0 ? {} : { teamSize: held.team }),
     ...(vacancies.length === 0 ? {} : { vacancies }),
@@ -162,6 +165,7 @@ function memberChips(workspace: ProjectedWorkspace): OrgMemberChip[] {
         sessionId: session.id,
         name: session.name,
         ...(position === undefined ? {} : { role: position.title }),
+        ...(position?.progress ? { progress: position.progress } : {}),
         ...(position?.result === undefined ? {} : { result: position.result }),
         ...(session.dormant === true ? { dormant: true } : {}),
       };

@@ -1,9 +1,12 @@
 import { sessionsStore, sessionStoreFor, resetSessionStores } from '@agimon-ai/po-web-dashboard/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSessionTaps, type SessionTapsOptions } from '../../src/app/controllers/sessionTaps';
+import { createSessionTaps, pushAssistantAction, type SessionTapsOptions } from '../../src/app/controllers/sessionTaps';
 import type { HostRuntimeState } from '../../src/app/hostRuntimes';
 import { a, b, fakeHosts } from './fakeHosts';
+
+const alert = vi.hoisted(() => vi.fn());
+vi.mock('react-native', () => ({ Alert: { alert } }));
 
 type Entry = (typeof sessionsStore.state.byId)[string];
 const initial = sessionsStore.state;
@@ -144,5 +147,52 @@ describe('createSessionTaps', () => {
     fake.report([online(a, { admissionLost: true })]);
     expect(presenter.current!(notice)).toBe(false);
     expect(onNotice).toHaveBeenCalledOnce();
+  });
+});
+
+describe('assistant progress navigation', () => {
+  const ref = {
+    kind: 'approval',
+    id: 'r',
+    sessionId: 'same',
+    expectedRevision: 3,
+    title: 'Publish?',
+    canResolve: false,
+  } as const;
+
+  it('pushes exact reviews above the assistant without waking a dormant session', () => {
+    const push = vi.fn();
+    list(sessionId, { attach: 'detached', summary: { name: 'Mira', dormant: true } });
+    for (const kind of ['approval', 'user_feedback'] as const) {
+      pushAssistantAction({ push }, [online(a)], a.id, { ...ref, kind });
+      expect(push).toHaveBeenLastCalledWith('Session', {
+        sessionId,
+        title: 'Mira',
+        directReview: true,
+        refKind: kind === 'approval' ? kind : 'feedback',
+        refId: 'r',
+        refRevision: 3,
+      });
+    }
+    pushAssistantAction({ push }, [online(a)], a.id, { ...ref, kind: 'blocker' });
+    expect(push).toHaveBeenLastCalledWith('HomeBlocker', {
+      hostId: a.id,
+      requestIntent: { sessionId: 'same', requestId: 'r', revision: 3 },
+    });
+    pushAssistantAction({ push }, [online(a)], a.id, { kind: 'delegation', sessionId: 'same', taskId: 'task' });
+    expect(push).toHaveBeenLastCalledWith('Session', { sessionId, title: 'Mira' });
+  });
+
+  it('says when foreign, unknown, revoked and update-required requests cannot open', () => {
+    const push = vi.fn();
+    alert.mockClear();
+    list(sessionId, {});
+    pushAssistantAction({ push }, [online(a)], a.id, { ...ref, sessionId: b.id + '/same' });
+    pushAssistantAction({ push }, [online(b)], a.id, ref);
+    pushAssistantAction({ push }, [online(a, { admissionLost: true })], a.id, ref);
+    pushAssistantAction({ push }, [online(a, { status: 'update_required' })], a.id, ref);
+    pushAssistantAction({ push }, [online(a)], a.id, { kind: 'measurement_unavailable', positionId: 'p', count: 1 });
+    expect(push).not.toHaveBeenCalled();
+    expect(alert.mock.calls).toEqual(Array(4).fill(['This request is unavailable.']));
   });
 });

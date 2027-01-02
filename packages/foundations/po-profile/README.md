@@ -22,6 +22,27 @@ harness assembles them into one file in the run directory and records its path; 
 appends that file to the system prompt on every agent start, so the repository's own `AGENTS.md`
 keeps applying underneath it.
 
+Put rules every assistant in a repository shares in `ASSISTANTS.md` at the repository root. Trusted assistant and
+coordinator sessions read it instead of the repository's `AGENTS.md`, so coding rules stay out of their prompt.
+Without that file they read `AGENTS.md`. Other sessions, including coding work an assistant starts in a separate
+session, always read `AGENTS.md`. Profile files are optional and add to whichever file applies.
+
+A profile can read another file instead of its `AGENTS.md`, and choose what new sessions start with:
+
+```yaml
+reviewer:
+  persona: agents/reviewer
+  instructions: guides/review.md
+  preset: copilot
+  domains: [development]
+  model: anthropic/claude-sonnet-5-6
+  thinking: high
+```
+
+A line such as `@playbook:roles/reviewer` in that file pulls in `playbooks/roles/reviewer.md` from the
+workspace. See [shared settings](./src/prompts/help-how-to-profile/references/profiles-contract.md#shared-settings-instructions-preset-domains-model-objectives-and-wake)
+for precedence.
+
 ## Persona identity
 
 A persona can say who it is in YAML front-matter at the top of its `profile.md`:

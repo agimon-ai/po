@@ -100,10 +100,24 @@ import { createProfileSessionState, type ProfilePresentation, type ProfileSessio
 export const PROFILE_SESSION_ROOT_ID = '@agimon-ai/po-profile/session';
 export type ProfileSessionRootId = PoRootIdentity<typeof PROFILE_SESSION_ROOT_ID>;
 
-function selectionSettings({ preset, domains, roles, content, objectives, routines, wake }: AgentProfile) {
+function selectionSettings({
+  preset,
+  domains,
+  instructions,
+  model,
+  thinking,
+  roles,
+  content,
+  objectives,
+  routines,
+  wake,
+}: AgentProfile) {
   return {
     ...(preset === undefined ? {} : { preset }),
     ...(domains === undefined ? {} : { domains }),
+    ...(instructions === undefined ? {} : { instructions }),
+    ...(model === undefined ? {} : { model }),
+    ...(thinking === undefined ? {} : { thinking }),
     ...(roles === undefined ? {} : { roles }),
     ...(content === undefined ? {} : { content }),
     ...(routines === undefined ? {} : { routines }),
@@ -300,7 +314,14 @@ export const buildProfileSessionRoot = Effect.gen(function* () {
   const computePlaybookHash = async (profile: AgentProfile): Promise<string> => {
     if (profile.personaPrompt !== undefined) return sha256Hex(profile.personaPrompt);
     const io = withAbortSignal(signal, BACKGROUND_CONTEXT);
-    const personaFiles = await readPersonaFilesAsync(fs, profile.personaRoot, profile.persona, io, path);
+    const personaFiles = await readPersonaFilesAsync(
+      fs,
+      profile.personaRoot,
+      profile.persona,
+      io,
+      path,
+      profile.instructions,
+    );
     const agents = personaFiles.find((entry) => entry.file === 'AGENTS.md')?.text ?? '';
     // The playbooks are part of the prompt, so an edit to one changes the hash too.
     return sha256Hex(await expandPlaybooksAsync(fs, profile.personaRoot, agents, io, path));

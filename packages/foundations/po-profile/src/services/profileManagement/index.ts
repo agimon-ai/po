@@ -140,7 +140,12 @@ async function personaTarget(input: ManagementInput, managed: ManagedProfile, fi
   ) {
     throw new EditRefused({ status: 403 });
   }
-  return input.path.join(directory, filename);
+  const target = input.path.join(directory, ...filename.split('/'));
+  // A nested instructions file must not be reached through a linked folder.
+  const parent = input.path.dirname(target);
+  if (parent !== directory && parent !== getOrThrow(await fs.canonicalPath(parent, context)))
+    throw new EditRefused({ status: 403 });
+  return target;
 }
 
 async function sectionTarget(
@@ -165,7 +170,12 @@ async function sectionTarget(
   return personaTarget(
     input,
     managed,
-    { identity: 'profile.md', persona: 'SOUL.md', playbook: 'AGENTS.md', settings: PROFILE_SIDECAR_FILE_NAME }[section],
+    {
+      identity: 'profile.md',
+      persona: 'SOUL.md',
+      playbook: managed.profile.instructions ?? 'AGENTS.md',
+      settings: PROFILE_SIDECAR_FILE_NAME,
+    }[section],
   );
 }
 
@@ -197,7 +207,14 @@ async function inspectFileProfile(managed: ManagedProfile, input: ManagementInpu
   }
   let files: PersonaFileRead[];
   try {
-    files = await readPersonaFilesAsync(input.fs, profile.personaRoot, profile.persona, input.context, input.path);
+    files = await readPersonaFilesAsync(
+      input.fs,
+      profile.personaRoot,
+      profile.persona,
+      input.context,
+      input.path,
+      profile.instructions,
+    );
   } catch {
     return { files: undefined, editable: [], readOnlyReason: 'unsupported', revisions: {} };
   }
@@ -356,7 +373,14 @@ async function personaOf(
   let files = inspection.files;
   if (files === undefined) {
     try {
-      files = await readPersonaFilesAsync(input.fs, profile.personaRoot, profile.persona, input.context, input.path);
+      files = await readPersonaFilesAsync(
+        input.fs,
+        profile.personaRoot,
+        profile.persona,
+        input.context,
+        input.path,
+        profile.instructions,
+      );
     } catch {
       return [];
     }
@@ -409,6 +433,9 @@ export async function readManagementProfile(
     ...(profile.timezone === undefined ? {} : { timezone: profile.timezone }),
     ...(profile.preset === undefined ? {} : { preset: profile.preset }),
     ...(profile.domains === undefined ? {} : { domains: [...profile.domains] }),
+    ...(profile.instructions === undefined ? {} : { instructions: profile.instructions }),
+    ...(profile.model === undefined ? {} : { model: profile.model }),
+    ...(profile.thinking === undefined ? {} : { thinking: profile.thinking }),
     ...(wake === undefined ? {} : { wake }),
     ...(profile.routines === undefined ? {} : { routines: profile.routines }),
     ...(profile.objectives === undefined ? {} : { objectives: profile.objectives }),
@@ -527,7 +554,14 @@ export async function managementPlaybookResponse(
   try {
     const profile = input.managed.profiles.find((managed) => managed.profile.name === name)?.profile;
     if (!profile) return refuse(404, 'Unknown profile');
-    const files = await readPersonaFilesAsync(fs, profile.personaRoot, profile.persona, context, path);
+    const files = await readPersonaFilesAsync(
+      fs,
+      profile.personaRoot,
+      profile.persona,
+      context,
+      path,
+      profile.instructions,
+    );
     const instructions = files.find(({ file }) => file === 'AGENTS.md')?.raw ?? '';
     if (!playbookReferences(instructions).includes(reference)) return refuse(404, 'Playbook not found');
     const root = getOrThrow(await fs.canonicalPath(workspaceRoot, context));

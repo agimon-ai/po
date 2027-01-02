@@ -13,6 +13,7 @@ export const schema = defineSqliteModel(({ table, index, uniqueIndex, constraint
       lineage_id: sq.text().notNull(),
       generation: sq.integer().notNull(),
       owner_session_id: sq.text().notNull(),
+      launcher_session_id: sq.text(),
       lifecycle: sq.text().notNull(),
       active: sq.integer().notNull(),
       revision: sq.integer().notNull(),
@@ -30,6 +31,8 @@ export const schema = defineSqliteModel(({ table, index, uniqueIndex, constraint
         .on(t.authority_id, t.workspace_id, t.run_key)
         .where(sql`active = 1`),
       index('runs_scope').on(t.authority_id, t.workspace_id, t.lifecycle),
+      index('runs_owner').on(t.authority_id, t.owner_session_id),
+      index('runs_launcher').on(t.authority_id, t.launcher_session_id),
     ],
   ),
   admissions: table(

@@ -9,6 +9,7 @@ import { removeContextDetail } from '../../../services/contextDetailStore';
 import { createToolContinuation } from '../../../services/toolContinuation';
 import type { SessionToolSurface } from '../../../types/server/sessionToolSurface';
 import type { HeadlessSessionHost } from '../types/headlessSessionHost';
+import { createShutdownTiming } from './headlessSelectionTelemetry';
 import {
   type JsonValue,
   EXTERNAL_OPERATION,
@@ -38,6 +39,7 @@ export function createSessionSurfaces(shared: HeadlessSessionState, prompt: Prom
   } = shared;
   const { beforeTool, afterTool } = prompt;
   const { emitFrame } = services;
+  const timed = createShutdownTiming(options.telemetry, runtime.sessionId);
   let quiescing: Promise<void> | undefined;
   const stopPluginWork = async (failedMount: boolean): Promise<void> => {
     const wasReady = shared.headlessReady;
@@ -67,15 +69,15 @@ export function createSessionSurfaces(shared: HeadlessSessionState, prompt: Prom
     backgroundWorkListeners.clear();
     const detached = [attempt(() => shared.backgroundWorkBinding?.dispose())];
     if (failedMount) detached.push(attempt(unsubscribePresentation), attempt(unsubscribeEvents));
-    failures.push(...(await runBeforeDispose(shared)));
-    await Promise.all(detached);
-    await attempt(() => runtime.interrupt());
-    await attempt(() => shared.switchBinding.close());
+    await timed('before_dispose', async () => failures.push(...(await runBeforeDispose(shared))));
+    await timed('background_work', () => Promise.all(detached));
+    await attempt(() => timed('interrupt', () => runtime.interrupt()));
+    await attempt(() => timed('switch_binding', () => shared.switchBinding.close()));
     if (wasReady && shared.headlessHost?.status.ready)
-      await attempt(() => shared.headlessHost?.dispatchHook('session_shutdown', {}));
+      await attempt(() => timed('shutdown_hooks', () => shared.headlessHost?.dispatchHook('session_shutdown', {})));
     await closing;
     // The caller that queued a tool update owns any rejection.
-    await shared.toolLine.catch(() => undefined);
+    await timed('tool_updates', () => shared.toolLine.catch(() => undefined));
     if (failures.length) throw new AggregateError(failures, 'Headless session quiescence failed');
   };
   const quiesce = (): Promise<void> => {
@@ -102,28 +104,28 @@ export function createSessionSurfaces(shared: HeadlessSessionState, prompt: Prom
       removeContextDetail(shared.platform, runtime.sessionId, options.environment);
       // Child lanes detach before their Harness closes; their children resume with it next time.
       try {
-        await childSessionProvider.close();
+        await timed('child_sessions', () => childSessionProvider.close());
       } catch (error) {
         failures.push(error);
       }
       try {
-        await ephemeralForkService.close();
+        await timed('ephemeral_forks', () => ephemeralForkService.close());
       } catch (error) {
         failures.push(error);
       }
       // Native close seals late model/tool effects while their extension hosts still exist.
       try {
-        await runtime.dispose();
+        await timed('runtime_dispose', () => runtime.dispose());
       } catch (error) {
         failures.push(error);
       }
       try {
-        await shared.piHost?.shutdown();
+        await timed('pi_host', () => shared.piHost?.shutdown());
       } catch (error) {
         failures.push(error);
       }
       try {
-        await shared.headlessHost?.close();
+        await timed('host_close', () => shared.headlessHost?.close());
       } catch (error) {
         failures.push(error);
       }

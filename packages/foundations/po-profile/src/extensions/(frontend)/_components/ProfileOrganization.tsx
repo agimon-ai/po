@@ -2,6 +2,9 @@ import { useT, type ProfileOrganizationView, type WebPluginSlotProps } from '@ag
 import { AgentAvatar, Badge, Button, EmptyState, LoadingState, Panel, PanelHeader } from '@agimon-ai/po-web-components';
 import { Component, type ReactNode } from 'react';
 
+import type { ProgressProps } from '../../../types/assistantProgress';
+import { ProfileProgress } from './ProfileProgress';
+
 class ChartBoundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
 
@@ -30,6 +33,7 @@ export interface ProfileOrganizationProps extends Pick<
   WebPluginSlotProps,
   'renderOrganizationChart' | 'organizationAvatarUrls'
 > {
+  openActionTarget?: ProgressProps['openActionTarget'];
   displayName: string;
   workspaceScoped: boolean;
   state: 'loading' | 'ready' | 'unsupported' | 'error';
@@ -137,6 +141,7 @@ export function ProfileOrganization({
   avatarUrl,
   renderOrganizationChart,
   organizationAvatarUrls,
+  openActionTarget,
   onOpenOrgChart: selectChart,
 }: ProfileOrganizationProps) {
   const t = useT();
@@ -282,6 +287,14 @@ export function ProfileOrganization({
                 const upstream = reportingSummary(assistant.reporting, t);
                 return (
                   <div key={assistant.sessionId} className="flex flex-col gap-2.5 p-4">
+                    {assistant.progress ? (
+                      <ProfileProgress
+                        name={assistant.name}
+                        role={displayName}
+                        progress={assistant.progress}
+                        openActionTarget={openActionTarget}
+                      />
+                    ) : null}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-3">
                         <AgentAvatar

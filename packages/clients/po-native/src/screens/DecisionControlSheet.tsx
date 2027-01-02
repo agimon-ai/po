@@ -1,3 +1,4 @@
+import type { AssistantActionRef } from '@agimon-ai/po-core/apiContracts';
 import { useT } from '@agimon-ai/po-core/native';
 import {
   AgentAvatar,
@@ -5,6 +6,8 @@ import {
   Button,
   fontOf,
   InfoStrip,
+  Panel,
+  SegmentedControl,
   Sheet,
   SheetBody,
   SheetClose,
@@ -19,7 +22,8 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import type { OrgInspectorTarget, OrgPeer } from './orgTreeModel';
+import { progressCoverage, resultText } from './OrgChartTree';
+import { type OrgInspectorTarget, type OrgPeer, progressRequests } from './orgTreeModel';
 
 export interface DecisionBoundaryState {
   text?: string;
@@ -31,6 +35,7 @@ export interface DecisionBoundaryState {
 export type SaveBoundary = (next: string | null) => Promise<{ error?: string } | void>;
 
 export interface DecisionControlSheetProps {
+  openActionTarget?: (ref: AssistantActionRef) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   target?: OrgInspectorTarget;
@@ -66,6 +71,7 @@ export function DecisionControlSheet(props: DecisionControlSheetProps) {
 
 function InspectorBody({
   target,
+  openActionTarget,
   readOnlyReason,
   boundary,
   onSaveBoundary,
@@ -80,6 +86,11 @@ function InspectorBody({
   children,
 }: DecisionControlSheetProps & { target: OrgInspectorTarget }) {
   const t = useT();
+  const [period, setPeriod] = useState('today');
+  const { progress, result } = target;
+  const requests = progressRequests(progress);
+  const window = period === 'today' ? progress?.today : progress?.thisWeek;
+  const needsNumber = progress?.outstanding.actionRefs.some((ref) => ref.kind === 'measurement_unavailable');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(boundary?.text ?? '');
   const [confirmClear, setConfirmClear] = useState(initialConfirmClear);
@@ -165,10 +176,86 @@ function InspectorBody({
         </View>
       </SheetHeader>
       <SheetBody style={styles.body}>
+        {progress && window && (
+          <Panel>
+            <View style={progressStyles.stack}>
+              <Text style={progressStyles.title} accessibilityRole="header">
+                {[target.name, target.role ?? target.workspaceName].filter(Boolean).join(' · ')}
+              </Text>
+              {requests.map((request, index) => (
+                <View key={[request.kind, request.id].join(':')} style={progressStyles.ask}>
+                  <Text style={progressStyles.title}>{request.title}</Text>
+                  <Text style={progressStyles.body}>
+                    {[
+                      ...(request.details ?? []).map(({ label, value }) => `${label}: ${value}`),
+                      t('native.orgChart.revision', 'Revision {revision}', { revision: request.expectedRevision }),
+                    ].join(' · ')}
+                  </Text>
+                  {openActionTarget && (
+                    <Button
+                      style={progressStyles.review}
+                      variant={index === 0 ? 'primary' : 'outline'}
+                      onPress={() => openActionTarget(request)}
+                    >
+                      {t('native.orgChart.reviewRequest', 'Review request')}
+                    </Button>
+                  )}
+                </View>
+              ))}
+              {progress.coverage !== 'complete' && (
+                <Text style={progressStyles.body}>{progressCoverage(progress.coverage, t)}</Text>
+              )}
+              {progress.coverage !== 'unavailable' && (
+                <>
+                  <SegmentedControl
+                    accessibilityLabel={t('native.orgChart.period', 'Progress period')}
+                    options={[
+                      { value: 'today', label: t('native.orgChart.today', 'Today') },
+                      { value: 'week', label: t('native.orgChart.week', 'This week') },
+                    ]}
+                    value={period}
+                    onValueChange={setPeriod}
+                    style={{ minHeight: 44 }}
+                  />
+                  <View accessibilityLiveRegion="polite" style={progressStyles.row}>
+                    <View>
+                      <Text style={progressStyles.body}>{t('native.orgChart.completed', 'Completed tasks')}</Text>
+                      <Text style={progressStyles.heading}>{window.completedTasks}</Text>
+                    </View>
+                    <View>
+                      <Text style={progressStyles.body}>{t('native.orgChart.credits', 'Routine credits')}</Text>
+                      <Text style={progressStyles.heading}>{window.verifiedRoutineCredits}</Text>
+                    </View>
+                  </View>
+                  <Text style={progressStyles.body}>
+                    {t('native.orgChart.outstanding', '{active} in progress · {waiting} awaiting return', {
+                      active: progress.outstanding.inProgress,
+                      waiting: progress.outstanding.awaitingReturn,
+                    })}
+                  </Text>
+                </>
+              )}
+            </View>
+          </Panel>
+        )}
+        {(result || needsNumber) && (
+          <View style={styles.group}>
+            <Text style={progressStyles.title} accessibilityRole="header">
+              {[t('native.orgChart.objective', 'Objective'), result?.objective?.measure].filter(Boolean).join(' · ')}
+            </Text>
+            <Text style={progressStyles.body}>
+              {resultText(result, t) ?? t('native.orgChart.healthUnknown', 'Needs a number')}
+            </Text>
+          </View>
+        )}
         {readOnlyReason ? <InfoStrip message={readOnlyReason} /> : null}
         <View style={styles.actions}>
           {onOpenSession && target.sessionId ? (
-            <Button size="card" variant="primary" onPress={onOpenSession}>
+            <Button
+              size="card"
+              variant={requests.length > 0 && openActionTarget ? 'outline' : 'primary'}
+              onPress={onOpenSession}
+            >
               {t('native.orgChart.openAssistant', 'Open assistant session')}
             </Button>
           ) : null}
@@ -387,3 +474,39 @@ const styles = StyleSheet.create((theme) => {
     meta: text('xs', 'dim'),
   };
 });
+
+const progressStyles = StyleSheet.create((theme) => ({
+  stack: { padding: theme.spacing(4), gap: theme.spacing(3) },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing(2),
+  },
+  ask: {
+    backgroundColor: theme.colors['tint-magenta'],
+    padding: theme.spacing(3),
+    gap: theme.spacing(2),
+    borderRadius: theme.spacing(3),
+  },
+  review: { minHeight: 44 },
+  heading: {
+    fontFamily: fontOf(theme.fontFamily.sans),
+    color: theme.colors.hi,
+    fontSize: theme.fontSize['2xl'],
+    fontWeight: theme.fontWeight.semibold,
+  },
+  title: {
+    fontFamily: fontOf(theme.fontFamily.sans),
+    color: theme.colors.hi,
+    fontSize: theme.fontSize.lg,
+    fontWeight: theme.fontWeight.semibold,
+  },
+  body: {
+    fontFamily: fontOf(theme.fontFamily.sans),
+    color: theme.colors.text,
+    fontSize: theme.fontSize.base,
+    lineHeight: theme.lineHeightRelaxed.base,
+  },
+}));

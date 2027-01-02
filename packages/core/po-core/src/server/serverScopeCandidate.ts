@@ -115,18 +115,18 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
     open: () => boolean,
     publication?: ScopePublication,
   ) {
-    const group = publication ?? this.beginPublication();
-    const { tx, views } = group;
+    // Live followers retain this scope view, but not its one-shot publication transaction.
+    const shared = publication !== undefined;
+    let pending: ScopePublication | undefined = publication ?? this.beginPublication();
     let staged: Map<string, { binding: Binding; tag: ReturnType<typeof canonical> }> | undefined;
     let observed:
       | Map<DiTransactionParticipant['cells'][number], { writer: symbol | undefined; value: unknown }>
       | undefined;
     let answers: Map<string, Set<(input: unknown) => unknown>> | undefined;
     let registrations: Set<() => void> | undefined;
-    let live = false;
     const base = this.view(metadata, own, open, gate);
     let reads: Map<string, number> | undefined;
-    group.validate.push(() => {
+    pending.validate.push(() => {
       if (!reads) return;
       for (const [id, version] of reads)
         if (this.runtime.version(this.key, id) !== version) throw new Error('Stale structural read: ' + id);
@@ -142,7 +142,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
       const start = () => {
         stop = registry.followRegistration!(packageName, workspaceId, attach);
       };
-      if (live) start();
+      if (!pending) start();
       else (registrations ??= new Set()).add(start);
       return () => {
         registrations?.delete(start);
@@ -158,8 +158,9 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
             followOwner(value, () => registry.register(...args))!,
         } as T;
       }
-      if (live) return value;
-      const binding = this.effectiveBinding(name, publication);
+      if (!pending) return value;
+      const { tx, views } = pending;
+      const binding = this.effectiveBinding(name, pending);
       if (!binding || binding.value !== value || !checkParticipantProvider(name, binding.metadata)) return value;
       if (views.has(binding)) return views.get(binding) as T;
       if (!value || typeof value !== 'object') return value;
@@ -180,8 +181,8 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
     };
     const stage = async (contract: PoServiceContract<unknown>, value: unknown, fallback: boolean) => {
       if (!open()) throw new Error('Generation closed');
-      if (live && fallback) throw new Error('Closed fallback publication');
-      if (live) return base.provide(contract, value);
+      if (!pending && fallback) throw new Error('Closed fallback publication');
+      if (!pending) return base.provide(contract, value);
       const tag = canonical(contract);
       const { name, scope } = tag;
       checkProvider(tag, metadata);
@@ -235,12 +236,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
       (subscribeBinding: PoServerScopeService['follow']): PoServerScopeService['follow'] =>
       <T>(contract: PoServiceContract<T>, attach: (value: T) => (() => void) | void) => {
         const name = nameOfContract(contract);
-        const local = !live && staged?.get(name);
-        const initial = local
-          ? local.binding
-          : !live && publication
-            ? this.effectiveBinding(name, publication)
-            : undefined;
+        const local = pending && staged?.get(name);
         const deliver = (value: T) => {
           if (workspaceId && name === PO_HOST_SERVICES_SERVICE) {
             const stop = followOwner(value, () => attach(value));
@@ -248,30 +244,35 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
           }
           return attach(project(name, value));
         };
+        // Ordinary follows have no staged winner to hand off. Keep only the live subscription.
+        if (!local && !(pending && shared)) {
+          const release = subscribeBinding(contract, deliver);
+          const stop = () => {
+            if (followers?.delete(stop)) release();
+          };
+          (followers ??= new Set()).add(stop);
+          return stop;
+        }
+        let initial = local ? local.binding : this.effectiveBinding(name, pending);
         let cleanup = initial ? deliver(initial.value as T) : undefined;
-        let skip = Boolean(initial);
-        const subscribe = () =>
-          subscribeBinding(contract, (value) => {
-            if (skip && initial && value === initial.value) {
-              skip = false;
-              return () => {
-                const fn = cleanup;
-                cleanup = undefined;
-                fn?.();
-              };
-            }
-            skip = false;
-            return deliver(value);
-          });
         let release: (() => void) | undefined;
         const register = () => {
-          release = subscribe();
+          release = subscribeBinding(contract, (value) => {
+            const previous = initial;
+            initial = undefined;
+            if (previous && value === previous.value) {
+              const detach = cleanup;
+              cleanup = undefined;
+              return detach;
+            }
+            return deliver(value);
+          });
         };
-        if (local || (!live && publication)) (registrations ??= new Set()).add(register);
-        else register();
+        (registrations ??= new Set()).add(register);
         const stop = () => {
           followers?.delete(stop);
           registrations?.delete(register);
+          initial = undefined;
           release?.();
           release = undefined;
           cleanup?.();
@@ -289,16 +290,16 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
       followDeferredDestructive: observe((tag, deliver) => base.followDeferredDestructive!(tag, deliver)),
       resolve: <T>(contract: PoServiceContract<T>) => {
         const name = nameOfContract(contract);
-        if (!live && staged?.has(name)) return staged.get(name)!.binding.value as T;
-        if (!live && !reads?.has(name)) (reads ??= new Map()).set(name, this.runtime.version(this.key, name));
-        if (!live && publication) {
-          const binding = this.effectiveBinding(name, publication);
+        if (pending && staged?.has(name)) return staged.get(name)!.binding.value as T;
+        if (pending && !reads?.has(name)) (reads ??= new Map()).set(name, this.runtime.version(this.key, name));
+        if (pending && shared) {
+          const binding = this.effectiveBinding(name, pending);
           if (binding) return project(name, binding.value as T);
         }
         return project(name, base.resolve(contract));
       },
       answer: (query, answerer) => {
-        if (live) {
+        if (!pending) {
           const stop = base.answer(query, answerer);
           (followers ??= new Set()).add(stop);
           return stop;
@@ -324,7 +325,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
         return stop;
       },
       ask: <I, A>(query: PoServerQuery<I, A>, input: I) => {
-        if (!live)
+        if (pending)
           for (const answer of answers?.get(query.name) ?? []) {
             const value = answer(input);
             if (value !== undefined) return value as A;
@@ -334,10 +335,10 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
     };
     let rollback: Promise<void> | undefined;
     const rollbackCandidate = async () => {
-      if (!live) {
-        if (!publication) await group.abort();
+      if (pending) {
+        if (!shared) await pending.abort();
         observed?.clear();
-        views.clear();
+        pending.views.clear();
         answers?.clear();
         registrations?.clear();
       }
@@ -350,8 +351,10 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
       abort,
       deactivate,
       commit: (promote: () => void, publish: Effect.Effect<void>) => {
+        if (!pending) throw new Error('Candidate already published');
+        const group = pending;
         group.readiness.push(publish);
-        if (publication && staged?.size) {
+        if (shared && staged?.size) {
           const local = group.overlay.get(this) ?? new Map<string, Binding>();
           group.overlay.set(this, local);
           for (const [name, { binding }] of staged) {
@@ -359,7 +362,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
             local.set(name, binding);
           }
         }
-        if (publication || staged?.size)
+        if (shared || staged?.size)
           group.writes.push((bindings) => {
             if (!staged) return;
             for (const { binding, tag } of staged.values()) {
@@ -379,10 +382,10 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
           if (!open()) throw new Error('Stale candidate transaction');
         });
         group.promote.push(() => {
-          live = true;
+          pending = undefined;
           if (observed)
             for (const [cell, { value }] of observed)
-              if (!Object.is(value, cell.read())) this.registryWriters.set(cell, tx.id);
+              if (!Object.is(value, cell.read())) this.registryWriters.set(cell, group.tx.id);
           observed = undefined;
           reads = undefined;
           promote();
@@ -390,7 +393,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
             for (const { binding } of staged.values())
               this.bound.set(binding.name, [...(this.bound.get(binding.name) ?? []), binding]);
           staged = undefined;
-          views.clear();
+          group.views.clear();
           answers = undefined;
         });
         group.after.push(() => {
@@ -398,7 +401,7 @@ export abstract class PoServerScopeCandidate extends PoServerScopeReconcile {
           for (const register of registrations) register();
           registrations = undefined;
         });
-        if (publication) return;
+        if (shared) return;
         group.commit(() => {
           if (!observed) return;
           for (const [cell, { writer }] of observed)

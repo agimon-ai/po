@@ -167,6 +167,29 @@ describe('model health', () => {
     expect(health.check('p2/m')).toBeUndefined();
   });
 
+  it('records every reported failure, naming it without the provider text', () => {
+    const record = vi.fn();
+    const tierService = createModelTierService({ record });
+    tierService.report('own/a', { error: '400 {"type":"invalid_request_error"} Bearer secret-fixture' });
+    tierService.report('own/a', { error: 'something odd with secret-fixture' });
+    tierService.report('own/a', { error: 'fetch failed' });
+    tierService.report('own/a', { ok: true });
+    expect(record.mock.calls).toEqual([
+      [
+        'model_tier.failure',
+        {
+          'model_tier.model': 'own/a',
+          'model_tier.failure_kind': 'unrecognized',
+          'model_tier.failure_status': 400,
+          'model_tier.failure_code': 'invalid_request_error',
+        },
+      ],
+      ['model_tier.failure', { 'model_tier.model': 'own/a', 'model_tier.failure_kind': 'unrecognized' }],
+      ['model_tier.failure', { 'model_tier.model': 'own/a', 'model_tier.failure_kind': 'transient' }],
+    ]);
+    expect(tierService.health().entries).toEqual([]);
+  });
+
   it('try again now clears a model and its provider', async () => {
     const { service: tierService } = service();
     tierService.report('own/a', { error: 'insufficient_quota' });

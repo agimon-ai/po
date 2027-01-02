@@ -34,6 +34,7 @@ const setup = vi.hoisted(() => ({
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => setup.navigate,
   useRouter: () => null,
+  useRouterState: () => undefined,
   useSearch: ({ select }: { select: (search: { tab?: string }) => unknown }) => select(setup.search),
 }));
 vi.mock('../../src/web/stores/firstRunStore', () => ({
@@ -137,6 +138,51 @@ describe('Home setup checklist', () => {
     );
     expect(received).toEqual([
       [desk, 'approval', { sessionId: 'build', workspaceId: 'outback', requestId: 'B', revision: 3 }],
+    ]);
+  });
+
+  it.each([
+    ['user_feedback', 'ask-user', 'feedback'],
+    ['blocker', 'blocker', 'blocker-decisions'],
+  ] as const)('delivers %s to its exact fill and host', (kind, plugin, fill) => {
+    const intent = {
+      kind,
+      hostId: desk,
+      sessionId: desk + '/build',
+      workspaceId: desk + '/outback',
+      requestId: 'B',
+      revision: 3,
+    };
+    const received: unknown[] = [];
+    for (const host of hosts) {
+      applySessionsSnapshot({ sessions: [{ ...session('build', 1), workspaceId: 'outback' }] }, host.id);
+      applySessionInteractions({ [host.id + '/build']: true }, host.id);
+      webPluginRegistryForHost(host.id).installHostWebPlugins(
+        [plugin, 'calendar'].map((id) => ({
+          id,
+          host: {
+            fills: [
+              {
+                slot: HOST_SLOTS.homeAttention,
+                id: fill,
+                component: (props: WebPluginSlotProps) => {
+                  if ('requestIntent' in props) received.push([host.id, id, props.requestIntent]);
+                  return null;
+                },
+              },
+            ],
+          },
+        })),
+      );
+    }
+    renderToStaticMarkup(
+      createElement(HomePage, {
+        requestIntent: intent,
+        hosts: hosts.map((host) => ({ ...host, admittedPluginIds: [plugin, 'calendar'] })),
+      }),
+    );
+    expect(received).toEqual([
+      [desk, plugin, { sessionId: 'build', workspaceId: 'outback', requestId: 'B', revision: 3 }],
     ]);
   });
 

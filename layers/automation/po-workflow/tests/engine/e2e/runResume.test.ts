@@ -51,7 +51,7 @@ describe('owner YAML resume', () => {
     }
     for (const owner of [OWNER, 'escaped"owner']) {
       expect(await findResumableRuns(registry, owner)).toHaveLength(1);
-      expect(await list.mock.results.at(-1)?.value).toHaveLength(owner === OWNER ? 2 : 4);
+      expect(await list.mock.results.at(-1)?.value).toHaveLength(1);
       expect(list).toHaveBeenLastCalledWith(undefined, owner);
     }
   });
@@ -672,8 +672,6 @@ jobs:
       workflowPath,
       env: { PO_SESSION_ID: 'stale-env-owner' },
       pid: DEAD_PID,
-    });
-    await patchRunRecord(registry, handle.runId, {
       admission: {
         attemptId: 'attempt-1',
         admissionId: '00000000-0000-4000-8000-000000000001',

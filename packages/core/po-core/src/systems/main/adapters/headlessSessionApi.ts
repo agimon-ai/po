@@ -6,7 +6,7 @@ import { isTimeZone } from '../../../schemas/personTimeZone';
 import type { SessionFrame } from '../../../types/server/session';
 import type { HeadlessSessionHost } from '../types/headlessSessionHost';
 import { scopedSubmission } from './headlessSessionAdmission';
-import { formatProjectContext } from './headlessSessionComposition';
+import { readAssistantInstructions } from './headlessSessionComposition';
 import type { PackageClosures } from './headlessSessionPackages';
 import type { SessionServices } from './headlessSessionServices';
 import type { HeadlessSessionState } from './headlessSessionState';
@@ -168,11 +168,16 @@ export function createSessionHostApi(
       if (shared.headlessHost === undefined || shared.disposed) throw new Error('The session is not running.');
       await shared.headlessHost.select({}, { refresh: axes });
     },
-    refreshProjectContext() {
+    async refreshProjectContext() {
       // A workflow step's own instructions file replaced the discovered ones; it stays pinned.
       if (shared.disposed || options.workflowContext?.instructions !== undefined) return;
       const files = shared.models.reloadProjectContextFiles?.();
-      if (files !== undefined) shared.projectContextBlock = formatProjectContext(files);
+      if (files !== undefined) shared.projectContextFiles = files;
+      try {
+        shared.assistantInstructions = await readAssistantInstructions(shared.platform, options.repoRoot);
+      } catch (error) {
+        shared.reportFailure('ASSISTANTS.md could not be re-read; keeping the last copy', error);
+      }
     },
     canDispatch: () => shared.admissionOpen && shared.canAdmit(),
     childThread: (runId) => childSessionProvider.get().thread(runId),

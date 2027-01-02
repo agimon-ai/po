@@ -455,7 +455,7 @@ describe('trusted workflow bootstrap', () => {
     fs.writeFileSync(agents, 'edited rules');
     // The in-flight copy stays until the boundary refresh.
     expect(await text()).toContain('inside repository');
-    current.host.refreshProjectContext?.();
+    await current.host.refreshProjectContext?.();
     expect(await text()).toContain(`<project_instructions path="${agents}">\nedited rules`);
     expect(await text()).not.toContain('inside repository');
 
@@ -466,8 +466,60 @@ describe('trusted workflow bootstrap', () => {
     const step = await fixture([], { workflowContext: { ...workflowContext, instructions } });
     await step.host.activatePackages([]);
     const stepSections = createRuntime.mock.calls.at(-1)![0].systemPrompt as () => Promise<object>;
-    step.host.refreshProjectContext?.();
+    await step.host.refreshProjectContext?.();
     expect(Object.values(await stepSections()).join('\n\n')).toContain('workflow rules');
+  });
+
+  it('swaps the repository AGENTS.md for ASSISTANTS.md while the session is an assistant', async () => {
+    const createRuntime = vi.spyOn(directHarnessRuntime, 'createDirectHarnessRuntime');
+    let context: PoMcpPluginContext | undefined;
+    const current = await fixture([
+      {
+        declaration: {
+          packageName: 'test',
+          entry: './mcp.mjs',
+          module: './mcp.mjs',
+          sha256: '0'.repeat(64),
+          owners: [{ preset: 'test', layer: 'default' }],
+        },
+        plugin: { name: 'test', session: (value) => ((context = value), {}) },
+      },
+    ]);
+    await current.host.activatePackages([]);
+    const sections = createRuntime.mock.calls.at(-1)![0].systemPrompt as () => Promise<object>;
+    const text = async () => Object.values(await sections()).join('\n\n');
+    const file = path.join(current.host.host!.context.repoRoot, 'ASSISTANTS.md');
+
+    // An assistant in a repository without the file keeps AGENTS.md.
+    await current.runtime.setAssistant({ bot: {}, expectedRevision: 0 });
+    expect(await text()).toContain('inside repository');
+
+    fs.writeFileSync(file, 'assistant rules');
+    await current.host.refreshProjectContext?.();
+    expect(await text()).toContain(`<project_instructions path="${file}">\nassistant rules`);
+    expect(await text()).not.toContain('inside repository');
+    expect(await text()).toContain('outside repository');
+    expect(context!.loadContext().instructions).toEqual([{ path: 'ASSISTANTS.md', content: 'assistant rules' }]);
+
+    await current.runtime.setAssistant({ bot: null, expectedRevision: 1 });
+    expect(await text()).toContain('inside repository');
+    expect(await text()).not.toContain('assistant rules');
+    expect(context!.loadContext().instructions).toEqual([{ path: 'AGENTS.md', content: 'inside repository' }]);
+  });
+
+  it('refuses an ASSISTANTS.md that links outside the repository and keeps AGENTS.md', async () => {
+    const createRuntime = vi.spyOn(directHarnessRuntime, 'createDirectHarnessRuntime');
+    const current = await fixture();
+    await current.host.activatePackages([]);
+    const sections = createRuntime.mock.calls.at(-1)![0].systemPrompt as () => Promise<object>;
+    const { repoRoot } = current.host.host!.context;
+    fs.writeFileSync(path.join(path.dirname(repoRoot), 'private.md'), 'private text');
+    fs.symlinkSync('../private.md', path.join(repoRoot, 'ASSISTANTS.md'));
+    await current.runtime.setAssistant({ bot: {}, expectedRevision: 0 });
+    await current.host.refreshProjectContext?.();
+    const text = Object.values(await sections()).join('\n\n');
+    expect(text).toContain('inside repository');
+    expect(text).not.toContain('private text');
   });
 
   it('fails the step session when its workflow instructions file is missing', async () => {
@@ -723,6 +775,21 @@ describe('context detail lifetime', () => {
     expect(observed).toHaveBeenCalledOnce();
     expect(onNotice).not.toHaveBeenCalledWith(expect.stringContaining('Headless hook failed'));
     expect(observer.active).toBe(0);
+  });
+
+  it('names the slow step when a session takes long to stop', async () => {
+    const recordEvent = vi.fn();
+    const current = await fixture([], { telemetry: { recordEvent } as never });
+    vi.spyOn(current.runtime, 'interrupt').mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    });
+    await current.host.dispose({ reason: 'released' });
+    await vi.waitFor(() =>
+      expect(recordEvent).toHaveBeenCalledWith(
+        'po_server.session_shutdown_step',
+        expect.objectContaining({ phase: 'interrupt', outcome: 'success', duration_ms: expect.any(Number) }),
+      ),
+    );
   });
 
   it('owns session_shutdown hooks after the request initiating disposal returns', async () => {

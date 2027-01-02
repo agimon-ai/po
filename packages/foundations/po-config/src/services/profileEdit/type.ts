@@ -26,6 +26,9 @@ export interface ProfileContentEdit {
 export interface ProfileSettingsEdit {
   readonly preset?: string | null;
   readonly domains?: readonly string[] | null;
+  readonly instructions?: string | null;
+  readonly model?: string | null;
+  readonly thinking?: string | null;
   readonly roles?: ProfileRolesEdit;
   readonly content?: ProfileContentEdit | null;
   readonly routines?: readonly ProfileRoutine[] | null;
