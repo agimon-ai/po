@@ -32,6 +32,9 @@ const owners = [
   'packages/foundations/po-wake',
   'packages/modes/po-help',
 ];
+// Owners past their baseline, stated here so a missing later migration also fails the gate.
+const latestVersions = { '@agimon-ai/po-workflow': 2 };
+const latestVersion = (ownerPackage) => latestVersions[ownerPackage] ?? 1;
 
 async function generatedSource(directory, dialect) {
   const root = new URL('../' + directory + '/', import.meta.url);
@@ -57,7 +60,7 @@ for (const dialect of ['sqlite', 'postgres']) {
     return db;
   }
 
-  await test(dialect + ': admit every generated baseline together on a fresh database', async (t) => {
+  await test(dialect + ': admit every generated migration together on a fresh database', async (t) => {
     const sources = await Promise.all(owners.map((directory) => generatedSource(directory, dialect)));
     const runner = migrationRunner(await open(t), sources);
     const plan = await runner.plan();
@@ -65,14 +68,15 @@ for (const dialect of ['sqlite', 'postgres']) {
     for (const row of plan) {
       assert.equal(row.dialect, dialect);
       assert.equal(row.installedVersion, 0, JSON.stringify(row));
-      assert.deepEqual(row.pending, [1], row.ownerPackage);
+      const versions = Array.from({ length: latestVersion(row.ownerPackage) }, (_, index) => index + 1);
+      assert.deepEqual(row.pending, versions, row.ownerPackage);
     }
     for (const row of await runner.apply()) assert.ok(row.committed, JSON.stringify(row));
     const installed = await runner.plan();
     assert.equal(installed.length, owners.length);
     for (const row of installed) {
       assert.equal(row.status, 'active', JSON.stringify(row));
-      assert.equal(row.installedVersion, 1, JSON.stringify(row));
+      assert.equal(row.installedVersion, latestVersion(row.ownerPackage), JSON.stringify(row));
       assert.deepEqual(row.pending, []);
     }
   });
