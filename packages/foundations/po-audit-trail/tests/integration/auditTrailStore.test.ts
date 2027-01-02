@@ -592,6 +592,57 @@ describe.each(['sqlite', 'pglite'] as const)('auditTrailStore on %s', (target) =
     }
   }, 30_000);
 
+  it('keeps resources known only as a move source and prunes them through both resource indexes', async () => {
+    const { db } = await openMigratedDb(target);
+    try {
+      const ns = scopedNamespace(db.namespace(contribution.prefix, { ownerPackage: AUDIT_TRAIL_OWNER_PACKAGE }));
+      const now = 200 * DAY_MS;
+      await createAuditStore(ns).append(
+        makeMutation({
+          action: 'move',
+          resource: { kind: 'workspace.file', scope: 'ws-alpha', id: 'new.ts' },
+          previousResource: { kind: 'workspace.file', scope: 'ws-alpha', id: 'old.ts' },
+          occurredAt: now - DAY_MS,
+        }),
+      );
+      const statements: string[] = [];
+      const transaction = db.connection.transaction.bind(db.connection);
+      vi.spyOn(db.connection, 'transaction').mockImplementation(((work: (tx: object) => unknown, ...rest: []) =>
+        transaction(
+          (tx) =>
+            work(
+              new Proxy(tx, {
+                get(source, key) {
+                  const value = Reflect.get(source, key, source);
+                  if (typeof value !== 'function') return value;
+                  return (...args: unknown[]) => {
+                    if (typeof args[0] === 'string') statements.push(args[0]);
+                    return value.apply(source, args);
+                  };
+                },
+              }),
+            ) as Promise<unknown>,
+          ...rest,
+        )) as typeof db.connection.transaction);
+
+      expect((await pruneExpiredAuditEntries(ns, { now })).deletedResources).toBe(0);
+
+      if (target === 'sqlite') {
+        const prune = statements.find((sql) => /^delete from "?\w+_resources"?/i.test(sql));
+        expect(prune).toBeDefined();
+        const plan = await db.connection.all<{ detail: string }>('EXPLAIN QUERY PLAN ' + prune);
+        const searches = plan.map((row) => row.detail).filter((detail) => detail.startsWith('SEARCH e '));
+        expect(searches).toEqual([
+          expect.stringContaining('(partition=? AND resource_id=?)'),
+          expect.stringContaining('(partition=? AND previous_resource_id=?)'),
+        ]);
+      }
+    } finally {
+      vi.restoreAllMocks();
+      await db.close();
+    }
+  }, 30_000);
+
   it('purges private session history, anonymizes shared links, replays safely and rejects stale retries', async () => {
     const { db } = await openMigratedDb(target);
     try {
