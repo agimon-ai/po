@@ -185,7 +185,7 @@ integration:
     ['version: 3\n', 'version: 1 or 2'],
     [
       'version: 1\npersona: elsewhere\n',
-      'may only set version, id, env, integration, secrets, timezone, preset, domains, roles, content, external, wake, routines, objectives and peerCapabilities',
+      'may only set version, id, env, integration, secrets, timezone, preset, domains, instructions, model, thinking, roles, content, external, wake, routines, objectives and peerCapabilities',
     ],
     ['version: 2\nremoteRevision: rev-1\n', 'may only set version'],
     ['version: 2\ncontentDigest: sha256-abc\n', 'may only set version'],
@@ -341,7 +341,7 @@ integration:
     );
     writeProfiles('profiles:\n  editor:\n    persona: agents/acme/ada\n    tools: [development]\n');
     await expect(loadProfilesAsync(testFs, root, ioContext, home, undefined, path)).rejects.toThrow(
-      'may only set id, persona, env, integration, secrets, timezone, preset, domains, roles, content, external, wake, routines, objectives or peerCapabilities',
+      'may only set id, persona, env, integration, secrets, timezone, preset, domains, instructions, model, thinking, roles, content, external, wake, routines, objectives or peerCapabilities',
     );
     writeProfiles('profiles:\n  editor:\n    persona: agents/acme/ada\n    wake:\n      period: 1m\n');
     await expect(loadProfilesAsync(testFs, root, ioContext, home, undefined, path)).rejects.toThrow('wake.period');
@@ -467,6 +467,75 @@ integration:
 
     write('playbooks/roles/chief-of-staff.md', 'Edited.');
     expect(await buildPersonaPromptAsync(testFs, root, 'agents/acme/ada', ioContext, path)).toContain('Edited.');
+  });
+
+  describe('instructions file', () => {
+    const write = (file: string, text: string) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), text);
+    };
+    const entry = (settings: string) =>
+      writeProfiles(`profiles:\n  editor:\n    persona: agents/acme/ada\n${settings}`);
+    const load = () => loadProfileCatalogAsync(testFs, root, ioContext, home, undefined, path);
+
+    it('replaces AGENTS.md, in its place, with the playbooks it names', async () => {
+      write('agents/acme/ada/AGENTS.md', 'Default instructions.');
+      write('agents/acme/ada/guides/launch.md', '@playbook:common\nLaunch instructions.');
+      write('playbooks/common.md', 'Shared playbook.');
+      entry('    instructions: ./guides/launch.md\n    model: openai/gpt-test\n    thinking: high\n');
+
+      const profile = await resolveProfileAsync(testFs, root, 'editor', ioContext, home, undefined, path);
+      expect(profile).toMatchObject({ instructions: 'guides/launch.md', model: 'openai/gpt-test', thinking: 'high' });
+      const prompt = await buildPersonaPromptAsync(
+        testFs,
+        root,
+        profile.persona,
+        ioContext,
+        path,
+        profile.instructions,
+      );
+      expect(prompt).toMatch(/Never invent metrics\.\n\nShared playbook\.\nLaunch instructions\.$/);
+      expect(prompt).not.toContain('Default instructions.');
+    });
+
+    it.each(['../outside.md', '/tmp/outside.md', 'a//b.md', 'a\\\\b.md', 'notes.txt', ''])(
+      'refuses %j',
+      async (file) => {
+        entry(`    instructions: "${file}"\n`);
+        await expect(load()).rejects.toThrow('instructions must be a Markdown file inside the persona directory');
+      },
+    );
+
+    it.each([
+      ['model: "--yolo"', 'model must be a model id'],
+      ['thinking: huge', 'thinking must be one of'],
+    ])('refuses %s', async (setting, message) => {
+      entry(`    ${setting}\n`);
+      await expect(load()).rejects.toThrow(message);
+    });
+
+    it('fails an explicit entry whose file is missing or links outside the persona', async () => {
+      entry('    instructions: gone.md\n');
+      await expect(load()).rejects.toThrow('instructions file is missing');
+      write('private.md', 'outside text');
+      fs.symlinkSync(path.join(root, 'private.md'), path.join(root, 'agents/acme/ada/gone.md'));
+      await expect(load()).rejects.toThrow('must stay inside');
+    });
+
+    it('discovers a persona held only by its instructions file and reports a missing one', async () => {
+      write('.po/agents/solo/profile.yaml', 'version: 2\ninstructions: RULES.md\n');
+      write('.po/agents/solo/RULES.md', 'Only these rules.');
+      write('.po/agents/broken/profile.yaml', 'version: 2\ninstructions: RULES.md\n');
+      write('.po/agents/broken/AGENTS.md', 'Not a fallback.');
+      writeProfiles('profiles:\n  roots: [.po/agents]\n');
+
+      const catalog = await load();
+      expect(catalog.profiles.map(({ name }) => name)).toContain('solo');
+      expect(catalog.profiles.map(({ name }) => name)).not.toContain('broken');
+      expect(catalog.diagnostics).toEqual([
+        expect.objectContaining({ profile: 'broken', message: expect.stringContaining('RULES.md') }),
+      ]);
+    });
   });
 
   it('applies defaults and replaces only prior profile contributions', () => {

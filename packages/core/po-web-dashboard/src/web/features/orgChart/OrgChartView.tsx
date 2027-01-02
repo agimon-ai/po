@@ -50,6 +50,7 @@ import { ReportingLines } from './ReportingLines';
 
 type Host = ReturnType<typeof projectOrgChart>['hosts'][number];
 interface OrgChartViewProps {
+  openActionTarget?: import('@agimon-ai/po-core/web').WebPluginSlotProps['openActionTarget'];
   hosts?: readonly { id: string; name: string }[];
   hostId?: string;
   sessionIds: readonly string[];
@@ -531,8 +532,9 @@ function CanvasMode({
   search,
   sessionIds,
   onSearchChange,
+  openActionTarget,
   onSetUp,
-}: Pick<OrgChartViewProps, 'sessionIds' | 'search' | 'onSearchChange' | 'onSetUp'> & {
+}: Pick<OrgChartViewProps, 'sessionIds' | 'search' | 'onSearchChange' | 'onSetUp' | 'openActionTarget'> & {
   hosts: readonly ChartHost[];
   scope: string;
 }) {
@@ -683,6 +685,7 @@ function CanvasMode({
         ) : null}
         <AssistantDecisionInspector
           key={key}
+          openActionTarget={openActionTarget}
           subject={model.subject}
           related={model.related}
           boundary={model.boundary}
@@ -855,6 +858,7 @@ export function OrgChartView({
   sessionIds,
   search,
   onSearchChange,
+  openActionTarget,
   onSetUp,
 }: OrgChartViewProps) {
   const t = useT();
@@ -875,6 +879,7 @@ export function OrgChartView({
         </>
       ) : (
         <CanvasMode
+          openActionTarget={openActionTarget}
           key={scope}
           hosts={hosts}
           scope={scope}

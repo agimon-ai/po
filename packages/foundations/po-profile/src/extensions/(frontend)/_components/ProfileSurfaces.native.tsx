@@ -78,6 +78,7 @@ function HostProfilePage({
   createAssistant,
   openSession,
   openWorkspace,
+  openActionTarget,
   openOrgChart,
 }: WebPluginSlotProps) {
   const { api, hostApi } = useApis(dashboardApi?.request, dashboardApi?.workspaceId, dashboardApi?.key);
@@ -95,6 +96,7 @@ function HostProfilePage({
       createAssistant={createAssistant}
       openSession={openSession}
       openWorkspace={openWorkspace}
+      openActionTarget={openActionTarget}
       openOrgChart={openOrgChart}
     />
   );
@@ -105,6 +107,7 @@ function SocialPage({
   createAssistant,
   openSession,
   openWorkspace,
+  openActionTarget,
   openOrgChart,
   ...options
 }: Omit<
@@ -115,6 +118,7 @@ function SocialPage({
   createAssistant?: (profile: string) => void;
   openSession?: (sessionId: string) => void;
   openWorkspace?: (workspaceId: string) => void;
+  openActionTarget?: WebPluginSlotProps['openActionTarget'];
   openOrgChart?: WebPluginSlotProps['openOrgChart'];
 }) {
   const locale = useLocale();
@@ -257,6 +261,7 @@ function SocialPage({
                     onOpenWorkspace={openWorkspace}
                     onCreateAssistant={createAssistant ? () => createAssistant(selected.name) : undefined}
                     avatarUrl={selected.icon}
+                    openActionTarget={openActionTarget}
                     onOpenOrgChart={openOrgChart}
                   />
                 </TabsContent>

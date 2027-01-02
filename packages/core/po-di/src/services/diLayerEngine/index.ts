@@ -1,15 +1,4 @@
-import {
-  Cause,
-  Deferred,
-  Duration,
-  Effect,
-  Exit,
-  ManagedRuntime,
-  Option,
-  TxRef,
-  type Context,
-  type Layer,
-} from 'effect';
+import { Cause, Deferred, Duration, Effect, Exit, Layer, Option, Scope, TxRef, type Context } from 'effect';
 
 import type { DiBoundaryFailure } from '../../dataTypes/boundaryFailureErrors';
 import { diBoundaryCause, diBoundaryFailure, runDiPromise } from '../../schemas/boundaryFailure';
@@ -43,7 +32,7 @@ function runCleanup(cleanup: () => void | Promise<void>): Effect.Effect<void, Di
 
 export interface DiLayerOwner<R = never> extends DiLayerMetadata {
   readonly context: Context.Context<R>;
-  readonly scope: ManagedRuntime.ManagedRuntime<R, unknown>['scope'];
+  readonly scope: Scope.Closeable;
   commit(): void;
   retire(): Promise<void>;
 }
@@ -77,31 +66,50 @@ export class DiLayerEngine {
     layer: Layer.Layer<R, E>,
     options: DiLayerOptions = {},
   ): Promise<DiLayerOwner<R>> {
-    return runDiPromise(this.stageEffect(metadata, layer, options), { signal: options.signal });
+    return runDiPromise(DiLayerEngine.stageEffect(metadata, layer, options, this.timeoutMs, this.report, this), {
+      signal: options.signal,
+    });
   }
 
-  private stageEffect<R, E>(
+  /** One private generation. The enclosing mount owns publication and all external leases. */
+  static stageIsolated<R, E>(
+    metadata: DiLayerMetadata & { readonly stopFirst: false },
+    layer: Layer.Layer<R, E>,
+    options: DiLayerOptions & { readonly timeoutMs: number; readonly report: (issue: DiUnresolvedRetirement) => void },
+  ): Promise<DiLayerOwner<R>> {
+    const { timeoutMs, report } = options;
+    if (!Number.isFinite(timeoutMs) || timeoutMs < 0) throw new Error('Invalid retirement timeout');
+    return runDiPromise(DiLayerEngine.stageEffect(metadata, layer, options, timeoutMs, report), {
+      signal: options.signal,
+    });
+  }
+
+  private static stageEffect<R, E>(
     metadata: DiLayerMetadata,
     layer: Layer.Layer<R, E>,
     options: DiLayerOptions,
+    timeoutMs: number,
+    report: (issue: DiUnresolvedRetirement) => void,
+    engine?: DiLayerEngine,
   ): Effect.Effect<DiLayerOwner<R>, DiBoundaryFailure> {
-    const { pool, scopeId, timeoutMs, report, publication, committed, pending } = this;
+    const pending = engine?.pending;
     return Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
         yield* Effect.try({
           try: () => {
-            if (metadata.ownerScopeId !== scopeId) throw new Error('Wrong layer scope');
+            if (engine && metadata.ownerScopeId !== engine.scopeId) throw new Error('Wrong layer scope');
             options.signal?.throwIfAborted();
           },
           catch: diBoundaryFailure,
         });
         const reservation = yield* Effect.try({
-          try: () => pool.reserve(metadata),
+          try: () => engine?.pool.reserve(metadata),
           catch: diBoundaryFailure,
         });
-        const runtime = ManagedRuntime.make(layer);
+        // Each generation builds once. Only its context and lifetime survive staging.
+        const scope = Scope.makeUnsafe('sequential');
         const { nodeKey, ownerGenerationId: generationId } = metadata;
-        const published = yield* TxRef.make<DiLayerOwner | undefined>(undefined);
+        let state: 'provisional' | 'committed' | 'retiring' = 'provisional';
         const closing = yield* TxRef.make<Deferred.Deferred<void, DiBoundaryFailure> | undefined>(undefined);
 
         const shutdown: Effect.Effect<void, DiBoundaryFailure> = Effect.gen(function* () {
@@ -112,7 +120,7 @@ export class DiLayerEngine {
           }[] = [
             {
               issue: { nodeKey, generationId, reason: 'runtime disposal' },
-              run: runtime.disposeEffect.pipe(Effect.mapError(diBoundaryFailure)),
+              run: Scope.close(scope, Exit.void),
             },
             ...[...(options.cleanups ?? [])].reverse().map((cleanup, index) => ({
               issue: { nodeKey, generationId, reason: 'outer cleanup ' + (index + 1) },
@@ -124,7 +132,7 @@ export class DiLayerEngine {
             Effect.gen(function* () {
               yield* Effect.tx(
                 Effect.gen(function* () {
-                  if (!(yield* TxRef.get(stageDone))) {
+                  if (pending && !(yield* TxRef.get(stageDone))) {
                     yield* TxRef.update(pending, (current) => new Set(current).add(issue));
                   }
                 }),
@@ -148,16 +156,17 @@ export class DiLayerEngine {
                         const isLast = yield* Effect.tx(
                           Effect.gen(function* () {
                             yield* TxRef.set(stageDone, true);
-                            yield* TxRef.update(pending, (current) => {
-                              if (!current.has(issue)) return current;
-                              const next = new Set(current);
-                              next.delete(issue);
-                              return next;
-                            });
+                            if (pending)
+                              yield* TxRef.update(pending, (current) => {
+                                if (!current.has(issue)) return current;
+                                const next = new Set(current);
+                                next.delete(issue);
+                                return next;
+                              });
                             return yield* TxRef.modify(remaining, (count) => [count === 1, count - 1]);
                           }),
                         );
-                        if (isLast) reservation.finish();
+                        if (isLast) reservation?.finish();
                       }),
                     ),
                   ),
@@ -186,20 +195,20 @@ export class DiLayerEngine {
             Effect.gen(function* () {
               const existing = yield* TxRef.get(closing);
               if (existing) return yield* Deferred.await(existing);
-              const currentPublished = yield* TxRef.get(published);
-              if (currentPublished && (yield* TxRef.get(committed)).get(nodeKey) === currentPublished) {
-                publication.commit(
+              if (engine && state === 'committed' && (yield* TxRef.get(engine.committed)).get(nodeKey) === owner) {
+                engine.publication.commit(
                   [],
                   [],
-                  TxRef.update(committed, (current) => {
+                  TxRef.update(engine.committed, (current) => {
                     const next = new Map(current);
                     next.delete(nodeKey);
                     return next;
                   }),
                 );
               }
+              state = 'retiring';
               yield* Effect.try({
-                try: () => reservation.retire(),
+                try: () => reservation?.retire(),
                 catch: diBoundaryFailure,
               });
               const done = yield* Deferred.make<void, DiBoundaryFailure>();
@@ -218,7 +227,9 @@ export class DiLayerEngine {
           );
 
         const buildExit = yield* Effect.exit(
-          restore(runtime.contextEffect.pipe(Effect.mapError(diBoundaryFailure))).pipe(
+          restore(
+            Layer.buildWithMemoMap(layer, Layer.makeMemoMapUnsafe(), scope).pipe(Effect.mapError(diBoundaryFailure)),
+          ).pipe(
             Effect.tap(() =>
               Effect.try({
                 try: () => {
@@ -229,7 +240,7 @@ export class DiLayerEngine {
             ),
             Effect.tap((context) =>
               Effect.try({
-                try: () => reservation.publish(context),
+                try: () => reservation?.publish(context),
                 catch: diBoundaryFailure,
               }),
             ),
@@ -247,21 +258,27 @@ export class DiLayerEngine {
               ),
             );
           }
+          // Layer rollback can run inside the interrupted build, before the outer scope closes.
+          if (Cause.hasInterrupts(buildExit.cause) && Cause.hasDies(buildExit.cause)) {
+            report({ nodeKey, generationId, reason: 'runtime disposal' });
+          }
           return yield* Effect.failCause(buildExit.cause);
         }
 
         const owner: DiLayerOwner<R> = {
           ...metadata,
           context: buildExit.value,
-          scope: runtime.scope,
+          scope,
           retire: () => runDiPromise(retireEffect()),
           commit: () => {
-            reservation.commit();
-            Effect.runSync(TxRef.set(published, owner));
-            publication.commit(
+            if (state !== 'provisional') throw new Error('Invalid layer commit');
+            reservation?.commit();
+            state = 'committed';
+            if (!engine) return;
+            engine.publication.commit(
               [],
               [],
-              TxRef.update(committed, (current) => new Map(current).set(nodeKey, owner)),
+              TxRef.update(engine.committed, (current) => new Map(current).set(nodeKey, owner)),
             );
           },
         };

@@ -26,6 +26,13 @@ function failure(result: { ok: boolean; error?: { name: string; code: string; me
 }
 
 describe('Env failure payload baseline', () => {
+  it('resolves a malformed file URL as an ordinary path without throwing', async () => {
+    const malformed = 'file:///bad%ZZ';
+    expect(await env.absolutePath(malformed, BACKGROUND_CONTEXT)).toMatchObject({
+      ok: true,
+      value: path.resolve(cwd, malformed),
+    });
+  });
   it('missing file is a not_found FileError naming the resolved path', async () => {
     const result = await env.readTextFile('missing.txt', BACKGROUND_CONTEXT);
     expect(failure(result)).toMatchObject({

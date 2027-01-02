@@ -6679,9 +6679,9 @@ export async function runServerRuntime(options: ServeOptions, runtime: ServerRun
             const stopSettings = settingsRefresh.follow(
               scope,
               (apply) => runWithToolBoundaryOwnership(host.runtime, () => hub.withWatcherPermit(apply)),
-              (root) => {
+              async (root) => {
                 // A malformed config.yaml keeps the old settings, not the old instructions.
-                host.refreshProjectContext?.();
+                await host.refreshProjectContext?.();
                 return readAdmittedPoConfig(
                   platform.env(sessionOptions.cwd),
                   sessionOptions,

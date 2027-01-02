@@ -94,6 +94,9 @@ export interface ManagementProfileDetail extends Omit<ManagementProfileSummary, 
   readonly voice?: ManagementVoice;
   readonly timezone?: string;
   readonly preset?: string;
+  readonly instructions?: string;
+  readonly model?: string;
+  readonly thinking?: string;
   readonly domains?: readonly string[];
   readonly wake?: ManagementWake;
   readonly routines?: readonly ProfileRoutine[];

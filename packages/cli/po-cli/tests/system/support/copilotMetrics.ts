@@ -4,7 +4,7 @@ import { readdirSync, realpathSync, statSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
-import { json } from 'node:stream/consumers';
+import { buffer } from 'node:stream/consumers';
 import { getHeapSnapshot, getHeapStatistics } from 'node:v8';
 
 import { initializeRuntimeEnvironment } from '@agimon-ai/po-host-node/runtimeEnvironment';
@@ -185,11 +185,29 @@ interface Snapshot {
   strings: string[];
 }
 
+// The complete snapshot exceeds V8's string limit at 30 sessions. Decode only the
+// individual tables used here, using V8's newline-delimited top-level keys.
+async function readSnapshot(): Promise<Snapshot> {
+  const data = await buffer(getHeapSnapshot());
+  const table = (name: string, next?: string) => {
+    const key = '"' + name + '":';
+    const start = data.indexOf(key);
+    const end = next ? data.indexOf(',\n"' + next + '":', start) : data.lastIndexOf('}');
+    if (start < 0 || end <= start) throw new Error('Missing V8 table: ' + name);
+    return JSON.parse(data.toString('utf8', start + key.length, end));
+  };
+  return {
+    snapshot: table('snapshot', 'nodes'),
+    nodes: table('nodes', 'edges'),
+    edges: table('edges', 'trace_function_infos'),
+    strings: table('strings'),
+  };
+}
 // Run in a separate attribution trial: snapshot creation and parsing can cost
 // several times the live heap. Never persist the snapshot or emit string contents.
 // Rows are nested retained sizes on V8's non-weak graph, not additive allocations.
 export async function heapDominators() {
-  const { snapshot, nodes, edges, strings } = (await json(getHeapSnapshot())) as Snapshot;
+  const { snapshot, nodes, edges, strings } = await readSnapshot();
   const { meta, node_count: count } = snapshot;
   const width = meta.node_fields.length;
   const stride = meta.edge_fields.length;
@@ -283,6 +301,22 @@ export async function heapDominators() {
     if (node !== 0) retained[dom[node]] += retained[node];
   }
   const type = (node: number) => meta.node_types[0][nodes[node * width]];
+  // Individual dominators are dominated by shared modules. Aggregate disjoint self bytes
+  // by allocation kind and nearest named dominator to compare repeated small objects.
+  const groups = new Map<string, { count: number; bytes: number }>();
+  const label = (node: number) => {
+    const kind = type(node);
+    return kind === 'object' || kind === 'closure' ? kind + ':' + strings[nodes[node * width + 1]] : kind;
+  };
+  for (const node of order) {
+    const key = label(node) + ' <- ' + label(dom[node]);
+    let group = groups.get(key);
+    if (!group) groups.set(key, (group = { count: 0, bytes: 0 }));
+    group.count++;
+    group.bytes += nodes[node * width + 3];
+  }
+  const byOwner = [...groups].sort((a, b) => b[1].bytes - a[1].bytes).slice(0, 80);
+  process.stdout.write(JSON.stringify({ byOwner }) + '\n');
   return order
     .filter((node) => type(node) !== 'synthetic')
     .sort((a, b) => retained[b] - retained[a])

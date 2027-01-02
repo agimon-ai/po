@@ -4,7 +4,7 @@ import type { HomeApproval } from './approvalActivityModel';
 
 type Status = 'pending' | 'resolved-elsewhere' | 'unavailable';
 export interface HomeRequestProps {
-  requestIntent?: { sessionId: string; requestId: string; revision: number; workspaceId: string };
+  requestIntent?: { sessionId: string; requestId: string; revision: number; workspaceId?: string };
   onRequestConsumed?: () => void;
   resolveHomeRequest?: (
     sessionId: string,
@@ -93,7 +93,7 @@ export function useHomeRequest(
         sessionId === pointer.sessionId &&
         card.id === pointer.requestId &&
         card.state === 'pending' &&
-        card.workspaceId === pointer.workspaceId &&
+        (pointer.workspaceId === undefined || card.workspaceId === pointer.workspaceId) &&
         card.revision !== pointer.revision &&
         card.canDecide !== false,
     );

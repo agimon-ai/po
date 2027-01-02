@@ -6,7 +6,9 @@ const PROFILE_OPTION = '--profile';
 const DOMAINS_OPTION = '--domains';
 const NO_DOMAINS_OPTION = '--no-domains';
 const MODEL_OPTION = '--model';
+const PROVIDER_OPTION = '--provider';
 const THINKING_OPTION = '--thinking';
+const EFFORT_OPTION = '--effort';
 const APPEND_SYSTEM_PROMPT_OPTION = '--append-system-prompt';
 // Copies of the cli/matrixOptions flags: builders may not import command handling.
 const PRESET_OPTION = '--preset';
@@ -40,6 +42,9 @@ export function resolveSessionIdentity(
 
 /** Selection axes a request pins, which later inherited defaults must not replace. */
 export type PinnedSelectionAxis = 'preset' | 'domains' | 'profile';
+
+/** What a profile fills in when nothing explicit chose it. Only the first two are selection axes. */
+export type ProfileLaunchSetting = 'preset' | 'domains' | 'model' | 'thinking';
 
 /**
  * The harness arguments for a session a package created with explicit settings.
@@ -123,22 +128,30 @@ const PRESET_ENVIRONMENT = 'PO_PRESET';
 const DOMAINS_ENVIRONMENT = 'PO_DOMAINS';
 
 /**
- * The flags that apply a profile's preset and domains to the axes nothing explicit pinned.
+ * The flags that apply a profile's preset, domains, model and thinking level where nothing explicit chose them.
  *
  * A request, a launch flag or an inherited environment value pins an axis, so the profile only fills the
  * rest. The flags go through the same parser as a launch, which settles the unpinned domains from the
  * effective preset (the profile's, when it set one) and the configured fallbacks. An empty profile
- * domain list is a real choice and becomes `--no-domains`.
+ * domain list is a real choice and becomes `--no-domains`. The thinking level is tuned for the profile's model, so a
+ * launch that names its own model keeps that model's level.
  */
 export function profileSelectionArgs(
   launchArgs: readonly string[],
   environment: Record<string, string | undefined>,
-  profile: { readonly preset?: string; readonly domains?: readonly string[] } | undefined,
-): { args: string[]; applied: Exclude<PinnedSelectionAxis, 'profile'>[] } {
+  profile:
+    | {
+        readonly preset?: string;
+        readonly domains?: readonly string[];
+        readonly model?: string;
+        readonly thinking?: string;
+      }
+    | undefined,
+): { args: string[]; applied: ProfileLaunchSetting[] } {
   const named = (...flags: string[]): boolean =>
     launchArgs.some((arg) => flags.some((flag) => arg === flag || arg.startsWith(`${flag}=`)));
   const args: string[] = [];
-  const applied: Exclude<PinnedSelectionAxis, 'profile'>[] = [];
+  const applied: ProfileLaunchSetting[] = [];
   if (profile?.preset !== undefined && !named(PRESET_OPTION) && environment[PRESET_ENVIRONMENT] === undefined) {
     args.push(PRESET_OPTION, profile.preset);
     applied.push('preset');
@@ -151,6 +164,16 @@ export function profileSelectionArgs(
     if (profile.domains.length === 0) args.push(NO_DOMAINS_OPTION);
     else args.push(DOMAINS_OPTION, profile.domains.join(','));
     applied.push('domains');
+  }
+  if (!named(MODEL_OPTION, PROVIDER_OPTION)) {
+    if (profile?.model !== undefined) {
+      args.push(MODEL_OPTION, profile.model);
+      applied.push('model');
+    }
+    if (profile?.thinking !== undefined && !named(THINKING_OPTION, EFFORT_OPTION)) {
+      args.push(THINKING_OPTION, profile.thinking);
+      applied.push('thinking');
+    }
   }
   return { args, applied };
 }

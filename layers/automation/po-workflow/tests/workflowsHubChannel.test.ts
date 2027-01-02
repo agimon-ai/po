@@ -876,12 +876,12 @@ describe('a scoped workflow read', () => {
     await expect(earlier.read()).rejects.toThrow();
   });
 
-  it('decodes only the latest rows that mention the scoped session', async () => {
+  it('decodes only current indexed session rows and surfaces corruption to their owner', async () => {
     const runs = await history();
     const foreign = await runs.runId('foreign');
     const takenOver = await runs.runId('taken-over');
-    // Neither row could be decoded: one is foreign and never names parent, the other is superseded.
-    runs.setState(foreign, '{');
+    // A prompt mentioning parent is not an ownership match, even when its JSON is corrupt.
+    runs.setState(foreign, '{"prompt":"parent"');
     runs.setState(runs.generation.takenFirst, '{"other"');
     expect(keys(await runs.read({ sessionId: 'parent', launched: false }))).toEqual(['inherited', 'legacy', 'owned']);
     expect(keys(await runs.read({ sessionId: 'parent', launched: true }))).toEqual([
@@ -892,6 +892,8 @@ describe('a scoped workflow read', () => {
       'owned',
     ]);
     await expect(runs.read()).rejects.toThrow();
+    await expect(runs.read({ sessionId: 'other', launched: true })).rejects.toThrow();
+    runs.setState(foreign, '{}');
     const other = await runs.read({ sessionId: 'other', launched: true });
     expect(other.map((run) => [run.view.runKey, run.view.runId])).toEqual([['taken-over', takenOver]]);
   });

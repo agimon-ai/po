@@ -21,6 +21,20 @@ import { selectionOwner, type SelectionRequest } from '../../../services/session
 import type { HeadlessHostOptions, ResolvedHeadlessResource } from '../types/headlessHost';
 import { createSelectionCommand } from './selectionCommand';
 
+const workspaceSkills = new WeakMap<object, Map<string, WeakRef<ResolvedHeadlessResource>>>();
+const MAX_SKILL_NAMES = 512;
+
+/** After an authorized read, reuse only equal text. Keep neither sessions nor their bodies alive. */
+export function reuseSkillText(workspace: object, skill: ResolvedHeadlessResource): void {
+  let skills = workspaceSkills.get(workspace);
+  if (!skills) workspaceSkills.set(workspace, (skills = new Map()));
+  const previous = skills.get(skill.name)?.deref();
+  const text = previous?.source === skill.source ? previous.text : undefined;
+  if (text === skill.text) skill.text = text;
+  skills.delete(skill.name);
+  if (skills.size >= MAX_SKILL_NAMES) skills.delete(skills.keys().next().value!);
+  skills.set(skill.name, new WeakRef(skill));
+}
 /** A contribution and the package that made it; `generation` tells two live generations of one package apart. */
 export type Owned<T> = { source: string; value: T; generation?: number };
 

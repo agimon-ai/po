@@ -929,7 +929,8 @@ export class WorkflowRegistryService {
       launcherSessionId: REGISTRY_LAUNCHER,
       attemptId: runId,
       requestHash: runId,
-      ownerSessionId: input.admission?.ownerSessionId ?? input.env?.PO_SESSION_ID ?? '',
+      ownerSessionId: workflowRunOwner(record) ?? '',
+      runLauncherSessionId: workflowRunLauncher(record),
       configuration: (input.configuration ?? {}) as WorkflowJsonObject,
       context: input.prompt === undefined ? {} : { prompt: input.prompt },
       state: { record } as unknown as WorkflowJsonObject,
@@ -2076,15 +2077,15 @@ export class WorkflowRegistryService {
 
   /**
    * List the current generation of every run across all workspaces or a single workspace.
-   * `mentioning` skips latest runs whose saved state never names that text; callers still scope.
+   * A session selects owner and launcher candidates; callers still check the required role.
    * An invalid newest generation hides its key rather than resurrecting an older one.
    */
-  async listRuns(workspace?: string, mentioning?: string): Promise<WorkflowRunRecord[]> {
+  async listRuns(workspace?: string, sessionId?: string): Promise<WorkflowRunRecord[]> {
     const runs = await this.store.listRuns({
       authorityId: this.authorityId,
       ...(workspace ? { workspaceId: this.resolveWorkspace(workspace) } : {}),
       latestPerKey: true,
-      ...(mentioning === undefined ? {} : { mentioning }),
+      ...(sessionId === undefined ? {} : { sessionId }),
     });
     const records: WorkflowRunRecord[] = [];
     for (const run of runs) {

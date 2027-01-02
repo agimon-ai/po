@@ -58,6 +58,55 @@ it('isolates builds, hubs, module identities, scoped and dependency partitions',
 });
 
 const Service = Context.Service<object>('service');
+
+it('isolates private layers with identical identities and settles each finalizer once', async () => {
+  const dispose = vi.fn();
+  const layer = Layer.effect(
+    Service,
+    diAcquireRelease(
+      Effect.sync(() => ({})),
+      (value) => Effect.sync(() => dispose(value)),
+    ),
+  );
+  const stage = () =>
+    DiLayerEngine.stageIsolated({ ...metadata, stopFirst: false }, layer, { timeoutMs: 100, report: vi.fn() });
+  const [a, b] = await Promise.all([stage(), stage()]);
+  const first = Context.get(a.context, Service);
+  const second = Context.get(b.context, Service);
+  expect(first).not.toBe(second);
+  a.commit();
+  expect(() => a.commit()).toThrow('Invalid layer commit');
+  await Promise.all([a.retire(), a.retire()]);
+  expect(dispose).toHaveBeenCalledOnce();
+  expect(dispose.mock.calls[0]![0]).toBe(first);
+  await b.retire();
+  expect(() => b.commit()).toThrow('Invalid layer commit');
+  expect(dispose).toHaveBeenCalledTimes(2);
+  expect(dispose.mock.calls[1]![0]).toBe(second);
+});
+
+it('unwinds a private generation when acquisition aborts before publication', async () => {
+  const controller = new AbortController();
+  const released = vi.fn();
+  const report = vi.fn();
+  const layer = Layer.effect(
+    Service,
+    Effect.gen(function* () {
+      yield* Effect.addFinalizer(() => Effect.sync(released));
+      controller.abort();
+      return yield* Effect.never;
+    }),
+  );
+  await expect(
+    DiLayerEngine.stageIsolated({ ...metadata, stopFirst: false }, layer, {
+      signal: controller.signal,
+      timeoutMs: 100,
+      report,
+    }),
+  ).rejects.toThrow();
+  expect(released).toHaveBeenCalledOnce();
+  expect(report).not.toHaveBeenCalled();
+});
 it('builds fresh overlapping generations, fences exclusive replacements and tracks structural holders', async () => {
   const pool = new DiSharedPool();
   const engine = new DiLayerEngine(pool, 'host', 100, vi.fn());
@@ -71,7 +120,14 @@ it('builds fresh overlapping generations, fences exclusive replacements and trac
   );
   const a = await engine.stage(metadata, layer);
   a.commit();
+  const entry = pool.inspect(metadata)!;
+  expect(entry.activeLeaseCount).toBe(0);
   const lease = pool.borrow(metadata, 'session');
+  const sibling = pool.borrow(metadata, 'session');
+  expect(entry.structuralLeaseHolders.size).toBe(2);
+  sibling.release();
+  sibling.release();
+  expect(entry.activeLeaseCount).toBe(1);
   const next = { ...metadata, ownerGenerationId: 2, dependencyFingerprint: 'b' };
   await expect(engine.stage({ ...next, stopFirst: true }, layer)).rejects.toThrow('Exclusive');
   const b = await engine.stage(next, layer);
@@ -79,7 +135,9 @@ it('builds fresh overlapping generations, fences exclusive replacements and trac
   expect(Context.get(a.context, Service)).not.toBe(Context.get(b.context, Service));
   b.commit();
   await expect(a.retire()).rejects.toThrow('leases');
+  expect(() => pool.borrow(metadata, 'late')).toThrow('Unavailable generation');
   lease.release();
+  expect(entry.structuralLeaseHolders.size).toBe(0);
   await a.retire();
   expect(engine.current('p')).toBe(b);
   await b.retire();

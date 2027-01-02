@@ -42,6 +42,8 @@ export interface WorkflowRun extends WorkflowStoreScope {
 export interface AdmitRunInput extends WorkflowStoreScope {
   readonly runKey: string;
   readonly launcherSessionId: string;
+  /** Session that launched the workflow, distinct from the admission retry namespace. */
+  readonly runLauncherSessionId?: string;
   /** The launcher's own attempt id; a retry with the same id is the same admission. */
   readonly attemptId: string;
   readonly requestHash: string;
@@ -89,8 +91,8 @@ export interface ListRunsInput {
   readonly includeTombstoned?: boolean;
   /** Only the newest generation of each workspace and run key, ranked by `created_at` then generation. */
   readonly latestPerKey?: boolean;
-  /** With `latestPerKey`, drop latest rows whose saved state never contains this text. A prefilter, not a scope check. */
-  readonly mentioning?: string;
+  /** With latestPerKey, select current runs owned or launched by this session. */
+  readonly sessionId?: string;
 }
 
 export interface LatestRunInput extends WorkflowStoreScope {

@@ -1,11 +1,11 @@
-import type { PoInvocation } from '@agimon-ai/po-core/pluginAbi';
+import { runCleanups, type PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import type { PoServerHostService } from '@agimon-ai/po-core/serverPlugin';
 
 import { createBlockerDesk } from '../../../services/blockerDesk';
 import type { BlockerDesk } from '../../../services/blockerDesk/type';
 import { createBlockerStore } from '../../../services/blockerStore';
 import { createFeedbackRoot } from '../../../services/feedbackRoot';
-import type { FeedbackRoot } from '../../../services/feedbackRoot/type';
+import type { FeedbackRoot, FeedbackRootOptions } from '../../../services/feedbackRoot/type';
 import { createFeedbackStore } from '../../../services/feedbackStore';
 import type { FeedbackStoreOptions } from '../../../services/feedbackStore/type';
 
@@ -18,6 +18,7 @@ export interface FeedbackGlobalRootInput {
   readonly followChart?: (blockers: BlockerDesk) => () => void;
   /** Refuse creating new blockers while keeping existing ones readable and resolvable. */
   readonly newBlockersDisabled?: boolean;
+  readonly onIntervention?: FeedbackRootOptions['onIntervention'];
 }
 
 export interface FeedbackGlobalRoot {
@@ -34,6 +35,7 @@ export async function createFeedbackGlobalRoot({
   database,
   followChart,
   newBlockersDisabled,
+  onIntervention,
 }: FeedbackGlobalRootInput): Promise<FeedbackGlobalRoot> {
   if (database === undefined) return { value: undefined, dispose: async () => undefined };
   try {
@@ -50,6 +52,7 @@ export async function createFeedbackGlobalRoot({
         lifetime,
         sessions: host.sessionService,
         onError,
+        onIntervention,
       });
       stopChart = followChart?.(blockers);
     } catch (error) {
@@ -58,15 +61,12 @@ export async function createFeedbackGlobalRoot({
       throw error instanceof Error ? error : new Error(String(error), { cause: error });
     }
     let closing: Promise<void> | undefined;
-    const close = async () => {
-      try {
-        stopChart?.();
-        await blockers?.dispose();
-        await root.dispose();
-      } finally {
-        await store.close();
-      }
-    };
+    // Chart detachment emits a change. Unsubscribe the reader before it can start a final database read.
+    const close = () =>
+      runCleanups(
+        [() => root.dispose(), () => stopChart?.(), () => blockers?.dispose(), () => store.close()],
+        'Feedback shutdown failed',
+      );
     return {
       value: root,
       dispose() {

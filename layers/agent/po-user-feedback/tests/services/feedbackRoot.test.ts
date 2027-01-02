@@ -29,6 +29,7 @@ async function setup(
     sessions?: Parameters<typeof createFeedbackRoot>[0]['sessions'];
     now?: () => number;
     store?: FeedbackStore;
+    onIntervention?: Parameters<typeof createFeedbackRoot>[0]['onIntervention'];
   } = {},
 ) {
   const store = options.store ?? (await createFeedbackStore({ database: await database(), now: options.now }));
@@ -43,6 +44,23 @@ async function flush() {
 }
 
 describe('feedback root and session delivery', () => {
+  it('counts only a saved owner decision as an intervention', async () => {
+    const onIntervention = vi.fn();
+    const { root } = await setup({ onIntervention });
+    const ids: string[] = [];
+    for (const call of ['a', 'b', 'c', 'd']) ids.push((await root.ask('s', call, params)).id);
+    const [answered, declined, guest, dismissed] = ids as [string, string, string, string];
+    expect(onIntervention).not.toHaveBeenCalled();
+    await root.answer('s', answered, 1, answers, true);
+    await expect(root.answer('s', answered, 1, answers, true)).rejects.toThrow();
+    await root.decline('s', declined, 1, true);
+    await root.answer('s', guest, 1, answers, false);
+    await root.dismiss('s', dismissed, 1);
+    expect(onIntervention.mock.calls).toEqual([
+      ['clarify', answered],
+      ['clarify', declined],
+    ]);
+  });
   it('acknowledges a bound outcome only after admission', async () => {
     const { root, store, onError } = await setup();
     let accept!: () => void;

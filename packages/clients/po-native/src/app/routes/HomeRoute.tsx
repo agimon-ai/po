@@ -6,7 +6,7 @@ import {
   type DashboardTileData,
   type OpenSettingsOptions,
 } from '@agimon-ai/po-core/native';
-import type { IconProps } from '@agimon-ai/po-native-components';
+import { Button, type IconProps, InfoStrip } from '@agimon-ai/po-native-components';
 import { nativeSlotProps } from '@agimon-ai/po-native-dashboard';
 import {
   railSummaries,
@@ -48,6 +48,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { ScrollView } from 'react-native';
 
 import type { NativeDashboardTile } from '../../components/DashboardTiles';
 import { homeAppEntries, homePageRoute } from '../../components/homeApps';
@@ -347,6 +348,48 @@ export function HomeRoute({
       connect={connection}
       restore={restore}
     />
+  );
+}
+
+/** A pushed instance of the Home blockers tile, independent of the active Home tab. */
+export function HomeBlockerRoute({
+  hostId,
+  requestIntent,
+  hostStates,
+}: Routes['HomeBlocker'] & { hostStates: readonly HostRuntimeState[] }) {
+  useSyncExternalStore(subscribeWebPluginRegistry, webPluginRegistryRevision);
+  const [consumed, setConsumed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const state = hostStates.find(({ host }) => host.id === hostId);
+  const fill =
+    state?.status === 'connected' && !state.admissionLost && !isCloudHost(state.host)
+      ? webPluginRegistryForHost(hostId)
+          .dashboardTileFills({ scope: 'host' })
+          .find((item) => item.id === 'blockers' && operationalSection(item.data) === 'blockers')
+      : undefined;
+  const unavailable = (
+    <>
+      <InfoStrip message={t('native.orgChart.requestUnavailable', 'This request is unavailable.')} />
+      <Button size="card" onPress={() => setAttempt(attempt + 1)}>
+        {t('native.orgChart.retry', 'Retry')}
+      </Button>
+    </>
+  );
+  if (!fill?.component) return unavailable;
+  const props = {
+    ...nativeSlotProps(null, {}, () => undefined),
+    dashboardApi: { key: hostId, request: apiTransportForHost(hostId) },
+    homeInvoke: hubTransportForHost(hostId).invokeServerMethod,
+    requestIntent: consumed ? undefined : requestIntent,
+    onRequestConsumed: () => setConsumed(true),
+  };
+  const Card = fill.component as ComponentType<typeof props>;
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic">
+      <ToolRendererBoundary key={attempt} toolName={fill.id}>
+        {(failed) => (failed ? unavailable : <Card {...props} />)}
+      </ToolRendererBoundary>
+    </ScrollView>
   );
 }
 

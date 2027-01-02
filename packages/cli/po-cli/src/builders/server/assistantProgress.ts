@@ -138,6 +138,7 @@ export async function readAssistantProgress(
           id: row.id,
           expectedRevision: row.revision,
           title: row.title,
+          ...(row.details?.length ? { details: row.details } : {}),
           canResolve,
         });
       }

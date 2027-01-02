@@ -253,7 +253,7 @@
       "models": [
         {
           "name": "workflow",
-          "contract": "59442acc972f67220ca132861d0426cc32e74f1e6701f79fdc5cb62c7f1de26f"
+          "contract": "a14135b2e417ff08f12fc3baa3236490dcad5cf761cf5d8b149f8ac3d795cb92"
         }
       ],
       "dialects": {
@@ -261,14 +261,16 @@
           "models": "./dist/extensions/models.sqlite.mjs",
           "migrations": "./dist/extensions/migrations.sqlite.mjs",
           "checksums": [
-            "1567e1d8be510fbd61dd62d4e9992ed038d5be2bed89959878d2845b03f6a123"
+            "1567e1d8be510fbd61dd62d4e9992ed038d5be2bed89959878d2845b03f6a123",
+            "399aa985092d720da40aab0a107fdd8312d449201ec3031958ad27775cb9eb1f"
           ]
         },
         "postgres": {
           "models": "./dist/extensions/models.postgres.mjs",
           "migrations": "./dist/extensions/migrations.postgres.mjs",
           "checksums": [
-            "ab5c0b82fed985c183ef7ba5188e1437d5025870550683f68f32563ef63770a6"
+            "ab5c0b82fed985c183ef7ba5188e1437d5025870550683f68f32563ef63770a6",
+            "573841710c8b94d535b56794552da4ab2477d0de165045483a4c9ca784b685c0"
           ]
         }
       }

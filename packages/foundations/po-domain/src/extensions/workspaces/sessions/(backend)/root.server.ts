@@ -192,8 +192,9 @@ const buildResolver: Effect.Effect<
       if (Exit.isFailure(inputs)) {
         signal.throwIfAborted();
         const [reason] = inputs.cause.reasons;
-        if (reason && Cause.isFailReason(reason)) throw reason.error.cause;
-        throw new Error('Domain projection inputs are unavailable.');
+        const cause = reason && Cause.isFailReason(reason) ? reason.error.cause : inputs.cause;
+        if (cause instanceof Error) throw cause;
+        throw new Error('Domain projection inputs are unavailable.', { cause });
       }
       const { state, manifest } = inputs.value;
       const directory = getOrThrow(await fs.createTempDir('po-domain-mcp-', io));

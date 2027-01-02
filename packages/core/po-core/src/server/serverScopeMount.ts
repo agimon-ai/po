@@ -275,12 +275,11 @@ export abstract class PoServerScopeMount extends PoServerScopeCandidate {
       watching: () => this.probation.isWatching(name, gate.ownerToken),
       record: (kind) =>
         this.probation.record({ packageName: name, kind, generation: generationId, incarnation: gate.ownerToken }),
-      onFault: (cause, kind) => {
-        options.onInvocation?.({ packageName: name, kind, cause, generation: generationId });
-      },
+      onFault: (cause, kind) => options.onInvocation?.({ packageName: name, kind, cause, generation: generationId }),
     });
     const staged = gate.stagePublication(this.transactions.publication, declaration?.serverGraph);
     let ended = false;
+    let joinTimeout: (() => Promise<void>) | undefined;
     const own = (cleanup: () => void | Promise<void>): void => {
       if (!ended) {
         cleanups.push(cleanup);
@@ -307,13 +306,7 @@ export abstract class PoServerScopeMount extends PoServerScopeCandidate {
         },
         async () => {
           await runCleanups(cleanups.splice(0).reverse(), "server package '" + name + "' did not dispose cleanly");
-          // Apply rethrows ordinary mount failures. Only a timeout hides a later rejection.
-          await mounting.catch((error: unknown) => {
-            if (mountTimedOut && !isMountAborted(error, controller.signal)) {
-              const notice = options.onNotice ?? this.notice;
-              notice("server package '" + name + "' rejected its mount after timeout");
-            }
-          });
+          await joinTimeout?.();
         },
         (message) => this.notice(message),
       ),
@@ -335,166 +328,173 @@ export abstract class PoServerScopeMount extends PoServerScopeCandidate {
         ? (this.lookupInternal(PoHeadlessHost.key) as PoHeadlessHostService | undefined)
         : undefined;
     const agent = declaration !== undefined ? agentHost?.forOwner(declaration, own) : agentHost;
-    const candidate = this.candidate(metadata, gate, own, open, publication);
-    const scopeView = packageScope(
-      candidate.service,
-      metadata,
-      open,
-      (id) => this.runtime.version(this.key, id),
-      own,
-      sessionContext,
-      'package',
-      gate,
-      media ? { injected, sessionId: this.router?.context?.sessionId } : undefined,
-      storageWorkspace(this.level, this.router?.context),
-      injected,
-    );
-    bindSessionModeLifecycle(
-      scopeView,
-      this,
-      metadata,
-      this.lookupInternal(PO_ASYNC_CONTEXT_CONTRACT.key) as PoAsyncContextService | undefined,
-    );
     const originalHost = this.generationHost(agent, name, attested && name === WORKFLOW_PACKAGE);
     const host = fenceServerHost(originalHost, {
       open,
       profiles,
       ledger,
-      onMethod: (method, input) => {
-        if (name === voice) ledger.method(method, input);
-      },
+      onMethod: (method, input) => name === voice && ledger.method(method, input),
       onChannel: () => this.channelOwners.add(generation),
     });
-    const base = generationGrant({
-      ...(participantGrantAllowed(metadata) ? { cellFactory: this.transactions.factory } : {}),
-      tags: grantedTags,
-      injected,
-      agent,
-      scopeView,
-      host,
-      dbSources: isAuthenticatedDbProvider(this.level, name, plugin, declaration)
-        ? this.migrations.grantFor(generationId, open)
-        : undefined,
-      path: this.pathService(),
-      ancestry: this.ancestry(),
-      open,
-      telemetry: this.telemetry(),
-    });
-    const controller = new AbortController();
-    let mountSettled = false;
-    let mountTimedOut = false;
-    const activations: Array<() => void> = [];
-    const stagedDependency = (contractId: string) =>
-      resolveStagedDependency(contractId, {
-        ancestry: () => this.ancestry(),
-        publication,
-        providerOf: (binding) => this.providerGates.get(binding),
-        runtime: this.runtime,
-        key: this.key,
+    // Setup callbacks must not share the live generation's closure context.
+    const version = (id: string) => this.runtime.version(this.key, id);
+    const pendingPublications = () => this.pendingPublications();
+    const onAbandonFailure = (error: unknown) =>
+      this.notice(`abandoned server package '${name}' did not dispose (${describe(error)})`);
+    {
+      const candidate = this.candidate(metadata, gate, own, open, publication);
+      const scopeView = packageScope(
+        candidate.service,
+        metadata,
+        open,
+        version,
+        own,
+        sessionContext,
+        'package',
+        gate,
+        media ? { injected, sessionId: this.router?.context?.sessionId } : undefined,
+        storageWorkspace(this.level, this.router?.context),
+        injected,
+      );
+      bindSessionModeLifecycle(
+        scopeView,
+        this,
+        metadata,
+        this.lookupInternal(PO_ASYNC_CONTEXT_CONTRACT.key) as PoAsyncContextService | undefined,
+      );
+      const base = generationGrant({
+        ...(participantGrantAllowed(metadata) ? { cellFactory: this.transactions.factory } : {}),
+        tags: grantedTags,
+        injected,
+        agent,
+        scopeView,
+        host,
+        dbSources: isAuthenticatedDbProvider(this.level, name, plugin, declaration)
+          ? this.migrations.grantFor(generationId, open)
+          : undefined,
+        path: this.pathService(),
+        ancestry: this.ancestry(),
+        open,
+        telemetry: this.telemetry(),
       });
-    const share = this.share<HeldLevel>(plugin, {
-      generationId,
-      packageName: name,
-      effectiveBuildIdentity: reloadIdentityOf(declaration),
-      injected,
-      stopFirst,
-      signal: gate.signal,
-      ...(publication ? { dependencyResolver: stagedDependency } : {}),
-    });
-    const fallbackChecks: Array<() => void> = [];
-    const mounting = mountLevel({
-      mounts: this.mounts,
-      plugin,
-      level: this.level,
-      base: attachmentBase(base, this.level, this.#attachmentWorkspace, this.#attachmentIncarnation, gate),
-      ...(snapshot === undefined ? { backupCollector: recovery } : { recovery }),
-      share,
-      ownership: this.ancestorOwnership<HeldLevel>(plugin, name),
-      provideFallback: async (contract, value) => {
-        const tag = canonical(contract);
-        assertWorkspaceProvider(plugin, name, tag);
-        const check = () => {
-          const prior = this.bound.get(tag.name)?.at(-1);
-          if (prior && !prior.fallback) throw new Error('Conflicting local binding: ' + tag.name);
-          const owners = this.ancestorOwnership<HeldLevel>(plugin, name);
-          if (
-            [...owners.sameBuild, ...owners.otherBuilds].some(({ ancestor }) => ancestor.level === 'workspace') ||
-            (this.parent as PoServerScopeMount | undefined)?.effectiveBinding(tag.name, publication)
-          )
-            throw new Error('Conflicting workspace provider: ' + tag.name);
-        };
-        check();
-        await candidate.provideFallback(tag, value);
-        fallbackChecks.push(check);
-      },
-      provide: async (tag, value) => {
-        await candidate.service.provide(canonical(tag), value);
-      },
-      host,
-      agent,
-      own,
-      signal: controller.signal,
-      onActivity: ledger.onActivity,
-      joinFactory: generation.exclusive,
-      gate,
-      pendingPublications: () => this.pendingPublications(),
-      registerActivation: (activate) => {
-        activations.push(activate);
-      },
-      onAbandonFailure: (error) =>
-        this.notice(`abandoned server package '${name}' did not dispose (${describe(error)})`),
-    }).finally(() => {
-      mountSettled = true;
-    });
-    try {
-      await withTimeout(mounting, timeoutMs, `server package '${name}' apply`);
-      if (this.disposed) throw new Error(`The ${this.level} scope is disposed.`);
-      const validate = () => {
-        for (const check of fallbackChecks) check();
-        if (this.level === 'workspace') assertNoConcurrentFallback(plugin, this.children, publication);
-        this.checkRetirement(name, plugin, generationId);
-        if ([...this.ancestry()].some((scope) => scope.disposed)) throw new Error('Stale scope ancestry');
-        assertInjectedVersions(this.runtime, this.key, injected);
-      };
-      validate();
-      publication?.validate.push(validate);
-      const previous = this.installed.get(name)?.generation;
-      candidate.commit(() => {
-        for (const id of injected.keys()) injected.set(id, this.runtime.version(this.key, id));
-        this.generationIds.set(generation, generationId);
-        this.incarnations.set(generation, gate.ownerToken);
-        gate.inheritProbation();
-        this.deactivate.set(generation, candidate.deactivate);
-        commitSessionModeLifecycle(scopeView);
-        if (previous) this.deactivate.get(previous)?.();
-      }, staged.publish);
-      const finish = () => {
-        if (name === '@agimon-ai/po-mode') this.modePending = true;
-        share.commit?.();
-        for (const activate of activations.splice(0)) activate();
-        try {
-          settled('installed');
-        } catch (error) {
-          this.notice(describe(error));
-        }
-      };
-      if (publication) publication.after.push(finish);
-      else finish();
-      return generation;
-    } catch (error) {
-      mountTimedOut = !mountSettled;
+      const controller = new AbortController();
+      let mountSettled = false;
+      const activations: Array<() => void> = [];
+      const stagedDependency = (contractId: string) =>
+        resolveStagedDependency(contractId, {
+          ancestry: () => this.ancestry(),
+          publication,
+          providerOf: (binding) => this.providerGates.get(binding),
+          runtime: this.runtime,
+          key: this.key,
+        });
+      const share = this.share<HeldLevel>(plugin, {
+        generationId,
+        packageName: name,
+        effectiveBuildIdentity: reloadIdentityOf(declaration),
+        stopFirst,
+        signal: gate.signal,
+        ...(this.level !== 'session' && { injected, ...(publication && { dependencyResolver: stagedDependency }) }),
+      });
+      const fallbackChecks: Array<() => void> = [];
+      const mounting = mountLevel({
+        mounts: this.mounts,
+        plugin,
+        level: this.level,
+        base: attachmentBase(base, this.level, this.#attachmentWorkspace, this.#attachmentIncarnation, gate),
+        ...(snapshot === undefined ? { backupCollector: recovery } : { recovery }),
+        // Sessions only borrow roots. Their leases own release; there is no reservation to finish.
+        share: this.level === 'session' ? { ...share, disposed: undefined } : share,
+        ownership: this.ancestorOwnership<HeldLevel>(plugin, name),
+        provideFallback: async (contract, value) => {
+          const tag = canonical(contract);
+          assertWorkspaceProvider(plugin, name, tag);
+          const check = () => {
+            const prior = this.bound.get(tag.name)?.at(-1);
+            if (prior && !prior.fallback) throw new Error('Conflicting local binding: ' + tag.name);
+            const owners = this.ancestorOwnership<HeldLevel>(plugin, name);
+            if (
+              [...owners.sameBuild, ...owners.otherBuilds].some(({ ancestor }) => ancestor.level === 'workspace') ||
+              (this.parent as PoServerScopeMount | undefined)?.effectiveBinding(tag.name, publication)
+            )
+              throw new Error('Conflicting workspace provider: ' + tag.name);
+          };
+          check();
+          await candidate.provideFallback(tag, value);
+          fallbackChecks.push(check);
+        },
+        provide: async (tag, value) => {
+          await candidate.service.provide(canonical(tag), value);
+        },
+        host,
+        agent,
+        own,
+        signal: controller.signal,
+        onActivity: ledger.onActivity,
+        joinFactory: generation.exclusive,
+        gate,
+        pendingPublications,
+        registerActivation: (activate) => void activations.push(activate),
+        onAbandonFailure,
+      }).finally(() => {
+        mountSettled = true;
+      });
       try {
-        settled(mountTimedOut ? 'timed_out' : 'failed');
-      } catch (observer) {
-        this.notice(describe(observer));
+        await withTimeout(mounting, timeoutMs, `server package '${name}' apply`);
+        if (this.disposed) throw new Error(`The ${this.level} scope is disposed.`);
+        const validate = () => {
+          for (const check of fallbackChecks) check();
+          if (this.level === 'workspace') assertNoConcurrentFallback(plugin, this.children, publication);
+          this.checkRetirement(name, plugin, generationId);
+          if ([...this.ancestry()].some((scope) => scope.disposed)) throw new Error('Stale scope ancestry');
+          assertInjectedVersions(this.runtime, this.key, injected);
+        };
+        validate();
+        publication?.validate.push(validate);
+        const previous = this.installed.get(name)?.generation;
+        candidate.commit(() => {
+          for (const id of injected.keys()) injected.set(id, this.runtime.version(this.key, id));
+          this.generationIds.set(generation, generationId);
+          this.incarnations.set(generation, gate.ownerToken);
+          gate.inheritProbation();
+          this.deactivate.set(generation, candidate.deactivate);
+          commitSessionModeLifecycle(scopeView);
+          if (previous) this.deactivate.get(previous)?.();
+        }, staged.publish);
+        const finish = () => {
+          if (name === '@agimon-ai/po-mode') this.modePending = true;
+          share.commit?.();
+          for (const activate of activations.splice(0)) activate();
+          try {
+            settled('installed');
+          } catch (error) {
+            this.notice(describe(error));
+          }
+        };
+        if (publication) publication.after.push(finish);
+        else finish();
+        return generation;
+      } catch (error) {
+        const mountTimedOut = !mountSettled;
+        if (mountTimedOut)
+          joinTimeout = () =>
+            mounting.catch((failure: unknown) => {
+              if (!isMountAborted(failure, controller.signal))
+                (options.onNotice ?? this.notice)("server package '" + name + "' rejected its mount after timeout");
+            });
+        try {
+          settled(mountTimedOut ? 'timed_out' : 'failed');
+        } catch (observer) {
+          this.notice(describe(observer));
+        }
+        await candidate.abort();
+        if (mountSettled) await this.end(name, generation, timeoutMs);
+        else {
+          controller.abort();
+          void this.end(name, generation, timeoutMs, 0);
+        }
+        throw asError(error);
       }
-      await candidate.abort();
-      if (mountSettled) await this.end(name, generation, timeoutMs);
-      else {
-        controller.abort();
-        void this.end(name, generation, timeoutMs, 0);
-      }
-      throw asError(error);
     }
   }
 }

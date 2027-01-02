@@ -32,7 +32,19 @@ import type {
  * before and after, so a refused edit never produces text. Errors name the profile or file but never echo a value.
  */
 
-const SETTING_KEYS = ['preset', 'domains', 'roles', 'content', 'wake', 'timezone', 'objectives', 'routines'] as const;
+const SETTING_KEYS = [
+  'preset',
+  'domains',
+  'instructions',
+  'model',
+  'thinking',
+  'roles',
+  'content',
+  'wake',
+  'timezone',
+  'objectives',
+  'routines',
+] as const;
 type SettingKey = (typeof SETTING_KEYS)[number];
 const CONTENT_EDIT_KEYS = new Set(['gender', 'channels', 'videoVoice']);
 const MAX_DEFAULT_NAME_LENGTH = 128;
@@ -171,7 +183,7 @@ function writeContent(
 function applySettingsEdit(document: Document, mapping: YAMLMap, name: string, edit: ProfileSettingsEdit): void {
   if (Object.keys(edit).some((key) => !SETTING_KEYS.includes(key as SettingKey))) {
     throw new Error(
-      `Profile "${name}" settings can only change preset, domains, roles, content, wake, timezone, objectives and routines`,
+      `Profile "${name}" settings can only change preset, domains, instructions, model, thinking, roles, content, wake, timezone, objectives and routines`,
     );
   }
   const current = mapping.toJSON() as Record<string, unknown>;
@@ -189,7 +201,9 @@ function applySettingsEdit(document: Document, mapping: YAMLMap, name: string, e
     throw new Error(`Profile "${name}" timezone must be an IANA zone such as Australia/Sydney`);
   }
 
-  if (edit.preset !== undefined) writeScalar(mapping, 'preset', settings.preset);
+  for (const key of ['preset', 'instructions', 'model', 'thinking'] as const) {
+    if (edit[key] !== undefined) writeScalar(mapping, key, settings[key]);
+  }
   if (edit.timezone !== undefined) writeScalar(mapping, 'timezone', edit.timezone ?? undefined);
   if (edit.routines !== undefined) {
     if (settings.routines === undefined) mapping.delete('routines');

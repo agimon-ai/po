@@ -154,6 +154,7 @@ async function personaText(profile: AgentProfile, access: ProfileFileAccess, sig
       profile.persona,
       signal ? withAbortSignal(signal, BACKGROUND_CONTEXT) : BACKGROUND_CONTEXT,
       access.path,
+      profile.instructions,
     ));
   if (!prompt?.trim()) throw new Error(`Profile "${profile.name}" has no readable persona text`);
   return prompt;

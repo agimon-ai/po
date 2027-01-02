@@ -94,6 +94,7 @@ function resolvePath(cwd: string, path: string): string {
       normalized = fileURLToPath(normalized);
     } catch {
       // Keep malformed URLs as ordinary paths so filesystem methods preserve their non-throwing contract.
+      return resolve(cwd, path);
     }
   }
   return isAbsolute(normalized) ? resolve(normalized) : resolve(cwd, normalized);
@@ -192,6 +193,7 @@ async function pathExists(path: string): Promise<boolean> {
     await access(path, constants.F_OK);
     return true;
   } catch {
+    // Shell discovery skips inaccessible candidates just like missing ones.
     return false;
   }
 }
@@ -211,6 +213,7 @@ async function runCommand(
           windowsHide: true,
         });
       } catch {
+        // A failed probe has no exit status; discovery can try the next shell.
         resume(Effect.succeed({ stdout: '', status: null }));
         return;
       }
@@ -376,6 +379,16 @@ function getShellEnv(
   };
 }
 
+// Cleanup must not replace the original I/O or cancellation result. Avoid logging paths and command arguments.
+function warnCleanup(operation: string, error: unknown): void {
+  const code = isNodeError(error) ? error.code : undefined;
+  process.emitWarning(`${operation} failed (${code ?? 'unknown'})`, { code: 'PO_ENV_CLEANUP' });
+}
+
+function warnClose(error: unknown): void {
+  warnCleanup('Closing a filesystem handle', error);
+}
+
 function killProcessTree(pid: number): void {
   if (process.platform === 'win32') {
     try {
@@ -388,21 +401,24 @@ function killProcessTree(pid: number): void {
           windowsHide: true,
         },
       );
-      // A failed spawn emits "error" asynchronously; consume it to avoid crashing Node.
-      child.once('error', () => {});
-    } catch {
-      // Ignore errors.
+      child.once('error', (error) => warnCleanup('Starting taskkill', error));
+    } catch (error) {
+      warnCleanup('Starting taskkill', error);
     }
     return;
   }
 
   try {
     process.kill(-pid, 'SIGKILL');
-  } catch {
+  } catch (groupError) {
+    // A non-detached child may not have a process group. Still try its PID.
+    if (!isNodeError(groupError) || groupError.code !== 'ESRCH') warnCleanup('Killing a process group', groupError);
     try {
       process.kill(pid, 'SIGKILL');
-    } catch {
-      // Process already dead.
+    } catch (error) {
+      // A child that exited before cancellation already satisfies the request.
+      if (isNodeError(error) && error.code === 'ESRCH') return;
+      warnCleanup('Killing a child process', error);
     }
   }
 }
@@ -550,11 +566,7 @@ class NodeTextLineReader implements TextLineReader {
     if (this.closed) return;
     this.closed = true;
     this.buffered = '';
-    try {
-      await this.file.close();
-    } catch {
-      // Closing is best-effort, including after cancellation or an earlier I/O failure.
-    }
+    await this.file.close().catch(warnClose);
   }
 }
 
@@ -652,7 +664,7 @@ class NodeBinaryReader implements BinaryReader {
   async close(_context: Context): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    await this.file.close().catch(() => undefined);
+    await this.file.close().catch(warnClose);
   }
 }
 
@@ -707,7 +719,7 @@ class NodeDirReader implements DirReader {
   async close(_context: Context): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    await this.dir.close().catch(() => undefined);
+    await this.dir.close().catch(warnClose);
   }
 }
 
@@ -923,7 +935,7 @@ export class NodeExecutionEnv implements ExecutionEnv {
           if (stream === undefined || spillError !== undefined || stream.destroyed) return;
           const done = finished(stream, { readable: false, cleanup: true });
           stream.end();
-          await done.catch(() => {});
+          await done.catch(failSpill);
         };
 
         try {
@@ -1041,7 +1053,7 @@ export class NodeExecutionEnv implements ExecutionEnv {
       const file = await openFile(resolved, 'r');
       const afterOpenAbort = abortResult<TextLineReader>(context.abortSignal, resolved);
       if (afterOpenAbort) {
-        await file.close().catch(() => undefined);
+        await file.close().catch(warnClose);
         return afterOpenAbort;
       }
       return ok(new NodeTextLineReader(file, resolved));
@@ -1119,7 +1131,7 @@ export class NodeExecutionEnv implements ExecutionEnv {
       file = await openFile(resolved, flags);
       const stats = await file.stat();
       if (!stats.isFile()) {
-        await file.close().catch(() => undefined);
+        await file.close().catch(warnClose);
         return err(
           stats.isDirectory()
             ? new FileError({
@@ -1132,12 +1144,12 @@ export class NodeExecutionEnv implements ExecutionEnv {
       }
       const afterOpenAbort = abortResult<BinaryReader>(context.abortSignal, resolved);
       if (afterOpenAbort) {
-        await file.close().catch(() => undefined);
+        await file.close().catch(warnClose);
         return afterOpenAbort;
       }
       return ok(new NodeBinaryReader(file, resolved));
     } catch (error) {
-      await file?.close().catch(() => undefined);
+      await file?.close().catch(warnClose);
       // O_NOFOLLOW reports a final-component symlink as ELOOP (EMLINK on some BSDs).
       if (noFollow && isNodeError(error) && (error.code === 'ELOOP' || error.code === 'EMLINK')) {
         return err(symlinkRefused(resolved, toError(error)));
@@ -1225,7 +1237,7 @@ export class NodeExecutionEnv implements ExecutionEnv {
     } catch (error) {
       return err(toFileError(error, resolved));
     } finally {
-      await file?.close().catch(() => undefined);
+      await file?.close().catch(warnClose);
     }
   }
 
@@ -1246,7 +1258,7 @@ export class NodeExecutionEnv implements ExecutionEnv {
     } catch (error) {
       return err(toFileError(error, resolved));
     } finally {
-      await file?.close().catch(() => undefined);
+      await file?.close().catch(warnClose);
     }
   }
 
@@ -1278,7 +1290,7 @@ export class NodeExecutionEnv implements ExecutionEnv {
     } catch (error) {
       return err(toFileError(error, resolved));
     } finally {
-      await directory?.close().catch(() => undefined);
+      await directory?.close().catch(warnClose);
     }
   }
 
@@ -1427,7 +1439,7 @@ export class NodeExecutionEnv implements ExecutionEnv {
       const dir = await opendir(resolved);
       const afterOpenAbort = abortResult<DirReader>(context.abortSignal, resolved);
       if (afterOpenAbort) {
-        await dir.close().catch(() => undefined);
+        await dir.close().catch(warnClose);
         return afterOpenAbort;
       }
       return ok(new NodeDirReader(dir, resolved));

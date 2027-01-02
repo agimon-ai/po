@@ -144,6 +144,8 @@ function fixture(tokens = 50_000, contextWindow = 100_000, interaction = 'intera
     runtime,
     headlessHost,
     toolGuidance: [],
+    projectContextFiles: [],
+    isAssistant: false,
     readPersonTimeZone: () => undefined,
     options,
     reportFailure: vi.fn(),

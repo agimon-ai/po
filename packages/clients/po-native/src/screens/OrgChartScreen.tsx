@@ -1,3 +1,4 @@
+import type { AssistantActionRef } from '@agimon-ai/po-core/apiContracts';
 import { COORDINATOR_SESSION_PROVENANCE } from '@agimon-ai/po-core/hubChannel';
 import { useT } from '@agimon-ai/po-core/native';
 import {
@@ -30,6 +31,7 @@ import {
   splitHostId,
   workspacesStore,
 } from '@agimon-ai/po-web-dashboard/core';
+import { useIsFocused } from '@react-navigation/native';
 import { useStore } from '@tanstack/react-store';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -54,6 +56,7 @@ interface Props {
   hosts: readonly HostRuntimeState[];
   selection: OrgChartSelection;
   openWorkspace: (id: string) => void;
+  openActionTarget?: (hostId: string, ref: AssistantActionRef) => void;
   openSession: (id: string) => void;
   retryHost: (host: HostRuntimeState['host']) => Promise<void>;
   /** Wakes a dormant assistant session by its qualified session id. */
@@ -149,10 +152,12 @@ function ChartHost({
   selection,
   openWorkspace,
   openSession,
+  openActionTarget,
   retryHost,
   wakeSession,
 }: Omit<Props, 'hosts'> & { host: HostRuntimeState; hidden: boolean; includeOrdinarySessions: boolean }) {
   const t = useT();
+  const focused = useIsFocused();
   const read = useCoordination(host);
   const [retrying, setRetrying] = useState(false);
   const [retryFailed, setRetryFailed] = useState(false);
@@ -183,7 +188,10 @@ function ChartHost({
   const local = selection.host === id ? selection : {};
   const group = projectOrgChart(input, local, { includeOrdinarySessions }).hosts[0];
   const graph = orgChartGraph(input, { includeOrdinarySessions });
-  const tree = orgTreeRows(graph, reportingTree(input, id, { includeOrdinarySessions }));
+  const tree = orgTreeRows(graph, reportingTree(input, id, { includeOrdinarySessions }), {
+    hostId: id,
+    coordination: read.coordination,
+  });
   const [selectedId, setSelectedId] = useState<string | undefined>(() => orgSelectedRowId(tree, local));
   const [sheetOpen, setSheetOpen] = useState(
     () => selectedId !== undefined && (local.session !== undefined || local.workspace !== undefined),
@@ -329,8 +337,11 @@ function ChartHost({
         })}
       </Panel>
       <DecisionControlSheet
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
+        open={focused && sheetOpen}
+        onOpenChange={(next) => {
+          if (focused) setSheetOpen(next);
+        }}
+        openActionTarget={live && openActionTarget ? (ref) => openActionTarget(id, ref) : undefined}
         target={target}
         readOnlyReason={readOnlyReason}
         boundary={{

@@ -59,7 +59,7 @@ export async function registerStaged(
   const staged: (() => void | Promise<void>)[] = [];
   try {
     input.signal.throwIfAborted();
-    publish(surfaces, { ...input, own: (cleanup) => void staged.push(cleanup) }, isCommitted);
+    publish(surfaces, input, isCommitted, (cleanup) => void staged.push(cleanup));
     input.signal.throwIfAborted();
   } catch (error) {
     for (const cleanup of staged.reverse()) {
@@ -75,33 +75,14 @@ export async function registerStaged(
   for (const cleanup of staged) input.own(cleanup);
 }
 
-function publish(surfaces: PoServerSurfaces, input: RegisterLevelInput, isCommitted: () => boolean): void {
-  const { agent, own, signal, gate } = input;
-  const assertCommitted = (): void => {
-    if (!isCommitted() || signal.aborted) throw new DiReloadingError();
-  };
-  // Keep synchronous hooks synchronous. Only a failed admission can defer; never replay a handler.
-  const request = <T>(fn: (signal: AbortSignal) => T, caller?: AbortSignal): T | Promise<Awaited<T>> => {
-    caller?.throwIfAborted();
-    if (signal.aborted) throw reloadingError(input.plugin.name);
-    const combined = caller ? AbortSignal.any([signal, caller]) : signal;
-    const enter = (lease: ReturnType<PoGenerationGate['admitRequest']>): T => {
-      if (!lease) {
-        caller?.throwIfAborted();
-        throw reloadingError(input.plugin.name);
-      }
-      return gate.invokeWithLease(lease, (invocation) => {
-        assertCommitted();
-        return fn(invocation);
-      });
-    };
-    const immediate = gate.admitRequest(combined);
-    // A retired registration cannot become live again. Keep its rejection synchronous.
-    if (immediate || !gate.open) return enter(immediate);
-    return gate.admitRequestDeferred(combined).then<Awaited<T>>((lease) => Promise.resolve(enter(lease)));
-  };
-  const baseHost = leasedHost(input.host, gate);
-  const host: PoServerHostService = {
+// Only host registrations and tools need the leased host. Other handlers live as long as the generation.
+function publicationHost(
+  baseHost: PoServerHostService,
+  isCommitted: () => boolean,
+  assertCommitted: () => void,
+  onActivity: RegisterLevelInput['onActivity'],
+): PoServerHostService {
+  return {
     scope: baseHost.scope,
     get context() {
       return baseHost.context;
@@ -109,7 +90,7 @@ function publish(surfaces: PoServerSurfaces, input: RegisterLevelInput, isCommit
     registerApi: (api) =>
       baseHost.registerApi({
         ...api,
-        ...(input.onActivity ? { [tracksIngress]: true } : {}),
+        ...(onActivity ? { [tracksIngress]: true } : {}),
         start: (context) => {
           const handler = api.start(context);
           return {
@@ -119,7 +100,7 @@ function publish(surfaces: PoServerSurfaces, input: RegisterLevelInput, isCommit
             close: () => handler.close(),
             fetch: (...args) => {
               assertCommitted();
-              if (input.onActivity && mediaIngress(api, args[0])) input.onActivity();
+              if (onActivity && mediaIngress(api, args[0])) onActivity();
               return handler.fetch(...args);
             },
           };
@@ -153,6 +134,39 @@ function publish(surfaces: PoServerSurfaces, input: RegisterLevelInput, isCommit
     mounted: () => baseHost.mounted(),
     mountedChannels: () => baseHost.mountedChannels(),
   };
+}
+
+function publish(
+  surfaces: PoServerSurfaces,
+  input: RegisterLevelInput,
+  isCommitted: () => boolean,
+  own: RegisterLevelInput['own'],
+): void {
+  const { agent, signal, gate, plugin, onActivity } = input;
+  const assertCommitted = (): void => {
+    if (!isCommitted() || signal.aborted) throw new DiReloadingError();
+  };
+  // Keep synchronous hooks synchronous. Only a failed admission can defer; never replay a handler.
+  const request = <T>(fn: (signal: AbortSignal) => T, caller?: AbortSignal): T | Promise<Awaited<T>> => {
+    caller?.throwIfAborted();
+    if (signal.aborted) throw reloadingError(plugin.name);
+    const combined = caller ? AbortSignal.any([signal, caller]) : signal;
+    const enter = (lease: ReturnType<PoGenerationGate['admitRequest']>): T => {
+      if (!lease) {
+        caller?.throwIfAborted();
+        throw reloadingError(plugin.name);
+      }
+      return gate.invokeWithLease(lease, (invocation) => {
+        assertCommitted();
+        return fn(invocation);
+      });
+    };
+    const immediate = gate.admitRequest(combined);
+    // A retired registration cannot become live again. Keep its rejection synchronous.
+    if (immediate || !gate.open) return enter(immediate);
+    return gate.admitRequestDeferred(combined).then<Awaited<T>>((lease) => Promise.resolve(enter(lease)));
+  };
+  const host = publicationHost(leasedHost(input.host, gate), isCommitted, assertCommitted, onActivity);
   const guard = (): void => {
     if (signal.aborted) throw signal.reason ?? new Error('Mount aborted.');
   };
@@ -298,24 +312,25 @@ export function stageMountedLayer(options: {
   readonly onUnresolved: (error: unknown) => void;
 }): Promise<DiLayerOwner<never>> {
   const { pluginName, level, generationId, buildIdentity, coveredLevels, layer, signal, onUnresolved } = options;
-  const engine = new DiLayerEngine(new DiSharedPool(), level, DISPOSAL_SETTLEMENT_TIMEOUT_MS, (issue) =>
-    onUnresolved(new Error(`${issue.reason} unresolved for ${pluginName}@${level}`)),
-  );
-  return engine.stage(
-    {
-      ownerScopeId: level,
-      nodeKey: pluginName,
-      ownerGenerationId: generationId,
-      effectiveBuildIdentity: buildIdentity,
-      moduleInstanceToken: Symbol(`${pluginName}@${level}#${generationId}`),
-      dependencyFingerprint: '',
-      authorityKey: level,
-      coveredLevels,
-      stopFirst: false,
-    },
-    layer,
-    { signal },
-  );
+  const metadata = {
+    ownerScopeId: level,
+    nodeKey: pluginName,
+    ownerGenerationId: generationId,
+    effectiveBuildIdentity: buildIdentity,
+    moduleInstanceToken: Symbol(`${pluginName}@${level}#${generationId}`),
+    dependencyFingerprint: '',
+    authorityKey: level,
+    coveredLevels,
+    stopFirst: false as const,
+  };
+  const report = (issue: { readonly reason: string }) =>
+    onUnresolved(new Error(`${issue.reason} unresolved for ${pluginName}@${level}`));
+  // Session layers have no consumers of their own index. The enclosing generation still stages all surfaces.
+  if (level === 'session') {
+    return DiLayerEngine.stageIsolated(metadata, layer, { signal, report, timeoutMs: DISPOSAL_SETTLEMENT_TIMEOUT_MS });
+  }
+  const engine = new DiLayerEngine(new DiSharedPool(), level, DISPOSAL_SETTLEMENT_TIMEOUT_MS, report);
+  return engine.stage(metadata, layer, { signal });
 }
 
 /** @internal Runs a mount-time Effect against the materialized layer context. */

@@ -3,13 +3,14 @@ import {
   PO_OPERATIONAL_BLOCKERS_CONTRACT,
   PO_POSITION_BLOCKERS_CONTRACT,
 } from '@agimon-ai/po-core/hubChannel';
-import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
+import { defineRoot, PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import { PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
 import { PO_WAKE_RECOVERY_CONTRACT } from '@agimon-ai/po-wake';
 import { Effect } from 'effect';
 
 import { blockerProgress } from '../../services/blockerHome';
 import { bindBlockerHost } from '../../services/blockerHost';
+import { interventionRecorder } from '../../services/interventionTelemetry';
 
 export default defineRoot(
   Effect.gen(function* () {
@@ -22,7 +23,7 @@ export default defineRoot(
         Effect.promise(() => scope.provide(PO_BLOCKER_PROGRESS_CONTRACT, blockerProgress(scope))),
         (release) => Effect.promise(release),
       );
-    return { scope };
+    return { scope, onIntervention: interventionRecorder(yield* PoInvocation) };
   }),
   {
     id: '@agimon-ai/po-blocker/host',

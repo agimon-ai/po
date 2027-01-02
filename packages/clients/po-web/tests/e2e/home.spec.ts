@@ -80,6 +80,22 @@ test.beforeEach(async ({ page, cockpit }) => {
     },
   );
 });
+test('Home keeps workspace and personal profiles with the same name distinct', async ({ page, cockpit }) => {
+  const workspace = cockpit.workspaces[0]!;
+  await page.goto(cockpit.url);
+  const home = page.getByTestId('home-page');
+  await expect(home.getByRole('button', { name: 'po Personal' })).toBeVisible();
+  // The fixture workspace has no saved name, so its row falls back to the folder name.
+  await home.getByRole('button', { name: 'po workspaces' }).click();
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get('workspace') === workspace.id && url.searchParams.get('item') === 'po',
+  );
+  await expect(page.getByTestId('plugin-page-profiles')).toBeVisible();
+  await page.goBack();
+  await home.getByRole('button', { name: 'po Personal' }).click();
+  await expect(page).toHaveURL((url) => !url.searchParams.has('workspace') && url.searchParams.get('item') === 'po');
+});
+
 test('lands on Home, opens a plugin card, and returns through the Home row', async ({ page, cockpit }) => {
   await page.goto(cockpit.url);
 

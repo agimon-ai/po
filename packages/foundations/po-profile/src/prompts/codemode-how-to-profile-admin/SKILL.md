@@ -12,6 +12,7 @@ description: Read and change this host's profiles and their memory through the p
 - Read before you write. `edit` takes the `revisions` from `read(name)`, and `forgetMemory` and a memory change take the revision of the note you read. A write whose revision moved is refused with nothing saved: read again and ask again.
 - To replace a personal avatar, use `edit` with section `identity`, the current identity revision and `values: { avatarPngBase64 }`. Supply a small PNG encoded as base64, not a path. Show the image before requesting approval. Verify `list()` returns the new identity icon.
 - `edit` saves several sections together, all or none. Persona and playbook edits replace the whole text, so send the full new text, never a fragment.
+- To change what new sessions start with, use `edit` with section `settings` and any of `instructions`, `model`, `thinking`, `preset` or `domains` in `values`. Null removes a setting. Open sessions keep their model. See @skill:help-how-to-profile for the rules.
 - `create` only ever adds a personal profile. It never replaces one that exists.
 - `delete(name)` removes one personal profile folder and its memory. Past chats are kept. It is refused for the default profile, a profile an open session uses, repository and plugin profiles, and when the profile changed after the person reviewed it. Use it only when the person explicitly asks.
 - `setDefault(name)` or `setDefault(null)` picks the profile new sessions start with.

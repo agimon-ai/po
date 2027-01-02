@@ -55,19 +55,28 @@ Each `profiles.roots` value must resolve to an existing directory.
 - Unreadable candidates and candidates whose real path or persona files escape the configured root
   are ignored. An invalid configured root itself is an error.
 
-### Shared settings: preset, domains, objectives and wake
+### Shared settings: instructions, preset, domains, model, objectives and wake
 
 Explicit entries, `profile.yaml` sidecars and plugin profile sources accept the same optional keys:
 
 ```yaml
 preset: copilot # a preset name, checked by shape only
 domains: [development] # up to 32 domain names, duplicates dropped
+instructions: guides/launch.md # Markdown file in the persona folder, read instead of AGENTS.md
+model: anthropic/claude-sonnet-5-6 # the model new sessions start with
+thinking: high # off, minimal, low, medium, high, xhigh or max
 wake:
   period: 6h # m, h or d; 15m to 7d (fixed when used alone)
   minPeriod: 1h # optional adaptive lower bound; 15m to 7d, must not exceed maxPeriod (or period)
   maxPeriod: 6h # optional adaptive upper bound; 15m to 7d
   prompt: Check in on open work # optional, at most 4000 characters
 ```
+
+`instructions` takes the place of `AGENTS.md` in the persona prompt. The path is relative to the persona folder and its real file must stay inside it. A missing file is an error: an explicit entry fails loading, and a discovered profile is skipped with a diagnostic. Po never falls back to `AGENTS.md`. Plugin profile sources supply their text directly, so this key does not apply to them.
+
+A whole line such as `@playbook:roles/social`, in the instructions file or any persona file, is replaced with `playbooks/roles/social.md` from the folder the profile is declared in: the workspace root for a repository profile, Po's home for a personal one. Playbook front matter is dropped and references inside a playbook are not expanded.
+
+`preset`, `domains`, `model` and `thinking` apply when any new session starts with the profile, whoever starts it. An explicit launch choice wins. A launch that names its own model or provider also ignores the profile's `thinking`. A restored session keeps what it saved, and switching profiles in an open session does not change its model.
 
 Parsing injects no default: an absent key stays absent. `wake.period`, `wake.minPeriod`, and `wake.maxPeriod` become `wake.periodMs`, `wake.minPeriodMs`, and `wake.maxPeriodMs` (with `periodMs` defaulting to `maxPeriodMs` when `period` is omitted). At least one of `period` or `maxPeriod` is required. An explicit legacy `period` alone stays fixed (`min === max === period`); when `maxPeriod` is set without `minPeriod`, the runtime defaults the floor to `max(15m, floor(maxPeriodMs / 4))` capped at `maxPeriodMs`. The
 profile runtime snapshot carries a frozen copy as `settings`, replaced on every selection generation.

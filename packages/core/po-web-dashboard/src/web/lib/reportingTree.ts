@@ -20,6 +20,7 @@ export interface ReportingPerson {
   /** The line up is paused, so work goes straight to the owner. */
   paused?: true;
   supervisorHidden?: true;
+  progress?: import('@agimon-ai/po-core/apiContracts').AssistantProgress;
   result?: OrgPositionResult;
   pendingReviewCount: number;
   reports: ReportingPerson[];
@@ -98,6 +99,7 @@ export function reportingTree(
         ...(session === undefined ? {} : { name: session.name }),
         ...(position.lineSuspended ? { paused: true } : {}),
         ...(position.supervisorHidden ? { supervisorHidden: true } : {}),
+        ...(position.holderSessionId && position?.progress ? { progress: position.progress } : {}),
         ...(position.result === undefined ? {} : { result: position.result }),
       };
       people.set(person.id, person);

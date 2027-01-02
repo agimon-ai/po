@@ -884,6 +884,34 @@ describe('App host hydration integration', () => {
     };
     const content = renderPage(destination);
     expect(content.type).toBe('workspacePage');
+    const ref = {
+      kind: 'approval',
+      sessionId: 'same',
+      id: 'req',
+      expectedRevision: 3,
+      canResolve: false,
+      title: 'Ship?',
+    };
+    fake.store.state.byId[b.id + '/same'] = { canInteract: true, summary: { name: 'Mira', dormant: true } };
+    (content.props.openActionTarget as (target: typeof ref) => void)(ref);
+    const review = {
+      sessionId: b.id + '/same',
+      title: 'Mira',
+      refKind: 'approval',
+      refId: 'req',
+      refRevision: 3,
+      directReview: true,
+    };
+    expect(fake.navigate).toHaveBeenLastCalledWith('Session', review);
+    const chartScreen = element(render(), (props) => props.name === 'OrgChart');
+    const push = vi.fn();
+    const chart = (chartScreen.props.children as (props: unknown) => ReactElement<Record<string, unknown>>)({
+      route: { params: { host: b.id, session: 'same' } },
+      navigation: { push },
+    });
+    (chart.props.openActionTarget as (host: string, target: typeof ref) => void)(b.id, ref);
+    expect(push).toHaveBeenCalledWith('Session', review);
+    expect(chart.props.selection).toEqual({ host: b.id, session: 'same' });
     expect(content.props.sessionId).toBeNull();
     expect(content.props.renderFilePreview).toBe(fake.renderFilePreview);
     expect(content.props.renderMediaPreview).toBe(fake.renderMediaPreview);
@@ -1942,7 +1970,10 @@ it('sets Home loading true while a host is connecting and unanswered, and false 
   unmount();
 });
 
-function sessionHarness(sessionId: string, notice?: { refKind: string; refId: string } | { activity: string }) {
+function sessionHarness(
+  sessionId: string,
+  notice?: { refKind: string; refId: string; refRevision?: number; directReview?: true } | { activity: string },
+) {
   const navigation = {
     navigate: fake.navigate,
     push: fake.navigate,
@@ -2045,6 +2076,47 @@ it.each(['revoked', 'resolved', 'pending'])('checks %s approval authority again 
   } else expect(setPendingNoticeFocus).not.toHaveBeenCalled();
   unmount();
 });
+
+it.each(['approval', 'feedback'])(
+  'opens one exact %s for a dormant session without searching the transcript or answering it',
+  async (refKind) => {
+    const { setPendingNoticeFocus } = await import('@agimon-ai/po-web-dashboard/core');
+    vi.mocked(setPendingNoticeFocus).mockClear();
+    fake.load.mockResolvedValue([a]);
+    render();
+    await flush();
+    const sessionId = a.id + '/s1';
+    // No live count: the review reads the saved request itself and reports when it is gone.
+    const entry = {
+      summary: { id: sessionId, name: 'Tuck', dormant: true, pendingApprovalCount: 0 },
+      canInteract: true,
+    };
+    fake.railEntries.set(sessionId, entry);
+    fake.store.state.byId[sessionId] = entry;
+    fake.states = [{ host: a, status: 'connected' }];
+    fake.options.changed(fake.states.slice());
+    const { navigation, mountSession } = sessionHarness(sessionId, {
+      refKind,
+      refId: 'req-42',
+      refRevision: 3,
+      directReview: true,
+    });
+    mountSession(200);
+    expect(navigation.setParams).toHaveBeenCalledWith({
+      refKind: undefined,
+      refId: undefined,
+      refRevision: undefined,
+      directReview: undefined,
+    });
+    expect(setPendingNoticeFocus).not.toHaveBeenCalled();
+    const sheet = element(mountSession(200).tree, (props) => 'review' in props);
+    expect(sheet.props).toMatchObject({ open: true, review: { kind: refKind, id: 'req-42', revision: 3 } });
+    (sheet.props.onOpenChange as (open: boolean) => void)(false);
+    const closed = element(mountSession(200).tree, (props) => 'review' in props);
+    expect(closed.props).toMatchObject({ open: false, review: undefined });
+    unmount();
+  },
+);
 
 it('forwards review notice refs to pending focus and leaves them for ActivitySheet instead of App feedback/approval consumer', async () => {
   const { setPendingNoticeFocus } = await import('@agimon-ai/po-web-dashboard/core');

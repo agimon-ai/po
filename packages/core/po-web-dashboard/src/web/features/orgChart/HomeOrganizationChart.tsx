@@ -1,8 +1,8 @@
 import { useT } from '@agimon-ai/po-core/web';
 import { LoadingState } from '@agimon-ai/po-web-components';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense } from 'react';
 
-import type { OrganizationChartSearch } from '../../lib/orgChartDestination';
+import { useChartSelection, useOpenOrgAction } from '../../stores/orgAction';
 
 const EmbeddedChart = lazy(async () => ({ default: (await import('./OrgChartView')).OrgChartView }));
 
@@ -18,10 +18,12 @@ export function HomeOrganizationChart({
   onSetUp: () => void;
 }) {
   const t = useT();
-  const [search, setSearch] = useState<OrganizationChartSearch>({});
+  const [search, setSearch] = useChartSelection(host.id);
+  const openActionTarget = useOpenOrgAction(host.id);
   return (
     <Suspense fallback={<LoadingState label={t('webDashboard.orgChart.loading', 'Loading organization chart')} />}>
       <EmbeddedChart
+        openActionTarget={openActionTarget}
         hosts={[host]}
         hostId={host.id}
         sessionIds={sessionIds}

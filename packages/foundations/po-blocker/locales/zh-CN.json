@@ -1,4 +1,13 @@
 {
+  "blocker.ui.back": "← 返回阻碍事项",
+  "blocker.ui.heading": "阻碍事项详情",
+  "blocker.ui.changed": "此请求已更改",
+  "blocker.ui.changedBody": "未发送任何内容。请刷新以查看最新草稿。",
+  "blocker.ui.unavailable": "此请求不可用。",
+  "blocker.ui.reload": "刷新请求",
+  "blocker.ui.needs": "需要你处理",
+  "blocker.ui.revision": "修订版",
+  "blocker.ui.safe": "打开此请求并不代表批准。解决阻碍事项也不代表批准。",
   "blocker.home.title": "阻碍事项",
   "blocker.ui.details": "详情",
   "blocker.ui.empty": "暂无活动。",

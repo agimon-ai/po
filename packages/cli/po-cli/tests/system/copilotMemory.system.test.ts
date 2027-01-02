@@ -17,8 +17,47 @@ const observed = vi.hoisted(() => ({
   build: '',
   drift: false,
   counting: false,
+  finalized: new Set<string>(),
+  atProviderClose: new Map<string, number>(),
   producers: new Map<string, { count: number; bytes: number }>(),
 }));
+// Observe completion of the real disposal phases, not hub removal or a caller's deadline.
+vi.mock(import('../../src/builders/server/shutdown'), async (original) => {
+  const api = await original();
+  if (process.env.PROBE_SCENARIO !== 'shutdown') return api;
+  return {
+    ...api,
+    async disposeSession(...args) {
+      await api.disposeSession(...args);
+      observed.finalized.add(args[0]);
+    },
+  };
+});
+vi.mock(import('../../src/builders/server/shutdownStack'), async (original) => {
+  const api = await original();
+  if (process.env.PROBE_SCENARIO !== 'shutdown') return api;
+  return {
+    ...api,
+    createShutdownStack(options) {
+      const stack = api.createShutdownStack(options);
+      return {
+        ...stack,
+        push(label, operation, config) {
+          if (label !== 'model gateway shutdown' && label !== 'host package shutdown')
+            return stack.push(label, operation, config);
+          stack.push(
+            label,
+            () => {
+              observed.atProviderClose.set(label, observed.finalized.size);
+              return operation();
+            },
+            config,
+          );
+        },
+      };
+    },
+  };
+});
 // Count at the host boundary before exporter sampling. Keep no session ids or payloads.
 vi.mock(import('../../src/builders/server/hostTelemetry'), async (original) => {
   const api = await original();
@@ -478,7 +517,8 @@ it.runIf(Boolean(process.env.PROBE_ENVIRONMENT || process.env.PROBE_SCENARIO || 
       notify({ ...options, url: server.url });
       return server;
     });
-    const sqlite = scenario || budget ? undefined : trackSQLite();
+    const sqlite = (scenario && scenario !== 'shutdown') || budget ? undefined : trackSQLite();
+    let stopping: string[] | undefined;
     const running = runServerRuntime(
       {
         noSession: true,
@@ -493,7 +533,8 @@ it.runIf(Boolean(process.env.PROBE_ENVIRONMENT || process.env.PROBE_SCENARIO || 
         environment,
         signal: stop.signal,
         notice: (message) => {
-          if (/conflict|sync.*fail|package.*fail|timed out/i.test(message)) failures.push(message);
+          if (/conflict|sync.*fail|package.*fail|timed out|exceeded|cleanup unconfirmed|shutdown failed/i.test(message))
+            failures.push(message);
           if (/failed|error/i.test(message)) process.stderr.write(message + '\n');
         },
         resolveHarnessOptions,
@@ -511,7 +552,7 @@ it.runIf(Boolean(process.env.PROBE_ENVIRONMENT || process.env.PROBE_SCENARIO || 
         }),
       ]);
       if (scenario) {
-        expect(['fresh', 'revival', 'prompted', 'cycle', 'delete', 'burst']).toContain(scenario);
+        expect(['fresh', 'revival', 'prompted', 'cycle', 'delete', 'burst', 'shutdown']).toContain(scenario);
         const pid = process.pid;
         const ids: string[] = [];
         let workspace = '';
@@ -669,6 +710,11 @@ it.runIf(Boolean(process.env.PROBE_ENVIRONMENT || process.env.PROBE_SCENARIO || 
             if (count === 10 && (mode === 'live' || mode === 'all') && max >= 30)
               finish = await allocationProfile(mode);
             if (count === 30 && finish) process.stdout.write(JSON.stringify({ profile: await finish() }) + '\n');
+          }
+          if (scenario === 'shutdown') {
+            expect(observed.finalized.size).toBe(0);
+            stopping = ids;
+            return;
           }
           if (scenario === 'delete') {
             for (const id of ids) await route(id, 'DELETE');
@@ -870,10 +916,24 @@ it.runIf(Boolean(process.env.PROBE_ENVIRONMENT || process.env.PROBE_SCENARIO || 
       stop.abort();
       spy.mockRestore();
       await Promise.all([running, model.close()]);
-      process.stdout.write(JSON.stringify({ shutdownMs: performance.now() - shutdown, pid: process.pid }) + '\n');
+      const shutdownMs = performance.now() - shutdown;
+      const handles = stopping ? sqlite?.sample() : undefined;
+      const completed = stopping ? observed.finalized.size : undefined;
+      const beforeClose = stopping ? Object.fromEntries(observed.atProviderClose) : undefined;
+      process.stdout.write(JSON.stringify({ shutdownMs, pid: process.pid, completed, beforeClose, handles }) + '\n');
       sqlite?.dispose();
       vi.unstubAllEnvs();
       rmSync(root, { recursive: true, force: true });
+      if (stopping) {
+        expect(failures).toEqual([]);
+        expect(observed.finalized).toEqual(new Set(stopping));
+        expect(beforeClose).toEqual({
+          'model gateway shutdown': stopping.length,
+          'host package shutdown': stopping.length,
+        });
+        expect(handles?.openDatabases).toBe(0);
+        expect(shutdownMs).toBeLessThan(26000);
+      }
     }
   },
   1800000,

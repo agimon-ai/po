@@ -548,6 +548,7 @@ export function SessionRoute({
   // One stable top-bar setter per tab screen, so a panel's header effect never loops on a new identity.
   const tabHeaders = useRef(new Map<string, (header: TabHeader) => void>());
   const [activityOpen, setActivityOpen] = useState(false);
+  const [review, setReview] = useState<WebPluginSlotProps['reviewTarget'] & { sessionId: string }>();
   const [pendingDockFace, setPendingDockFace] = useState<string | undefined>(route.params.dockFace);
   useEffect(() => {
     if (!route.params.activity) return;
@@ -967,8 +968,26 @@ export function SessionRoute({
     noticeDenied,
   ]);
   useEffect(() => {
-    const { refKind, refId } = route.params;
+    const { refKind, refId, refRevision, directReview } = route.params;
     if (!refKind || !refId) return;
+    if (directReview) {
+      const done = () =>
+        navigation.setParams({
+          refKind: undefined,
+          refId: undefined,
+          refRevision: undefined,
+          directReview: undefined,
+        });
+      if (!focused || noticeDenied) return done();
+      if (!foreground || !listed) return;
+      const kind = refKind === 'approval' ? 'approval' : refKind === 'feedback' ? 'feedback' : undefined;
+      if (refRevision !== undefined && kind) {
+        inner.current?.popToTop();
+        setReview({ sessionId: ownerSessionId, kind, id: refId, revision: refRevision });
+        setActivityOpen(true);
+      }
+      return done();
+    }
     const finish = () => navigation.setParams({ refKind: undefined, refId: undefined });
     if (!focused || noticeDenied) return finish();
     if (!foreground || !listed) return;
@@ -1001,6 +1020,8 @@ export function SessionRoute({
     ownerEntry?.summary.pendingApprovalCount,
     route.params.refKind,
     route.params.refId,
+    route.params.refRevision,
+    route.params.directReview,
     selectedTabId,
     transcriptNavigation,
     navigation,
@@ -1797,7 +1818,11 @@ export function SessionRoute({
         sessionId={sessionId}
         scope={activityScope}
         open={activityOpen}
-        onOpenChange={setActivityOpen}
+        onOpenChange={(open) => {
+          setActivityOpen(open);
+          if (!open) setReview(undefined);
+        }}
+        review={review?.sessionId === sessionId && !noticeDenied ? review : undefined}
         onReturnToConversation={() => inner.current?.popToTop()}
         initialFace={pendingDockFace}
         onFaceConsumed={() => setPendingDockFace(undefined)}

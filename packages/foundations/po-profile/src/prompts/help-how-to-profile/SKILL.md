@@ -1,11 +1,11 @@
 ---
 name: help-how-to-profile
-description: Configure Po profile discovery, personas, environment defaults, and precedence in profiles.yaml. Use when creating or changing personal or repository profiles. Do not use for config.yaml runtime settings, presets.yaml, or domains.yaml.
+description: Configure Po profile discovery, personas, instructions file, starting model, thinking, preset and domains, environment defaults, and precedence in profiles.yaml or profile.yaml. Use when creating or changing personal or repository profiles. Do not use for config.yaml runtime settings, presets.yaml, or domains.yaml.
 ---
 
 # Author Po profiles
 
-Configure a profile as one persona plus optional environment defaults.
+Configure a profile as one persona plus optional environment defaults and session settings. To set a profile's instructions file, model, thinking level, preset or domains, see [shared settings](references/profiles-contract.md#shared-settings-instructions-preset-domains-model-objectives-and-wake).
 
 For shared Chrome, use the [personal browser grants](references/profiles-contract.md#shared-browser-grants) example. Confirm account-level access before adding a grant.
 
@@ -14,7 +14,7 @@ For shared Chrome, use the [personal browser grants](references/profiles-contrac
 1. Read both `~/.po/profiles.yaml` and the repository's `.po/profiles.yaml` when they exist.
 2. Use `profiles.roots` for one-level persona discovery. A discovered directory may add `env`, `integration`, and scoped vault `secrets` through a strict `profile.yaml` sidecar. Use `profiles.entries` when a profile needs an explicit persona path.
 3. Resolve relative roots and persona paths against the file that declares them. Keep an explicit persona inside that file's `agents/` directory or one of its configured roots.
-4. Put instructions in `profile.md`, `SOUL.md`, or `AGENTS.md`. Po concatenates non-empty files in that order.
+4. Put instructions in `profile.md`, `SOUL.md`, or `AGENTS.md`. Po concatenates non-empty files in that order. Set `instructions: guides/review.md` to read that file inside the persona folder instead of `AGENTS.md`; a missing file is an error. A whole line such as `@playbook:roles/reviewer` pulls in a shared playbook. For rules every assistant in the repository shares, write `ASSISTANTS.md` at the repository root instead of repeating them per profile: trusted assistant and coordinator sessions read it in place of the repository's `AGENTS.md`, and fall back to `AGENTS.md` without it.
 5. Keep every `env` value a nonsecret string. An already exported value wins for process defaults; input templates read only the profile's declared mapping. Never put secret references in `env`, including Liquid syntax. Give each integration secret the narrowest `purposes` (`browser`, `proxy`, `env`, or `input`).
 6. Preserve the precedence rules. Explicit entries override discoveries, including sidecar-synced ones, and repository entries override personal entries at the same precedence level.
 7. Verify the selection with `po --profile <name> --explain`, then smoke-test `/profile` when changing live switching behavior.
@@ -33,7 +33,7 @@ A person without YAML saves a secret from the composer's '+' menu (Secret). It l
 
 Use only surface methods that explicitly implement this boundary. A target supplied by the model is not proof of the foreground app. Native surfaces may refuse unsupported targets, recording, or later observations to keep values out of captures. Never bypass those refusals with shell commands, clipboard tricks, raw API calls, or direct vault access. Arbitrary tool arguments and scripts are not globally templated.
 
-Read [references/profiles-contract.md](references/profiles-contract.md) before changing discovery, precedence, path handling, or profile application.
+Read [references/profiles-contract.md](references/profiles-contract.md) before changing discovery, precedence, path handling, instructions, model, thinking, preset, domains, or profile application.
 
 ## Proposing playbook improvements (optional)
 

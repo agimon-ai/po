@@ -4,7 +4,7 @@ import {
   PO_LEGACY_BLOCKER_SOURCE_CONTRACT,
   PO_POSITIONS_CONTRACT,
 } from '@agimon-ai/po-core/hubChannel';
-import { defineRoot } from '@agimon-ai/po-core/pluginAbi';
+import { defineRoot, PoInvocation } from '@agimon-ai/po-core/pluginAbi';
 import { PO_SERVER_HOST_CONTRACT, PO_SERVER_SCOPE_CONTRACT } from '@agimon-ai/po-core/serverPlugin';
 import { type ScopedPoDbSessionHook, PO_DB_STATUS_CONTRACT, usePoDb } from '@agimon-ai/po-db';
 import { sql } from 'drizzle-orm';
@@ -13,6 +13,7 @@ import { Deferred, Effect, FiberSet } from 'effect';
 import { FEEDBACK_BLOCKERS_DISABLED_ENV } from '../../constants/feedback';
 import { FEEDBACK_ROOT_SERVICE, type FeedbackRoot } from '../../services/feedbackRoot/type';
 import { queries } from '../../services/feedbackStore/queries';
+import { interventionRecorder } from '../../services/interventionTelemetry';
 import { createLegacyBlockerSource } from '../../services/positionBlockers';
 import { createFeedbackGlobalRoot } from './_lib/feedbackGlobalRoot';
 import { createFeedbackProgress } from './_lib/progress';
@@ -26,6 +27,8 @@ export default defineRoot(
   Effect.gen(function* () {
     const host = yield* PO_SERVER_HOST_CONTRACT;
     const scope = yield* PO_SERVER_SCOPE_CONTRACT;
+    const invocation = yield* PoInvocation;
+    const { background } = invocation;
     const lifetime = yield* FiberSet.makeRuntimePromise();
     const run = Effect.runPromiseWith(yield* Effect.context<never>());
     const first = yield* Deferred.make<FeedbackRoot | undefined>();
@@ -58,10 +61,11 @@ export default defineRoot(
       onBind: async (namespace) => {
         const opened = await createFeedbackGlobalRoot({
           host: host.context,
-          lifetime: { runExit: (program) => lifetime(Effect.exit(program)) },
+          lifetime: { background, runExit: (program) => lifetime(Effect.exit(program)) },
           database: namespace,
           followChart: (blockers) => scope.follow(PO_POSITIONS_CONTRACT, (chart) => blockers.follow(chart)),
           newBlockersDisabled,
+          onIntervention: interventionRecorder(invocation),
         });
         const releases: (() => Promise<void> | void)[] = [];
         try {

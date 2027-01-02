@@ -14,6 +14,7 @@ export const schema = definePostgresModel(
         lineage_id: pg.text().notNull(),
         generation: pg.bigint({ mode: 'number' }).notNull(),
         owner_session_id: pg.text().notNull(),
+        launcher_session_id: pg.text(),
         lifecycle: pg.text().notNull(),
         active: pg.bigint({ mode: 'number' }).notNull(),
         revision: pg.bigint({ mode: 'number' }).notNull(),
@@ -31,6 +32,8 @@ export const schema = definePostgresModel(
           .on(t.authority_id, t.workspace_id, t.run_key)
           .where(sql`active = 1`),
         index('runs_scope').on(t.authority_id, t.workspace_id, t.lifecycle),
+        index('runs_owner').on(t.authority_id, t.owner_session_id),
+        index('runs_launcher').on(t.authority_id, t.launcher_session_id),
       ],
     ),
     admissions: table(

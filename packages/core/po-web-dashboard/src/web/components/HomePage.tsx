@@ -51,6 +51,7 @@ import {
   parseDashboardTileData,
   type InstalledHomeContribution,
 } from '../lib/pluginRegistry';
+import { workspaceName } from '../lib/sessionRailModel';
 import { invokeServerMethod, transportForHost } from '../lib/transport';
 import { accountStore } from '../stores/accountStore';
 import { useCoordinationHosts } from '../stores/coordinationStore';
@@ -59,6 +60,7 @@ import { setPendingNoticeFocus } from '../stores/inAppNoticeStore';
 import { focusMessage, messageRows } from '../stores/messageFocus';
 import { openGeneralSession } from '../stores/newSessionStore';
 import { railSummaries } from '../stores/railSummaryStore';
+import { pinnedIdsForScope, pinScopeKeyForAccount, sessionPinsStore } from '../stores/sessionPinsStore';
 import { sessionsStore, useRailEntries } from '../stores/sessionsStore';
 import { openTransientTab } from '../stores/transientTabsStore';
 import { setDockOpen, setDockTab } from '../stores/uiStore';
@@ -462,6 +464,8 @@ export function HomePageContent({
   const workspaceOrder = useStore(workspacesStore, (state) => state.order);
   const avatarUrls = useSessionAvatars(order, byId);
   const account = useStore(accountStore, (state) => state);
+  const pins = useStore(sessionPinsStore, (state) => pinnedIdsForScope(state, pinScopeKeyForAccount(account)));
+  const workspaces = useStore(workspacesStore, (state) => state.byId);
   const relay = useAccountRelay();
   const [inventoryAccount, showInventory] = useState<typeof account.account>();
   const shared = useHostInventory();
@@ -593,13 +597,19 @@ export function HomePageContent({
       homeInvoke: local ? invokeServerMethod : transportForHost(hostId).invokeServerMethod,
     };
   };
+  const [requestPlugin, requestFill] = {
+    approval: ['approval', 'approval'],
+    user_feedback: ['ask-user', 'feedback'],
+    blocker: ['blocker', 'blocker-decisions'],
+  }[intent?.kind ?? requestIntent?.kind ?? 'approval'];
+  const direct = requestIntent?.kind ? requestIntent : undefined;
+  const matchesRequest = (hostId: string | undefined, pluginId: string, fillId: string) =>
+    (intent ?? direct)?.hostId === (hostId ?? 'local') &&
+    (splitHostId(pluginId)?.localId ?? pluginId) === requestPlugin &&
+    fillId === requestFill;
   const attentionProps = (hostId: string | undefined, pluginId: string, fillId: string) => ({
     ...homeProps(hostId),
-    ...(localRequest &&
-    intent &&
-    intent.hostId === (hostId ?? 'local') &&
-    (splitHostId(pluginId)?.localId ?? pluginId) === 'approval' &&
-    fillId === 'approval'
+    ...(localRequest && intent && matchesRequest(hostId, pluginId, fillId)
       ? {
           requestIntent: localRequest,
           onRequestConsumed: () => {
@@ -615,7 +625,8 @@ export function HomePageContent({
     resolveHomeRequest: homeRequestFocus(byId, hostId ?? 'local'),
   });
   const attention: HostTile[] = homeAttentionFills(hosts).flatMap(({ fill, hostId, key }) =>
-    fill.component === undefined
+    fill.component === undefined ||
+    (direct && (!matchesRequest(hostId, fill.pluginId, fill.id) || (intent && !localRequest)))
       ? []
       : [
           {
@@ -628,6 +639,34 @@ export function HomePageContent({
           },
         ],
   );
+  function homeProfiles(hostId?: string) {
+    const rows = [];
+    const seen = new Set<string>();
+    for (const id of [...pins, ...order]) {
+      const { workspaceId, profile } = byId[id]?.summary ?? {};
+      if (!workspaceId || !profile?.name || (splitHostId(id)?.hostId ?? 'local') !== (hostId ?? 'local')) continue;
+      const workspace = workspaces[workspaceId];
+      if (!workspace || workspace.kind === 'session') continue;
+      const key = JSON.stringify([workspaceId, profile.name]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({
+        workspaceId,
+        name: profile.name,
+        displayName: profile.displayName ?? profile.name,
+        source: workspaceName(workspace),
+        icon: avatarUrls[id],
+        open: () =>
+          void navigate({
+            to: '/page/$pageId',
+            params: { pageId: hostId && hostId !== 'local' ? homePageRoute(hostId, 'profiles').pageId : 'profiles' },
+            search: { workspace: workspaceId, item: profile.name },
+          }),
+      });
+      if (rows.length === 3) break;
+    }
+    return rows;
+  }
   const sections: Record<'blockers' | 'health', ReactNode[]> = { blockers: [], health: [] };
   const tiles: HostTile[] = [];
   for (const { fill, hostId, key } of fills) {
@@ -642,6 +681,7 @@ export function HomePageContent({
     const chartHost = tabHosts.find(({ id }) => id === (hostId ?? 'local'));
     const hostProps = {
       ...forHost(hostId),
+      ...(fill.id === 'agents' ? { homeProfiles: homeProfiles(hostId) } : {}),
       ...(grid && chartHost
         ? {
             renderOrganizationChart: ({ sessionIds }: { sessionIds: readonly string[] }) => (
@@ -861,24 +901,33 @@ export function HomePageContent({
       notice={<HostStatusNotice inventory={inventory} value={hostFilter} />}
       lead={
         <>
-          {reportingAttention.map(({ host, id, label }, index) => (
-            <Panel key={`${host.id}:${id}`} className="grid gap-2 border-po-magenta/30 p-4">
-              <h2 className="font-semibold">
-                {t('webDashboard.home.reviewReportingChangeOn', 'Review reporting change on {host}', {
-                  host: host.name,
-                })}
-              </h2>
-              <p className="text-po-dim">{label}</p>
-              <Button asChild variant={index === 0 ? 'primary' : 'outline'} className="min-h-11 w-fit">
-                <OrganizationChartLink
-                  restoreFocus
-                  search={{ host: host.id, workspace: id, review: id, view: 'canvas' }}
-                >
-                  {t('webDashboard.home.reviewChange', 'Review change')}
-                </OrganizationChartLink>
+          {direct && attention.length === 0 ? (
+            <Panel role="alert" className="grid gap-2 p-4">
+              {t('webDashboard.orgChart.requestUnavailable', 'Request unavailable. Try again.')}
+              <Button className="min-h-11" onClick={() => setSelectedRequest({ ...direct })}>
+                {t('common.tryAgain', 'Try again')}
               </Button>
             </Panel>
-          ))}
+          ) : null}
+          {!direct &&
+            reportingAttention.map(({ host, id, label }, index) => (
+              <Panel key={`${host.id}:${id}`} className="grid gap-2 border-po-magenta/30 p-4">
+                <h2 className="font-semibold">
+                  {t('webDashboard.home.reviewReportingChangeOn', 'Review reporting change on {host}', {
+                    host: host.name,
+                  })}
+                </h2>
+                <p className="text-po-dim">{label}</p>
+                <Button asChild variant={index === 0 ? 'primary' : 'outline'} className="min-h-11 w-fit">
+                  <OrganizationChartLink
+                    restoreFocus
+                    search={{ host: host.id, workspace: id, review: id, view: 'canvas' }}
+                  >
+                    {t('webDashboard.home.reviewChange', 'Review change')}
+                  </OrganizationChartLink>
+                </Button>
+              </Panel>
+            ))}
           {lead.length > 0 ? (
             // Idle attention cards render nothing; the group then takes no room in the column.
             <div className="hidden has-[[data-tile-id]:not(:empty)]:block">

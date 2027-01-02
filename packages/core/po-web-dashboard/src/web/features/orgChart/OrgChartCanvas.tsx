@@ -8,10 +8,10 @@ import {
   type OrgChartGraph,
   type OrgGraphNode,
   type OrgHomeNodeData,
-  type OrgPositionResult,
   type OrgWorkspaceNodeData,
 } from '../../lib/orgChartGraph';
 import { useMediaQuery } from '../../lib/useMediaQuery';
+import { ProgressLine, resultText } from './AssistantProgressView';
 
 /** Which seat is selected: a Home or workspace card, or one member assistant chip inside a workspace card. */
 export interface OrgCanvasSelection {
@@ -60,37 +60,6 @@ function teamText(data: { teamSize?: number }, t: ReturnType<typeof useT>): stri
   return data.teamSize === undefined
     ? undefined
     : t('webDashboard.orgChart.canvas.team', 'team of {count}', { count: data.teamSize });
-}
-
-export function resultText(result: OrgPositionResult | undefined, t: ReturnType<typeof useT>): string | undefined {
-  if (!result) return undefined;
-  const { health, objective, more } = result;
-  const healths = {
-    blocked: t('webDashboard.orgChart.canvas.healthBlocked', 'Blocked'),
-    falling: t('webDashboard.orgChart.canvas.healthFalling', 'Falling'),
-    unknown: t('webDashboard.orgChart.canvas.healthUnknown', 'Needs a number'),
-    steady: t('webDashboard.orgChart.canvas.healthSteady', 'On track'),
-  };
-  if (!objective) return healths[health];
-  const { measure, unit, target, value } = objective;
-  return [
-    healths[health],
-    value === undefined
-      ? t('webDashboard.orgChart.canvas.numberUnknown', '{measure}: no proven number, target {target} {unit}', {
-          measure,
-          target,
-          unit,
-        })
-      : t('webDashboard.orgChart.canvas.number', '{measure}: {value} of {target} {unit}', {
-          measure,
-          value,
-          target,
-          unit,
-        }),
-    more === undefined ? undefined : t('webDashboard.orgChart.canvas.moreObjectives', '+{count} more', { count: more }),
-  ]
-    .filter(Boolean)
-    .join(' · ');
 }
 
 /**
@@ -148,12 +117,12 @@ export function OrgChartCanvas({
       members.push({
         id: JSON.stringify([parent, member.sessionId]),
         width: 272,
-        height: 72,
+        height: member.progress ? 92 : 72,
         position: { x, y: node.position.y + 120 },
         data: { kind: 'home-member', parent, member },
       });
     });
-    return { ...node, width: 272, height: 72 };
+    return { ...node, width: 272, height: node.data.progress ? 92 : 72 };
   });
   nodes.push(...members, ...laneNodes);
   const active =
@@ -257,6 +226,7 @@ export function OrgChartCanvas({
                     ? t('webDashboard.orgChart.canvas.dormantAssistant', 'Assistant · Dormant')
                     : t('webDashboard.orgChart.canvas.assistant', 'Assistant')}
             </span>
+            <ProgressLine progress={coordinator ? data.progress : data.member.progress} />
           </span>
           {coordinator && data.pendingReviewCount > 0 ? (
             <Badge tone="magenta" size="xs">
@@ -315,6 +285,7 @@ export function OrgChartCanvas({
             ) : null}
           </span>
           {/* The number joins the line that was there, so the card keeps its size. */}
+          <ProgressLine progress={data.progress} />
           <span className="truncate text-sm text-po-dim" title={resultText(data.result, t)}>
             {data.result === undefined ? null : resultText(data.result, t) + ' · '}
             {data.lane === 'sandboxed'
@@ -362,6 +333,7 @@ export function OrgChartCanvas({
                     size="sm"
                   />
                   <span className="truncate">{member.name}</span>
+                  <ProgressLine progress={member.progress} />
                 </Button>
               );
             })}

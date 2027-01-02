@@ -103,7 +103,14 @@ function fingerprint({ personaPrompt, identity, objectives, routines }: Projecti
 async function projectPersona(admin: ProfileAdmin, profile: AgentProfile): Promise<Projection> {
   const { fs, context } = admin.dependencies;
   const { name } = profile;
-  const files = await readPersonaFilesAsync(fs, profile.personaRoot, profile.persona, context, admin.dependencies.path);
+  const files = await readPersonaFilesAsync(
+    fs,
+    profile.personaRoot,
+    profile.persona,
+    context,
+    admin.dependencies.path,
+    profile.instructions,
+  );
   const projected = inlineProfile({
     name,
     source: name,

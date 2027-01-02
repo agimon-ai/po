@@ -93,8 +93,8 @@ export class WorkflowStoreProbe {
           const second = await admit('other');
           if (second.status !== 'admitted') return Response.json({ error: second.status }, { status: 409 });
           const latest = { ...SCOPE, latestPerKey: true };
-          const ids = async (mentioning: string) =>
-            (await store.listRuns({ ...latest, mentioning })).map((run) => run.runId);
+          const ids = async (sessionId: string) =>
+            (await store.listRuns({ ...latest, sessionId })).map((run) => run.runId);
           return Response.json({
             winner: second.run.runId,
             other: await ids('other'),

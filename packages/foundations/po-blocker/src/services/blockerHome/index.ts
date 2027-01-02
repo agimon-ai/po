@@ -191,7 +191,12 @@ export function blockerProgress(scope: PoServerScopeService): AssistantActionRea
   };
 }
 
-export function blockerHome(scope: PoServerScopeService, sessions?: () => readonly PoHubSessionScope[]) {
+export function blockerHome(
+  scope: PoServerScopeService,
+  sessions?: () => readonly PoHubSessionScope[],
+  /** Told once a person's resolve or retry is saved. */
+  onIntervention?: (kind: 'unblock', key: string) => void,
+) {
   return {
     async snapshot(c: PoPluginCaller): Promise<HomeBlockerSnapshot> {
       if (!sessions || !interactive(c)) return { coverage: 'unavailable', items: [] };
@@ -201,6 +206,8 @@ export function blockerHome(scope: PoServerScopeService, sessions?: () => readon
         const canResolve = !!live(scope, b);
         return {
           id,
+          sessionId: b.origin.sessionId,
+          workspaceId: b.origin.workspaceId,
           revision,
           action,
           ...(impact === undefined ? {} : { impact }),
@@ -242,6 +249,8 @@ export function blockerHome(scope: PoServerScopeService, sessions?: () => readon
           authorityPartition: actor.authorityPartition,
           kind: kind === 'resolve' ? 'resolve' : 'retry',
         });
+        if (status === 'accepted')
+          onIntervention?.('unblock', JSON.stringify([request.blockerId, request.expectedRevision]));
         return { status };
       }
       return unavailable;

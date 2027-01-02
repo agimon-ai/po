@@ -3,6 +3,8 @@
   "common.tryAgain": "Thử lại",
   "userFeedback.activityGroup.label": "Câu hỏi",
   "userFeedback.cards.alreadyHandled": "Đã xử lý",
+  "userFeedback.cards.checking": "Đang kiểm tra câu hỏi này…",
+  "userFeedback.cards.changedReopen": "Câu hỏi này đã thay đổi. Hãy quay lại và mở phiên bản mới nhất.",
   "userFeedback.cards.deadline": "Còn {minutes} phút để trả lời",
   "userFeedback.cards.decline": "Từ chối",
   "userFeedback.cards.dismiss": "Bỏ qua câu hỏi",

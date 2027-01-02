@@ -56,13 +56,15 @@ describe('PoDbWorkflowStoreService migrations', () => {
     );
     expect(objects.length).toBeGreaterThan(0);
     expect(objects.map(({ name }) => name).filter((name) => !name.startsWith(`${prefix}_`))).toEqual([]);
-    expect(await db.connection.get(`SELECT MAX(version) AS version FROM ${prefix}_migrations`)).toEqual({ version: 1 });
+    expect(await db.connection.get(`SELECT MAX(version) AS version FROM ${prefix}_migrations`)).toEqual({ version: 2 });
     expect(objects.map(({ name }) => name)).toEqual(
       expect.arrayContaining([
         `${prefix}_artifacts_head`,
         `${prefix}_versions_object`,
         `${prefix}_versions_unswept`,
         `${prefix}_runs_generation`,
+        `${prefix}_runs_owner`,
+        `${prefix}_runs_launcher`,
         `${prefix}_dynamic_created`,
         `${prefix}_dynamic_owner_created`,
       ]),
@@ -132,7 +134,10 @@ it.each(['sqlite', 'postgres'])(
     );
     handles.push(db);
     const store = await openWorkflowStore({ db });
-    const { run } = await admitted(store, launch({ state: { child: 'child-session' } }));
+    const { run } = await admitted(
+      store,
+      launch({ runLauncherSessionId: 'pa"rent', state: { child: 'child-session' } }),
+    );
     const fence = await store.activateOwner(SCOPE.authorityId, 'host');
     const reopened = await openWorkflowStore({ db });
     const claims = await Promise.all(
@@ -190,7 +195,10 @@ it.each(['sqlite', 'postgres'])(
     await db.notifySessionRemoved(run.ownerSessionId);
     expect(await reopened.listDynamicRuns(run.authorityId, run.ownerSessionId)).toMatchObject([{ recordId: 'local' }]);
     expect(await reopened.listArtifactVersions(run.runId)).toEqual([version]);
-    expect(await reopened.listRuns({ ...SCOPE, latestPerKey: true, mentioning: 'child-session' })).toEqual([run]);
+    const latest = { ...SCOPE, latestPerKey: true };
+    expect(await reopened.listRuns({ ...latest, sessionId: 'owner' })).toEqual([run]);
+    expect(await reopened.listRuns({ ...latest, sessionId: 'pa"rent' })).toEqual([run]);
+    expect(await reopened.listRuns({ ...latest, sessionId: 'child-session' })).toEqual([]);
   },
   30000,
 );
@@ -470,19 +478,16 @@ describe('PoDbWorkflowStoreService latest runs per key', () => {
     expect(ids(await store.listRuns(latest))).toEqual([first.runId > second.runId ? first.runId : second.runId]);
   });
 
-  it('filters latest rows by a mention without reviving an older generation that mentions it', async () => {
-    const { db, store, first, second } = await generations('blog');
-    const mention = await twoGenerations(store, 'prompted');
-    const state = (runId: string, value: unknown) =>
-      db.connection.run(`UPDATE ${prefix}_runs SET state = ? WHERE run_id = ?`, JSON.stringify(value), runId);
-    await state(first.runId, { record: { admission: { ownerSessionId: 'parent' } } });
-    await state(mention.second.runId, { record: { prompt: 'Report back to parent when done.' } });
-
-    expect(ids(await store.listRuns({ ...latest, mentioning: 'parent' }))).toEqual([mention.second.runId]);
-    // An ID that JSON would escape cannot be matched verbatim, so the prefilter is skipped.
-    expect(new Set(ids(await store.listRuns({ ...latest, mentioning: 'pa"rent' })))).toEqual(
-      new Set([second.runId, mention.second.runId]),
+  it('checks the current winner across owners and only returns a dual-role run once', async () => {
+    const { db, store, second } = await generations('blog');
+    await db.connection.run(
+      `UPDATE ${prefix}_runs SET owner_session_id = ?, launcher_session_id = ? WHERE run_id = ?`,
+      'next',
+      'next',
+      second.runId,
     );
+    expect(await store.listRuns({ ...latest, sessionId: 'owner' })).toEqual([]);
+    expect(ids(await store.listRuns({ ...latest, sessionId: 'next' }))).toEqual([second.runId]);
   });
 
   it('returns every generation in the existing order without latestPerKey', async () => {

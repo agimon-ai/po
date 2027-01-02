@@ -286,6 +286,68 @@ describe('reduceSession', () => {
     },
   );
 
+  describe('a model attempt that failed', () => {
+    const FAILED = 'The model could not complete this response. Check the provider connection and try again.';
+    const RETRIED = 'Retried after a connection problem';
+    const failure = (id: string, content: unknown = []) => ({
+      type: 'message',
+      id,
+      turnId: 'turn',
+      message: { role: 'assistant', content, stopReason: 'error', errorMessage: 'Bearer secret-fixture' },
+    });
+    const frame = (entry: unknown) => ({ type: 'entry_appended', entry });
+    const toolCall = {
+      ...resumed,
+      id: 'call-entry',
+      message: {
+        role: 'assistant',
+        stopReason: 'toolUse',
+        content: [{ type: 'toolCall', id: 'call', name: 'bash', arguments: { command: 'pwd' } }],
+      },
+    };
+
+    it('becomes a quiet notice once the run recovers, live, reopened and across history pages', () => {
+      const first = failure('failed');
+      expect(fold([frame(first)]).entries[0]).toMatchObject({ kind: 'assistant', text: FAILED });
+      for (const state of [
+        fold([frame(first), frame(resumed)]),
+        reopen(first, resumed),
+        prependHistory(fold([frame(resumed)]), [frame(first)], 1),
+      ]) {
+        expect(state.entries).toMatchObject([
+          { kind: 'notice', id: expect.stringMatching(/failed$/), text: RETRIED, tone: 'info' },
+          { kind: 'assistant', id: 'answer', text: 'done' },
+        ]);
+        expect(JSON.stringify(state.entries)).not.toContain('secret-fixture');
+      }
+    });
+
+    it('recovers through a tool call and after several failures', () => {
+      const state = reopen(failure('one'), failure('two'), toolCall);
+      expect(state.entries.map((entry) => entry.kind)).toEqual(['notice', 'notice', 'tool']);
+      const live = fold([
+        { type: 'message_end', entryId: 'one', message: failure('one').message },
+        { type: 'tool_execution_start', toolCallId: 'call', toolName: 'bash', args: {} },
+      ]);
+      expect(live.entries.map((entry) => entry.kind)).toEqual(['notice', 'tool']);
+    });
+
+    it('keeps partial text the failed attempt had already written', () => {
+      const state = reopen(failure('failed', [{ type: 'text', text: 'Half an answer' }]), resumed);
+      expect(state.entries[0]).toMatchObject({ kind: 'assistant', text: `Half an answer\n\n${RETRIED}` });
+    });
+
+    it('keeps the failure when the run ends, another turn answers, or every retry fails', () => {
+      const first = failure('failed');
+      for (const state of [
+        reopen(first, { ...resumed, turnId: 'later' }),
+        reopen(first, failure('second')),
+        fold([frame(first), { type: 'agent_settled', runId: 'turn' }, frame(resumed)]),
+      ])
+        expect(state.entries[0]).toMatchObject({ kind: 'assistant', text: FAILED });
+    });
+  });
+
   it('surfaces a safe reconnect notice for OAuth token refresh errors without leaking payloads', () => {
     const message = {
       role: 'assistant',

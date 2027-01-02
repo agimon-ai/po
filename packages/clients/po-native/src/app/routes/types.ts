@@ -19,8 +19,14 @@ export type Routes = {
     activity?: string;
     refKind?: SessionTapTarget['refKind'];
     refId?: string;
+    refRevision?: number;
+    directReview?: true;
     dockFace?: string;
     transientTab?: SessionTransientTabRequest;
+  };
+  HomeBlocker: {
+    hostId: string;
+    requestIntent: { sessionId: string; requestId: string; revision: number };
   };
   HomeAttention: undefined;
   OrgChart: OrgChartSelection | undefined;

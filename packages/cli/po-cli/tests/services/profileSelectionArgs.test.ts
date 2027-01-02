@@ -38,4 +38,23 @@ describe('profileSelectionArgs', () => {
     expect(profileSelectionArgs([], {}, undefined)).toEqual({ args: [], applied: [] });
     expect(profileSelectionArgs([], {}, {})).toEqual({ args: [], applied: [] });
   });
+
+  it('applies the profile model and thinking level to a launch that names neither', () => {
+    expect(profileSelectionArgs([], {}, { model: 'openai/gpt-test', thinking: 'high' })).toEqual({
+      args: ['--model', 'openai/gpt-test', '--thinking', 'high'],
+      applied: ['model', 'thinking'],
+    });
+    expect(profileSelectionArgs(['--effort', 'low'], {}, { model: 'openai/gpt-test', thinking: 'high' })).toEqual({
+      args: ['--model', 'openai/gpt-test'],
+      applied: ['model'],
+    });
+  });
+
+  it('leaves an explicit model with its own thinking level', () => {
+    for (const named of [['--model=anthropic/other'], ['--provider', 'anthropic']])
+      expect(profileSelectionArgs(named, {}, { model: 'openai/gpt-test', thinking: 'high' })).toEqual({
+        args: [],
+        applied: [],
+      });
+  });
 });

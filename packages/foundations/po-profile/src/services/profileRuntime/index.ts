@@ -59,6 +59,9 @@ function detachSettings(source: Readonly<ProfileSettings>): Readonly<ProfileSett
   return Object.freeze({
     ...(source.preset === undefined ? {} : { preset: source.preset }),
     ...(source.domains === undefined ? {} : { domains: Object.freeze([...source.domains]) as string[] }),
+    ...(source.instructions === undefined ? {} : { instructions: source.instructions }),
+    ...(source.model === undefined ? {} : { model: source.model }),
+    ...(source.thinking === undefined ? {} : { thinking: source.thinking }),
     ...(source.roles === undefined ? {} : { roles: Object.freeze([...source.roles]) as string[] }),
     ...(source.content === undefined
       ? {}

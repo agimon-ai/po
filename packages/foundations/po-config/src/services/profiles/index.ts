@@ -17,6 +17,7 @@ import {
   AGENTS_DIRECTORY,
   PERSONA_FILES,
   PERSONA_IDENTITY_FILE,
+  PERSONA_INSTRUCTIONS_FILE,
   PROFILE_SIDECAR_FILE,
   PROFILES_FILE,
   assertPersonaFileInside,
@@ -99,6 +100,7 @@ async function readPersonaPresentation(
 
 /** One persona file as read: its raw text, and the prompt text it contributes (profile.md without its identity block). */
 export interface PersonaFileRead {
+  /** The slot it fills: a configured instructions file reads as `AGENTS.md`. */
   file: string;
   raw: string;
   text: string;
@@ -106,7 +108,8 @@ export interface PersonaFileRead {
 
 /**
  * The persona files that exist, in prompt order. Each real path must stay inside the persona directory, so a file
- * link cannot import text from outside it. Throws when the persona directory is missing.
+ * link cannot import text from outside it. `instructions` names the file read for the `AGENTS.md` slot. Throws when the
+ * persona directory or a named instructions file is missing, so a profile never runs without its configured text.
  */
 export async function readPersonaFilesAsync(
   fs: FileSystem,
@@ -114,14 +117,20 @@ export async function readPersonaFilesAsync(
   personaDirectory: string,
   context: IoContext,
   path: ConfigPath,
+  instructions?: string,
 ): Promise<PersonaFileRead[]> {
   const files: PersonaFileRead[] = [];
   const personaPath = await realPath(fs, path.join(personaRoot, personaDirectory), context);
   for (const file of PERSONA_FILES) {
-    const filePath = path.join(personaPath, file);
-    if (!(await exists(fs, filePath, context))) continue;
+    const configured = file === PERSONA_INSTRUCTIONS_FILE ? instructions : undefined;
+    const source = configured ?? file;
+    const filePath = path.join(personaPath, ...source.split('/'));
+    if (!(await exists(fs, filePath, context))) {
+      if (configured === undefined) continue;
+      throw new Error(`Profile instructions file is missing from ${personaDirectory}: ${configured}`);
+    }
     const realFilePath = await realPath(fs, filePath, context);
-    assertPersonaFileInside(path, personaPath, realFilePath, personaDirectory, file);
+    assertPersonaFileInside(path, personaPath, realFilePath, personaDirectory, source);
     const raw = getOrThrow(await fs.readTextFile(realFilePath, context));
     files.push({ file, raw, text: personaFileSection(file, raw) });
   }
@@ -173,8 +182,11 @@ async function hasPersonaText(
   personaDirectory: string,
   context: IoContext,
   path: ConfigPath,
+  instructions?: string,
 ): Promise<boolean> {
-  return (await readPersonaFilesAsync(fs, personaRoot, personaDirectory, context, path)).some(({ text }) => text);
+  return (await readPersonaFilesAsync(fs, personaRoot, personaDirectory, context, path, instructions)).some(
+    ({ text }) => text,
+  );
 }
 
 /** Builds the persona system-prompt block with its playbooks read in, or undefined when nothing is readable. */
@@ -184,8 +196,9 @@ export async function buildPersonaPromptAsync(
   personaDirectory: string,
   context: IoContext,
   path: ConfigPath,
+  instructions?: string,
 ): Promise<string | undefined> {
-  const files = await readPersonaFilesAsync(fs, personaRoot, personaDirectory, context, path);
+  const files = await readPersonaFilesAsync(fs, personaRoot, personaDirectory, context, path, instructions);
   const sections: string[] = [];
   for (const { text } of files)
     if (text) sections.push(await expandPlaybooksAsync(fs, personaRoot, text, context, path));
@@ -212,16 +225,17 @@ async function parseProfile(
     }
   }
   if (!allowed) throw outsideAllowedRoot(name);
-  if (!(await hasPersonaText(fs, personaRoot, draft.persona, context, path))) {
-    const declaresIdentity =
-      (await readPersonaFrontMatter(path, fs, personaRoot, draft.persona, context)) !== undefined;
-    throw emptyPersona(name, draft.persona, declaresIdentity);
-  }
-  return profileFromDraft(
+  const profile = profileFromDraft(
     draft,
     personaRoot,
     await readPersonaPresentation(path, fs, personaRoot, draft.persona, context),
   );
+  if (!(await hasPersonaText(fs, personaRoot, draft.persona, context, path, profile.instructions))) {
+    const declaresIdentity =
+      (await readPersonaFrontMatter(path, fs, personaRoot, draft.persona, context)) !== undefined;
+    throw emptyPersona(name, draft.persona, declaresIdentity);
+  }
+  return profile;
 }
 
 async function containsPersonaFile(
@@ -266,20 +280,28 @@ async function discoverProfile(
   diagnostics: ProfileDiagnostic[],
   context: IoContext,
 ): Promise<AgentProfile | undefined> {
-  if (!(await containsPersonaFile(path, fs, directory, context))) return undefined;
+  const hasPersonaFile = await containsPersonaFile(path, fs, directory, context);
+  if (!hasPersonaFile && !(await exists(fs, path.join(directory, PROFILE_SIDECAR_FILE), context))) return undefined;
   const name = path.basename(directory);
   try {
     const realConfiguredRoot = await realPath(fs, configuredRoot, context);
     const realDirectory = await realPath(fs, directory, context);
     if (!isPathInside(path, realConfiguredRoot, realDirectory)) return undefined;
     const persona = path.relative(personaRoot, directory) || '.';
-    if (!(await hasPersonaText(fs, personaRoot, persona, context, path))) return undefined;
     let sidecar: ProfileSidecar;
     try {
       sidecar = await readSidecar(path, fs, name, realDirectory, context);
     } catch (error) {
       // A bad sidecar skips only this profile, visibly, rather than failing the catalog.
-      diagnostics.push(sidecarDiagnostic(path.join(directory, PROFILE_SIDECAR_FILE), name, error));
+      if (hasPersonaFile) diagnostics.push(sidecarDiagnostic(path.join(directory, PROFILE_SIDECAR_FILE), name, error));
+      return undefined;
+    }
+    try {
+      if (!(await hasPersonaText(fs, personaRoot, persona, context, path, sidecar.instructions))) return undefined;
+    } catch (error) {
+      // Instructions the profile names but cannot be read are reported, never swapped for another file.
+      if (sidecar.instructions !== undefined)
+        diagnostics.push(sidecarDiagnostic(path.join(directory, PROFILE_SIDECAR_FILE), name, error));
       return undefined;
     }
     return {

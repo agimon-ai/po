@@ -1,3 +1,4 @@
+import type { AssistantActionRef } from '@agimon-ai/po-core/apiContracts';
 import { t } from '@agimon-ai/po-core/native';
 import { EmptyState } from '@agimon-ai/po-native-components';
 import { nativeSlotProps } from '@agimon-ai/po-native-dashboard';
@@ -28,6 +29,7 @@ import { apiTransportForHost, transportForHost } from '../../services/apiTranspo
 import { isCloudHost } from '../../services/cloudHosts';
 import { currentSession, hostDisplayName } from '../../services/deviceTrust';
 import { addCoordinator, createGeneralSession, createWorkspaceSession } from '../../services/hostActions';
+import { pushAssistantAction } from '../controllers/sessionTaps';
 import type { HostRuntimeState } from '../hostRuntimes';
 import { resolveNativeSpaceHostId, resolveNativeSpaceTransport } from '../spaceTransport';
 import { notYetVisible, useCalendarHostProps, useOpenWorkspace } from './shared';
@@ -151,6 +153,7 @@ export function PluginPageRoute({
               ...(itemId === undefined ? {} : { pageItemId: itemId }),
             });
           },
+          openActionTarget: (ref: AssistantActionRef) => pushAssistantAction(navigation, hostStates, pageHostId, ref),
           openSession: (target: string) => {
             const qualified = target.includes('/') ? target : qualifyHostId(pageHostId, target);
             void waitForSession(qualified).then((found) => {

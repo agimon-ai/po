@@ -1,6 +1,9 @@
 import type { WorkspaceCoordination } from '@agimon-ai/po-core/apiContracts';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { ProgressDetail, ProgressLine } from '../../src/web/features/orgChart/AssistantProgressView';
 import { orgChartGraph } from '../../src/web/lib/orgChartGraph';
 import type { OrgChartHost } from '../../src/web/lib/orgChartModel';
 import { sessionCompletions } from '../../src/web/lib/sessionMentions';
@@ -101,4 +104,30 @@ it('finds an assistant by name or position while the reference keeps the session
       { insert: '@session:pipeline-review ', label: 'Mira', detail: 'Director of Sales · idle' },
     ]);
   expect(sessionCompletions(sessions, 'notes')[0]?.detail).toBe('Session · idle');
+});
+
+it('keeps partial progress with its holder and omits progress for older hosts', () => {
+  const progress = {
+    coverage: 'partial' as const,
+    asOf: 1,
+    timeZone: 'UTC',
+    today: { completedTasks: 3, verifiedRoutineCredits: 2 },
+    thisWeek: { completedTasks: 17, verifiedRoutineCredits: 8 },
+    outstanding: {
+      inProgress: 2,
+      awaitingReturn: 1,
+      overdue: 0,
+      actionableBlockers: 0,
+      delegationSummaries: [],
+      actionRefs: [{ kind: 'measurement_unavailable' as const, positionId: 'p', count: 1 }],
+    },
+  };
+  const data = sales([{ id: 'p', title: 'Release', filled: true, holderSessionId: 'ada', team: 0, progress }]);
+  expect(data).not.toHaveProperty('progress');
+  expect(data).toMatchObject({ members: [{ sessionId: 'ada', progress }] });
+  expect(renderToStaticMarkup(createElement(ProgressLine, { progress: undefined }))).toBe('');
+  const html = renderToStaticMarkup(createElement(ProgressDetail, { progress, result: undefined, open: undefined }));
+  expect(html).toContain('Partial progress');
+  expect(html).toContain('Needs a number');
+  expect(html).not.toContain('Review request');
 });

@@ -372,16 +372,78 @@ describe('keyed root retirement', () => {
 });
 
 describe('transaction follower visibility', () => {
+  it('releases a follower stopped inside attach without stopping its sibling', async () => {
+    const scope = await PoServerScope.open('session');
+    const service = defineServiceContract<{ revision: number }>('test.stop-during-attach', { scope: 'session' });
+    const stopped: number[] = [];
+    const sibling: number[] = [];
+    try {
+      const stop = scope.follow(service, ({ revision }) => {
+        stopped.push(revision);
+        stop();
+        return () => void stopped.push(-revision);
+      });
+      const stopSibling = scope.follow(service, ({ revision }) => {
+        sibling.push(revision);
+        return () => void sibling.push(-revision);
+      });
+      const withdraw = await scope.bind(service, { revision: 1 });
+      expect(stopped).toEqual([1, -1]);
+      expect(sibling).toEqual([1]);
+      await withdraw();
+      await scope.bind(service, { revision: 2 });
+      stop();
+      stopSibling();
+      expect(stopped).toEqual([1, -1]);
+      expect(sibling).toEqual([1, -1, 2, -2]);
+    } finally {
+      await scope.dispose();
+    }
+  });
+
+  it('detaches a live follower once per binding and stops following after explicit release', async () => {
+    const { scope, host } = await served();
+    const provider = defineServiceContract<{ revision: number }>('test.live', { scope: 'session' });
+    const seen: number[] = [];
+    const value = { revision: 1 };
+    let stop = (): void => undefined;
+    try {
+      const withdraw = await scope.bind(provider, value);
+      await scope.install([
+        scopePlugin('observer', (candidate) => {
+          stop = candidate.follow(provider, (current) => {
+            const revision = current.revision;
+            seen.push(revision);
+            return () => void seen.push(-revision);
+          });
+        }),
+      ]);
+      await withdraw();
+      value.revision = 2;
+      const withdrawAgain = await scope.bind(provider, value);
+      stop();
+      stop();
+      await withdrawAgain();
+      await scope.bind(provider, { revision: 3 });
+    } finally {
+      await scope.dispose();
+      host.dispose();
+    }
+    expect(seen).toEqual([1, -1, 2, -2]);
+  });
+
   it('keeps paired candidates isolated from outgoing followers', async () => {
     const { scope, host } = await served();
     const provider = defineServiceContract<{ revision: number }>('test.provider', { scope: 'session' });
     const seen: string[] = [];
+    const detached: number[] = [];
     const install = (revision: number) =>
       scope.install([
         scopePlugin('paired', async (candidate) => {
           await candidate.provide(provider, { revision });
           candidate.follow(provider, (value) => {
             seen.push('P' + value.revision + '/C' + revision);
+            return () => void detached.push(value.revision);
           });
         }),
       ]);
@@ -389,10 +451,12 @@ describe('transaction follower visibility', () => {
       await install(1);
       await install(2);
       expect(seen).toEqual(['P1/C1', 'P2/C2']);
+      expect(detached).toEqual([1]);
     } finally {
       await scope.dispose();
       host.dispose();
     }
+    expect(detached).toEqual([1, 2]);
   });
 
   it('clears a followed handle during a suspended request', async () => {

@@ -588,6 +588,7 @@ export class PoDbWorkflowStoreService implements WorkflowStorePort {
         lineage_id: run.lineageId,
         generation: run.generation,
         owner_session_id: run.ownerSessionId,
+        launcher_session_id: input.runLauncherSessionId ?? null,
         lifecycle: run.lifecycle,
         active: 1,
         revision: run.revision,
@@ -648,12 +649,25 @@ export class PoDbWorkflowStoreService implements WorkflowStorePort {
       );
       return rows.map(runFrom);
     }
-    // ponytail: state is always JSON.stringify output, so an ID that needs no escaping appears verbatim.
-    // An ID that would be escaped skips the prefilter and reads every latest row; callers still scope in JS.
-    const needle =
-      input.mentioning !== undefined && JSON.stringify(input.mentioning) === `"${input.mentioning}"`
-        ? input.mentioning
-        : null;
+    if (input.sessionId !== undefined) {
+      // Probe both session indexes, then check the winner across all owners for each candidate key.
+      const runs = this.connection.tables.runs;
+      const rows = await this.connection.rows<RunRow>(sql`SELECT r.* FROM (
+        SELECT run_id FROM ${runs} WHERE authority_id = ${input.authorityId} AND owner_session_id = ${input.sessionId}
+        UNION
+        SELECT run_id FROM ${runs} WHERE authority_id = ${input.authorityId} AND launcher_session_id = ${input.sessionId}
+      ) AS candidates JOIN ${runs} AS r ON r.run_id = candidates.run_id
+      WHERE (CAST(${filters[1]} AS TEXT) IS NULL OR r.workspace_id = ${filters[2]})
+        AND r.run_id = (
+          SELECT w.run_id FROM ${runs} AS w
+          WHERE w.authority_id = r.authority_id AND w.workspace_id = r.workspace_id AND w.run_key = r.run_key
+            AND (CAST(${filters[3]} AS TEXT) IS NULL OR w.lifecycle = ${filters[4]})
+            AND (${filters[5]} = 1 OR w.tombstoned_at IS NULL)
+          ORDER BY w.created_at DESC, w.generation DESC, w.run_id DESC LIMIT 1
+        )
+      ORDER BY r.created_at DESC, r.generation DESC, r.run_id DESC`);
+      return rows.map(runFrom);
+    }
     // Rank by run ID alone so the window sort never carries the state blob; fetch full rows for winners only.
     const rows = await this.connection.rows<RunRow>(sql`SELECT runs.* FROM (
         SELECT run_id, ROW_NUMBER() OVER (PARTITION BY workspace_id, run_key
@@ -662,7 +676,7 @@ export class PoDbWorkflowStoreService implements WorkflowStorePort {
           AND (CAST(${filters[3]} AS TEXT) IS NULL OR lifecycle = ${filters[4]}) AND (${filters[5]} = 1 OR tombstoned_at IS NULL)
       ) AS ranked
       JOIN ${this.connection.tables.runs} AS runs ON runs.run_id = ranked.run_id
-      WHERE ranked.row_rank = 1 AND (CAST(${needle} AS TEXT) IS NULL OR ${this.connection.variant({ postgres: () => sql`strpos`, sqlite: () => sql`instr` })}(runs.state, ${needle}) > 0)
+      WHERE ranked.row_rank = 1
       ORDER BY runs.created_at DESC, runs.generation DESC, runs.run_id DESC`);
     return rows.map(runFrom);
   }

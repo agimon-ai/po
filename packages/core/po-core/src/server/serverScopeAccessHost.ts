@@ -80,6 +80,84 @@ export function guardHostCapability(
     if (!source || typeof source !== 'object') return source;
     const service = source;
     const grant: Record<string, unknown> = {};
+    // Bind each original method to this projection's dispatcher, never to a caller-supplied receiver.
+    const invoke = (key: string, field: Function, ...args: unknown[]) => {
+      // A saved Effect may run repeatedly, including after its generation retires.
+      if (effects.has(key) || (kind === 'start' && key === 'send'))
+        return protect(
+          Effect.suspend(() => {
+            if (!active()) return Effect.fail(expired());
+            const effect = Reflect.apply(field, service, args) as Effect.Effect<unknown, Error>;
+            return Effect.flatMap(effect, (value) =>
+              active() ? Effect.succeed(deliver(key, value)) : Effect.fail(expired()),
+            );
+          }),
+        );
+      if (key === 'close' && !args.length) return Reflect.apply(field, service, []) as unknown;
+      check();
+      if (kind === 'spawnExtendedProcess' && key === 'send') {
+        if (args.length > 1 && args[1] !== undefined && typeof args[1] !== 'function') {
+          throw new TypeError('Extended process send callback must be a function.');
+        }
+        const sendCallback = typeof args[1] === 'function' ? args[1] : undefined;
+        const sendArgs = sendCallback
+          ? [
+              args[0],
+              (...values: unknown[]) => {
+                if (active()) sendCallback(...values);
+              },
+            ]
+          : args.length === 0
+            ? []
+            : [args[0]];
+        return deliver(key, Reflect.apply(field, service, sendArgs));
+      }
+      // Never pass a native EventEmitter as the receiver of a package callback.
+      const callback = args[1];
+      if ((key === 'on' || key === 'once' || key === 'onSignal') && typeof callback === 'function') {
+        const wrapped = (...values: unknown[]) => {
+          if (active()) callback(...values);
+        };
+        if (key === 'on' || key === 'once') {
+          listeners ??= new WeakMap();
+          let byEvent = listeners.get(service);
+          if (!byEvent) {
+            byEvent = new Map();
+            listeners.set(service, byEvent);
+          }
+          let byCallback = byEvent.get(args[0]);
+          if (!byCallback) {
+            byCallback = new WeakMap();
+            byEvent.set(args[0], byCallback);
+          }
+          byCallback.set(callback, wrapped);
+        }
+        args[1] = wrapped;
+      }
+      if (key === 'off' && typeof callback === 'function') {
+        const wrapped = listeners?.get(service)?.get(args[0])?.get(callback);
+        if (wrapped) args[1] = wrapped;
+      }
+      if (key === 'importLocal' && typeof callback === 'function')
+        args[1] = (exports: unknown) => {
+          check();
+          return callback(exports) as unknown;
+        };
+      if (key === 'verify' && args[2] && typeof args[2] === 'object' && rawHandles?.has(args[2]))
+        args[2] = rawHandles.get(args[2]);
+      if (key === 'signEnvelopeBytes' && args[0] && typeof args[0] === 'object' && rawHandles?.has(args[0]))
+        args[0] = rawHandles.get(args[0]);
+      const result: unknown = Reflect.apply(field, service, args);
+      if (key === 'open' && result instanceof Promise)
+        return result.then(async (handle: { close(): Promise<void> }) => {
+          if (!active()) {
+            await handle.close();
+            throw expired();
+          }
+          return deliver(key, handle);
+        });
+      return result instanceof Promise ? result.then((value) => deliver(key, value)) : deliver(key, result);
+    };
     for (const key of handles.get(kind) ?? Object.keys(service)) {
       if (!(key in service)) continue;
       if (
@@ -115,29 +193,31 @@ export function guardHostCapability(
         grant[key] = field;
         continue;
       }
-      // Snapshot the binding, but allocate only the views and callables actually read.
+      // Methods are already guarded. A read-only value avoids a second closure and accessor per method.
+      if (typeof field === 'function') {
+        Object.defineProperty(grant, key, { enumerable: true, value: protect(invoke.bind(undefined, key, field)) });
+        continue;
+      }
+      // Nested services stay lazy and private to this grant.
       let member: unknown;
       Object.defineProperty(grant, key, {
         enumerable: true,
         get: protect(() => {
           if (member !== undefined) return member;
-          if (typeof field === 'function') member = method(key, field);
-          else {
-            check();
-            member =
-              key === 'incoming'
-                ? stream(field as AsyncIterable<unknown>)
-                : project(
-                    field,
-                    kind === 'spawnExtendedProcess'
-                      ? key === 'stdin'
-                        ? 'extendedStdin'
-                        : key === 'stdout' || key === 'stderr'
-                          ? 'extendedStream'
-                          : key
-                      : key,
-                  );
-          }
+          check();
+          member =
+            key === 'incoming'
+              ? stream(field as AsyncIterable<unknown>)
+              : project(
+                  field,
+                  kind === 'spawnExtendedProcess'
+                    ? key === 'stdin'
+                      ? 'extendedStdin'
+                      : key === 'stdout' || key === 'stderr'
+                        ? 'extendedStream'
+                        : key
+                    : key,
+                );
           return member;
         }),
       });
@@ -145,106 +225,27 @@ export function guardHostCapability(
     if (kind === 'createPublicKey') (rawHandles ??= new WeakMap()).set(grant, service);
     return protect(grant);
 
-    function method(key: string, field: Function) {
-      // Do not project arbitrary caller data, decoded modules, byte arrays or Responses.
-      const deliver = (result: unknown) => {
-        check();
-        if (service === raw && (key === 'spawnProcess' || key === 'spawnExtendedProcess')) observeSpawn?.(result);
-        if (key === 'readLines') return stream(result as AsyncIterable<unknown>);
-        if (key === 'createRequire' && typeof result === 'function') {
-          return protect((...args: unknown[]) => {
-            check();
-            return Reflect.apply(result, undefined, args) as unknown;
-          });
-        }
-        if (result === service) return grant;
-        const surface =
-          key === 'open' && kind === 'localFiles'
-            ? 'localFile'
-            : key === 'update' && kind === 'createHash'
-              ? 'createHash'
-              : key === 'setAuthTag' && kind === 'createDecipheriv'
-                ? 'createDecipheriv'
-                : key;
-        return handles.has(surface) ? project(result, surface) : result;
-      };
-      return protect((...args: unknown[]) => {
-        // A saved Effect may run repeatedly, including after its generation retires.
-        if (effects.has(key) || (kind === 'start' && key === 'send'))
-          return protect(
-            Effect.suspend(() => {
-              if (!active()) return Effect.fail(expired());
-              const effect = Reflect.apply(field, service, args) as Effect.Effect<unknown, Error>;
-              return Effect.flatMap(effect, (value) =>
-                active() ? Effect.succeed(deliver(value)) : Effect.fail(expired()),
-              );
-            }),
-          );
-        if (key === 'close' && !args.length) return Reflect.apply(field, service, []) as unknown;
-        check();
-        if (kind === 'spawnExtendedProcess' && key === 'send') {
-          if (args.length > 1 && args[1] !== undefined && typeof args[1] !== 'function') {
-            throw new TypeError('Extended process send callback must be a function.');
-          }
-          const sendCallback = typeof args[1] === 'function' ? args[1] : undefined;
-          const sendArgs = sendCallback
-            ? [
-                args[0],
-                (...values: unknown[]) => {
-                  if (active()) sendCallback(...values);
-                },
-              ]
-            : args.length === 0
-              ? []
-              : [args[0]];
-          return deliver(Reflect.apply(field, service, sendArgs));
-        }
-        // Never pass a native EventEmitter as the receiver of a package callback.
-        const callback = args[1];
-        if ((key === 'on' || key === 'once' || key === 'onSignal') && typeof callback === 'function') {
-          const wrapped = (...values: unknown[]) => {
-            if (active()) callback(...values);
-          };
-          if (key === 'on' || key === 'once') {
-            listeners ??= new WeakMap();
-            let byEvent = listeners.get(service);
-            if (!byEvent) {
-              byEvent = new Map();
-              listeners.set(service, byEvent);
-            }
-            let byCallback = byEvent.get(args[0]);
-            if (!byCallback) {
-              byCallback = new WeakMap();
-              byEvent.set(args[0], byCallback);
-            }
-            byCallback.set(callback, wrapped);
-          }
-          args[1] = wrapped;
-        }
-        if (key === 'off' && typeof callback === 'function') {
-          const wrapped = listeners?.get(service)?.get(args[0])?.get(callback);
-          if (wrapped) args[1] = wrapped;
-        }
-        if (key === 'importLocal' && typeof callback === 'function')
-          args[1] = (exports: unknown) => {
-            check();
-            return callback(exports) as unknown;
-          };
-        if (key === 'verify' && args[2] && typeof args[2] === 'object' && rawHandles?.has(args[2]))
-          args[2] = rawHandles.get(args[2]);
-        if (key === 'signEnvelopeBytes' && args[0] && typeof args[0] === 'object' && rawHandles?.has(args[0]))
-          args[0] = rawHandles.get(args[0]);
-        const result: unknown = Reflect.apply(field, service, args);
-        if (key === 'open' && result instanceof Promise)
-          return result.then(async (handle: { close(): Promise<void> }) => {
-            if (!active()) {
-              await handle.close();
-              throw expired();
-            }
-            return deliver(handle);
-          });
-        return result instanceof Promise ? result.then(deliver) : deliver(result);
-      });
+    // Share result handling within this grant, never across owners.
+    function deliver(key: string, result: unknown): unknown {
+      check();
+      if (service === raw && (key === 'spawnProcess' || key === 'spawnExtendedProcess')) observeSpawn?.(result);
+      if (key === 'readLines') return stream(result as AsyncIterable<unknown>);
+      if (key === 'createRequire' && typeof result === 'function') {
+        return protect((...args: unknown[]) => {
+          check();
+          return Reflect.apply(result, undefined, args) as unknown;
+        });
+      }
+      if (result === service) return grant;
+      const surface =
+        key === 'open' && kind === 'localFiles'
+          ? 'localFile'
+          : key === 'update' && kind === 'createHash'
+            ? 'createHash'
+            : key === 'setAuthTag' && kind === 'createDecipheriv'
+              ? 'createDecipheriv'
+              : key;
+      return handles.has(surface) ? project(result, surface) : result;
     }
   }
   return project(raw);

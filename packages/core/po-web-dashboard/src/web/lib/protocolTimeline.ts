@@ -8,7 +8,7 @@ import type { ToolResultView } from '@agimon-ai/po-core/web';
 
 import {
   assistantResult,
-  withoutSupersededOverflows,
+  settleModelAttempts,
   imagesFromContent,
   summariseArgs,
   type AssistantEntry,
@@ -95,7 +95,7 @@ export function toTimelineEntries(transcript: readonly TranscriptItem[]): Timeli
   const entries = transcript
     .map(timelineEntry)
     .filter((entry) => entry.kind !== 'assistant' || entry.streaming || entry.text || entry.thinking);
-  return withoutSupersededOverflows(entries);
+  return settleModelAttempts(entries);
 }
 
 /** Projects the protocol's authoritative pending steer queue onto composer rows. */

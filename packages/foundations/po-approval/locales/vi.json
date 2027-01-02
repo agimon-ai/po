@@ -151,6 +151,7 @@
   "approval.evidence.failedTitle": "Không thể tải bản chụp nhanh này",
   "approval.ui.loadingPreview": "Đang tải bản chụp nhanh đã ghim",
   "approval.ui.requestChangedReview": "Yêu cầu này đã thay đổi. Hãy quay lại Trang chủ để xem xét phiên bản mới nhất.",
+  "approval.ui.requestChangedReopen": "Yêu cầu này đã thay đổi. Hãy quay lại và mở phiên bản mới nhất.",
   "approval.ui.checkingRequest": "Đang kiểm tra yêu cầu này…",
   "approval.artifacts.htmlReport": "Báo cáo HTML",
   "approval.artifacts.report": "Báo cáo",

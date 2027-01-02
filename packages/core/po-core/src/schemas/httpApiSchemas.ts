@@ -289,6 +289,8 @@ const AssistantActionRefSchema = Type.Union([
     id: Text,
     expectedRevision: Count,
     title: Text,
+    /** Short facts the requester labelled, such as a destination. Display only; the opened request is authoritative. */
+    details: Optional(Type.Array(Type.Object({ label: Text, value: Text }), { maxItems: 2 })),
     canResolve: Flag,
   }),
   Type.Object({ kind: Type.Literal('delegation'), sessionId: Text, taskId: Text }),

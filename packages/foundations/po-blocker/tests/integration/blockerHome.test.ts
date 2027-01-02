@@ -41,7 +41,9 @@ async function fixture(seat?: { positionId: string; tenureId: string }) {
   return { db, scope, service, origin, request, sessions, home: blockerHome(scope, sessions) };
 }
 it('checks interactive identity and revision before durable retry or one-time resolution', async () => {
-  const { db, request, home } = await fixture();
+  const { db, scope, sessions, request } = await fixture();
+  const intervened = vi.fn();
+  const home = blockerHome(scope, sessions, intervened);
   try {
     for (const override of [
       { hostOwner: false },
@@ -62,10 +64,13 @@ it('checks interactive identity and revision before durable retry or one-time re
       status: 'accepted',
       events: [{ timestamp: expect.any(Number) }],
     });
+    expect(intervened).not.toHaveBeenCalled();
     expect(await home.action('retryNow', request, caller)).toEqual({ status: 'accepted' });
     expect(await home.action('resolve', request, caller)).toEqual({ status: 'conflict' });
     expect(await home.action('resolve', { ...request, expectedRevision: 2 }, caller)).toEqual({ status: 'accepted' });
     expect(await home.action('resolve', { ...request, expectedRevision: 2 }, caller)).toEqual({ status: 'conflict' });
+    // Denied, read-only and conflicting requests are not interventions.
+    expect(intervened.mock.calls).toEqual([1, 2].map((rev) => ['unblock', JSON.stringify([request.blockerId, rev])]));
     expect(await home.snapshot({ ...caller, connectionId: 'reconnected' })).toEqual({
       coverage: 'complete',
       items: [],

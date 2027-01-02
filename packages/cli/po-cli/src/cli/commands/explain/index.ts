@@ -232,6 +232,7 @@ async function costExplain(context: HarnessContext): Promise<MatrixCost | undefi
           context.personaDirectory,
           BACKGROUND_CONTEXT,
           cliHost.path,
+          context.personaInstructions,
         )
       : undefined;
     const mcp = resources.mcpConfigPath

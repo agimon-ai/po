@@ -17,6 +17,8 @@ import {
 } from '@agimon-ai/po-web-components';
 import { type ReactNode, useState } from 'react';
 
+import { ProgressDetail } from './AssistantProgressView';
+
 /** A related assistant shown as a chip; clicking it pivots the canvas and the inspector to that seat. */
 export interface InspectorPeer {
   id: string;
@@ -26,7 +28,10 @@ export interface InspectorPeer {
 }
 
 export interface AssistantDecisionInspectorProps {
+  openActionTarget?: import('@agimon-ai/po-core/web').WebPluginSlotProps['openActionTarget'];
   subject: {
+    progress?: import('@agimon-ai/po-core/apiContracts').AssistantProgress | undefined;
+    result?: import('../../lib/orgChartGraph').OrgPositionResult | undefined;
     kind: 'home' | 'coordinator' | 'member';
     name: string;
     hostName: string;
@@ -164,6 +169,9 @@ export function AssistantDecisionInspector(props: AssistantDecisionInspectorProp
           </Button>
         ) : null}
       </header>
+      {subject.progress ? (
+        <ProgressDetail progress={subject.progress} result={subject.result} open={props.openActionTarget} />
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         {props.onOpenSession ? (

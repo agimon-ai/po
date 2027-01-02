@@ -314,6 +314,9 @@ const ManagementDetailSchema = Type.Object(
     ),
     timezone: Type.Optional(Type.String()),
     preset: Type.Optional(Type.String()),
+    instructions: Type.Optional(Type.String()),
+    model: Type.Optional(Type.String()),
+    thinking: Type.Optional(Type.String()),
     domains: Type.Optional(Type.Array(Type.String())),
     wake: Type.Optional(
       Type.Object(
@@ -415,6 +418,9 @@ export const EditProfileSchema = Type.Union([
         objectives: Type.Optional(nullable(ObjectiveList)),
         routines: Type.Optional(nullable(RoutineList)),
         preset: Type.Optional(nullable(Type.String({ minLength: 1, maxLength: 128 }))),
+        instructions: Type.Optional(nullable(Type.String({ minLength: 1, maxLength: 256 }))),
+        model: Type.Optional(nullable(Type.String({ minLength: 1, maxLength: 256 }))),
+        thinking: Type.Optional(nullable(Type.String({ minLength: 1, maxLength: 16 }))),
         domains: Type.Optional(nullable(Type.Array(Type.String({ minLength: 1, maxLength: 128 }), { maxItems: 32 }))),
         wake: Type.Optional(
           nullable(

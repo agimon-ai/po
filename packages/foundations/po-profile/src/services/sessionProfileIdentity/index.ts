@@ -293,7 +293,14 @@ export async function resolveOwnerProfileIdentity(
 
   let personaFiles;
   try {
-    personaFiles = await readPersonaFilesAsync(fs, entry.profile.personaRoot, entry.profile.persona, context, path);
+    personaFiles = await readPersonaFilesAsync(
+      fs,
+      entry.profile.personaRoot,
+      entry.profile.persona,
+      context,
+      path,
+      entry.profile.instructions,
+    );
   } catch {
     return { kind: 'indeterminate' };
   }

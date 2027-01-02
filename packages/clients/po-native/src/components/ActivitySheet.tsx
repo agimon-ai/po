@@ -391,6 +391,35 @@ function ActivityFace({
   );
 }
 
+/** One exact request, without the Activity groups or the transcript. Its owner says when it changed or is gone. */
+function ReviewFace({
+  review,
+  slotProps,
+}: {
+  review: NonNullable<WebPluginSlotProps['reviewTarget']>;
+  slotProps: WebPluginSlotProps;
+}) {
+  const t = useT();
+  const slot = activityGroupSlot(review.kind);
+  const unavailable = (
+    <EmptyState
+      size="compact"
+      tone="error"
+      title={t('native.activity.sectionUnavailable', 'Could not display this section.')}
+    />
+  );
+  const owned = slotFills(slot, slotProps.sessionId).some((fill) => fill.component !== undefined);
+  return (
+    <View style={styles.face}>
+      {owned ? (
+        <Fills slot={slot} slotProps={{ ...slotProps, reviewTarget: review }} fallback={unavailable} />
+      ) : (
+        unavailable
+      )}
+    </View>
+  );
+}
+
 export interface ActivitySheetProps {
   sessionId: string;
   open: boolean;
@@ -407,6 +436,8 @@ export interface ActivitySheetProps {
   /** Called once `initialFace` has been applied. */
   onFaceConsumed?: () => void;
   onReturnToConversation?: () => void;
+  /** Shows only this request, from the plugin that owns it, in place of the faces. */
+  review?: WebPluginSlotProps['reviewTarget'];
 }
 
 /** The cockpit's right rail as a phone sheet: host and plugin faces on a scrolling tab strip. */
@@ -422,6 +453,7 @@ export function ActivitySheet({
   initialFace,
   onFaceConsumed,
   onReturnToConversation,
+  review,
 }: ActivitySheetProps) {
   const t = useT();
   const [savedFaces, setSavedFaces] = useState<Readonly<Record<string, string>>>({});
@@ -635,9 +667,11 @@ export function ActivitySheet({
           afterDismiss.current?.(true);
           afterDismiss.current = null;
         }}
-        scrollable={resolvedFace !== 'context' && selectedFace?.ownsScroll !== true}
+        scrollable={review !== undefined || (resolvedFace !== 'context' && selectedFace?.ownsScroll !== true)}
       >
-        {!open ? null : resolvedFace === 'context' ? (
+        {!open ? null : review ? (
+          <ReviewFace review={review} slotProps={activitySlots} />
+        ) : resolvedFace === 'context' ? (
           <ContextFace sessionId={sessionId} slotProps={slotProps} sheet embedded header={tabs} />
         ) : DockPanel !== undefined && selectedFace?.ownsScroll === true ? (
           <DockPanel {...slotProps} dockHeader={tabs} />

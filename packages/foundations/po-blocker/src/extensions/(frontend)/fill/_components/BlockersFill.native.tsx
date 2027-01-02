@@ -1,22 +1,88 @@
 import { useT, type WebPluginSlotProps } from '@agimon-ai/po-core/native';
-import { Button, Panel } from '@agimon-ai/po-native-components';
+import { Badge, Button, fontOf, Panel } from '@agimon-ai/po-native-components';
 import { Text, View } from 'react-native';
-import { useUnistyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
+import type { BlockerRequestProps } from '../../../../types/homeBlocker';
 import type {} from '../../../../types/unistyles.native';
 import { presentation, useBlockers } from '../_lib/useBlockers';
-export function BlockersTile(props: WebPluginSlotProps) {
+export function BlockersTile(props: WebPluginSlotProps & BlockerRequestProps) {
   return <Cards {...props} attention={false} />;
 }
-export function BlockerDecisions(props: WebPluginSlotProps) {
+export function BlockerDecisions(props: WebPluginSlotProps & BlockerRequestProps) {
   return <Cards {...props} attention />;
 }
-function Cards(props: WebPluginSlotProps & { attention: boolean }) {
+function Cards(props: WebPluginSlotProps & BlockerRequestProps & { attention: boolean }) {
   const t = useT();
   const model = useBlockers(props, props.attention);
   const { theme } = useUnistyles();
   const body = { color: theme.colors.text, fontSize: theme.fontSize.base, lineHeight: theme.lineHeightRelaxed.base };
   const muted = { ...body, color: theme.colors.dim };
+  const focus = model.focus;
+  if (focus) {
+    if (focus.loading) return null;
+    const { item, changed } = focus;
+    const title = changed
+      ? t('blocker.ui.changed', 'This request changed')
+      : t('blocker.ui.unavailable', 'This request is unavailable.');
+    return (
+      <View style={styles.stack}>
+        <Text style={styles.heading} accessibilityRole="header">
+          {t('blocker.ui.heading', 'Blocker details')}
+        </Text>
+        <Panel>
+          <View style={styles.stack}>
+            {item ? (
+              <>
+                {item.canResolve && <Badge tone="magenta">{t('blocker.ui.needs', 'Needs you')}</Badge>}
+                <Text accessibilityRole="header" style={styles.title}>
+                  {item.decision || item.action}
+                </Text>
+                <Text style={styles.body}>{item.owner}</Text>
+                <View style={styles.draft}>
+                  <Text style={styles.title}>
+                    {t('blocker.ui.revision', 'Revision')} {item.revision}
+                  </Text>
+                  {item.decision && <Text style={styles.body}>{item.action}</Text>}
+                </View>
+                {item.impact && <Text style={styles.body}>{item.impact}</Text>}
+                <Text style={styles.body}>
+                  {t(
+                    'blocker.ui.safe',
+                    'Opening this request does not approve it. Resolving a blocker is not an approval.',
+                  )}
+                </Text>
+                {model.notice && <Text style={styles.body}>{model.notice}</Text>}
+                {item.canResolve && (
+                  <Button variant="primary" disabled={model.busy} onPress={() => void model.act(item, 'resolve')}>
+                    {t('blocker.ui.resolve', 'Resolve')}
+                  </Button>
+                )}
+              </>
+            ) : (
+              <>
+                <Text accessibilityRole="header" style={styles.title}>
+                  {title}
+                </Text>
+                {changed && (
+                  <Text accessibilityLiveRegion="polite" style={styles.body}>
+                    {t('blocker.ui.changedBody', 'Nothing was sent. Refresh to review the latest draft.')}
+                  </Text>
+                )}
+                {model.notice && <Text style={styles.body}>{model.notice}</Text>}
+                <Button variant="primary" disabled={model.busy} onPress={() => void model.reload()}>
+                  {t('blocker.ui.reload', 'Refresh request')}
+                </Button>
+              </>
+            )}
+          </View>
+        </Panel>
+        <Button variant="ghost" onPress={model.back}>
+          {t('blocker.ui.back', '← Back to blockers')}
+        </Button>
+      </View>
+    );
+  }
   return (
     <>
       {model.warning && (
@@ -67,3 +133,26 @@ function Cards(props: WebPluginSlotProps & { attention: boolean }) {
     </>
   );
 }
+
+const styles = StyleSheet.create((theme) => ({
+  stack: { padding: theme.spacing(4), gap: theme.spacing(3) },
+  draft: { padding: theme.spacing(3), gap: theme.spacing(2), backgroundColor: theme.colors.bg },
+  heading: {
+    fontFamily: fontOf(theme.fontFamily.sans),
+    color: theme.colors.hi,
+    fontSize: theme.fontSize['2xl'],
+    fontWeight: theme.fontWeight.semibold,
+  },
+  title: {
+    fontFamily: fontOf(theme.fontFamily.sans),
+    color: theme.colors.hi,
+    fontSize: theme.fontSize.lg,
+    fontWeight: theme.fontWeight.semibold,
+  },
+  body: {
+    fontFamily: fontOf(theme.fontFamily.sans),
+    color: theme.colors.text,
+    fontSize: theme.fontSize.base,
+    lineHeight: theme.lineHeightRelaxed.base,
+  },
+}));

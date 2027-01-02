@@ -32,6 +32,7 @@ import { nativeLogger } from '../../services/nativeLogger';
 import { clearCached } from '../../services/requestCache';
 import { AccountRoute } from '../AccountRoute';
 import { probeCloudComputer } from '../cloudRuntime';
+import { pushAssistantAction } from '../controllers/sessionTaps';
 import { useBackdropFills } from '../HostBackdrop';
 import { canRequest } from '../hostRuntimes';
 import { AddHostRoute, computerStatus, HostsRoute, LinkHostsRoute } from '../HostsRoutes';
@@ -39,7 +40,7 @@ import { classifyIncomingLink, createInitialUrlGuard, startIncomingLinks } from 
 import { localeStore } from '../locale';
 import { messageOf } from '../messageOf';
 import { HomeAttentionRoute } from '../routes/HomeAttentionRoute';
-import { HomeRoute } from '../routes/HomeRoute';
+import { HomeBlockerRoute, HomeRoute } from '../routes/HomeRoute';
 import { HostDrawerRoute } from '../routes/HostDrawerRoute';
 import { PluginPageRoute } from '../routes/PluginPageRoute';
 import { SessionRoute } from '../routes/SessionRoute';
@@ -376,6 +377,9 @@ export function NavigationRoot({
               </Tab.Navigator>
             )}
           </Stack.Screen>
+          <Stack.Screen name="HomeBlocker" options={{ title: t('native.orgChart.reviewRequest', 'Review request') }}>
+            {({ route }) => <HomeBlockerRoute {...route.params} hostStates={hostStates} />}
+          </Stack.Screen>
           <Stack.Screen
             name="OrgChart"
             options={{ title: t('native.orgChart.title', 'Organization chart'), headerTitle: '' }}
@@ -383,6 +387,7 @@ export function NavigationRoot({
             {({ route, navigation: stack }) => (
               <OrgChartScreen
                 hosts={hostStates}
+                openActionTarget={(hostId, ref) => pushAssistantAction(stack, hostStates, hostId, ref)}
                 selection={route.params ?? {}}
                 openWorkspace={(workspaceId) =>
                   stack.navigate('Workspace', {

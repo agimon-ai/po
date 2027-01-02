@@ -27,6 +27,7 @@ vi.mock('../../src/web/components/PluginPage', () => ({
     pageCapabilities,
   }: {
     pageCapabilities?: {
+      openActionTarget: unknown;
       openOrgChart: (selection: { profileItem: string; session: string }) => void;
       profileWorkspaces: unknown;
       organizationAvatarUrls: Record<string, string>;
@@ -34,6 +35,7 @@ vi.mock('../../src/web/components/PluginPage', () => ({
   }) => {
     if (pageCapabilities)
       expect(pageCapabilities.profileWorkspaces).toEqual([{ id: 'ws', name: 'Executive', profiles: ['director'] }]);
+    if (pageCapabilities) expect(pageCapabilities.openActionTarget).toBeTypeOf('function');
     pageCapabilities?.openOrgChart({ profileItem: 'exact-item', session: 's1' });
     return pageCapabilities?.organizationAvatarUrls.s1 ?? 'no chart';
   },

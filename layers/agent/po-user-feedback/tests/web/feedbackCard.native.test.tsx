@@ -35,6 +35,7 @@ vi.mock('@agimon-ai/po-native-components', () => ({
   Button: 'Button',
   MessageItemStatus: 'MessageItemStatus',
   EmptyState: 'EmptyState',
+  LoadingState: 'LoadingState',
   CloseIcon: 'CloseIcon',
   MessageIcon: 'MessageIcon',
   fontOf: () => undefined,
@@ -134,6 +135,7 @@ import { toolMessagePropsFixture, slotPropsFixture } from '@agimon-ai/po-web-das
 
 import { HomeFeedback } from '../../src/extensions/workspaces/sessions/(frontend)/_components/HomeFeedback.native';
 import { FeedbackActivityFill } from '../../src/extensions/workspaces/sessions/(frontend)/fill/_components/FeedbackActivityFill.native';
+import { FeedbackActivityEntry } from '../../src/extensions/workspaces/sessions/(frontend)/fill/_components/FeedbackReviewFill.native';
 import { HomeFeedbackFill } from '../../src/extensions/workspaces/sessions/(frontend)/fill/_components/HomeFeedbackFill.native';
 
 it('switches the queue without discarding card identities, handles empty Home, and wires both fill actions', async () => {
@@ -303,6 +305,38 @@ it('projects the attached app snapshot and shares its editable choice without su
     await refreshFeedback(sessionId);
     expect(home().control).toMatchObject({ draft: target.control?.draft, status: 'ready', hasOtherVersions: false });
     expect(home().card.questions).toMatchObject(target.card.questions);
+    for (const call of invoke.mock.calls) expect(call).toEqual([expect.objectContaining({ method: 'snapshot' })]);
+  } finally {
+    stop();
+    feedbackActivity.drop(sessionId);
+  }
+});
+
+it('opens one exact question from saved state, never a sibling, and reports a changed, handled or unread one', async () => {
+  const { sessionId, card } = SINGLE;
+  let cards = [{ ...card, id: 'sibling' }, card];
+  const invoke = vi.fn(async () => ({ cards: cards.map((entry) => ({ ...entry, sessionId })), nextOffset: null }));
+  // The test effect unmounts at once, so settle the check the way a mounted one would.
+  const settled = async (read: boolean, revision = card.revision) => {
+    const entry = FeedbackActivityEntry({
+      ...slotPropsFixture({ sessionId }).props,
+      reviewTarget: { kind: 'feedback', id: card.id, revision },
+    });
+    hooks.values = [0, { key: JSON.stringify([sessionId, card.id, revision]), attempt: 0, read }];
+    hooks.index = 0;
+    return (entry.type as (props: unknown) => ReactElement<Record<string, unknown>>)(entry.props);
+  };
+  expect(await refreshFeedback(sessionId)).toBe(false);
+  expect((await settled(false)).props.title).toBe('Po could not load questions.');
+  const stop = startFeedbackRuntime({ invokeServerMethod: invoke, onHubConnected: () => vi.fn() } as never);
+  try {
+    expect(await refreshFeedback(sessionId)).toBe(true);
+    const shown = await settled(true);
+    expect((shown.props.items as FeedbackQueueItem[]).map((item) => item.card.id)).toEqual([card.id]);
+    expect((await settled(true, card.revision + 1)).props.title).toContain('This question changed');
+    cards = cards.slice(0, 1);
+    await refreshFeedback(sessionId);
+    expect((await settled(true)).props.title).toBe('Already handled');
     for (const call of invoke.mock.calls) expect(call).toEqual([expect.objectContaining({ method: 'snapshot' })]);
   } finally {
     stop();

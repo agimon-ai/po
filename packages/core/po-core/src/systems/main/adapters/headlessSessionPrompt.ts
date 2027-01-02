@@ -14,7 +14,12 @@ import type { HookMap } from '../../../types/server/directHarnessRuntime';
 import type { DirectHarnessRuntimeOptions } from '../../../types/server/directHarnessRuntime';
 import type { ResolvedHeadlessResource } from '../types/headlessHost';
 import { describeSkillTool, headlessHarnessSkill, systemPromptSkills } from './headlessHost';
-import { type HeadlessSystemPrompt, sameCompositionData } from './headlessSessionComposition';
+import {
+  assistantProjectContext,
+  formatProjectContext,
+  type HeadlessSystemPrompt,
+  sameCompositionData,
+} from './headlessSessionComposition';
 import {
   isRecord,
   promptSection,
@@ -175,6 +180,15 @@ export function createPromptClosures(shared: HeadlessSessionState) {
       rejected,
     };
   };
+  const projectContext = () =>
+    shared.isAssistant && shared.assistantInstructions
+      ? assistantProjectContext(
+          shared.platform,
+          options.repoRoot,
+          shared.projectContextFiles,
+          shared.assistantInstructions,
+        )
+      : shared.projectContextFiles;
   /** The base prompt as named parts, in prompt order. */
   const composeSystemPromptParts = (
     resources: readonly ResolvedHeadlessResource[],
@@ -197,7 +211,7 @@ export function createPromptClosures(shared: HeadlessSessionState) {
     const toolPrompt = formatToolPromptWithSpans(guidance);
     const contextParts = contextSections(resources);
     const parts = {
-      po: join([initialSystemPrompt, shared.projectContextBlock]),
+      po: join([initialSystemPrompt, formatProjectContext(projectContext())]),
       'po-tools': toolPrompt.text,
       ...Object.fromEntries(skills),
       ...Object.fromEntries(contextParts),

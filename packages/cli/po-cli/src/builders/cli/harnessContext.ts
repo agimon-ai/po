@@ -44,11 +44,13 @@ export interface HarnessContext {
   profile?: string;
   /** Completed source-aware launch decision, passed into the session's server scope. */
   initialProfileOutcome?: InitialProfileOutcome;
-  /** Axes the profile's own preset or domains settled, rather than an explicit choice or a default. */
-  profileSelectionAxes?: ('preset' | 'domains')[];
+  /** Settings the profile itself settled, rather than an explicit choice or a default. */
+  profileSelectionAxes?: ('preset' | 'domains' | 'model' | 'thinking')[];
   personaDirectory?: string;
   /** Root personaDirectory resolves against, when a profile supplied one. */
   personaRoot?: string;
+  /** The profile's own file for the AGENTS.md slot, when it names one. */
+  personaInstructions?: string;
   mcpAllowlist?: DomainMcpAllowlist;
   presetsConfig: PresetsConfig;
   selectedLayers: string[];
@@ -257,6 +259,7 @@ export async function buildHarnessContext(
             personaDirectory,
             BACKGROUND_CONTEXT,
             path,
+            profile?.instructions,
           )
         : undefined);
     let personaFile: string | undefined;
@@ -310,6 +313,7 @@ export async function buildHarnessContext(
       ...(initialProfile === undefined ? {} : { initialProfileOutcome: initialProfile.outcome }),
       personaDirectory,
       personaRoot,
+      personaInstructions: profile?.instructions,
       mcpAllowlist,
       presetsConfig,
       selectedLayers,

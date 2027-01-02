@@ -499,6 +499,55 @@ describe('headless skill selection', () => {
     expect(describeSkillTool(tool, [pinned, regular])).toContain('<name>same</name>');
   });
 
+  it('reads each session’s skill independently even when the applied bodies match', async () => {
+    const hostScope = await PoServerScope.open('host');
+    const platform = createNodePlatform();
+    bindGenerationContext(platform.asyncContext);
+    await hostScope.bind(PO_ASYNC_CONTEXT_CONTRACT, platform.asyncContext);
+    const workspace = await PoServerScope.open('workspace', hostScope);
+    const declaration: LoadedServerPackage['declaration'] = {
+      packageName: '@test/skills',
+      entry: './server.ts',
+      module: './server.mjs',
+      scopes: ['session'],
+      required: true,
+      owners: [{ preset: 'development', layer: 'default' }],
+    };
+    const open = async (path: string, read: () => string) => {
+      const root = await PoServerScope.open('session', workspace);
+      const host = new HeadlessHost(root, {
+        contextWorkspace: workspace,
+        candidates: [declaration],
+        selection: { preset: 'development', activeLayers: [], domains: [] },
+        context: (selection) => ({ selection }) as never,
+        applyTools: () => undefined,
+        applyResources: () => undefined,
+      });
+      await root.bind(PoHeadlessHost, host);
+      const plugin = headlessPlugin(declaration.packageName, (service) => {
+        service.registerResource({ kind: 'skill', name: 'guide', description: 'Guide', path, read });
+      });
+      await root.install([{ declaration, plugin }]);
+      host.setAvailableSources([declaration.packageName]);
+      await host.select({});
+      return host;
+    };
+    try {
+      const first = await open('/one', () => 'same');
+      const read = vi.fn(() => 'same');
+      const second = await open('/two', read);
+      expect(read).toHaveBeenCalled();
+      expect(second.appliedResources[0]).not.toBe(first.appliedResources[0]);
+      expect(second.appliedResources[0]).toMatchObject({ path: '/two', text: 'same' });
+      read.mockReturnValue('changed');
+      expect((await second.readResources())[0]?.text).toBe('changed');
+      const third = await open('/three', () => 'private');
+      expect(third.readSkill('guide')).toBe('private');
+      expect(first.readSkill('guide')).toBe('same');
+    } finally {
+      await hostScope.dispose();
+    }
+  });
   it('refreshes listing, reads and context across domain, mode and preset selection changes', async () => {
     const hostScope = await PoServerScope.open('host');
     bindGenerationContext(createNodePlatform().asyncContext);

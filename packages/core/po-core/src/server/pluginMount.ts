@@ -104,29 +104,17 @@ type MountedContextOwner = Pick<DiLayerOwner<never>, 'context' | 'commit' | 'ret
 // Only these stateless layers may outlive their build scope. Never cache grants or supervisors.
 const buildDefaults = () =>
   runPoBoundaryPromise(Effect.scoped(Layer.build(Layer.merge(Path.layer, Digest.layerWebCrypto))));
-type DefaultContext = Awaited<ReturnType<typeof buildDefaults>>;
-let defaults: DefaultContext | undefined;
-let preparing: Promise<DefaultContext> | undefined;
+let preparing: ReturnType<typeof buildDefaults> | undefined;
 const prepareDefaults = () =>
-  (preparing ??= buildDefaults().then(
-    (context) => (defaults = context),
-    (error: unknown) => {
-      preparing = undefined;
-      throw error;
-    },
-  ));
+  (preparing ??= buildDefaults().catch((error: unknown) => {
+    preparing = undefined;
+    throw error;
+  }));
 
-function directOwner(
-  shared: DefaultContext,
-  grants: Context.Context<never>,
-  supervisor: Supervisor.Supervisor,
-): MountedContextOwner {
-  // Supervisor.layer in a fresh runtime starts with no parent supervisor.
-  return {
-    context: Context.merge(Context.add(shared, Supervisor.Supervisor, supervisor), grants),
-    commit: () => undefined,
-    retire: async () => {},
-  };
+// A fresh session runtime has no parent supervisor. Only the stateless defaults are shared.
+async function sessionBase(grants: Context.Context<never>, supervisor: Supervisor.Supervisor) {
+  const shared = await prepareDefaults();
+  return Context.merge(Context.add(shared, Supervisor.Supervisor, supervisor), grants);
 }
 
 const SCOPE_WIDE = new Set(['channels', 'api', 'methods']);
@@ -181,13 +169,21 @@ const runContribution = <T = unknown>(contribution: unknown, context: Context.Co
 /** @internal Mounts `plugin` at `level`; everything it holds is owned through `input.own`. */
 export function mountLevel(input: MountLevelInput): Promise<void> {
   // Disposal interrupts an in-progress runtime build, then joins any remaining publication work.
-  const mounted = Latch.makeUnsafe();
-  return buildLevel(input, mounted).finally(() => mounted.openUnsafe());
+  let settled = false;
+  let waiting: Latch.Latch | undefined;
+  const joinMount = () => (settled ? undefined : runPoBoundaryPromise((waiting ??= Latch.makeUnsafe()).await));
+  return buildLevel(input, joinMount).finally(() => {
+    settled = true;
+    waiting?.openUnsafe();
+    waiting = undefined;
+  });
 }
 
-async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Promise<void> {
-  const { plugin, level, share } = input;
-  input.signal.throwIfAborted();
+async function buildLevel(input: MountLevelInput, joinMount: () => Promise<void> | undefined): Promise<void> {
+  // Disposal and supervisor callbacks outlive setup. Do not capture the entire mount input.
+  const { plugin, level, share, gate, signal, joinFactory, onAbandonFailure } = input;
+  const cleanupShare = share.disposed ? share : undefined;
+  signal.throwIfAborted();
   if (input.ownership !== undefined) {
     const conflict = findAncestorBuildConflict(plugin, level, input.ownership);
     if (conflict !== undefined) {
@@ -204,11 +200,11 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
 
   const releases: (() => Promise<void>)[] = [];
   const stageController = new AbortController();
-  const abortStage = (): void => stageController.abort(input.signal.reason);
-  if (input.signal.aborted) abortStage();
-  else input.signal.addEventListener('abort', abortStage, { once: true });
+  const abortStage = (): void => stageController.abort(signal.reason);
+  if (signal.aborted) abortStage();
+  else signal.addEventListener('abort', abortStage, { once: true });
   // Exclusive disposal joins the whole mount, so only other builds are interrupted.
-  const buildSignal = input.joinFactory ? undefined : stageController.signal;
+  const buildSignal = joinFactory ? undefined : stageController.signal;
   let owner: MountedContextOwner | undefined;
   let leases = 0;
   let owed = false;
@@ -218,7 +214,7 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
   const dispose = async (): Promise<void> => {
     stageController.abort();
     // Interrupting an exclusive build does not cancel non-interruptible factory work.
-    if (input.joinFactory) await runPoBoundaryPromise(mountSettled.await);
+    if (joinFactory) await joinMount();
     const cleanups: (() => void | Promise<void>)[] = [];
     if (activeInvocations.size > 0) {
       cleanups.push(() => Promise.allSettled(activeInvocations).then(() => undefined));
@@ -230,18 +226,18 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
       const target = owner;
       cleanups.push(() => target.retire());
     }
-    cleanups.push(() => runPoBoundaryPromise(mountSettled.await));
+    cleanups.push(joinMount);
     cleanups.push(...releases.splice(0).reverse());
     try {
       if (cleanups.length) await runCleanups(cleanups, `Effect plugin '${plugin.name}' cleanup failed.`);
     } finally {
-      input.signal.removeEventListener('abort', abortStage);
-      share.disposed?.();
+      signal.removeEventListener('abort', abortStage);
+      cleanupShare?.disposed?.();
     }
   };
   const close = (): Promise<void> => (closingPromise ??= Promise.resolve().then(dispose));
   const checkMount = (): void => {
-    input.signal.throwIfAborted();
+    signal.throwIfAborted();
     if (closingPromise) throw new DiReloadingError();
   };
   // Register cleanup immediately before acquiring any outer leases so synchronous setup failures never leak leases.
@@ -249,11 +245,11 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
   const abandon = (): void =>
     void close().catch((error: unknown) => {
       // The generation's own cleanup reports the same rejection once it joins this disposal.
-      if (!joined) input.onAbandonFailure(error);
+      if (!joined) onAbandonFailure(error);
     });
-  input.signal.addEventListener('abort', abandon, { once: true });
+  signal.addEventListener('abort', abandon, { once: true });
   input.own(() => {
-    input.signal.removeEventListener('abort', abandon);
+    signal.removeEventListener('abort', abandon);
     owed = true;
     if (leases > 0) return undefined;
     joined = true;
@@ -283,7 +279,7 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
   );
 
   let run: Context.Service.Shape<typeof PoInvocation>['runExit'] | undefined;
-  const { committed, activate, background } = mountActivation(!!input.registerActivation, input.gate.backgroundSignal);
+  const { committed, activate, background } = mountActivation(!!input.registerActivation, gate.backgroundSignal);
   const invocation = {
     background,
     runExit: (program, options) => run?.(program, options) ?? Promise.resolve(Exit.interrupt()),
@@ -295,14 +291,14 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
   const supervisor: Supervisor.Supervisor = {
     onStart: () => undefined,
     onEnd: (_fiber, exit) => {
-      if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) input.gate.fault(exit.cause, 'defect');
+      if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) gate.fault(exit.cause, 'defect');
     },
     onBlock: () => undefined,
     onUnblock: () => undefined,
   };
   const lazyExecutionHost = createMountLazyExecutionHost({
-    gate: input.gate,
-    signal: input.signal,
+    gate,
+    signal,
     isClosing: () => closingPromise !== undefined,
     lazyBindings,
   });
@@ -330,17 +326,20 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
   const outputs = local.length ? new Map<string, unknown>() : undefined;
   let context: Context.Context<never>;
   try {
-    if (
-      input.directSessionContext !== false &&
-      level === 'session' &&
-      input.recovery === undefined &&
-      uncoveredLayerCount === 0
-    ) {
-      owner = directOwner(defaults ?? (await prepareDefaults()), grants, supervisor);
+    const prepared =
+      input.directSessionContext !== false && level === 'session' && input.recovery === undefined
+        ? await sessionBase(grants, supervisor)
+        : undefined;
+    if (prepared && uncoveredLayerCount === 0) {
+      owner = { context: prepared, commit: () => undefined, retire: async () => {} };
     } else {
-      // Keep defaults underneath the generation base so the served host path dialect wins.
-      const fallback = Layer.mergeAll(Path.layer, Digest.layerWebCrypto, Supervisor.layer(supervisor)) as AnyLayer;
-      let layer = Layer.provideMerge(Layer.succeedContext(grants) as AnyLayer, fallback);
+      // Stage actual roots as before, but avoid a separate memoized layer graph for session defaults.
+      let layer: AnyLayer = prepared
+        ? (Layer.succeedContext(prepared) as AnyLayer)
+        : Layer.provideMerge(
+            Layer.succeedContext(grants) as AnyLayer,
+            Layer.mergeAll(Path.layer, Digest.layerWebCrypto, Supervisor.layer(supervisor)) as AnyLayer,
+          );
       for (const { at, layers } of plan.levels) {
         if (!built.has(at)) continue;
         for (const own of layers) {
@@ -360,14 +359,14 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
       owner = await stageMountedLayer({
         pluginName: plugin.name,
         level,
-        generationId: input.gate.generationId,
+        generationId: gate.generationId,
         buildIdentity: buildOf(plugin),
         coveredLevels: enclosing,
         layer: (input.recovery ?? input.backupCollector)?.mount(layer) ?? layer,
         signal: buildSignal,
         // An interrupted stage has no owner and can lose its cleanup failure. Once staged, `retire()` rejects with it.
         onUnresolved: (error) => {
-          if (owner === undefined) input.onAbandonFailure(error);
+          if (owner === undefined) onAbandonFailure(error);
         },
       });
     }
@@ -378,7 +377,6 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
     throw mountFailure(plugin.name, level, 'layer', error);
   }
 
-  const hosted = (from: PoApiScope): boolean => share.outer(from).length > 0;
   const surfaces: Record<string, unknown[]> = {};
   const seen = new Set<string>();
   try {
@@ -391,7 +389,7 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
           at !== level &&
           (field === 'channels' || ((field === 'api' || field === 'methods') && rootBoundAt(plugin, at)))
         )
-          if (hosted(at)) continue;
+          if (share.outer(at).length > 0) continue;
         const values = await runMountedEffect(
           Effect.forEach(members, (surface) =>
             Effect.map(runContribution(surface, context), (built) => {
@@ -486,8 +484,8 @@ async function buildLevel(input: MountLevelInput, mountSettled: Latch.Latch): Pr
   run = createMountInvocation({
     pluginName: plugin.name,
     context,
-    gate: input.gate,
-    signal: input.signal,
+    gate,
+    signal,
     stageSignal: stageController.signal,
     isClosing: () => closingPromise !== undefined,
     activeInvocations,

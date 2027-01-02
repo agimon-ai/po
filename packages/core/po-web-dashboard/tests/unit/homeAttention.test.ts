@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { homeRequestFocus, localHomeRequest, resolveHomeAttentionTarget } from '../../src/web/lib/homeAttention';
+import { resolveOrgActionTarget } from '../../src/web/lib/resolveOrgActionTarget';
 
 const hostId = '11111111-1111-1111-1111-111111111111';
 const otherHost = '22222222-2222-2222-2222-222222222222';
@@ -98,4 +99,40 @@ it('opens Office Mac / Outback / Build B only in the owning host fill', () => {
     expect(localHomeRequest(target, changed, hostId)).toBeUndefined();
     expect(homeRequestFocus(changed, hostId)('build', 'B', ['A', 'B'], 'outback')).toBe('unavailable');
   }
+});
+
+it('resolves only host-local chart references under current session authority', () => {
+  const workspaceId = hostId + '/studio';
+  const entry = { summary: { id: sessionId, workspaceId }, canInteract: true, attach: 'live' };
+  const sessions = { [sessionId]: entry };
+  const ref = {
+    kind: 'user_feedback',
+    sessionId: 'notes',
+    id: requestId,
+    title: 'Publish?',
+    expectedRevision: 7,
+    canResolve: true,
+  } as const;
+  expect(resolveOrgActionTarget(hostId, ref, sessions)).toEqual({
+    kind: 'home',
+    intent: { ...target, kind: ref.kind, workspaceId, revision: 7 },
+  });
+  for (const kind of ['approval', 'user_feedback', 'blocker'] as const) {
+    expect(resolveOrgActionTarget(hostId, { ...ref, kind, canResolve: false }, sessions)).toEqual({
+      kind: 'home',
+      intent: { ...target, kind, workspaceId, revision: 7 },
+    });
+  }
+  expect(resolveOrgActionTarget(hostId, { ...ref, kind: 'delegation', taskId: 'task' }, sessions)).toEqual({
+    kind: 'session',
+    sessionId,
+  });
+  expect(resolveOrgActionTarget(hostId, { kind: 'measurement_unavailable', positionId: 'p', count: 1 }, {})).toEqual({
+    kind: 'none',
+  });
+  const unavailable = { kind: 'unavailable' };
+  expect(resolveOrgActionTarget(hostId, ref, {})).toEqual(unavailable);
+  expect(resolveOrgActionTarget(otherHost, ref, sessions)).toEqual(unavailable);
+  expect(resolveOrgActionTarget(hostId, { ...ref, sessionId: otherHost + '/notes' }, sessions)).toEqual(unavailable);
+  expect(resolveOrgActionTarget(hostId, ref, { [sessionId]: { ...entry, canInteract: false } })).toEqual(unavailable);
 });

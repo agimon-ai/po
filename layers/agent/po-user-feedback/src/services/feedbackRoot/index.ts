@@ -309,6 +309,7 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
     revision: number,
     state: 'answered' | 'declined' | 'withdrawn',
     answers?: unknown,
+    owner?: boolean,
   ) {
     const transition: Effect.Effect<FeedbackRecord | undefined, FeedbackOperationFailed> =
       revision === undefined
@@ -316,6 +317,7 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
         : attempt(() => mutate(() => store.transition(sessionId, id, state, revision, answers)));
     const next = yield* transition.pipe(Effect.ensuring(refresh().pipe(Effect.catch(reportFailure))));
     if (!next) return yield* refused(sessionId, id);
+    if (owner) options.onIntervention?.('clarify', id);
     // Only a person's answer or decline wakes a dormant session.
     if (state === 'withdrawn') return;
     const request = wake(sessionId, [id]);
@@ -366,17 +368,19 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
       if (request) await run(request);
     }
   };
+  // Followers can detach at admission close, before the database finalizer disposes this root.
+  const stopped = () => disposed || options.lifetime?.background?.signal.aborted;
   const refreshBlockers = (): Promise<void> => {
-    if (!blockers || disposed) return Promise.resolve();
+    if (!blockers || stopped()) return Promise.resolve();
     blockersDirty = true;
     blockersReading ??= (async () => {
-      while (blockersDirty && !disposed) {
+      while (blockersDirty && !stopped()) {
         blockersDirty = false;
         await readBlockers(blockers);
       }
     })()
       .catch((error: unknown) => {
-        if (!disposed) options.onError(error);
+        if (!stopped()) options.onError(error);
       })
       .finally(() => {
         blockersReading = undefined;
@@ -398,6 +402,7 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
       throw new FeedbackInputError({ message: FEEDBACK_TEXT.blockerNotFound.replace('{id}', id) });
     if (!owner) throw new FeedbackInputError({ message: FEEDBACK_TEXT.blockerOwnerOnly });
     await blockers.decide('owner', id, revision, decision);
+    options.onIntervention?.('unblock', JSON.stringify([id, revision]));
     await refreshBlockers();
     return true;
   };
@@ -520,11 +525,11 @@ export async function createFeedbackRoot(options: FeedbackRootOptions): Promise<
     },
     async answer(sessionId, id, revision, answers, owner) {
       if (await decideBlocker(sessionId, id, revision, owner, { state: 'answered', answers })) return;
-      return run(decide(sessionId, id, revision, 'answered', answers));
+      return run(decide(sessionId, id, revision, 'answered', answers, owner));
     },
     async decline(sessionId, id, revision, owner) {
       if (await decideBlocker(sessionId, id, revision, owner, { state: 'declined' })) return;
-      return run(decide(sessionId, id, revision, 'declined'));
+      return run(decide(sessionId, id, revision, 'declined', undefined, owner));
     },
     async dismiss(sessionId, id, revision) {
       if (await blockers?.get(id)) throw new FeedbackInputError({ message: FEEDBACK_TEXT.blockerDismiss });

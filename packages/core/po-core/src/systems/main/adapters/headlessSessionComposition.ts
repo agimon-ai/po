@@ -2,6 +2,7 @@ import { loadTokenCounter, TOKEN_ESTIMATOR } from '@agimon-ai/po-agent/tokenCoun
 import { BACKGROUND_CONTEXT } from '@agimon-ai/po-contract/context';
 
 import type { PoHeadlessSelection } from '../../../exports/headless';
+import { COORDINATOR_SESSION_PROVENANCE, isTrustedAssistantMetadata } from '../../../schemas/hubChannelSelection';
 import type { PoPlatform } from '../../../schemas/platform';
 import { buildContextDetail } from '../../../services/contextDetail';
 import { writeContextDetail } from '../../../services/contextDetailStore';
@@ -10,7 +11,7 @@ import { requirePath } from '../../../services/platformFiles/path';
 import { type ToolEntry, type ToolCost, tokensForTool } from '../../../services/toolInventory';
 import type { ContextPromptStage } from '../../../types/contextApi';
 import type { DirectHarnessRuntime } from '../../../types/server/directHarnessRuntime';
-import type { HeadlessModelDependencies } from '../types/headlessSessionHost';
+import type { HeadlessModelDependencies, HeadlessSessionHostOptions } from '../types/headlessSessionHost';
 import { HeadlessHost } from './headlessHost';
 
 /** The prompt a host has to show, and how complete it is. */
@@ -223,6 +224,53 @@ export function formatProjectContext(files: HeadlessModelDependencies['projectCo
   return `<project_context>\n\nProject-specific instructions and guidelines:\n\n${instructions}\n</project_context>`;
 }
 
+/** The repository file assistant sessions read in place of its AGENTS.md files. */
+const ASSISTANT_INSTRUCTIONS_FILE = 'ASSISTANTS.md';
+
+type ProjectContextFile = HeadlessModelDependencies['projectContextFiles'][number];
+
+/** The repository's root ASSISTANTS.md, or undefined when it has none. A link that leaves the repository is refused. */
+export async function readAssistantInstructions(
+  platform: PoPlatform,
+  repoRoot: string,
+): Promise<ProjectContextFile | undefined> {
+  const path = requirePath(platform.path);
+  const env = platform.env(repoRoot);
+  const filePath = path.join(repoRoot, ASSISTANT_INSTRUCTIONS_FILE);
+  try {
+    const present = await env.exists(filePath, BACKGROUND_CONTEXT);
+    if (!present.ok) throw present.error;
+    if (!present.value) return undefined;
+    const root = await env.canonicalPath(repoRoot, BACKGROUND_CONTEXT);
+    if (!root.ok) throw root.error;
+    const file = await env.canonicalPath(filePath, BACKGROUND_CONTEXT);
+    if (!file.ok) throw file.error;
+    if (!insideRepository(path, root.value, file.value))
+      throw new Error(`${ASSISTANT_INSTRUCTIONS_FILE} must stay inside the repository.`);
+    const content = await env.readTextFile(file.value, BACKGROUND_CONTEXT);
+    if (!content.ok) throw content.error;
+    return { path: filePath, content: content.value };
+  } finally {
+    await env.cleanup(BACKGROUND_CONTEXT);
+  }
+}
+
+const insideRepository = (path: ReturnType<typeof requirePath>, root: string, file: string): boolean => {
+  const relative = path.relative(root, file);
+  return relative !== '' && relative.split(path.sep)[0] !== '..' && !path.isAbsolute(relative);
+};
+
+/** Files outside the repository, such as the person's global AGENTS.md, keep applying to an assistant. */
+export function assistantProjectContext(
+  platform: PoPlatform,
+  repoRoot: string,
+  files: readonly ProjectContextFile[],
+  assistant: ProjectContextFile,
+): readonly ProjectContextFile[] {
+  const path = requirePath(platform.path);
+  return [...files.filter((file) => !insideRepository(path, repoRoot, file.path)), assistant];
+}
+
 /** A workflow's instructions file. Unreadable fails the step session rather than running it without them. */
 export async function readWorkflowInstructions(platform: PoPlatform, cwd: string, filePath: string): Promise<string> {
   const env = platform.env(cwd);
@@ -236,4 +284,37 @@ export async function readWorkflowInstructions(platform: PoPlatform, cwd: string
   } finally {
     await env.cleanup(BACKGROUND_CONTEXT);
   }
+}
+
+/** The instruction files a session starts with. An assistant picks between them by its live marker. */
+export async function loadRepositoryContext(
+  options: HeadlessSessionHostOptions,
+  models: HeadlessModelDependencies,
+  reportFailure: (message: string, error: unknown) => void,
+) {
+  const { platform, repoRoot } = options;
+  // A workflow's own instructions replace the AGENTS.md files Pi discovered for its step.
+  const pinned = options.workflowContext?.instructions;
+  const projectContextFiles =
+    pinned === undefined
+      ? models.projectContextFiles
+      : [{ path: pinned, content: await readWorkflowInstructions(platform, options.cwd, pinned) }];
+  const assistantInstructions =
+    pinned === undefined
+      ? await readAssistantInstructions(platform, repoRoot).catch((error: unknown) => {
+          reportFailure('ASSISTANTS.md could not be read; using AGENTS.md', error);
+          return undefined;
+        })
+      : undefined;
+  const instructions = await repositoryInstructions(platform, repoRoot, models.agentDir, projectContextFiles);
+  return { projectContextFiles, assistantInstructions, instructions, isAssistant: false };
+}
+
+/** Coordinators are always assistants; other sessions follow the durable trusted assistant marker. */
+export function followAssistantMarker(
+  shared: { options: HeadlessSessionHostOptions; isAssistant: boolean },
+  metadata: { readonly bot?: unknown }, // po-assistant-terminology: ignore - persisted po.session.metadata key
+): void {
+  shared.isAssistant =
+    shared.options.sessionProvenance === COORDINATOR_SESSION_PROVENANCE || isTrustedAssistantMetadata(metadata);
 }
