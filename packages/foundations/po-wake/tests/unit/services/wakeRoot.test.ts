@@ -1049,3 +1049,96 @@ it('restores only authoritative recovery on reconnect and releases a revived tar
     await db.close();
   }
 });
+
+it('backs off reopening a sleeping session that cannot take its wakes, and recovers once it can', async () => {
+  const MINUTE = 60_000;
+  const db = await createTestPoDb();
+  const owner = { sessionId: 'assistant', workspaceId: 'workspace' };
+  const store = await openWakeDeadlines(db);
+  let clock = 1_000;
+  let waiting = true;
+  let scopes: PoHubSessionScope[] = [];
+  let armed: number | undefined;
+  let fire!: () => Promise<void>;
+  const opened: number[] = [];
+  const due = vi.fn(async () => ({}));
+  const sessions = {
+    readExecutionState: async () => ({
+      isIdle: true,
+      hasPendingMessages: false,
+      awaitingInput: waiting,
+      pendingApprovalCount: 0,
+    }),
+    dormant: () => (scopes.length ? [] : [{ ...owner, name: 'Assistant', bot: {} }]),
+    revive: async () => {
+      opened.push(clock);
+      scopes = [{ ...owner, cwd: '/repo', bot: {} }];
+      root.attach(owner.sessionId, async () => undefined, due);
+      root.sessionChanged(owner);
+      return 'revived';
+    },
+    release: async () => {
+      scopes = [];
+    },
+  } as unknown as PoHubSessionService;
+  const root = createWakeRootValue(
+    () => scopes,
+    vi.fn(),
+    {
+      store,
+      sessions,
+      alarm: {
+        arm: async (at: number | undefined) => {
+          armed = at;
+        },
+        onAlarm: (handler: () => Promise<void>) => {
+          fire = handler;
+          return vi.fn();
+        },
+      },
+      invocation: { runExit: Effect.runPromiseExit },
+    },
+    () => clock,
+    { awaitDeliveries: true },
+  );
+  const runUntil = async (end: number) => {
+    while (armed !== undefined && armed <= end) {
+      clock = Math.max(clock, armed);
+      await fire();
+    }
+    clock = end;
+  };
+  // Two wakes a few seconds apart, as on a host with both a reminder and a routine.
+  await store.schedule(owner, 'reminder', clock);
+  await store.schedule(owner, 'routine', clock + 3_000);
+  const requests = (await store.list(owner)).map(({ requestId }) => requestId).toSorted();
+  const stop = await root.start();
+  try {
+    await runUntil(clock + 180 * MINUTE);
+    // Both wakes share each opening, and the gap doubles up to an hour.
+    const gaps = opened.slice(1).map((at, index) => (at - opened[index]!) / MINUTE);
+    expect(gaps).toEqual([1, 2, 4, 8, 16, 32, 60]);
+    expect(due).not.toHaveBeenCalled();
+    expect((await store.list(owner)).map(({ requestId }) => requestId).toSorted()).toEqual(requests);
+
+    // New work does not wait for the next attempt.
+    waiting = false;
+    const before = opened.length;
+    await root.wakeSoon(owner);
+    await fire();
+    expect(opened).toHaveLength(before + 1);
+    expect(due).toHaveBeenCalled();
+
+    // A delivered wake clears the backoff, so a later failure starts from one minute again.
+    await runUntil(clock + 60 * MINUTE);
+    waiting = true;
+    const last = opened.length;
+    await store.schedule(owner, 'reminder', clock);
+    await fire();
+    await runUntil(clock + 1.5 * MINUTE);
+    expect(opened).toHaveLength(last + 2);
+  } finally {
+    stop();
+    await db.close();
+  }
+});
