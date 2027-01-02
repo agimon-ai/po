@@ -1,8 +1,10 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
 
 import type { PoHeadlessExecutionContext, PoHeadlessHook, PoHeadlessModelMetadata } from '@agimon-ai/po-core/headless';
+import { formatMessage } from '@agimon-ai/po-core/locale';
 import { createNodePlatform } from '@agimon-ai/po-host-node';
 import { Effect, Exit, Logger, References, Scope } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,6 +34,7 @@ async function fixture(
   environment = {},
   filesystem = fs,
   logger?: Logger.Logger<unknown, void>,
+  translator?: Parameters<typeof createNativeOptimizer>[6],
 ) {
   const directory = dir ?? (await mkdtemp(join(tmpdir(), 'po-cache-native-')));
   if (!dir) directories.push(directory);
@@ -46,7 +49,15 @@ async function fixture(
   scopes.push(scope);
   const runtime = await Effect.runPromise(
     Scope.provide(
-      createNativeOptimizer({ runExit: Effect.runPromiseExit }, context, filesystem, directory, path, tmpdir()).pipe(
+      createNativeOptimizer(
+        { runExit: Effect.runPromiseExit },
+        context,
+        filesystem,
+        directory,
+        path,
+        tmpdir(),
+        translator,
+      ).pipe(
         Effect.provideService(Logger.CurrentLoggers, new Set(logger ? [logger] : [])),
         Effect.provideService(References.MinimumLogLevel, 'Debug'),
       ),
@@ -150,6 +161,26 @@ describe('native V7 optimizer lifecycle', () => {
     });
     await Promise.all([retry, f.event('model_select')]);
     expect(f.runtime.snapshot().processStats['openai/gpt-test']?.totalRequests).toBe(1);
+  });
+
+  it('translates a queued hook in its own request after the hook ahead of it ends', async () => {
+    const requests = new AsyncLocalStorage<{ active: boolean }>();
+    const translator = () => {
+      if (requests.getStore()?.active === false) throw new Error('Stale request context');
+      return (_key: string, fallback: string, vars?: Readonly<Record<string, string | number>>) =>
+        formatMessage(fallback, vars);
+    };
+    const f = await fixture('queued', undefined, model, {}, fs, undefined, translator);
+    await f.event('session_start');
+    const request = () => {
+      const store = { active: true };
+      return requests.run(store, () =>
+        f.event('tool_execution_end').finally(() => {
+          store.active = false;
+        }),
+      );
+    };
+    await expect(Promise.all([request(), request(), request()])).resolves.toHaveLength(3);
   });
 
   it('reports only bounded startup timings and survives a failed diagnostic logger', async () => {

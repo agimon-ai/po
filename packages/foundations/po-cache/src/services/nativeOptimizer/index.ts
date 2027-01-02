@@ -45,6 +45,9 @@ function asModel(model: PoHeadlessModelMetadata | undefined): CacheModel | undef
     : undefined;
 }
 
+type Translate = (key: string, fallback: string, vars?: Readonly<Record<string, string | number>>) => string;
+const formatFallback: Translate = (_key, fallback, vars) => formatMessage(fallback, vars);
+
 /** One native session owner. Only V7 counters, never payloads or credentials, reach disk. */
 export const createNativeOptimizer = Effect.fnUntraced(function* (
   invocation: PoInvocation['Service'],
@@ -53,11 +56,8 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
   stateDir: string,
   path: Pick<Path.Path, 'join' | 'sep' | 'dirname'>,
   homeDirectory: string,
-  t: (key: string, fallback: string, vars?: Readonly<Record<string, string | number>>) => string = (
-    _key,
-    fallback,
-    vars,
-  ) => formatMessage(fallback, vars),
+  /** Called as each hook is admitted, while that hook's request can still borrow host services. */
+  translator: () => Translate = () => formatFallback,
   workspaceReader?: FooterReader,
 ) {
   const loggers = new Set(yield* Logger.CurrentLoggers);
@@ -97,11 +97,18 @@ export const createNativeOptimizer = Effect.fnUntraced(function* (
     startDrain();
   }
   const finished = Deferred.makeUnsafe<void, OptimizerStorageError>();
+  let t = formatFallback;
   let closing = false;
   function enqueue(job: Effect.Effect<void, OptimizerStorageError>) {
     if (closing) return run(Effect.void);
     const result = Deferred.makeUnsafe<void, OptimizerStorageError>();
-    submit(Effect.asVoid(Deferred.complete(result, job)));
+    // The drain keeps the first hook's async context, whose request may end before this job's turn.
+    const translate = translator();
+    const translated = Effect.suspend(() => {
+      t = translate;
+      return job;
+    });
+    submit(Effect.asVoid(Deferred.complete(result, translated)));
     return run(Deferred.await(result));
   }
   async function run(job: Effect.Effect<void, OptimizerStorageError>) {
