@@ -448,6 +448,7 @@ export const test = base.extend<CockpitOptions & { cockpit: CockpitFixture }>({
     };
     await republishShell();
     const sessionApis = new Map<string, PackageApiServer>();
+    const fixtureRunPages = new Map<string, unknown>();
     const hosts = new Map<string, HeadlessSessionHost>();
     let createSession = async (_request: PoHubSessionCreateRequest): Promise<{ sessionId: string; cwd: string }> => {
       throw new Error('The Playwright headless fixture is not ready to create sessions.');
@@ -547,6 +548,10 @@ export const test = base.extend<CockpitOptions & { cockpit: CockpitFixture }>({
       requestSessionApi: async (scope, request) => {
         const server = sessionApis.get(scope.sessionId);
         if (server === undefined) return Response.json({ error: 'Session API unavailable.' }, { status: 404 });
+        const fixtureRuns = fixtureRunPages.get(scope.sessionId);
+        // The panel reads its runs over HTTP as well as from events, so both must report the published fleet.
+        if (fixtureRuns && request.method === 'GET' && request.basePath === 'team' && request.path === '/runs')
+          return Response.json(fixtureRuns);
         const body = request.body === undefined || request.body === null ? undefined : request.body;
         return server.request(
           new Request(`http://session.local/api/plugins/${request.basePath}${request.path}`, {
@@ -558,6 +563,13 @@ export const test = base.extend<CockpitOptions & { cockpit: CockpitFixture }>({
         );
       },
     });
+    // The real team package can publish its own empty run list after a test has published runs for the same
+    // session. It must not replace them.
+    const publishDirectEvent = hub.directEvents.publish;
+    hub.directEvents.publish = (type, id, payload, options) => {
+      if (type === 'subagent_runs' && fixtureRunPages.has(id)) return;
+      publishDirectEvent(type, id, payload, options);
+    };
     // Update saved membership before subscribers rebuild their lists, not in deferred manager cleanup.
     hub.onEvent((event) => {
       if (event.kind === 'removed' && !event.dormant) liveRecords.delete(event.sessionId);
@@ -1126,7 +1138,10 @@ export const test = base.extend<CockpitOptions & { cockpit: CockpitFixture }>({
         ),
         agentDir,
         teamTemp,
-        publishSessionEvent: (type, sessionId, payload) => hub.directEvents.publish(type, sessionId, payload),
+        publishSessionEvent: (type, sessionId, payload) => {
+          if (type === 'subagent_runs') fixtureRunPages.set(sessionId, payload);
+          publishDirectEvent(type, sessionId, payload);
+        },
         notifyRemoteChange: () => hub.bumpRevision?.('host:remote'),
         publishPendingSetups: (sessionId, pending) => hub.setPendingSessionSetups?.(sessionId, pending),
         publishAsks: (sessionId, count, source) => hub.setSessionPendingAsks?.(sessionId, count, source),
