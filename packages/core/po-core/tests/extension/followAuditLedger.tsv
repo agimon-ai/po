@@ -178,7 +178,9 @@ registry	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions
 registry	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_BACKGROUND_WORK_CONTRACT, (coordinator) => {
 registry	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_BROWSER_CONTRACT, (browser) => {
 observer	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_ISOLATE_CONTRACT, () => {
-observer	no	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_REMOTE_ISOLATE_CONTRACT, () => {
+observer	no	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_FS_CONTRACT, () => {
+observer	no	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_ISOLATE_CONTRACT, ({ liveObjects }) => {
+observer	no	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_REMOTE_ISOLATE_CONTRACT, ({ liveObjects }) => {
 observer	yes	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_SESSION_FILES_CONTRACT, (files) => {
 observer	no	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_SHELL_CONTRACT, () => {
 observer	no	packages/foundations/po-codemode/src/extensions/workspaces/sessions/(backend)/_lib/codemodeSession.ts	scope.follow(PO_SUPERVISED_SHELL_CONTRACT, () => {

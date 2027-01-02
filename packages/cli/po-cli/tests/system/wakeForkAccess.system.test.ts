@@ -97,7 +97,7 @@ async function createWave2Harness(options?: {
       'packages/core/po-core/src/systems/main/adapters/headlessForkTools.ts',
     ),
     loadModule<{
-      createCodemodeRegistry: () => {
+      createCodemodeRegistry: (options: { boundedAvailable: () => boolean }) => {
         register: (source: string, namespace: PoCodemodeNamespace) => { dispose(): void };
         list: () => PoCodemodeNamespace[];
       };
@@ -316,7 +316,8 @@ async function createWave2Harness(options?: {
     readArtifacts: spaceArtifacts,
   });
 
-  const registry = createCodemodeRegistry();
+  // The session root reports this from the bounded isolate it observes.
+  const registry = createCodemodeRegistry({ boundedAvailable: () => true });
   const fileReads = ['read', 'grep', 'find', 'ls'];
   registry.register('@agimon-ai/po-codemode', {
     name: 'files',
