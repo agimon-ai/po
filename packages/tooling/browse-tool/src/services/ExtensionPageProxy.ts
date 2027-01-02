@@ -206,7 +206,8 @@ export interface IExtensionPageProxy {
 export class ExtensionPageProxy implements IExtensionPageProxy {
   readonly [PAGE_PROXY_BRAND] = true;
 
-  private currentUrl = 'about:blank';
+  private currentUrl = '';
+  private urlRevision = 0;
   private readonly defaultTimeoutMs = DEFAULT_TOOL_TIMEOUT_MS;
   private _pageId?: string;
   private _browserId?: string;
@@ -222,10 +223,10 @@ export class ExtensionPageProxy implements IExtensionPageProxy {
    * Set the target page for this proxy.
    * Must be called before using the proxy.
    */
-  setTarget(pageId: string, browserId: string): void {
+  setTarget(pageId: string, browserId: string, cachedUrl = ''): void {
     this._pageId = pageId;
     this._browserId = browserId;
-    this.currentUrl = 'about:blank';
+    this.currentUrl = cachedUrl;
     void this.currentUrlAsync().catch(() => {
       debugProxy(this.debugEnabled, 'Target URL refresh failed; retaining cached URL', { browserId, pageId });
     });
@@ -249,6 +250,7 @@ export class ExtensionPageProxy implements IExtensionPageProxy {
    * Navigate to URL
    */
   async goto(url: string, options?: GotoOptions): Promise<void> {
+    const revision = ++this.urlRevision;
     const result = await this.executeTask('browser_navigate', {
       url,
       waitUntil: options?.waitUntil,
@@ -259,7 +261,7 @@ export class ExtensionPageProxy implements IExtensionPageProxy {
       throw new Error(result.error ?? 'Navigation failed');
     }
 
-    this.currentUrl = url;
+    if (revision === this.urlRevision) this.currentUrl = url;
   }
 
   /**
@@ -597,8 +599,10 @@ export class ExtensionPageProxy implements IExtensionPageProxy {
    * in the page context. More accurate than url() after client-side navigation.
    */
   async currentUrlAsync(): Promise<string> {
+    // A delayed read must not replace a newer target or navigation.
+    const revision = ++this.urlRevision;
     const href = await this.evaluate<string>('window.location.href');
-    if (href) {
+    if (revision === this.urlRevision && typeof href === 'string' && href) {
       this.currentUrl = href;
     }
     return this.currentUrl;

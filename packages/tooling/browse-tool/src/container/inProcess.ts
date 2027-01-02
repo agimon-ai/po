@@ -84,7 +84,7 @@ export async function callBrowseTool(
 export function livePage(runtime: BrowseRuntime, entry: PageEntry): unknown {
   if (entry.page) return entry.page;
   const proxy = new ExtensionPageProxy(runtime.extensionTaskQueue, runtime.paths, runtime.toolFs ?? nodeToolFs());
-  proxy.setTarget(entry.id, entry.browserId);
+  proxy.setTarget(entry.id, entry.browserId, entry.url);
   return proxy;
 }
 
